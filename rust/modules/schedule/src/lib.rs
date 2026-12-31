@@ -3,6 +3,7 @@
 //! Lists end their order in the id: equal dates or times would else change places between reads.
 
 mod activity;
+mod activity_write;
 mod clean;
 mod codes;
 mod codes_assign;
@@ -14,7 +15,9 @@ mod plan_write;
 mod profile_write;
 mod reads;
 mod stats;
+mod suspend;
 mod wbs;
+mod work_orders;
 
 use http::Method;
 use oe_core::{
@@ -28,6 +31,7 @@ use generated::{
     BaselineResponse, ListProgressUpdates, ListSchedules, ProgressUpdateResponse, ScheduleListResponse,
     ScheduleResponse, baseline_response, progress_update_response, schedule_response,
 };
+use work_orders::{WORK_ORDERS, WorkOrderRow};
 
 #[must_use]
 pub fn module() -> Module {
@@ -179,7 +183,7 @@ pub fn module() -> Module {
             State::On,
             reads::plan_actual,
         );
-    events::routes(changes(writes(module)))
+    work_orders::routes(suspend::routes(activity_write::routes(events::routes(changes(writes(module))))))
 }
 
 /// Neither these changes nor their Python handlers leave a history row or an event.
@@ -662,39 +666,6 @@ async fn activities_by_bim_element(ctx: Ctx, _: Principal) -> Outcome {
     Reply::json(&rows.into_iter().map(activity).collect::<Result<Vec<_>, _>>()?)
 }
 
-#[derive(Serialize, sqlx::FromRow)]
-struct WorkOrderRow {
-    id: String,
-    activity_id: String,
-    assembly_id: Option<String>,
-    boq_position_id: Option<String>,
-    code: String,
-    description: String,
-    assigned_to: String,
-    planned_start: Option<String>,
-    planned_end: Option<String>,
-    actual_start: Option<String>,
-    actual_end: Option<String>,
-    planned_cost: String,
-    actual_cost: String,
-    status: String,
-    #[serde(rename = "metadata_")]
-    metadata: oe_core::stored::Stored<oe_core::stored::Record>,
-    created_at: String,
-    updated_at: String,
-}
-
-const WORK_ORDERS: &str = concat!(
-    "SELECT w.id, w.activity_id, w.assembly_id, w.boq_position_id, w.code, w.description, w.assigned_to, ",
-    "w.planned_start, w.planned_end, w.actual_start, w.actual_end, w.planned_cost, w.actual_cost, w.status, ",
-    "w.metadata::text AS metadata, ",
-    oe_core::moment!("w.created_at"),
-    " AS created_at, ",
-    oe_core::moment!("w.updated_at"),
-    " AS updated_at FROM oe_schedule_work_order w JOIN oe_schedule_activity a ON a.id = w.activity_id ",
-    "WHERE a.schedule_id = $1 ORDER BY w.created_at DESC, w.id LIMIT $2 OFFSET $3"
-);
-
 struct WorkOrders<'a> {
     schedule_id: &'a str,
     offset: i64,
@@ -714,16 +685,12 @@ impl<'a> WorkOrders<'a> {
 async fn list_work_orders(ctx: Ctx, user: Principal) -> Outcome {
     let asked = WorkOrders::read(&ctx)?;
     opened(&ctx, &user, asked.schedule_id).await?;
-    let mut rows: Vec<WorkOrderRow> = sqlx::query_as(WORK_ORDERS)
+    let rows: Vec<WorkOrderRow> = sqlx::query_as(WORK_ORDERS)
         .bind(asked.schedule_id)
         .bind(asked.limit)
         .bind(asked.offset)
         .fetch_all(&ctx.pool)
         .await
         .map_err(failed)?;
-    for row in &mut rows {
-        row.planned_cost = activity::cost(&row.planned_cost)?;
-        row.actual_cost = activity::cost(&row.actual_cost)?;
-    }
-    Reply::json(&rows)
+    Reply::json(&rows.into_iter().map(WorkOrderRow::answer).collect::<Result<Vec<_>, _>>()?)
 }

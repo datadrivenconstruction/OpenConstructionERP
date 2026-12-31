@@ -62,12 +62,12 @@ pub struct ActivityRow {
     calendar_id: Option<String>,
     assignee_id: Option<String>,
     assignee_text: Option<String>,
-    cost_planned: Option<Money>,
-    cost_actual: Option<Money>,
+    pub cost_planned: Option<Money>,
+    pub cost_actual: Option<Money>,
     percent_complete_type: String,
     remaining_duration: Option<i32>,
-    budgeted_units: Option<Money>,
-    installed_units: Option<Money>,
+    pub budgeted_units: Option<Money>,
+    pub installed_units: Option<Money>,
 }
 
 #[derive(Serialize)]

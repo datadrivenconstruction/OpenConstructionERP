@@ -49,7 +49,9 @@ PLAN, PLAN_LINKED = WIDE.format(79), WIDE.format(80)
 # A small outline to change, and a draft to empty.
 NEAR = "5c4ed000-0000-4000-8000-0000000030{:02d}"
 OUTLINE, DRAFTED, FOREIGN_DRAFT = (NEAR.format(i) for i in range(1, 4))
-_NODES = ("phase", "walls", "slab", "sub", "roof", "tiles", "handover", "reached", "silent")
+_NODES = ("phase", "walls", "slab", "sub", "roof", "tiles", "handover", "reached", "silent", "paused", "waiting")
+POSITION, ORDER = ID.format(70), NEAR.format(31)
+OWN_ASSEMBLY, OTHER_ASSEMBLY, CONTACT, GONE_CONTACT, THEIRS, CALENDAR = (NEAR.format(i) for i in range(32, 38))
 NODE = {name: NEAR.format(10 + at) for at, name in enumerate(_NODES)}
 PATHS = {
     "schedule": f"{API}/schedules/{{}}",
@@ -440,6 +442,13 @@ async def outlined(schedule: Any, activity: Any) -> None:
             },
         ),
         ("silent", None, "", {"activity_type": "milestone", "status": "completed", "progress_pct": "100"}),
+        (
+            "paused", None, "", {
+                "status": "suspended", "progress_pct": "40", "remaining_duration": 5, "calendar_id": CALENDAR,
+                "boq_position_ids": json.dumps([POSITION]), "bim_element_ids": json.dumps(["wall-9", "wall-8"]),
+            },
+        ),
+        ("waiting", None, "", {"calendar_id": CALENDAR, "progress_pct": "33.3335", "activity_code": "ACT-041"}),
     )  # fmt: skip
     for at, (key, parent, code, more) in enumerate(rows):
         row = {"start_date": "2025-02-03", "end_date": "2025-02-14", "name": f"{key} ü", "sort_order": at, **more}
@@ -449,7 +458,11 @@ async def outlined(schedule: Any, activity: Any) -> None:
 
 
 async def held(world: World) -> None:
-    """The roof waits for the walls."""
+    """The roof waits for the walls, and the slab has an order."""
+    await world.add(
+        "oe_schedule_work_order", id=ORDER, activity_id=NODE["slab"], code="WO-1", description="", assigned_to="",
+        planned_cost="100.50", actual_cost="0", status="planned", metadata=json.dumps({"a": 1, "b": {"c": 2}}),
+    )  # fmt: skip
     await world.add(
         "oe_schedule_relationship", id=NEAR.format(30), schedule_id=OUTLINE, metadata="{}", lag_days=0,
         predecessor_id=NODE["walls"], successor_id=NODE["roof"], relationship_type="FS",
@@ -463,10 +476,28 @@ async def arrive(world: World) -> None:
     await world.fill("oe_boq_position", id=ID.format(70), boq_id=BILL, ordinal="1", total="1000.10")
     await world.fill("oe_contracts_contract", id=CONTRACT, project_id=shared, code="C-1", title="linked")
     await world.fill("oe_contracts_milestone", contract_id=CONTRACT, code="M-1", name="slab", schedule_id=RING)
+    for assembly, owner in ((OWN_ASSEMBLY, "ann"), (OTHER_ASSEMBLY, "stranger")):
+        await world.fill("oe_assemblies_assembly", id=assembly, owner_id=world.people[owner], code=assembly[-4:])
+    for contact, owner, active in ((CONTACT, "ann", True), (GONE_CONTACT, "ann", False), (THEIRS, "stranger", True)):
+        keeper = world.people[owner]
+        await world.fill(
+            "oe_contacts_contact", id=contact, tenant_id=keeper, created_by=keeper, is_active=active,
+            company_name=contact[-4:],
+        )  # fmt: skip
+    await world.fill(
+        "oe_schedule_advanced_calendar", id=CALENDAR, project_id=shared, name="six days",
+        work_days="[0, 1, 2, 3, 4, 5]", holidays='["2025-02-10"]',
+    )  # fmt: skip
 
 
 async def leave(world: World) -> None:
     for table, column, key in (
+        ("oe_schedule_advanced_calendar", "id", CALENDAR),
+        ("oe_contacts_contact", "id", CONTACT),
+        ("oe_contacts_contact", "id", GONE_CONTACT),
+        ("oe_contacts_contact", "id", THEIRS),
+        ("oe_assemblies_assembly", "id", OWN_ASSEMBLY),
+        ("oe_assemblies_assembly", "id", OTHER_ASSEMBLY),
         ("oe_contracts_milestone", "contract_id", CONTRACT),
         ("oe_contracts_contract", "id", CONTRACT),
         ("oe_boq_position", "boq_id", BILL),
@@ -1151,7 +1182,7 @@ def taken_out() -> list[Case]:
         }),
         gone("a section, its children move up", "phase", leaves={deleted: 1, updated: 2, **ended, **heard(1)}),
         gone("a section with all below", "phase", tail="?cascade=true", leaves={
-            deleted: 4, updated: 2, "DELETE oe_schedule_relationship": 1, **ended, **heard(2),
+            deleted: 4, "DELETE oe_schedule_work_order": 1, updated: 2, "DELETE oe_schedule_relationship": 1, **ended, **heard(2),
         }),
         gone("cascade of a single one", "tiles", tail="?cascade=true", leaves={deleted: 1, **ended, **heard(1)}),
         gone("the latest", "sub", leaves={deleted: 1, updated: 1, **ended, **heard(1)}),
@@ -1162,7 +1193,7 @@ def taken_out() -> list[Case]:
         gone("cascade by a word", "tiles", 422, "?cascade=perhaps", by="python"),
         gone("unknown", UNKNOWN, 404, by="python"),
         gone("unknown, German", UNKNOWN, 404, by="python", headers=GERMAN),
-        gone("foreign", FOREIGN_CODED, 404, who="lead"),
+        gone("foreign", FOREIGN_CODED, 404, who="ann"),
         gone("by a viewer", "tiles", 403, who="viewer"),
         act("programme emptied", "DELETE", empty.format(DRAFTED), who="manager", leaves={deleted: 3, **heard(1)},
             check=lambda body: body == {"schedule_id": DRAFTED, "deleted": 3}),
@@ -1195,10 +1226,10 @@ def moves() -> list[Case]:
         move("before its sibling", "slab", beside("walls", "before"), 3, check=coded_as("1.1", "phase")),
         move("after its sibling", "walls", beside("slab", "after"), 3, check=coded_as("1.2", "phase")),
         move("into another section", "slab", {"parent_id": NODE["roof"]}, 4, check=coded_as("2.2", "roof")),
-        move("to the top", "slab", top, 8, check=coded_as("3", None)),
+        move("to the top", "slab", top, 9, check=coded_as("3", None)),
         move("beside one of another section", "tiles", beside("walls", "before"), 5),
         move("where it is", "walls", beside("slab", "before")),
-        move("the last to the top", "silent", top),
+        move("the last to the top", "waiting", top),
         move("with nulls", "slab", {**phase, "target_id": None, "position": None, "to_top_level": False}),
         move("in a ring", WIDE.format(22), top, leaves=None),
         move("an old numbering", WIDE.format(52), {"parent_id": WIDE.format(53)}, leaves=None),
@@ -1263,7 +1294,227 @@ def shares() -> list[Case]:
     ]  # fmt: skip
 
 
+NEW_ACTIVITY = {"name": " Estrich ", "start_date": "2025-02-10", "end_date": "2025-02-21", "duration_days": 10}
+ORDERS = ONE_ACTIVITY + "/work-orders/"
+ONE_ORDER = f"{API}/work-orders/{{}}"
+BODY |= {
+    "POST " + API + "/schedules/": {"project_id": "{project_id}", "name": "Neu"},
+    "POST " + API + "/schedules/{schedule_id}/activities/": NEW_ACTIVITY,
+    "POST " + OF_ACTIVITY + "/link-position/": {"boq_position_id": POSITION},
+    "PATCH " + OF_ACTIVITY + "/bim-links/": {"bim_element_ids": ["a"]},
+    "POST " + OF_ACTIVITY + "/work-orders/": {"code": "WO-9"},
+    "PATCH " + API + "/work-orders/{work_order_id}": {"code": "WO-9"},
+    "POST " + OF_ACTIVITY + "/suspend/": {"reason": "Frost"},
+    "POST " + OF_ACTIVITY + "/resume/": {},
+}
+RECORDS |= dict.fromkeys(
+    (
+        "POST " + API + "/schedules/{schedule_id}/activities/",
+        "POST " + OF_ACTIVITY + "/link-position/",
+        "DELETE " + OF_ACTIVITY + "/link-position/{boq_position_id}/",
+        "PATCH " + OF_ACTIVITY + "/bim-links/",
+        "POST " + OF_ACTIVITY + "/work-orders/",
+        "PATCH " + API + "/work-orders/{work_order_id}",
+        "POST " + OF_ACTIVITY + "/suspend/",
+        "POST " + OF_ACTIVITY + "/resume/",
+    ),
+    True,
+)
+
+
+def programmes() -> list[Case]:
+    def new(what: str, expect: int = 201, project: str = "{shared}", **how: Any) -> Case:
+        body = {"project_id": project, "name": what, **how.pop("body", {})}
+        if expect == 201:
+            how.setdefault("leaves", {"INSERT oe_schedule_schedule": 1, **heard(1)})
+        return act(f"programme added: {what}", "POST", f"{API}/schedules/", expect, body, **how)
+
+    dates = {"start_date": "2025-02-03", "end_date": "2025-12-19", "data_date": "as of today"}
+    calendar = {"calendar": {"work_days": [0, 1], "exceptions": ["20250501"]}}
+    return [
+        new("the least"),
+        new(" all of it ", body={**dates, "description": " ü ", "schedule_type": "what_if", "created_by": UNKNOWN,
+                                 "metadata": {"a": 1.5, "_approved_changes_handled": [1]}}),
+        new("with a calendar", body={"metadata": calendar}, by="python"),
+        new("with an archive", 422, body={"metadata": {"_schedule_archive": []}}, by="python"),
+        new("the wrong way round", 422, body={**dates, "end_date": "2025-01-01"}, by="python"),
+        new("a day there is not", 422, body={"start_date": "2025-02-30"}, by="python"),
+        new("no name", 422, body={"name": "  "}, by="python"),
+        new("foreign", 404, "{foreign}"),
+        new("by a viewer", 403, who="viewer"),
+    ]  # fmt: skip
+
+
+def activities() -> list[Case]:
+    path = f"{API}/schedules/{OUTLINE}/activities/"
+    ended = {"UPDATE oe_schedule_schedule": 1}
+
+    def new(what: str, expect: int = 201, moved: int = 0, by: str = "rust", **more: Any) -> Case:
+        left: Any = {"INSERT oe_schedule_activity": 1, **ended, **heard(1)}
+        if moved:
+            left["UPDATE oe_schedule_activity"] = moved
+        if links := more.get("dependencies"):
+            left["INSERT oe_schedule_relationship"] = len({link["activity_id"] for link in links})
+        how: dict[str, Any] = {"leaves": left} if expect == 201 else {}
+        return act(f"activity added: {what}", "POST", path, expect, {**NEW_ACTIVITY, **more}, by=by, **how)
+
+    money = {"cost_planned": "10.5", "cost_actual": 0.33335, "budgeted_units": "7", "installed_units": 2.25}
+    rest = {
+        "status": "in_progress", "progress_pct": 12.5, "activity_type": "summary", "task_type": "install",
+        "color": "red", "description": " ü ", "percent_complete_type": "units", "remaining_duration": 3,
+        "activity_code": " A-1 ", "metadata": {"k": [1, None]}, "bim_element_ids": [" wall-1 "], "sort_order": 77,
+        "resources": [{"name": " crew ", "x": 1}, {"name": "crane", "type": "m", "allocation_pct": 50}],
+        "boq_position_ids": [POSITION, POSITION], "wbs_code": " 9.9 ",
+    }  # fmt: skip
+    links = [
+        {"activity_id": NODE["walls"]},
+        {"activity_id": NODE["sub"], "type": "SS", "lag_days": -2},
+        {"activity_id": NODE["walls"], "type": "FF", "lag_days": 4},
+    ]
+    return [
+        new("at the end"),
+        new("into a section", 201, 7, parent_id=NODE["phase"]),
+        new("under a single one", 201, 5, parent_id=NODE["tiles"]),
+        new("all of it", **rest),
+        new("with money", **money),
+        new("with links", 201, 1, dependencies=links),
+        new("zero days", duration_days=0, activity_type="milestone"),
+        new("a constraint", constraint_type="CS_MSO", constraint_date=" 2025-02-12 "),
+        new("a constraint by name", constraint_type=" Must_Finish_On ", constraint_date=" "),
+        new("no constraint", constraint_type="", constraint_date=None),
+        new("a moment as the day of a constraint", constraint_date="2025-02-12T08:00", by="python"),
+        new("an unknown constraint", 422, constraint_type="soon", by="python"),
+        new("for a contact", assignee_id=CONTACT, assignee_text="ignored"),
+        new("for a name", assignee_text=" Kolonne 2 "),
+        new("for a contact out of use", 422, assignee_id=GONE_CONTACT, by="python"),
+        new("for a contact of another", 404, assignee_id=THEIRS, by="python"),
+        new("with a duration to count", duration_days=None, by="python"),
+        new("five places of money", cost_planned="1.00005"),
+        new("too much money", 422, cost_planned="1000000000000.01", by="python"),
+        new("a code in use", 409, wbs_code="1.1", by="python"),
+        new("a section of elsewhere", 404, parent_id=CODED, by="python"),
+        new("a link to elsewhere", 404, dependencies=[{"activity_id": CODED}], by="python"),
+        new("a position of nowhere", 404, boq_position_ids=[UNKNOWN], by="python"),
+        new("an end before the start", 422, end_date="2025-01-01", by="python"),
+        act("activity added: to a draft", "POST", f"{API}/schedules/{DRAFTED}/activities/", 201, NEW_ACTIVITY,
+            leaves={"INSERT oe_schedule_activity": 1, **ended, **heard(1)}),
+        act("activity added: foreign", "POST", f"{API}/schedules/{FOREIGN}/activities/", 404, NEW_ACTIVITY),
+        act("activity added: nowhere", "POST", f"{API}/schedules/{UNKNOWN}/activities/", 404, NEW_ACTIVITY),
+        act("activity added: by a viewer", "POST", path, 403, NEW_ACTIVITY, who="viewer"),
+    ]  # fmt: skip
+
+
+def linked() -> list[Case]:
+    one = {"UPDATE oe_schedule_activity": 1, **heard(1)}
+    to = ONE_ACTIVITY + "/link-position/"
+    models = ONE_ACTIVITY + "/bim-links/"
+
+    def position(what: str, node: str, key: str, expect: int = 200, **how: Any) -> Case:
+        body = {"boq_position_id": key}
+        path = to.format(NODE.get(node, node))
+        return act(f"position linked: {what}", "POST", path, expect, body, leaves=one if expect == 200 else {}, **how)
+
+    def freed(what: str, node: str, key: str, expect: int = 200, **how: Any) -> Case:
+        path = f"{to.format(NODE.get(node, node))}{key}/"
+        return act(f"position freed: {what}", "DELETE", path, expect, leaves=one if expect == 200 else {}, **how)
+
+    def elements(what: str, node: str, body: Any, expect: int = 200, **how: Any) -> Case:
+        path = models.format(NODE.get(node, node))
+        return act(f"elements: {what}", "PATCH", path, expect, body, leaves=one if expect == 200 else {}, **how)
+
+    return [
+        position("new", "walls", POSITION),
+        position("already", "paused", POSITION, 409, by="python"),
+        position("of nowhere", "walls", UNKNOWN, 404, by="python"),
+        position("foreign", FOREIGN_CODED, POSITION, 404),
+        position("by a viewer", "walls", POSITION, 403, who="viewer"),
+        freed("one", "paused", POSITION),
+        freed("not linked", "walls", POSITION, 404, by="python"),
+        freed("foreign", FOREIGN_CODED, POSITION, 404),
+        freed("by a viewer", "paused", POSITION, 403, who="viewer"),
+        elements("others", "paused", {"bim_element_ids": [" b ", "a", "a"]}),
+        elements("more", "paused", {"bim_element_ids": ["c", "wall-8", "c", "ü"], "mode": "add"}),
+        elements("more where there are none", "walls", {"bim_element_ids": ["c", "c"], "mode": "add"}),
+        elements("none", "paused", {}),
+        elements("another way", "paused", {"mode": "drop"}, 422, by="python"),
+        elements("foreign", FOREIGN_CODED, {"bim_element_ids": []}, 404),
+        elements("by a viewer", "paused", {"bim_element_ids": []}, 403, who="viewer"),
+    ]
+
+
+def orders() -> list[Case]:
+    added = {"INSERT oe_schedule_work_order": 1, **heard(1)}
+    changed = {"UPDATE oe_schedule_work_order": 1, **heard(1)}
+
+    def new(what: str, body: Any, expect: int = 201, node: str = "slab", **how: Any) -> Case:
+        path = ORDERS.format(NODE.get(node, node))
+        how.setdefault("leaves", added if expect == 201 else {})
+        return act(f"order added: {what}", "POST", path, expect, {"code": "WO-2", **body}, **{"who": "manager", **how})
+
+    def patch(what: str, body: Any, expect: int = 200, key: str = ORDER, **how: Any) -> Case:
+        how.setdefault("leaves", changed if expect == 200 else {})
+        return act(f"order changed: {what}", "PATCH", ONE_ORDER.format(key), expect, body, **{"who": "manager", **how})
+
+    full = {
+        "code": " WO-3 ", "description": " ü ", "assigned_to": "crew", "planned_start": "soon", "actual_end": "",
+        "planned_cost": "12.340", "actual_cost": 7.5, "status": "issued", "metadata": {"x": 1.5},
+        "boq_position_id": POSITION, "activity_id": UNKNOWN,
+    }  # fmt: skip
+    return [
+        new("the least", {}),
+        new("all of it", full),
+        new("of one's own assembly", {"assembly_id": OWN_ASSEMBLY}, who="ann"),
+        new("of another's assembly", {"assembly_id": OTHER_ASSEMBLY}, 404, by="python"),
+        new("of any assembly", {"assembly_id": OTHER_ASSEMBLY}, who="admin"),
+        new("of no assembly", {"assembly_id": UNKNOWN}, 404, who="admin", by="python"),
+        new("a position of nowhere", {"boq_position_id": UNKNOWN}, 404, by="python"),
+        new("too dear", {"planned_cost": "1000000000000.1"}, 422, by="python"),
+        new("less than nothing", {"actual_cost": -1}, 422, by="python"),
+        new("for nothing", {}, 404, node=UNKNOWN, by="python"),
+        new("foreign", {}, 404, node=FOREIGN_CODED, who="ann"),
+        new("by a viewer", {}, 403, who="viewer"),
+        patch("one field", {"status": "completed"}),
+        patch("all of it", {**full, "planned_end": None, "assembly_id": None}),
+        patch("more metadata", {"metadata": {"b": 3, "z": "ü"}}),
+        patch("nothing", {}, leaves={}),
+        patch("the same", {"code": "WO-1"}),
+        patch("no code", {"code": None}, 500, by="python", leaves=None),
+        patch("another's assembly", {"assembly_id": OTHER_ASSEMBLY}, 404, by="python"),
+        patch("unknown", {"code": "x"}, 404, UNKNOWN, by="python"),
+        patch("by a viewer", {"code": "x"}, 403, who="viewer"),
+    ]
+
+
+def paused() -> list[Case]:
+    one = {"UPDATE oe_schedule_activity": 1, **heard(1)}
+
+    def step(what: str, verb: str, node: str, body: Any, expect: int = 200, **how: Any) -> Case:
+        path = f"{ONE_ACTIVITY.format(NODE.get(node, node))}/{verb}/"
+        return act(f"{verb}: {what}", "POST", path, expect, body, leaves=one if expect == 200 else {}, **how)
+
+    return [
+        step("the plain week", "suspend", "walls", {"reason": " Frost ", "effective_date": "2025-02-05"}),
+        step("a week of six days and a holiday", "suspend", "waiting", {},
+             check=lambda body: body["remaining_duration"] == 6),
+        step("no day known", "suspend", "roof", {"effective_date": ""}),
+        step("done already", "suspend", "reached", {}, 409, by="python"),
+        step("held already", "suspend", "paused", {}, 409, by="python"),
+        step("a field too many", "suspend", "walls", {"x": 1}, 422, by="python"),
+        step("foreign", "suspend", FOREIGN_CODED, {}, 404),
+        step("by a viewer", "suspend", "walls", {}, 403, who="viewer"),
+        step("over a holiday", "resume", "paused", {"effective_date": "2025-02-07"},
+             check=lambda body: body["end_date"] == "2025-02-14"),
+        step("before the start", "resume", "paused", {"effective_date": "2025-01-07"}),
+        step("no day named", "resume", "paused", {}),
+        step("a moment", "resume", "paused", {"effective_date": "2025-02-07T10:00:00Z"}),
+        step("not held", "resume", "walls", {}, 409, by="python"),
+        step("foreign", "resume", FOREIGN_CODED, {}, 404),
+        step("by a viewer", "resume", "paused", {}, 403, who="viewer"),
+    ]  # fmt: skip
+
+
 CHANGES = [
+    *programmes(), *activities(), *linked(), *orders(), *paused(),
     *links(), *imported(), *measured(), *given(), *removed(), *profiles(), *taken_out(), *moves(), *shares()
 ]  # fmt: skip
 

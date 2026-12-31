@@ -124,7 +124,7 @@ fn codes(rows: &[Row]) -> Vec<String> {
     codes
 }
 
-fn suggest(parent: Option<&str>, rows: &[Row]) -> Result<String, Stop> {
+pub(crate) fn suggest(parent: Option<&str>, rows: &[Row]) -> Result<String, Stop> {
     let codes = codes(rows);
     let prefix = parent.and_then(|id| rows.iter().position(|row| row.id == id)).map(|at| codes[at].as_str());
     if prefix == Some("") {
@@ -261,6 +261,31 @@ pub(crate) fn plan_move(activity: &str, rows: &[Row], place: &Place) -> Result<O
         }
     }
     Ok(Some(Move { parent, orders, codes }))
+}
+
+/// Whether an activity of the outline has the id.
+pub(crate) fn holds(rows: &[Row], id: &str) -> bool {
+    rows.iter().any(|row| row.id == id)
+}
+
+/// Whether another activity already uses the code.
+pub(crate) fn taken(rows: &[Row], code: &str) -> bool {
+    let code = py_strip(code);
+    !code.is_empty() && rows.iter().any(|row| py_strip(&row.wbs_code) == code)
+}
+
+/// The place of a new activity at the end of a section, and the rows that make room for it.
+pub(crate) fn plan_new(section: &str, rows: &[Row]) -> (i32, HashMap<String, i32>) {
+    let order = ordered(rows);
+    let section = subtree(section, rows);
+    let at = order.iter().rposition(|id| section.contains(id)).map_or(order.len(), |last| last + 1);
+    let current: HashMap<&str, i32> = rows.iter().map(|row| (row.id.as_str(), row.sort_order)).collect();
+    let places = order.iter().enumerate().map(|(place, id)| (id, place + usize::from(place >= at)));
+    let changed = places.filter_map(|(id, place)| {
+        let place = i32::try_from(place).ok()?;
+        (current.get(id.as_str()) != Some(&place)).then(|| (id.clone(), place))
+    });
+    (i32::try_from(at).unwrap_or(i32::MAX), changed.collect())
 }
 
 /// Give the activity another code, and everything below it that starts with the old one.
@@ -419,5 +444,17 @@ mod tests {
         );
         assert!(plan_move("a", &all, &Place::Under("d".into())).is_err());
         assert!(plan_move("a", &all, &beside("b", true)).is_err());
+    }
+
+    /// As `order_with_block_under` and `sort_order_changes` give it.
+    #[test]
+    fn a_new_activity_ends_its_section() {
+        let mut all = rows(&[("a", None, "1"), ("b", Some("a"), "1.1"), ("c", Some("b"), "1.1.1"), ("d", None, "2")]);
+        for (row, at) in all.iter_mut().zip(0..) {
+            row.sort_order = at;
+        }
+        assert_eq!(plan_new("a", &all), (3, HashMap::from([("d".to_owned(), 4)])));
+        assert_eq!(plan_new("d", &all), (4, HashMap::new()));
+        assert!(taken(&all, " 1.1 ") && !taken(&all, " ") && holds(&all, "d"));
     }
 }

@@ -92,7 +92,7 @@ async fn link(change: &mut Change, id: &str) -> Result<Link, Stop> {
 }
 
 /// `refresh_mirror`: the list of predecessors an activity carries, written again from the links.
-async fn mirror(change: &mut Change, successor: &str) -> Result<(), Stop> {
+pub(crate) async fn mirror(change: &mut Change, successor: &str) -> Result<(), Stop> {
     let rows: Vec<(String, Option<String>, Option<i32>)> = sqlx::query_as(
         "SELECT predecessor_id, relationship_type, lag_days FROM oe_schedule_relationship WHERE successor_id = $1",
     )

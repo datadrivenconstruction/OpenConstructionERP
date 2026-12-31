@@ -91,7 +91,7 @@ pub(crate) async fn opened(
     Ok((schedule, project))
 }
 
-async fn lock(change: &mut Change, schedule: &str) -> Result<(), Stop> {
+pub(crate) async fn lock(change: &mut Change, schedule: &str) -> Result<(), Stop> {
     sqlx::query("SELECT id FROM oe_schedule_schedule WHERE id = $1 FOR UPDATE")
         .bind(schedule)
         .execute(change.db())
