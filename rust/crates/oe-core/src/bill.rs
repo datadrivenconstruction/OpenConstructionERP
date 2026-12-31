@@ -1,12 +1,13 @@
 //! What a bill costs, without a database: conversion into the currency of the project, the rate the
 //! resources of a line give, the line, and the markup cascade. Python is `boq/service.py`.
 //!
-//! Lines are stored to four places, half even. Conversion and markups are not rounded on the way;
-//! a total is rounded once, half up, to the minor unit of the currency.
+//! Lines are stored to four places, half even. What a total adds up is named by [`Rounding`]; this
+//! Python knows only [`Rounding::Total`], the next one adds `boq/calculation_basis.py`.
 
 use std::{borrow::Cow, cmp::Ordering, collections::HashMap};
 
 use serde_json::{Map, Value};
+use uuid::Uuid;
 
 use crate::{
     Stop,
@@ -25,11 +26,42 @@ pub fn minor_units(currency: &str) -> u32 {
     listed(&py_strip(currency).to_uppercase())
 }
 
+/// The rule of a total. A total itself is rounded half up to the minor unit under either.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum Rounding {
+    /// Lines and markups are added up unrounded.
+    #[default]
+    Total,
+    /// Each line and markup is rounded to the minor unit first, so that the total is their sum.
+    Lines,
+}
+
+/// The rule of an open bill. `Lines` from the move onto the next Python on.
+pub const IN_USE: Rounding = Rounding::Total;
+
 /// The currency of a project and its rates: units of that currency for one unit of another.
 #[derive(Debug, Default)]
 pub struct Fx {
     pub base: String,
     rates: HashMap<String, String>,
+    pub rounding: Rounding,
+    /// Escalation factors recorded at approval, by markup.
+    pub escalation: HashMap<Uuid, Num>,
+    /// Whether these are the values a locked bill was approved with.
+    pub approved: bool,
+}
+
+/// `rate_map`: a stored list of rates by upper-case code; entries without both are skipped.
+fn rate_map(entries: &Value) -> Result<HashMap<String, String>, Stop> {
+    let mut rates = HashMap::new();
+    for entry in entries.as_array().into_iter().flatten().filter_map(Value::as_object) {
+        let code = py_strip(&text_of(entry, "code")?).to_uppercase();
+        let rate = py_strip(&text_of(entry, "rate")?).to_owned();
+        if !code.is_empty() && !rate.is_empty() {
+            rates.insert(code, rate);
+        }
+    }
+    Ok(rates)
 }
 
 /// Rates from here on are taken for a fault in the table.
@@ -43,15 +75,40 @@ impl Fx {
             Some(text) => serde_json::from_str(text).map_err(|_| Stop::Forward("exchange rates of another shape"))?,
             None => Value::Null,
         };
-        let mut rates = HashMap::new();
-        for entry in stored.as_array().into_iter().flatten().filter_map(Value::as_object) {
-            let code = py_strip(&text_of(entry, "code")?).to_uppercase();
-            let rate = py_strip(&text_of(entry, "rate")?).to_owned();
-            if !code.is_empty() && !rate.is_empty() {
-                rates.insert(code, rate);
+        let base = py_strip(&short).to_uppercase();
+        Ok(Self { base, rates: rate_map(&stored)?, rounding: IN_USE, ..Self::default() })
+    }
+
+    /// `approved_rates`: what a locked bill is calculated with, from its `calculation_basis`, over
+    /// the values of its project. Without a record it was approved under the rule of that time, at
+    /// the rates of the project.
+    pub fn approved(self, record: Option<&Value>) -> Result<Self, Stop> {
+        let Some(record) = record.and_then(Value::as_object) else {
+            return Ok(Self { rounding: Rounding::Total, approved: true, ..self });
+        };
+        let base = match record.get("base_currency").filter(|base| truthy(base)) {
+            Some(base) => shown(base)?.into_owned(),
+            None => self.base,
+        };
+        let mut escalation = HashMap::new();
+        for (markup, factor) in record.get("escalation").and_then(Value::as_object).into_iter().flatten() {
+            if let (Ok(markup), Some(factor)) = (Uuid::parse_str(markup), Num::read(&shown(factor)?)?) {
+                escalation.insert(markup, factor);
             }
         }
-        Ok(Self { base: py_strip(&short).to_uppercase(), rates })
+        let total = record.get("rounding").and_then(Value::as_str) == Some("total");
+        Ok(Self {
+            base: py_strip(&base).to_uppercase(),
+            rates: rate_map(record.get("fx_rates").unwrap_or(&Value::Null))?,
+            rounding: if total { Rounding::Total } else { Rounding::Lines },
+            escalation,
+            approved: true,
+        })
+    }
+
+    /// The places a line and a markup are rounded to before they are added up, if they are.
+    pub fn line_places(&self) -> Option<u32> {
+        (self.rounding == Rounding::Lines).then(|| minor_units(&self.base))
     }
 
     /// The factor into the base currency, `None` when it is needed and there is no usable rate.
@@ -146,20 +203,42 @@ impl Line<'_> {
         self.metadata.get("resources").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_object)
     }
 
-    /// The cost in the base currency. Resources in a foreign currency are converted one by one,
-    /// every other line counts with its stored total.
+    /// What the line adds to the total, in the base currency. Resources in a foreign currency are
+    /// converted one by one, every other line counts with its stored total.
     pub fn cost(&self, fx: &Fx) -> Result<Num, Stop> {
         if py_strip(&text_of(self.metadata, "gaeb_provis")?).to_lowercase() == "withouttotal" {
-            return Ok(Num::ZERO);
+            return fx.line_places().map_or(Ok(Num::ZERO), |places| Num::ZERO.round(places));
         }
+        let mut foreign = false;
         for row in self.resources() {
             let code = row_currency(row)?;
-            if !code.is_empty() && code != fx.base {
-                let rate = rows_total(self.resources(), fx, |row| amount_of(row.get("quantity")))?;
-                return rate.times(Num::read(self.quantity)?.unwrap_or(Num::ZERO));
-            }
+            foreign = foreign || !code.is_empty() && code != fx.base;
         }
-        fx.convert(Num::read(self.total)?.unwrap_or(Num::ZERO), &self.currency())
+        let stored = |text: &str| -> Result<Num, Stop> { Ok(Num::read(text)?.unwrap_or(Num::ZERO)) };
+        let Some(places) = fx.line_places() else {
+            if foreign {
+                let rate = rows_total(self.resources(), fx, |row| amount_of(row.get("quantity")))?;
+                return rate.times(stored(self.quantity)?);
+            }
+            return fx.convert(stored(self.total)?, &self.currency());
+        };
+        // Under the line rule, rows without a quantity price nothing and the stored total counts.
+        let mut counted = false;
+        for row in self.resources() {
+            counted = counted || !finite_amount_of(row.get("quantity"))?.is_zero();
+        }
+        let total = if foreign && counted {
+            let rows: Vec<&Object> = self.resources().collect();
+            let quantity = stored(self.quantity)?;
+            line_total(quantity, derived_rate(&rows, self.metadata, quantity, fx)?)?
+        } else {
+            fx.convert(stored(self.total)?, &self.currency())?
+        };
+        // From 22 digits on a number is no amount.
+        if total.abs().compare(RATE_LIMIT)? != Ordering::Less {
+            return Ok(Num::ZERO);
+        }
+        total.round(places)
     }
 }
 
@@ -295,6 +374,17 @@ fn banded(base: Num, bands: &[(Option<Num>, Num)]) -> Result<Num, Stop> {
 /// The amount of every line, not rounded. `tax_inclusive` is the part of the direct cost that
 /// already has its tax in it, so a tax line is not charged on it.
 pub fn cascade(direct_cost: Num, tax_inclusive: Num, steps: &[Step]) -> Result<Vec<Num>, Stop> {
+    cascade_rounded(direct_cost, tax_inclusive, steps, None)
+}
+
+/// The cascade with every amount rounded half away from zero to `places` before the next one is taken
+/// on it, as [`Fx::line_places`] asks for.
+pub fn cascade_rounded(
+    direct_cost: Num,
+    tax_inclusive: Num,
+    steps: &[Step],
+    places: Option<u32>,
+) -> Result<Vec<Num>, Stop> {
     let mut running = Num::ZERO;
     let mut amounts = Vec::with_capacity(steps.len());
     for step in steps {
@@ -312,6 +402,9 @@ pub fn cascade(direct_cost: Num, tax_inclusive: Num, steps: &[Step]) -> Result<V
             && base.compare(threshold)? != Ordering::Greater
         {
             amount = Num::ZERO;
+        }
+        if let Some(places) = places {
+            amount = amount.round(places)?;
         }
         if step.compounds {
             running = running.plus(amount)?;
@@ -446,5 +539,81 @@ mod tests {
         ] {
             assert_eq!(line_total(num(quantity), num(rate)).unwrap().to_string(), total, "{quantity} x {rate}");
         }
+    }
+
+    /// Expected values are what `boq/service.py` of the next Python answers: `LinePricer` under both
+    /// rules and `_calculate_markup_amounts` with and without `round_lines`.
+    #[test]
+    fn as_next_python_prices_lines() {
+        let rows = json!({"resources": [
+            {"quantity": "1.2345", "unit_rate": "87.65"}, {"quantity": 2, "unit_rate": "10.005", "currency": "usd"},
+            {"quantity": "3", "unit_rate": null, "currency": "USD"},
+            {"quantity": "0.5", "unit_rate": "1234.567", "currency": "AED"}]});
+        let idle = json!({"resources": [{"quantity": "0", "unit_rate": "5", "currency": "USD"}]});
+        let (usd, gbp) = (json!({"currency": "usd"}), json!({"currency": "GBP"}));
+        let (plain, out) = (json!({}), json!({"gaeb_provis": "WithoutTotal"}));
+        let lines = [
+            ("7", "7", &rows),
+            ("7", "7.0050", &idle),
+            ("3", "100.0050", &plain),
+            ("2", "20.0098", &usd),
+            ("2", "20", &gbp),
+            ("2", "20", &out),
+        ];
+        let rates = json!([{"code": "usd", "rate": "0.9137"}, {"code": "AED", "rate": "0"}]);
+        for (base, rule, expected) in [
+            ("EUR", "lines", ["885.43", "7.01", "100.01", "18.28", "0.00", "0.00"]),
+            ("EUR", "total", ["885.4094340", "0.0000", "100.0050", "18.28295426", "0", "0"]),
+            ("JPY", "lines", ["882", "7", "100", "18", "0", "0"]),
+            ("KWD", "lines", ["885.409", "7.005", "100.005", "18.283", "0.000", "0.000"]),
+            ("", "lines", ["5218.50", "7.01", "100.01", "20.01", "20.00", "0.00"]),
+            ("", "total", ["5218.481975", "0", "100.0050", "20.0098", "20", "0"]),
+        ] {
+            let record = json!({"rounding": rule, "base_currency": base, "fx_rates": rates});
+            let fx = Fx::new(Some(base), None).unwrap().approved(Some(&record)).unwrap();
+            for ((quantity, total, metadata), expected) in lines.iter().zip(expected) {
+                let metadata = metadata.as_object().unwrap();
+                let line = Line { unit: "m3", description: "x", quantity, unit_rate: "1", total, metadata };
+                assert_eq!(line.cost(&fx).unwrap().to_string(), expected, "{base} {rule} {total}");
+            }
+        }
+    }
+
+    #[test]
+    fn as_next_python_rounds_markups() {
+        let step =
+            |charge, on_running_sum, is_tax| Step { charge, on_running_sum, is_tax, compounds: true, threshold: None };
+        let num = |text: &str| Num::read(text).unwrap().unwrap();
+        let steps = [
+            step(Charge::Percentage(num("12.5")), false, false),
+            step(Charge::Percentage(num("7.3")), true, false),
+            step(Charge::Fixed(num("0.005")), false, false),
+            step(Charge::Percentage(num("19")), true, true),
+        ];
+        for (places, expected) in [
+            (None, ["154.32125", "101.38906125", "0.005", "283.1542091375"]),
+            (Some(2), ["154.32", "101.39", "0.01", "283.16"]),
+            (Some(0), ["154", "101", "0", "283"]),
+            (Some(3), ["154.321", "101.389", "0.005", "283.154"]),
+        ] {
+            let amounts = cascade_rounded(num("1234.57"), Num::ZERO, &steps, places).unwrap();
+            let amounts: Vec<String> = amounts.iter().map(ToString::to_string).collect();
+            assert_eq!(amounts, expected, "{places:?}");
+        }
+    }
+
+    #[test]
+    fn as_next_python_reads_a_basis() {
+        let open = || Fx::new(Some("CHF"), Some(r#"[{"code":"USD","rate":"0.9"}]"#)).unwrap();
+        let old = open().approved(None).unwrap();
+        assert_eq!((old.base.as_str(), old.rounding, old.approved), ("CHF", Rounding::Total, true));
+        assert_eq!(old.factor("USD").unwrap().unwrap().to_string(), "0.9");
+        let record = json!({"base_currency": " usd ", "fx_rates": [{"code": "eur", "rate": " 1.1 "}, {"code": "", "rate": "2"}, 5],
+                            "escalation": {"6ba7b810-9dad-11d1-80b4-00c04fd430c8": "1.05", "no": "2"}});
+        let locked = open().approved(Some(&record)).unwrap();
+        assert_eq!((locked.base.as_str(), locked.rounding, locked.line_places()), ("USD", Rounding::Lines, Some(2)));
+        assert_eq!(locked.factor("EUR").unwrap().unwrap().to_string(), "1.1");
+        assert_eq!(locked.factor("CHF").unwrap().map(|rate| rate.to_string()), None);
+        assert_eq!(locked.escalation.values().map(ToString::to_string).collect::<Vec<_>>(), ["1.05"]);
     }
 }
