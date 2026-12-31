@@ -1953,3 +1953,65 @@ CASES += [
     refused("by a viewer", {}, 403, who="viewer"),
     raised("approved at once", {"status": "approved"}, by="python"),
 ]
+
+
+async def open_books(world: World) -> None:
+    await drafted(world)
+    await no_budget(world)
+
+
+def amended(name: str, at: int, body: Any, rows: int = 1, **how: Any) -> Case:
+    """A change of the approved (0) or the pending (1) CHF invoice."""
+    how.setdefault("before", open_books)
+    leaves = {"UPDATE oe_finance_invoice": rows} if rows else {}
+    path = ROOT + PAYABLES[at]
+    return Case(
+        f"invoice change: {name}", path, method="PATCH", body=body, leaves=leaves, **how
+    )
+
+
+def kept(name: str, at: int, body: Any, expect: int, **how: Any) -> Case:
+    return amended(name, at, body, rows=0, expect=expect, by="python", **how)
+
+
+CASES += [
+    amended(
+        "figures of a pending one",
+        1,
+        {"amount_subtotal": "200", "tax_amount": "38.5"},
+        again=200,
+    ),
+    amended(
+        "its total stated",
+        1,
+        {"amount_subtotal": "200", "tax_amount": "38", "amount_total": "238.01"},
+    ),
+    amended(
+        "back to draft",
+        1,
+        {"status": "draft", "notes": " held ", "due_date": "2026-06-01"},
+        again=200,
+    ),
+    amended("cancelled after approval", 0, {"status": "cancelled"}, again=200),
+    amended(
+        "a note on an approved one",
+        0,
+        {"notes": None, "scheduled_payment_date": "2099-01-15"},
+    ),
+    kept("an approved amount", 0, {"amount_subtotal": "1"}, 409),
+    kept("the total is off", 1, {"amount_total": "1"}, 400),
+    kept("no such status", 1, {"status": "lost"}, 400),
+    kept("no such move", 0, {"status": "draft"}, 400),
+    kept("a negative amount", 1, {"tax_amount": "-1"}, 422),
+    kept("by a viewer", 1, {"notes": "x"}, 403, who="viewer"),
+    kept("somebody outside", 1, {"notes": "x"}, 404, who="stranger"),
+    Case(
+        "invoice change: new lines",
+        ROOT + PAYABLES[1],
+        method="PATCH",
+        body={"line_items": []},
+        by="python",
+        before=open_books,
+        leaves=None,
+    ),
+]

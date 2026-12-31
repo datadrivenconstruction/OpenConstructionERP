@@ -1,5 +1,6 @@
-//! `POST /finance/`: a draft or submitted invoice with its lines. Whatever needs the posting rules,
-//! an order, an agreement, documents, several taxes, a country tax rate or a position is Python's.
+//! `POST /finance/` and `PATCH /finance/{id}`: a draft or submitted invoice with its lines, and a
+//! change of an invoice's header. Whatever needs the posting rules, an order, an agreement,
+//! documents, several taxes, a country tax rate, a position or new lines is Python's.
 
 use http::Method;
 use oe_core::{
@@ -7,6 +8,7 @@ use oe_core::{
     body::{self, id, stripped},
     new_id,
     num::Num,
+    projects,
     stored::Record,
 };
 use serde_json::{Map, Value};
@@ -15,6 +17,18 @@ use sqlx::PgConnection;
 use crate::{MISSING, budget_sync, reads};
 
 pub(crate) fn routes(module: Module) -> Module {
+    let change = Access::NoProject {
+        permission: Some("finance.update"),
+        reason: "the handler checks the project of the invoice",
+    };
+    let module = module.write_body(
+        "update_invoice",
+        Method::PATCH,
+        "/api/v1/finance/{invoice_id}",
+        change,
+        State::On,
+        update_invoice,
+    );
     module.write_body(
         "create_invoice",
         Method::POST,
@@ -384,5 +398,188 @@ async fn create_invoice(ctx: Ctx, user: Principal, sent: NewInvoice, mut change:
         Reply::json(&answer)?.created(),
         History::Silent("Python writes none for a new invoice"),
         Events::Silent("Python publishes none for a new invoice"),
+    ))
+}
+
+struct InvoiceChange {
+    status: Option<String>,
+    date: Option<String>,
+    due: Option<Option<String>>,
+    scheduled: Option<Option<String>>,
+    currency: Option<String>,
+    subtotal: Option<String>,
+    tax: Option<String>,
+    retention: Option<String>,
+    total: Option<String>,
+    tax_config: Option<String>,
+    terms: Option<String>,
+    notes: Option<Option<String>>,
+    category: Option<Option<String>>,
+}
+
+impl Input for InvoiceChange {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let by_python = [
+            "contact_id",
+            "invoice_direction",
+            "tax_components",
+            "document_ids",
+            "purchase_order_id",
+            "subcontract_agreement_id",
+            "line_items",
+            "metadata",
+        ];
+        for name in by_python {
+            if !matches!(fields.get(name, |value| Some(value.clone()))?, Field::Absent) {
+                return Err(Stop::Forward("links, taxes, documents, lines and metadata are changed by Python"));
+            }
+        }
+        let category = fields.get("category", stripped(0, 30))?.sent();
+        if let Some(Some(category)) = &category
+            && !["material", "equipment", "subcontractor", "other"].contains(&category.as_str())
+        {
+            return Err(Stop::Forward("no such category"));
+        }
+        let due = fields.get("due_date", dated)?.sent();
+        if due.as_ref().and_then(Option::as_deref) == Some("") {
+            return Err(Stop::Forward("an empty due date is refused"));
+        }
+        Ok(Self {
+            status: sent_text(fields.get("status", stripped(0, 50))?)?,
+            date: sent_text(fields.get("invoice_date", stripped(0, 20))?)?,
+            due,
+            scheduled: fields.get("scheduled_payment_date", dated)?.sent(),
+            currency: sent_text(fields.get("currency_code", stripped(0, 10))?)?,
+            subtotal: sent_text(fields.get("amount_subtotal", plain(2))?)?,
+            tax: sent_text(fields.get("tax_amount", plain(2))?)?,
+            retention: sent_text(fields.get("retention_amount", plain(2))?)?,
+            total: sent_text(fields.get("amount_total", plain(2))?)?,
+            tax_config: sent_text(fields.get("tax_config_id", stripped(0, 36))?)?,
+            terms: sent_text(fields.get("payment_terms_days", stripped(0, 10))?)?,
+            notes: fields.get("notes", stripped(0, 5000))?.sent(),
+            category,
+        })
+    }
+}
+
+/// `_INVOICE_STATUS_TRANSITIONS`, to the statuses that run neither the posting nor the release rules.
+fn may_move(from: &str, to: &str) -> bool {
+    matches!(
+        (from, to),
+        ("draft", "pending" | "cancelled")
+            | ("pending", "draft" | "cancelled")
+            | ("approved" | "sent", "cancelled")
+            | ("cancelled", "draft")
+    )
+}
+
+async fn update_invoice(ctx: Ctx, user: Principal, sent: InvoiceChange, mut change: Change) -> Result<Written, Stop> {
+    let id = ctx.id("invoice_id")?;
+    let found: Option<(String, String, String, String, bool)> = sqlx::query_as(
+        "SELECT project_id, status, amount_subtotal::text, tax_amount::text, \
+         COALESCE(tax_components::text NOT IN ('[]', 'null'), false) FROM oe_finance_invoice WHERE id = $1",
+    )
+    .bind(id)
+    .fetch_optional(change.db())
+    .await?;
+    let (project, status, stored_subtotal, stored_tax, several) = found.ok_or(MISSING)?;
+    projects::check(&ctx.pool, &project, &user, Rule::Shared).await?;
+    let moved = sent.status.as_deref().filter(|next| *next != status);
+    if moved.is_some_and(|next| !may_move(&status, next)) {
+        return Err(Stop::Forward("a move Python refuses or checks"));
+    }
+    let resulting = sent.status.as_deref().filter(|next| !next.is_empty()).unwrap_or(&status);
+    let editable = |status: &str| status == "draft" || status == "pending";
+    let money = sent.subtotal.is_some() || sent.tax.is_some() || sent.total.is_some() || sent.currency.is_some();
+    let kept = money || sent.retention.is_some() || sent.tax_config.is_some();
+    if !editable(&status) && !editable(resulting) && kept {
+        return Err(Stop::Forward("an issued invoice keeps its figures"));
+    }
+    if several && money {
+        return Err(Stop::Forward("several named taxes are computed by Python"));
+    }
+    let subtotal = sent.subtotal.clone().unwrap_or(stored_subtotal);
+    let tax = sent.tax.clone().unwrap_or(stored_tax);
+    let gross = value(&subtotal)?.plus(value(&tax)?)?;
+    if let Some(total) = &sent.total
+        && value(total)?.minus(gross)?.abs().compare(value("0.02")?)?.is_gt()
+    {
+        return Err(Stop::Forward("the total does not add up"));
+    }
+    let total =
+        sent.total.clone().or_else(|| (sent.subtotal.is_some() || sent.tax.is_some()).then(|| gross.to_string()));
+    let submitted = moved == Some("pending");
+    let changed = moved.is_some()
+        || kept
+        || total.is_some()
+        || sent.status.is_some()
+        || sent.date.is_some()
+        || sent.due.is_some()
+        || sent.scheduled.is_some()
+        || sent.terms.is_some()
+        || sent.notes.is_some()
+        || sent.category.is_some();
+    if changed {
+        sqlx::query(
+            "UPDATE oe_finance_invoice SET status = COALESCE($2, status), invoice_date = COALESCE($3, invoice_date), \
+             due_date = CASE WHEN $4 THEN $5 ELSE due_date END, \
+             scheduled_payment_date = CASE WHEN $6 THEN $7 ELSE scheduled_payment_date END, \
+             currency_code = COALESCE($8, currency_code), \
+             amount_subtotal = COALESCE($9::numeric, amount_subtotal), \
+             tax_amount = COALESCE($10::numeric, tax_amount), \
+             retention_amount = COALESCE($11::numeric, retention_amount), \
+             amount_total = COALESCE($12::numeric, amount_total), tax_config_id = COALESCE($13, tax_config_id), \
+             payment_terms_days = COALESCE($14, payment_terms_days), notes = CASE WHEN $15 THEN $16 ELSE notes END, \
+             category = CASE WHEN $17 THEN $18 ELSE category END, \
+             submitted_by = CASE WHEN $19 THEN $20 ELSE submitted_by END, \
+             submitted_at = CASE WHEN $19 THEN to_char(clock_timestamp() AT TIME ZONE 'UTC', \
+             'YYYY-MM-DD\"T\"HH24:MI:SS.US\"+00:00\"') ELSE submitted_at END, \
+             updated_at = clock_timestamp() WHERE id = $1",
+        )
+        .bind(id)
+        .bind(&sent.status)
+        .bind(&sent.date)
+        .bind(sent.due.is_some())
+        .bind(sent.due.clone().flatten())
+        .bind(sent.scheduled.is_some())
+        .bind(sent.scheduled.clone().flatten())
+        .bind(&sent.currency)
+        .bind(&sent.subtotal)
+        .bind(&sent.tax)
+        .bind(&sent.retention)
+        .bind(&total)
+        .bind(&sent.tax_config)
+        .bind(&sent.terms)
+        .bind(sent.notes.is_some())
+        .bind(sent.notes.clone().flatten())
+        .bind(sent.category.is_some())
+        .bind(sent.category.clone().flatten())
+        .bind(submitted)
+        .bind(&user.id)
+        .execute(change.db())
+        .await?;
+    }
+    budget_sync::sync(change.db(), &project).await?;
+
+    let mut rows: Vec<reads::Invoice> = sqlx::query_as(reads::INVOICE).bind(id).fetch_all(change.db()).await?;
+    reads::complete(&ctx, &mut rows).await?;
+    let mut answer = rows.pop().ok_or(MISSING)?;
+    // The fields Python set keep the text they were sent in.
+    if let Some(subtotal) = sent.subtotal {
+        answer.amount_subtotal = subtotal;
+    }
+    if let Some(tax) = sent.tax {
+        answer.tax_amount = tax;
+    }
+    if let Some(retention) = sent.retention {
+        answer.retention_amount = retention;
+    }
+    if let Some(total) = total {
+        answer.amount_total = total;
+    }
+    Ok(change.done(
+        Reply::json(&answer)?,
+        History::Silent("Python writes none for a header change"),
+        Events::Silent("Python publishes none for a header change"),
     ))
 }
