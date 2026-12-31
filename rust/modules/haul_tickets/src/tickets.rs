@@ -238,6 +238,7 @@ pub(crate) async fn detail(ctx: Ctx, user: Principal) -> Outcome {
         .await
         .map_err(failed)?
     };
+    ctx.state.runs_as_shipped("haul_tickets")?;
     ticket.findings = findings::of(&ticket, &limits, same)?;
     Reply::json(&ticket)
 }

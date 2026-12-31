@@ -5,7 +5,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from kit import Case, World
+from kit import Case, World, changed_rules
 
 TABLES = [
     "oe_haul_tickets_ticket",
@@ -646,3 +646,5 @@ CASES += [
     removal("by a viewer", INVOICE, 403, who="viewer"),
     removal("without a sign-in", INVOICE, 401, who=None),
 ]
+
+CASES += changed_rules("haul_tickets", f"{ROOT}/tickets/{FULL}")

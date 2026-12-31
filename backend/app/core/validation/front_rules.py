@@ -43,6 +43,7 @@ SETS: dict[str, tuple[str, str]] = {
     "temporary_works": ("app.modules.temporary_works.validators", "TEMPORARY_WORKS_RULES"),
     "transmittals": ("app.modules.transmittals.validators", "TRANSMITTALS_RULES"),
     "schedule_delay": ("app.modules.schedule_advanced.validators", "DELAY_RULES"),
+    "haul_tickets": ("app.modules.haul_tickets.validators", "TICKET_RULE_CLASSES"),
 }
 
 
