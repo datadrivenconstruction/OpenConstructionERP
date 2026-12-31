@@ -257,6 +257,8 @@ _RULES: tuple[ValidationRule, ...] = (
     ReconciliationBalanceRule(),
     CurrencyConsistentRule(),
 )
+#: The classes, for the front server, which runs the same checks.
+RULE_CLASSES: tuple[type[ValidationRule], ...] = tuple(type(rule) for rule in _RULES)
 
 
 def register_service_charges_validation_rules() -> None:

@@ -82,6 +82,7 @@ fn listed(years: &[i32]) -> String {
 }
 
 pub(crate) async fn validate(ctx: Ctx, user: Principal) -> Outcome {
+    ctx.state.runs_as_shipped("service_charges")?;
     let association = owned(&ctx, &user).await?;
     let id = association.id.0.as_str();
     let keys: Vec<Key> = sqlx::query_as(KEYS).bind(id).fetch_all(&ctx.pool).await.map_err(failed)?;

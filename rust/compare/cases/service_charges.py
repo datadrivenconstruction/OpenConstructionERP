@@ -6,7 +6,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal as D
 from typing import Any
 
-from kit import UNKNOWN, Case, World
+from kit import UNKNOWN, Case, World, changed_rules
 
 TABLES = [
     "oe_service_charges_reconciliation",
@@ -508,3 +508,5 @@ WRITES = [
 ]
 
 CASES += WRITES
+
+CASES += changed_rules("service_charges", API + "{sc_clean}/validate")
