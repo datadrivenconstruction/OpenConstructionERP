@@ -99,6 +99,24 @@ async def seed(world: World) -> None:
         world.objects[f"ncr_id_{place}"] = await ncr(at, place)
     for at, status in enumerate(("closed", "void"), 960):
         world.objects[status] = await ncr(at, "own", status=status)
+    old = START - timedelta(days=400)
+    fixed = {"status": "verification", "created_at": old, "root_cause": "Mörtel", "corrective_action": "neu verfugt"}
+    for at, (name, values) in enumerate(
+        {
+            "fixed": {},
+            "costly": {"cost_impact": "1250.50", "schedule_impact_days": 3, "due_date": date(2026, 6, 1)},
+            "free": {"cost_impact": "0", "metadata": json.dumps({"b": 1})},
+            "unexplained": {"root_cause": " "},
+            "uncorrected": {"corrective_action": None},
+            "corrected_with_blanks": {"corrective_action": "  "},
+            "undescribed": {"cost_impact": "5", "description": " "},
+        }.items(),
+        970,
+    ):
+        world.objects[name] = await ncr(at, **{**fixed, **values})
+    for project in ("foreign", "own", "company", "archived"):
+        world.objects[f"open_{project}"] = await ncr(980, project, **fixed)
+    world.objects["open_shared"] = world.objects["fixed"]
 
 
 def titles(*wanted: str):  # noqa: ANN201
@@ -140,7 +158,8 @@ CASES = [
 ]
 
 
-RECORDS = {"DELETE " + LIST + "{ncr_id}": True}
+CLOSE = LIST + "{ncr_id}/close/"
+RECORDS = {"DELETE " + LIST + "{ncr_id}": True, CLOSE: "open"}
 ONCE = {"DELETE oe_ncr_ncr": 1}
 CASES += removal_cases(LIST + "{}", FULL, FOREIGN, ONCE)
 CASES.append(at_once(LIST + "{}", FULL, ONCE))
@@ -148,4 +167,31 @@ CASES += [
     Case(f"removal of a {status} report{note}", LIST + f"{{{status}}}", method="DELETE", who="lead", expect=409, **how)
     for status in ("closed", "void")
     for note, how in (("", {"leaves": {}}), (", German", {"leaves": {}, "headers": {"Accept-Language": "de"}}))
+]
+
+
+def close(name: str, record: str, expect: int = 200, **how: Any) -> Case:
+    how = {"who": "manager", "leaves": {} if expect >= 400 else None} | how
+    return Case(f"closing {name}", f"{LIST}{record}/close/", method="POST", expect=expect, **how)
+
+
+CLOSED = {"UPDATE oe_ncr_ncr": 1, "INSERT oe_activity_log": 1}
+CASES += [
+    close(
+        "a corrected report", "{fixed}", leaves=CLOSED, check=lambda body: body["verified_by"] and body["verified_at"]
+    ),
+    close("one that costs", "{costly}", check=lambda body: body["cost_impact"] == "1250.50"),
+    close("one that costs nothing", "{free}", check=lambda body: body["status"] == "closed"),
+    close("one without a cause", "{unexplained}", 422, by="python"),
+    close("one without a correction", "{uncorrected}", 400),
+    close("one with a blank correction", "{corrected_with_blanks}", 422, by="python"),
+    close("a cost nobody describes", "{undescribed}", 422, by="python"),
+    close("one that is under review", FULL, 400),
+    close("one that is under review, German", FULL, 400, headers={"Accept-Language": "de"}),
+    close("a closed one", "{closed}", 400, who="lead"),
+    close("a void one", "{void}", 400, who="lead"),
+    close("one of a foreign project", "{open_foreign}", 404, who="stranger"),
+    close("nothing", UNKNOWN, 404),
+    close("without the right", "{fixed}", 403, who="viewer"),
+    close("twice", "{fixed}", again=400, leaves=CLOSED),
 ]

@@ -19,11 +19,13 @@ pub fn module() -> Module {
     let by_id = Access::NoProject { permission: None, reason: "the handler checks the project the report belongs to" };
     let removal =
         Access::NoProject { permission: Some("ncr.delete"), reason: "the handler checks the project of the record" };
+    let change = Access::NoProject { permission: Some("ncr.update"), reason: "the handler checks the project first" };
     Module::new("ncr")
         .get("list", "/api/v1/ncr/", of_project, State::On, list)
         .reading(|ctx| Filter::read(ctx).map(drop))
         .get("detail", "/api/v1/ncr/{ncr_id}", by_id, State::On, detail)
         .write("delete_ncr", Method::DELETE, "/api/v1/ncr/{ncr_id}", removal, State::On, write::delete)
+        .write("close_ncr", Method::POST, "/api/v1/ncr/{ncr_id}/close/", change, State::On, write::close)
 }
 
 #[derive(sqlx::FromRow)]
