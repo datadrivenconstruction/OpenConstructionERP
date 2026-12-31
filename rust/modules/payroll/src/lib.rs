@@ -1,7 +1,12 @@
 //! Payroll batches with their entries, how their hours agree with the site records, and the periods of a project.
 
 mod agreement;
+mod deductions;
+mod period;
 
+use std::collections::HashMap;
+
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask,
     json::truthy,
@@ -19,6 +24,7 @@ const NO_BATCH: Stop = Stop::Forward("no such batch, which Python says");
 pub fn module() -> Module {
     let batch = Access::NoProject { permission: Some(READ), reason: "the handler checks the project of the batch" };
     let named = Access::NoProject { permission: Some(READ), reason: "the handler checks the project named" };
+    let project = Access::Project { permission: Some(READ), rule: Rule::Shared };
     Module::new("payroll")
         .get("get_batch", "/api/v1/payroll/batches/{batch_id}", batch, State::On, get_batch)
         .get(
@@ -29,6 +35,26 @@ pub fn module() -> Module {
             agreement::reconcile_batch,
         )
         .get("period_dashboard", "/api/v1/payroll/dashboard/", named, State::On, period_dashboard)
+        .get("list_batches", "/api/v1/payroll/projects/{project_id}/batches/", project, State::On, list_batches)
+        .get("list_periods", "/api/v1/payroll/projects/{project_id}/periods/", project, State::On, list_periods)
+        .get(
+            "get_period",
+            "/api/v1/payroll/periods/{period_id}",
+            Access::NoProject { permission: Some(READ), reason: "the handler checks the project of the period" },
+            State::On,
+            period::get_period,
+        )
+        .write(
+            "remove_deduction",
+            Method::DELETE,
+            "/api/v1/payroll/batches/{batch_id}/entries/{entry_id}/deductions/{deduction_id}/",
+            Access::NoProject {
+                permission: Some("payroll.manage"),
+                reason: "the handler checks the project of the batch",
+            },
+            State::On,
+            deductions::remove,
+        )
         .shipped("rule_profiles", "/api/v1/payroll/rule-profiles/", Access::Permission(READ))
 }
 
@@ -95,24 +121,33 @@ struct Batch {
     metadata_: Stored<Record>,
     created_at: String,
     updated_at: String,
+    /// Not in a list of batches.
     #[sqlx(skip)]
-    entries: Vec<Entry>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    entries: Option<Vec<Entry>>,
 }
 
-const BATCH: &str = concat!(
-    "SELECT b.id, b.project_id, b.period_label, b.period_start, b.period_end, b.status, b.currency, b.total_hours, ",
-    "b.total_amount, b.total_deductions, b.total_net, b.entry_count, b.notes, b.created_by, ",
-    moment!("b.submitted_at"),
-    " AS submitted_at, b.submitted_by, ",
-    moment!("b.approved_at"),
-    " AS approved_at, b.approved_by, ",
-    moment!("b.posted_at"),
-    " AS posted_at, b.posted_by, b.gl_transaction_ref, b.metadata::text AS metadata_, ",
-    moment!("b.created_at"),
-    " AS created_at, ",
-    moment!("b.updated_at"),
-    " AS updated_at FROM oe_payroll_batch b WHERE b.id = $1"
-);
+macro_rules! batches {
+    ($tail:literal) => {
+        concat!(
+            "SELECT b.id, b.project_id, b.period_label, b.period_start, b.period_end, b.status, b.currency, ",
+            "b.total_hours, b.total_amount, b.total_deductions, b.total_net, b.entry_count, b.notes, b.created_by, ",
+            moment!("b.submitted_at"),
+            " AS submitted_at, b.submitted_by, ",
+            moment!("b.approved_at"),
+            " AS approved_at, b.approved_by, ",
+            moment!("b.posted_at"),
+            " AS posted_at, b.posted_by, b.gl_transaction_ref, b.metadata::text AS metadata_, ",
+            moment!("b.created_at"),
+            " AS created_at, ",
+            moment!("b.updated_at"),
+            " AS updated_at FROM oe_payroll_batch b WHERE ",
+            $tail
+        )
+    };
+}
+
+const BATCH: &str = batches!("b.id = $1");
 
 const ENTRIES: &str = concat!(
     "SELECT e.id, e.batch_id, e.resource_id, e.worker, e.work_date, e.hours, e.rate, e.amount, e.net_amount, ",
@@ -142,20 +177,57 @@ async fn opened(ctx: &Ctx, user: &Principal) -> Result<Batch, Stop> {
     Ok(batch)
 }
 
-async fn get_batch(ctx: Ctx, user: Principal) -> Outcome {
-    let mut batch = opened(&ctx, &user).await?;
-    batch.entries = sqlx::query_as(ENTRIES).bind(&batch.id.0).fetch_all(&ctx.pool).await.map_err(failed)?;
-    let deductions: Vec<Deduction> =
-        sqlx::query_as(DEDUCTIONS).bind(&batch.id.0).fetch_all(&ctx.pool).await.map_err(failed)?;
-    let mut by_entry: std::collections::HashMap<String, Vec<Deduction>> = std::collections::HashMap::new();
+/// The batch as the detail shows it: each entry with its deductions.
+fn detailed(batch: Batch, mut entries: Vec<Entry>, deductions: Vec<Deduction>) -> Batch {
+    let mut by_entry: HashMap<String, Vec<Deduction>> = HashMap::new();
     for deduction in deductions {
         by_entry.entry(deduction.entry_id.0.clone()).or_default().push(deduction);
     }
-    for entry in &mut batch.entries {
+    for entry in &mut entries {
         entry.deductions = by_entry.remove(&entry.id.0).unwrap_or_default();
     }
-    Reply::json(&batch)
+    Batch { entries: Some(entries), ..batch }
 }
+
+async fn get_batch(ctx: Ctx, user: Principal) -> Outcome {
+    let batch = opened(&ctx, &user).await?;
+    let entries: Vec<Entry> = sqlx::query_as(ENTRIES).bind(&batch.id.0).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let deductions: Vec<Deduction> =
+        sqlx::query_as(DEDUCTIONS).bind(&batch.id.0).fetch_all(&ctx.pool).await.map_err(failed)?;
+    Reply::json(&detailed(batch, entries, deductions))
+}
+
+async fn list_batches(ctx: Ctx, _: Principal) -> Outcome {
+    let offset = ask::whole(&ctx, "offset", 0, i64::MAX)?.unwrap_or(0);
+    let limit = ask::whole(&ctx, "limit", 1, 500)?.unwrap_or(100);
+    let batches: Vec<Batch> =
+        sqlx::query_as(batches!("b.project_id = $1 ORDER BY b.created_at DESC OFFSET $2 LIMIT $3"))
+            .bind(ctx.project()?)
+            .bind(offset)
+            .bind(limit)
+            .fetch_all(&ctx.pool)
+            .await
+            .map_err(failed)?;
+    Reply::json(&batches)
+}
+
+macro_rules! periods {
+    ($tail:literal) => {
+        concat!(
+            "SELECT p.id, p.project_id, p.label, p.period_start::text AS period_start, ",
+            "p.period_end::text AS period_end, p.country, p.rule_profile, p.status, p.currency, ",
+            "p.total_hours::text AS total_hours, p.total_gross::text AS total_gross, ",
+            "p.total_burden::text AS total_burden, p.metadata::text AS metadata, ",
+            moment!("p.locked_at"),
+            " AS locked_at, ",
+            moment!("p.exported_at"),
+            " AS exported_at, p.posted_ref FROM oe_payroll_period p WHERE ",
+            $tail
+        )
+    };
+}
+
+const PERIOD: &str = periods!("p.id = $1");
 
 #[derive(FromRow)]
 struct Period {
@@ -172,6 +244,9 @@ struct Period {
     total_gross: String,
     total_burden: String,
     metadata: Stored<Value>,
+    locked_at: Option<String>,
+    exported_at: Option<String>,
+    posted_ref: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -209,19 +284,39 @@ fn inside(metadata: &Value, key: &str) -> Result<Value, Stop> {
     .map(|value| value.unwrap_or_else(|| Value::Object(Map::new())))
 }
 
+/// The periods of a project, the latest first.
+async fn periods(ctx: &Ctx, project: &str) -> Result<Vec<Period>, Stop> {
+    sqlx::query_as(periods!("p.project_id = $1 ORDER BY p.period_start DESC"))
+        .bind(project)
+        .fetch_all(&ctx.pool)
+        .await
+        .map_err(failed)
+}
+
+#[derive(Serialize)]
+struct Periods {
+    items: Vec<Header>,
+    total: usize,
+    offset: usize,
+    limit: usize,
+}
+
+async fn list_periods(ctx: Ctx, _: Principal) -> Outcome {
+    let whole = |name, least, most, usual| -> Result<usize, Stop> {
+        let asked = ask::whole(&ctx, name, least, most)?.map(usize::try_from);
+        asked.transpose().map_err(|_| Stop::Forward("a page out of reach")).map(|number| number.unwrap_or(usual))
+    };
+    let (offset, limit) = (whole("offset", 0, i64::MAX, 0)?, whole("limit", 1, 100, 50)?);
+    let rows = periods(&ctx, ctx.project()?).await?;
+    let total = rows.len();
+    let items = rows.into_iter().skip(offset).take(limit).map(header).collect::<Result<_, _>>()?;
+    Reply::json(&Periods { items, total, offset, limit })
+}
+
 async fn period_dashboard(ctx: Ctx, user: Principal) -> Outcome {
     let project = ask::id(&ctx, "project_id")?.ok_or(Stop::Forward("the figures without a project"))?;
     projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
-    let periods: Vec<Period> = sqlx::query_as(
-        "SELECT id, project_id, label, period_start::text AS period_start, period_end::text AS period_end, country, \
-         rule_profile, status, currency, total_hours::text AS total_hours, total_gross::text AS total_gross, \
-         total_burden::text AS total_burden, metadata::text AS metadata FROM oe_payroll_period \
-         WHERE project_id = $1 ORDER BY oe_payroll_period.period_start DESC",
-    )
-    .bind(project)
-    .fetch_all(&ctx.pool)
-    .await
-    .map_err(failed)?;
+    let periods = periods(&ctx, project).await?;
     let mut by_status = Map::new();
     for period in &periods {
         let count = by_status.get(&period.status).and_then(Value::as_u64).unwrap_or(0) + 1;

@@ -16,17 +16,24 @@ DASHBOARD = f"{API}dashboard/"
 ID = "9a7e0000-0000-4000-8000-{:012}"
 APART = ID.format(9000)
 FULL, FOREIGN, BARE, ODD, UNKNOWN = (ID.format(i) for i in range(1, 6))
+DRAFT, FOREIGN_DRAFT, APPROVED = (ID.format(i) for i in range(6, 9))
+#: Payslips and their deductions in the shared project.
+PAID, CLAMPED, ELSEWHERE = (ID.format(100 + i) for i in (61, 62, 70))
+WEEKLY = ID.format(405)
 SMITH, DIGGER = ID.format(50), ID.format(51)
 START = datetime(2026, 3, 1, tzinfo=UTC)
 DAY = date(2026, 3, 2)
 
 TABLES = [
-    "oe_payroll_batch", "oe_payroll_entry", "oe_payroll_deduction", "oe_payroll_period",
+    "oe_payroll_batch", "oe_payroll_entry", "oe_payroll_deduction", "oe_payroll_period", "oe_payroll_period_line",
+    "oe_payroll_period_event", "oe_certpay_week",
 ]  # fmt: skip
 
 
 async def seed(world: World) -> None:
     ben = world.people["ben"]
+    await drafts(world)
+    await weekly(world)
     await batch(world, FOREIGN, world.projects["foreign"], "2026-03-01", "2026-03-07")
     await entry(world, FOREIGN, 90, "fremd", "2026-03-02", "8")
     for at, (project, month, state, extra) in enumerate(
@@ -44,6 +51,77 @@ async def seed(world: World) -> None:
             status=state, currency="EUR", total_hours=Decimal("160"), total_gross=Decimal("1234.5"),
             total_burden=Decimal(0), metadata=json.dumps(extra), created_by=ben,
         )  # fmt: skip
+
+
+async def drafts(world: World) -> None:
+    """Batches whose payslips can still be changed, and one that is approved."""
+    shared = world.projects["shared"]
+    for key, project, state, first in (
+        (DRAFT, shared, "draft", 60),
+        (APPROVED, shared, "approved", 70),
+        (FOREIGN_DRAFT, world.projects["foreign"], "draft", 80),
+    ):
+        await batch(world, key, project, "2026-03-02", "2026-03-06", status=state, total_amount="250.00", entry_count=3)
+        await entry(world, key, first, "untouched", "2026-03-02", "8")
+        await entry(world, key, first + 1, "paid", "2026-03-03", "8", net_amount="124.99")
+        await entry(world, key, first + 2, "clamped", "2026-03-04", "8", amount="80", net_amount="0.00")
+    for number, of, amount in (
+        (60, 161, "15.005"),
+        (61, 161, "10.00"),
+        (62, 161, "tbd"),
+        (63, 162, "100"),
+        (64, 162, "90"),
+        (70, 171, "5.00"),
+        (80, 181, "5.00"),
+    ):
+        await world.add(
+            "oe_payroll_deduction", id=ID.format(200 + number), entry_id=ID.format(of), label=f"line {number}",
+            deduction_type="tax", mode="fixed", value=amount, base_amount="0", amount=amount, currency="EUR",
+            ordinal=number, metadata="{}",
+        )  # fmt: skip
+
+
+async def weekly(world: World) -> None:
+    """A period with something for every rule, its events and its certified weeks."""
+    ann, own = world.people["ann"], world.projects["own"]
+    breaches = [
+        {"employee_id": SMITH, "employee": "Müller", "scope": "week", "period": "2026-W23", "hours": "61.50",
+         "limit": "60"},
+    ]  # fmt: skip
+    extra = {
+        "flags": {"prevailing_wage": True}, "totals_by_type": {"regular": "7.50"}, "max_hours_breaches": breaches,
+    }  # fmt: skip
+    await world.add(
+        "oe_payroll_period", id=WEEKLY, project_id=own, label="Juni", period_start=date(2026, 6, 1),
+        period_end=date(2026, 6, 7), country="US", rule_profile="neutral", status="exported", currency="USD",
+        total_hours=Decimal("10"), total_gross=Decimal("0"), total_burden=Decimal(0), metadata=json.dumps(extra),
+        locked_at=START, locked_by=ann, exported_at=START + timedelta(microseconds=70), posted_ref="P-1",
+    )  # fmt: skip
+    for at, (name, code, kind, hours, rate, approved) in enumerate(
+        (
+            ("Müller", "", "regular", "8", "20.1234", False),
+            ("Müller", " ", "overtime", "2.5", "20.1234", False),
+            ("Müller", "A1", "overtime_weekly", "1", "20", True),
+            ("Schmidt", "A1", "regular", "8", "0", False),
+            ("Schmidt", "A1", "overtime", "0", "0", False),
+            ("Weber", "", "per_diem", "0", "0", False),
+        )
+    ):
+        await world.add(
+            "oe_payroll_period_line", id=ID.format(500 + at), period_id=WEEKLY, employee_id=SMITH if at < 3 else None,
+            employee_number=f"N{at}", employee_name=name, work_date=date(2026, 6, 1 + at), cost_code=code,
+            pay_type=kind, hours=Decimal(hours), rate=Decimal(rate), multiplier=Decimal("1.25"),
+            amount=Decimal("1.5"), overtime_approved=approved, source_refs="[]",
+        )  # fmt: skip
+    for at, (action, reason, actor) in enumerate((("build", "", ann), ("lock", "fertig", None))):
+        await world.add(
+            "oe_payroll_period_event", id=ID.format(520 + at), period_id=WEEKLY, action=action, reason=reason,
+            actor_id=actor, details=json.dumps({"lines": at, "a": None}), created_at=START + timedelta(hours=at),
+        )  # fmt: skip
+    for at, day in enumerate(("2026-05-31", "2026-06-07", "2026-06-08")):
+        await world.fill(
+            "oe_certpay_week", id=ID.format(530 + at), project_id=own, week_ending=day, payroll_number=f"{at}"
+        )
 
 
 async def batch(world: World, key: str, project: Any, first: str | None, last: str | None, **more: Any) -> None:
@@ -152,7 +230,39 @@ def newest(body: Any) -> bool:
     )
 
 
+BATCHES, PERIODS = (API + "projects/{{{}}}/" + name for name in ("batches/", "periods/"))
+PERIOD = f"{API}periods/"
+
+
+def off(batch: str, payslip: str, line: int) -> str:
+    return f"{BATCH}{batch}/entries/{payslip}/deductions/{ID.format(200 + line)}/"
+
+
+def without(name: str, path: str, expect: int = 200, **how: Any) -> Case:
+    if expect != 200:
+        how = {"leaves": {}, **how}
+    return Case(f"deduction {name}", path, method="DELETE", expect=expect, **{"who": "manager", **how})
+
+
+def pay(net: str, taken: str, total: str) -> Any:
+    """The net pay of the second payslip and the totals of its batch."""
+
+    def check(body: Any) -> bool:
+        return (body["entries"][1]["net_amount"], body["total_deductions"], body["total_net"]) == (net, taken, total)
+
+    return check
+
+
+def found(body: Any) -> bool:
+    return [row["rule_id"].partition(".")[2] for row in body["findings"]] == [
+        "hours_without_cost_code", "hours_without_cost_code", "overtime_without_approval",
+        "employee_without_pay_rate", "exceeds_legal_maximum",
+    ] and [week["payroll_number"] for week in body["certified_payroll_weeks"]] == ["1"]  # fmt: skip
+
+
 EMPTY = [
+    Case("no batches", BATCHES.format("shared"), check=lambda body: body == []),
+    Case("no periods", PERIODS.format("shared"), check=lambda body: body["items"] == [] and body["total"] == 0),
     Case("no batch", BATCH + FULL, expect=404, by="python"),
     Case("no period", f"{DASHBOARD}?project_id={{shared}}", check=lambda body: body["latest"] is None),
 ]
@@ -186,5 +296,43 @@ CASES = [
     Case("the periods of an own project", f"{DASHBOARD}?project_id={{mine}}", check=newest),
     Case("the periods of a foreign project", f"{DASHBOARD}?project_id={{foreign}}", expect=404),
     Case("the periods of no project", DASHBOARD, who="admin", by="python"),
+]
+GERMAN = {"Accept-Language": "de"}
+CASES += [
+    Case("the batches of a project", BATCHES.format("shared"), check=lambda body: "entries" not in body[0]),
+    Case("the second batch", BATCHES.format("shared") + "?offset=1&limit=1", check=lambda body: len(body) == 1),
+    Case("the batches of a foreign project", BATCHES.format("foreign"), expect=404),
+    Case("the periods page", PERIODS.format("mine"), check=lambda body: len(body["items"]) == body["total"] == 3),
+    Case(
+        "a later periods page",
+        PERIODS.format("mine") + "?offset=1&limit=1",
+        check=lambda body: (len(body["items"]), body["total"], body["offset"], body["limit"]) == (1, 3, 1, 1),
+    ),
+    Case("a page after the periods", PERIODS.format("mine") + "?offset=9", check=lambda body: body["items"] == []),
+    Case("the periods page of a foreign project", PERIODS.format("foreign"), expect=404),
+    *[
+        Case(f"{of} with {query}", path + query, expect=422, by="python")
+        for of, path in (("batches", BATCHES.format("shared")), ("periods", PERIODS.format("mine")))
+        for query in ("?limit=0", "?limit=501", "?offset=-1", "?limit=x")
+    ],
+    Case("a period with findings", PERIOD + WEEKLY, who="lead", check=found),
+    Case("a period with findings, German", PERIOD + WEEKLY, who="lead", headers=GERMAN, check=found),
+    Case("a period without lines", PERIOD + ID.format(401), check=lambda body: body["lines"] == body["findings"] == []),
+    Case("a foreign period", PERIOD + ID.format(403), expect=404),
+    Case("an unknown period", PERIOD + UNKNOWN, expect=404, by="python"),
+    without("off", off(DRAFT, PAID, 60), check=pay("140.00", "90.00", "290.00")),
+    without("that is no number", off(DRAFT, PAID, 62), check=pay("125.00", "105.00", "275.00")),
+    without("of a payslip below zero", off(DRAFT, CLAMPED, 64), check=pay("124.99", "105.01", "274.99")),
+    without("of an approved batch", off(APPROVED, ELSEWHERE, 70), 400),
+    without("of an approved batch, German", off(APPROVED, ELSEWHERE, 70), 400, headers=GERMAN),
+    without("of a payslip of another batch", off(DRAFT, ELSEWHERE, 70), 404),
+    without("of another payslip", off(DRAFT, CLAMPED, 60), 404),
+    without("of no payslip", off(DRAFT, UNKNOWN, 60), 404),
+    without("that is not there", off(DRAFT, PAID, 99), 404),
+    without("of no batch", off(UNKNOWN, PAID, 60), 404, by="python"),
+    without("without the right", off(DRAFT, PAID, 60), 403, who="ann"),
+    without("from outside the project", off(DRAFT, PAID, 60), 404, who="stranger"),
+    without("of a foreign batch", off(FOREIGN_DRAFT, ID.format(181), 80), 404),
+    without("taken off twice", off(DRAFT, PAID, 60), again=404),
 ]
 CASES += shipped.cases("/api/v1/payroll/rule-profiles/", who="manager")

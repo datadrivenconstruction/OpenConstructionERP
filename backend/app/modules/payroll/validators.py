@@ -173,13 +173,14 @@ class ExportAfterLock(_Rule):
         return []
 
 
-_RULES: tuple[ValidationRule, ...] = (
-    HoursWithoutCostCode(),
-    OvertimeWithoutApproval(),
-    EmployeeWithoutPayRate(),
-    ExceedsLegalMaximum(),
-    ExportAfterLock(),
+PAYROLL_RULES: tuple[type[ValidationRule], ...] = (
+    HoursWithoutCostCode,
+    OvertimeWithoutApproval,
+    EmployeeWithoutPayRate,
+    ExceedsLegalMaximum,
+    ExportAfterLock,
 )
+_RULES: tuple[ValidationRule, ...] = tuple(rule() for rule in PAYROLL_RULES)
 RULE_IDS: tuple[str, ...] = tuple(r.rule_id for r in _RULES)
 
 

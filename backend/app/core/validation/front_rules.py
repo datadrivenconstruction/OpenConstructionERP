@@ -34,6 +34,7 @@ SETS: dict[str, tuple[str, str] | list[tuple[str, str]]] = {
     "issue_anchors": ("app.modules.issue_anchors.validators", "ISSUE_ANCHOR_RULES"),
     "norm_expansion": ("app.modules.norm_expansion.validators", "NORM_EXPANSION_RULES"),
     "openings": ("app.modules.openings.validators", "OPENINGS_RULES"),
+    "payroll_period": ("app.modules.payroll.validators", "PAYROLL_RULES"),
     "price_index": ("app.modules.price_index.validators", "PRICE_INDEX_RULES"),
     "stockpiles": ("app.modules.stockpiles.validators", "STOCKPILE_RULES"),
     "mine_survey": ("app.modules.mine_survey.validators", "MINE_RULES"),
