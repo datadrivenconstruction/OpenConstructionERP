@@ -1,7 +1,7 @@
 //! Forms: the template library, the categories and the filled-in submissions.
 
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, projects,
     stored::{Id, Record, Stored, failed},
 };
 use serde::Serialize;
@@ -24,9 +24,9 @@ macro_rules! template {
             "SELECT t.id, t.project_id, t.name, t.description, t.category, t.status, t.version, \
              t.fields_data::text AS fields, t.tags::text AS tags, t.is_seed, t.created_by, \
              t.metadata::text AS metadata, ",
-            moment!("t.created_at"),
+            oe_core::moment!("t.created_at"),
             " AS created_at, ",
-            moment!("t.updated_at"),
+            oe_core::moment!("t.updated_at"),
             " AS updated_at FROM oe_forms_template t "
         )
     };
@@ -39,9 +39,9 @@ macro_rules! submission {
              t.template_version, t.template_snapshot::text AS template_snapshot, t.title, t.location, \
              t.answers_data::text AS answers, t.status, t.result, t.completed_at, t.completed_by, \
              t.linked_inspection_id, t.linked_ncr_id, t.created_by, t.metadata::text AS metadata, ",
-            moment!("t.created_at"),
+            oe_core::moment!("t.created_at"),
             " AS created_at, ",
-            moment!("t.updated_at"),
+            oe_core::moment!("t.updated_at"),
             " AS updated_at FROM oe_forms_submission t "
         )
     };

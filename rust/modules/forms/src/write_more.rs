@@ -5,7 +5,7 @@ use oe_core::{
     Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Refusal, Reply, Rule, State, Stop, Written,
     body::{id, record, stripped},
     json::dumps,
-    moment, new_id, projects,
+    new_id, projects,
     stored::failed,
 };
 use serde_json::{Map, Value};
