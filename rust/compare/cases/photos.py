@@ -99,6 +99,7 @@ def named(world: World) -> None:
     world.objects["filled"] = ID.format(22)
     world.objects["suggestion_id"] = ID.format(23)
     world.objects["compare_id"] = ID.format(24)
+    world.objects["walk_id"] = ID.format(40)
 
 
 async def arrive(world: World) -> None:
@@ -172,6 +173,7 @@ async def arrive(world: World) -> None:
             title="Vorher «Ü»",
             created_at=AT,
         )
+    await walked(world)
 
 
 async def leave(world: World) -> None:
@@ -179,7 +181,7 @@ async def leave(world: World) -> None:
     await world.db.execute(f"DELETE FROM {PIN} WHERE project_id = $1", APART)
     await world.db.execute(f"DELETE FROM {PHOTO} WHERE id = ANY($1)", photos)
     await world.db.execute(f"DELETE FROM {DOCUMENT} WHERE id = $1", world.objects["far_sheet"])
-    await world.clear_apart(APART, ALBUM, DOCUMENT, "oe_punchlist_item")
+    await world.clear_apart(APART, ALBUM, DOCUMENT, "oe_punchlist_item", "oe_photos_site_walk")
 
 
 def post(name: str, path: str, body: Any = None, expect: int = 200, **how: Any) -> Case:
@@ -360,4 +362,100 @@ CASES += [
     post("a new link", LINKS, {"target_kind": "punch_item", "target_id": PUNCH_TOO}, 201, leaves={f"INSERT {LINK}": 1}),
     post("link to nothing", LINKS, {"target_kind": "punch_item", "target_id": "t9"}, 404, leaves={}, by="python"),
     post("link of an unknown kind", LINKS, {"target_kind": "x", "target_id": "t1"}, 422, leaves={}, by="python"),
+]
+
+WALK, POINT = "oe_photos_site_walk", "oe_photos_site_walk_point"
+TABLES += [POINT, WALK]
+ROUTE, FIRST_POINT, SECOND_POINT, FAR_WALK = "abcdef0123456789", ID.format(42), ID.format(43), ID.format(44)
+WALKS = API + "/walks/"
+WALKED = WALKS + "?project_id=" + APART
+ONE_WALK = WALKS + "{walk_id}/"
+POINTS = ONE_WALK + "points/"
+NEW_WALK = {"project_id": APART, "title": " Runde «Ü» ", "walk_date": "2026-03-09", "document_id": "{sheet}"}
+NEW_POINT = {"x": 0.5, "y": 0.25, "heading_deg": -90, "note": "Ecke"}
+
+BODY |= {
+    "POST " + WALKS: NEW_WALK,
+    "PATCH " + ONE_WALK: {"title": "Neu"},
+    "POST " + ONE_WALK + "repeat/": {"walk_date": "2026-04-01"},
+    "POST " + POINTS: NEW_POINT,
+    "POST " + POINTS + "reorder/": {"point_ids": [SECOND_POINT, FIRST_POINT]},
+}
+
+
+async def walked(world: World) -> None:
+    """Two walks of one route with two points, and a walk of another project."""
+    for name, project, day in (
+        ("walk_id", APART, datetime(2026, 3, 2, tzinfo=UTC).date()),
+        ("again", APART, datetime(2026, 3, 9, tzinfo=UTC).date()),
+        ("far_walk", world.projects["foreign"], datetime(2026, 3, 2, tzinfo=UTC).date()),
+    ):
+        world.objects[name] = await world.fill(
+            WALK,
+            **({"id": world.objects["walk_id"]} if name == "walk_id" else {}),
+            project_id=project,
+            title=name,
+            route_key=ROUTE,
+            walk_date=day,
+            status="planned",
+            page=1,
+            created_at=AT,
+        )
+    for id, seq, x, photo in ((FIRST_POINT, 1, 0.25, "photo_id"), (SECOND_POINT, 2, 0.75, None)):
+        await world.fill(
+            POINT,
+            id=id,
+            walk_id=world.objects["walk_id"],
+            project_id=APART,
+            seq=seq,
+            station=f"P{seq}",
+            x=x,
+            y=0.5,
+            photo_id=world.objects[photo] if photo else None,
+            issues="[]",
+            created_at=AT,
+        )
+
+
+def walk(name: str, path: str, method: str = "POST", body: Any = None, expect: int = 200, **how: Any) -> Case:
+    if expect >= 400:
+        how.setdefault("leaves", {})
+    return Case(name, path, method=method, body=body, expect=expect, **how)
+
+
+CASES += [
+    Case("walks", WALKED),
+    Case("walks of a route in a week", WALKED + "&route_key=" + ROUTE + "&from=2026-03-09&to=2026-03-09"),
+    Case("walks, a day Python reads", WALKED + "&from=2026-3-9", expect=422, by="python"),
+    Case("walk figures", WALKS + "kpis/?project_id=" + APART + "&weeks=52"),
+    Case("a walk", ONE_WALK),
+    Case("a foreign walk", WALKS + "{far_walk}/", expect=404, who="stranger"),
+    Case("no walk", f"{WALKS}{UNKNOWN}/", expect=404, by="python"),
+    Case("a station over time", POINTS + FIRST_POINT + "/history/"),
+    walk("a new walk", WALKS, body=NEW_WALK, expect=201, leaves={f"INSERT {WALK}": 1}),
+    walk("a walk of a known route", WALKS, body={**NEW_WALK, "route_key": ROUTE}, expect=201),
+    walk("a walk of no route", WALKS, body={**NEW_WALK, "route_key": "00000000"}, expect=404, by="python"),
+    walk(
+        "a walk on a foreign sheet", WALKS, body={**NEW_WALK, "document_id": "{far_sheet}"}, expect=404, by="python"
+    ),  # fmt: skip
+    walk("rename a walk", ONE_WALK, "PATCH", {"title": "Neu", "zone": "Nord"}, leaves={f"UPDATE {WALK}": 1}),
+    walk("close a walk by change", ONE_WALK, "PATCH", {"status": "completed"}),
+    walk("too long a title", ONE_WALK, "PATCH", {"title": "x" * 201}, 422, by="python"),
+    walk("close a walk", ONE_WALK + "complete/", leaves={f"UPDATE {WALK}": 1}),
+    walk(
+        "repeat a walk",
+        ONE_WALK + "repeat/",
+        body={"walk_date": "2026-04-01"},
+        expect=201,
+        leaves={f"INSERT {WALK}": 1, f"INSERT {POINT}": 2},
+    ),  # fmt: skip
+    walk("delete a walk", ONE_WALK, "DELETE", expect=204),
+    walk("a new point", POINTS, body=NEW_POINT, expect=201, leaves={f"INSERT {POINT}": 1}),
+    walk("a point with a capture", POINTS, body={**NEW_POINT, "station": "A-1", "photo_id": "{second}"}, expect=201),
+    walk("a station that is taken", POINTS, body={**NEW_POINT, "station": "P1"}, expect=409, by="python"),
+    walk("a new order", POINTS + "reorder/", body={"point_ids": [SECOND_POINT, FIRST_POINT]}),
+    walk("half an order", POINTS + "reorder/", body={"point_ids": [SECOND_POINT]}, expect=422, by="python"),
+    walk("delete a point", POINTS + SECOND_POINT + "/", "DELETE", expect=204),
+    walk("delete no point", f"{POINTS}{UNKNOWN}/", "DELETE", expect=404, by="python"),
+    walk("a new point, a viewer", POINTS, body=NEW_POINT, expect=403, who="viewer"),
 ]

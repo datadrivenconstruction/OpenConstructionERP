@@ -5,6 +5,7 @@ mod change;
 mod listing;
 mod reads;
 mod review;
+mod walks;
 
 use http::Method;
 use oe_core::{
@@ -33,7 +34,7 @@ pub fn module() -> Module {
             State::On,
             remove_album_items,
         );
-    change::declare(listing::declare(reads::declare(review::routes(module))))
+    walks::declare(change::declare(listing::declare(reads::declare(review::routes(module)))))
 }
 
 struct NewAlbum {
