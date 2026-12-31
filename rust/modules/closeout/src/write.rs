@@ -1,7 +1,8 @@
 //! Writing the checklist: a slot, its evidence and the sign-off.
 //!
 //! A change clears the build stamp of the package, so no generated artifact counts as delivered
-//! here and the answer needs none of the open-work counts.
+//! here and the answer needs none of the open-work counts. Whether the caller may see a document
+//! is Python's to say, so whatever binds or shows one is left to it.
 
 use http::{Method, StatusCode};
 use oe_core::{
@@ -19,6 +20,7 @@ use sqlx::{FromRow, PgConnection};
 const UNSURE: Stop = Stop::Forward("a body that Python judges");
 const NOT_TOLD: &str = "Python publishes nothing for the checklist";
 const NO_HISTORY: &str = "Python writes no history for the checklist";
+const A_DOCUMENT: Stop = Stop::Forward("Python says who may see the document");
 const SOURCES: [&str; 4] = ["cde_document", "generated", "external_url", "manual_upload"];
 
 fn refused(status: StatusCode, message: &str) -> Stop {
@@ -116,7 +118,6 @@ struct BindingRow {
     id: Id,
     slot_id: Id,
     document_id: Option<Id>,
-    document_name: Option<String>,
     external_url: Option<String>,
     is_verified: bool,
     verified_by: Option<String>,
@@ -130,10 +131,10 @@ struct BindingRow {
 const SLOT: &str = "SELECT id, package_id, slot_key, title, category, discipline, is_required, source_kind, \
      generated_artifact, ordinal, metadata::text AS metadata FROM oe_closeout_slot WHERE id = $1";
 const BINDING: &str = concat!(
-    "SELECT b.id, b.slot_id, b.document_id, d.name AS document_name, b.external_url, b.is_verified, \
+    "SELECT b.id, b.slot_id, b.document_id, b.external_url, b.is_verified, \
      b.verified_by, b.verified_at, b.suggested_by_ai, b.ai_confidence, b.metadata::text AS metadata, ",
     oe_core::moment!("b.created_at"),
-    " AS created_at FROM oe_closeout_binding b LEFT JOIN oe_documents_document d ON d.id = b.document_id \
+    " AS created_at FROM oe_closeout_binding b \
      WHERE b.slot_id = $1 ORDER BY b.created_at DESC LIMIT 1"
 );
 
@@ -178,6 +179,9 @@ fn stored(metadata: Option<String>) -> Result<Map<String, Value>, Stop> {
 async fn answer(db: &mut PgConnection, slot: &str) -> Result<Reply, Stop> {
     let row: SlotRow = sqlx::query_as(SLOT).bind(slot).fetch_one(&mut *db).await.map_err(failed)?;
     let bound: Option<BindingRow> = sqlx::query_as(BINDING).bind(slot).fetch_optional(db).await.map_err(failed)?;
+    if bound.as_ref().is_some_and(|found| found.document_id.is_some()) {
+        return Err(A_DOCUMENT);
+    }
     let status = match &bound {
         Some(found) if found.is_verified => "verified",
         Some(_) => "bound",
@@ -188,7 +192,7 @@ async fn answer(db: &mut PgConnection, slot: &str) -> Result<Reply, Stop> {
             id: b.id,
             slot_id: b.slot_id,
             document_id: b.document_id,
-            document_name: b.document_name,
+            document_name: None,
             external_url: b.external_url,
             is_verified: b.is_verified,
             verified_by: b.verified_by,
@@ -420,30 +424,20 @@ const BIND: &str = concat!(
 );
 
 async fn bind_slot(ctx: Ctx, user: Principal, sent: Evidence, mut change: Change) -> Result<Written, Stop> {
+    if sent.document_id.is_some() {
+        return Err(A_DOCUMENT);
+    }
     let slot = ctx.id("slot_id")?;
     let parent = of_slot(&ctx, &user, change.db(), slot).await?;
     let url = sent.external_url.as_deref().map(py_strip).filter(|url| !url.is_empty());
-    if sent.document_id.is_none() && url.is_none() {
+    if url.is_none() {
         return Err(refused(StatusCode::UNPROCESSABLE_ENTITY, "Provide either document_id or external_url"));
-    }
-    if let Some(document) = &sent.document_id {
-        let found: bool = sqlx::query_scalar(
-            "SELECT EXISTS (SELECT 1 FROM oe_documents_document d JOIN oe_closeout_package p \
-             ON p.project_id = d.project_id WHERE d.id = $1 AND p.id = $2)",
-        )
-        .bind(document)
-        .bind(&parent)
-        .fetch_one(change.db())
-        .await?;
-        if !found {
-            return Err(refused(StatusCode::NOT_FOUND, "Document not found in this project"));
-        }
     }
     sqlx::query("DELETE FROM oe_closeout_binding WHERE slot_id = $1").bind(slot).execute(change.db()).await?;
     sqlx::query(BIND)
         .bind(new_id())
         .bind(slot)
-        .bind(&sent.document_id)
+        .bind(None::<String>)
         .bind(url)
         .bind(sent.mark_verified)
         .bind(sent.mark_verified.then_some(&user.id))

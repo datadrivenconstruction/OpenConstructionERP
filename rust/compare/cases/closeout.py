@@ -107,11 +107,12 @@ async def checklist(world: World) -> None:
     )
     elsewhere = await world.fill("oe_documents_document", project_id=world.projects["own"], name="fremd.pdf")
     empty, bound, signed = [await slot(world, key, order) for order, key in enumerate(("empty", "bound", "signed"))]
-    for held, verified in ((bound, False), (signed, True)):
+    for held, shown, verified in ((bound, None, False), (signed, document, True)):
         await world.fill(
             "oe_closeout_binding",
             slot_id=held,
-            document_id=document,
+            document_id=shown,
+            external_url=None if shown else "https://example.test/warranty",
             is_verified=verified,
             verified_by=world.people["ben"] if verified else None,
             verified_at="2026-05-06T07:08:09+00:00" if verified else None,
@@ -221,14 +222,7 @@ WRITE_CASES = [
         body={"title": "bound", "metadata": {"a": 2}},
         leaves=COUNTED,
     ),
-    act(
-        "edit built",
-        "PATCH",
-        "{sl_signed}",
-        body={"is_required": False},
-        before=built,
-        leaves=EDITED,
-    ),
+    act("edit built", "PATCH", "{sl_signed}", body={"is_required": False}, before=built, leaves=EDITED, by="python"),
     act("edit viewer", "PATCH", "{sl_empty}", expect=403, body={}, who="viewer"),
     act("edit someone else", "PATCH", "{sl_empty}", expect=404, body={}, who="stranger"),
     act("edit unknown", "PATCH", UNKNOWN, expect=404, body={}),
@@ -246,7 +240,7 @@ WRITE_CASES = [
     ),
     act("delete as editor", "DELETE", "{sl_empty}", expect=403),
     act("delete unknown", "DELETE", UNKNOWN, expect=404, who="admin"),
-    bind("document", {"document_id": "{co_doc}"}, leaves=NEW_BINDING),
+    bind("document", {"document_id": "{co_doc}"}, leaves=NEW_BINDING, by="python"),
     bind(
         "link, signed",
         {"external_url": " https://example.test/x ", "mark_verified": True},
@@ -257,10 +251,11 @@ WRITE_CASES = [
         {"document_id": "{co_doc}", "metadata": {"z": 1}},
         record="{sl_bound}",
         leaves={"DELETE oe_closeout_binding": 1, **NEW_BINDING},
+        by="python",
     ),
     bind("nothing", {"external_url": "  "}, 422),
-    bind("foreign document", {"document_id": "{co_elsewhere}"}, 404),
-    bind("unknown document", {"document_id": UNKNOWN}, 404),
+    bind("foreign document", {"document_id": "{co_elsewhere}"}, 404, by="python"),
+    bind("unknown document", {"document_id": UNKNOWN}, 404, by="python"),
     bind("viewer", {"document_id": "{co_doc}"}, 403, who="viewer"),
     bind("unknown slot", {"document_id": "{co_doc}"}, 404, record=UNKNOWN),
     act(
@@ -284,6 +279,7 @@ WRITE_CASES = [
         {"is_verified": False},
         record="{sl_signed}",
         leaves={"UPDATE oe_closeout_binding": 1, "UPDATE oe_closeout_package": 1},
+        by="python",
     ),
     verify("no evidence", {}, 409, record="{sl_empty}"),
     verify("editor", {}, 403, who="ann"),
