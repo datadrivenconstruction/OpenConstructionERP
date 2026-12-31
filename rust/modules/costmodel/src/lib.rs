@@ -3,6 +3,7 @@
 
 mod order;
 mod reads;
+mod variance;
 mod write;
 
 use std::collections::{HashMap, HashSet};
@@ -23,6 +24,7 @@ const READ: &str = "costmodel.read";
 pub fn module() -> Module {
     let project = Access::Project { permission: Some(READ), rule: Rule::Shared };
     writes(Module::new("costmodel"))
+        .get("get_variance", "/api/v1/costmodel/variance/", project, State::On, variance::read)
         .get(
             "list_company_accounts",
             "/api/v1/costmodel/company-accounts/",

@@ -348,3 +348,40 @@ CASES += [
         )
     ),
 ]
+
+
+async def priced(world: World) -> None:
+    """Bills with rows, made late and outside the project other modules count."""
+    if "priced_boq" in world.objects:
+        return
+    of = world.projects["company"]
+    bills = (("priced_boq", "draft"), ("priced_more", "final"), ("priced_old", "archived"))
+    for name, status in bills:
+        world.objects[name] = await world.fill("oe_boq_boq", project_id=of, name=name, status=status)
+        rows = (
+            ("m3", "3.3", "0.1", "0.33", "{}"),
+            ("m", "1234567.89", "0.07", "86419.76", "{}"),
+            ("", "0", "0", "500", "{}"),
+            ("pcs", "2", "9.99", "19.98", json.dumps({"gaeb_provis": "WithoutTotal"})),
+            ("h", "", "tbd", "12.005", "{}"),
+        )
+        for at, (unit, quantity, rate, total, metadata) in enumerate(rows):
+            await world.fill(
+                "oe_boq_position", boq_id=world.objects[name], ordinal=str(at), unit=unit, quantity=quantity,
+                unit_rate=rate, total=total, sort_order=at, metadata=metadata,
+            )  # fmt: skip
+
+
+VARIANCE = f"{API}variance/?project_id="
+CASES += [
+    Case("variance of no bill", VARIANCE + "{shared}", check=lambda body: body["budget"] == "0"),
+    Case(
+        "variance of two bills",
+        VARIANCE + "{company}",
+        who="admin",
+        before=priced,
+        check=lambda body: body["current"] > body["variance_pct"],
+    ),
+    Case("variance of a project of someone else", VARIANCE + "{foreign}", expect=404),
+    Case("variance without a project", f"{API}variance/", expect=422, by="python"),
+]

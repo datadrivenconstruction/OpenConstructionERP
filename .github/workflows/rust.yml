@@ -127,6 +127,7 @@ on:
       - "backend/app/modules/boq/budget_basis.py"
       - "backend/app/modules/boq/estimate_tools_router.py"
       - "backend/app/modules/boq/models.py"
+      - "backend/app/modules/boq/project_bills.py"
       - "backend/app/modules/boq/quantity_history_models.py"
       - "backend/app/modules/boq/service.py"
       - "backend/app/modules/boq/trade_templates.py"

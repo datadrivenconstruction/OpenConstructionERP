@@ -6,6 +6,13 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[package.metadata.python]
+reads = [
+    "backend/app/modules/boq/budget_basis.py",
+    "backend/app/modules/boq/models.py",
+    "backend/app/modules/boq/project_bills.py",
+]
+
 [lints]
 workspace = true
 
