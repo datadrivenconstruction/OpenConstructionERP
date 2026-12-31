@@ -40,7 +40,8 @@ pub(crate) fn routes(module: Module) -> Module {
     let certificate = "/api/v1/subcontractors/certificates/{certificate_id}";
     let levy = "/api/v1/subcontractors/levy-catalogue/{item_id}";
     let favourites = "/api/v1/subcontractors/favourites";
-    let module = crate::papers::routes(crate::valuation::routes(crate::changes::routes(crate::office::routes(module))));
+    let module = crate::changes::routes(crate::office::routes(module));
+    let module = crate::events::routes(crate::papers::routes(crate::valuation::routes(module)));
     module
         .write_body("update_certificate", Method::PATCH, certificate, of(UPDATE), State::On, update_certificate)
         .write("delete_certificate", Method::DELETE, certificate, of(DELETE), State::On, delete_certificate)

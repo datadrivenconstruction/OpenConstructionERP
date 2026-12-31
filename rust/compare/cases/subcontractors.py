@@ -412,6 +412,24 @@ async def worked(world: World, at: datetime) -> None:
             payment_application_id=application,
             work_package_id=package,
         )
+    running = await world.fill(
+        "oe_contracts_progress_claim",
+        contract_id=world.objects["contract_prime"],
+        claim_number="2",
+        status="submitted",
+    )
+    for name, project in (("ww", "own"), ("wfar", "foreign")):
+        world.objects[f"taken_{project}"] = await world.fill(
+            "oe_subcontractors_payment_application",
+            agreement_id=world.objects[f"ag_{name}"],
+            application_number="taken",
+            status="submitted",
+            progress_claim_id=running,
+        )
+    for status in ("draft", "submitted", "under_review", "approved", "rejected"):
+        world.objects[f"prequal_{status}"] = await world.fill(
+            "oe_subcontractors_prequalification", subcontractor_id=mine, status=status
+        )
     for name, value, days in (("vo", "1000.00", 5), ("zero", "0.00", 0)):
         world.objects[name] = await world.fill(
             "oe_variations_order",
@@ -1384,3 +1402,124 @@ MORE_WRITES = [
     own("POST", "bill without the right", BILL, {"application_id": "{pa_wfree}"}, 403, who="ann", leaves={}),
 ]
 CASES += MORE_WRITES
+
+# What other modules hear of.
+DELIVERY = "oe_integrations_delivery"
+BLOCK, UNBLOCK = SUBS + "{firm_writes}/block", SUBS + "{firm_writes}/unblock"
+TAKEN = PAYMENTS + "{taken_own}/exclude-from-claim"
+BODY |= {"POST " + BLOCK: {"reason": "unpaid levy"}}
+#: Python takes a submitted application through the review in a step of its own.
+IN_STEPS = {f"POST {PREQUALS}{{prequal_id}}/approve"}
+
+
+def heard(events: int) -> dict[str, int]:
+    """The deliveries of the webhook that the events of a change leave."""
+    return {f"INSERT {DELIVERY}": events, f"UPDATE {DELIVERY}": events}
+
+
+def state(name: str, action: str) -> str:
+    return f"{PREQUALS}{{prequal_{name}}}/{action}"
+
+
+def decided(action: str, status: str, events: int) -> list[Case]:
+    """A decision on a prequalification, from every state."""
+    left = one("UPDATE", "prequalification") | one("UPDATE", "subcontractor") | {"INSERT oe_activity_log": 1}
+    left |= heard(events) if events else {}
+    answer = is_(status=status, decision_notes=None)
+    odd = "?notes=%20Gepr%C3%BCft%20%F0%9F%91%B7%20"
+    return [
+        post(f"{action} one that is submitted", state("submitted", action), check=answer, leaves=left),
+        post(f"{action} one under review", state("under_review", action), check=answer, leaves=left),
+        post(f"{action} with notes", state("under_review", action) + odd, check=is_(decision_notes=" Geprüft 👷 ")),
+        post(f"{action} with empty notes", state("submitted", action) + "?notes=", check=is_(decision_notes="")),
+        *(
+            post(f"{action} one that is {name}", state(name, action), expect=400, leaves={})
+            for name in ("draft", "approved", "rejected")
+        ),
+        post(f"{action} a draft, German", state("draft", action), expect=400, headers=GERMAN, leaves={}),
+        post(f"{action} twice", state("submitted", action), again=400),
+        post(f"{action} at once", state("submitted", action), together=3, statuses=(200, 400), python_repeats=True),
+        post(f"{action} an unknown one", f"{PREQUALS}{UNKNOWN}/{action}", expect=404, by="python"),
+        post(f"{action} without the right", state("submitted", action), expect=403, who="ann", leaves={}),
+    ]
+
+
+CASES += [
+    # Prequalification.
+    post(
+        "submit a prequalification",
+        state("draft", "submit"),
+        check=is_(status="submitted"),
+        leaves=one("UPDATE", "prequalification") | heard(1),
+    ),
+    post("submit one that had a decision", f"{PREQUALS}{PREQUAL}/submit", check=is_(status="submitted")),
+    *(
+        post(f"submit one that is {name}", state(name, "submit"), expect=400, leaves={})
+        for name in ("submitted", "under_review", "approved", "rejected")
+    ),
+    post("submit an approved one, German", state("approved", "submit"), expect=400, headers=GERMAN, leaves={}),
+    post("submit twice", state("draft", "submit"), again=400),
+    post("submit at once", state("draft", "submit"), together=3, statuses=(200, 400), python_repeats=True),
+    post("submit an unknown one", f"{PREQUALS}{UNKNOWN}/submit", expect=404, by="python"),
+    post("submit without the right", state("draft", "submit"), expect=403, who="viewer", leaves={}),
+    *decided("approve", "approved", 1),
+    *decided("reject", "rejected", 0),
+    # The block on a firm.
+    post(
+        "block a firm",
+        BLOCK,
+        {"reason": "  Zahlt nicht, geprüft 👷 "},
+        check=is_(is_blocked=True, blocked_reason="Zahlt nicht, geprüft 👷"),
+        leaves=one("UPDATE", "subcontractor") | heard(1),
+    ),
+    post("block a blocked firm", SUBS + "{firm_barred}/block", {"reason": "x"}, check=is_(blocked_reason="x")),
+    post("block a firm twice", BLOCK, {"reason": "x"}, again=200),
+    post("block a firm at once", BLOCK, {"reason": "x"}, together=3, statuses=(200,)),
+    post("block with the longest reason", BLOCK, {"reason": "x" * 2000}),
+    post("block with too long a reason", BLOCK, {"reason": "x" * 2001}, 422, by="python"),
+    post("block with a reason of two lines", BLOCK, {"reason": "a\r\nb"}, by="python"),
+    post("block with an empty reason", BLOCK, {"reason": "  "}, 422, by="python"),
+    post("block with a reason that is null", BLOCK, {"reason": None}, 422, by="python"),
+    post("block without a reason", BLOCK, {}, 422, by="python"),
+    post("block an unknown firm", SUBS + UNKNOWN + "/block", {"reason": "x"}, 404, leaves={}),
+    post("block an unknown firm, German", SUBS + UNKNOWN + "/block", {"reason": "x"}, 404, headers=GERMAN, leaves={}),
+    post("block a firm without the right", BLOCK, {"reason": "x"}, 403, who="ann", leaves={}),
+    post(
+        "unblock a firm",
+        SUBS + "{firm_barred}/unblock",
+        check=is_(is_blocked=False, blocked_reason=None),
+        leaves=one("UPDATE", "subcontractor") | heard(1),
+    ),
+    post("unblock a free firm", UNBLOCK, leaves=one("UPDATE", "subcontractor") | heard(1)),
+    post("unblock a firm twice", SUBS + "{firm_barred}/unblock", again=200),
+    post("unblock a firm at once", SUBS + "{firm_barred}/unblock", together=3, statuses=(200,)),
+    post("unblock an unknown firm", SUBS + UNKNOWN + "/unblock", expect=404, leaves={}),
+    post("unblock an unknown firm, German", SUBS + UNKNOWN + "/unblock", expect=404, headers=GERMAN, leaves={}),
+    post("unblock a firm without the right", UNBLOCK, expect=403, who="ann", leaves={}),
+    # A pay application out of its claim.
+    post("exclude an application of no claim", PAYMENTS + "{pa_shared}/exclude-from-claim", leaves={}),
+    own(
+        "POST",
+        "exclude an application",
+        TAKEN,
+        check=is_(progress_claim_id=None),
+        leaves=one("UPDATE", "payment_application") | heard(1),
+    ),
+    own(
+        "POST", "exclude an application twice", TAKEN, again=200, leaves=one("UPDATE", "payment_application") | heard(1)
+    ),
+    own("POST", "exclude an application at once", TAKEN, together=3, statuses=(200,), python_repeats=True),
+    own("POST", "exclude from an approved claim", PAYMENTS + "{pa_wlocked}/exclude-from-claim", None, 409, leaves={}),
+    own(
+        "POST",
+        "exclude from an approved claim, German",
+        PAYMENTS + "{pa_wlocked}/exclude-from-claim",
+        None,
+        409,
+        headers=GERMAN,
+        leaves={},
+    ),
+    own("POST", "exclude a foreign application", PAYMENTS + "{taken_foreign}/exclude-from-claim", None, 404, leaves={}),
+    own("POST", "exclude an unknown application", f"{PAYMENTS}{UNKNOWN}/exclude-from-claim", None, 404, leaves={}),
+    own("POST", "exclude without the right", TAKEN, None, 403, who="viewer", leaves={}),
+]

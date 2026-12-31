@@ -19,6 +19,7 @@ use time::{Date, Duration, OffsetDateTime};
 
 mod changes;
 mod eligibility;
+mod events;
 mod generated;
 mod office;
 mod papers;
