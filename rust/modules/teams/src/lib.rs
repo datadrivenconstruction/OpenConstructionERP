@@ -1,7 +1,9 @@
 //! Teams: the teams of a project, their members, the records kept to a team and who can open them.
 //!
-//! The roster and the validation run stay in Python, and so does every answer of a demo install that
-//! would mask a person.
+//! The roster's writes and the validation run stay in Python, and so does every answer of a demo
+//! install that would mask a person.
+
+mod roster;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -37,6 +39,36 @@ pub fn module() -> Module {
         .get("restricted_slash", "/api/v1/teams/project/{project_id}/restricted/", of_project, State::On, restricted)
         .get("matrix", "/api/v1/teams/project/{project_id}/access-matrix", of_project, State::On, matrix)
         .get("matrix_slash", "/api/v1/teams/project/{project_id}/access-matrix/", of_project, State::On, matrix)
+        .get("roster", "/api/v1/teams/project/{project_id}/roster", of_project, State::On, roster::list)
+        .get("roster_slash", "/api/v1/teams/project/{project_id}/roster/", of_project, State::On, roster::list)
+        .get(
+            "roster_summary",
+            "/api/v1/teams/project/{project_id}/roster/summary",
+            of_project,
+            State::On,
+            roster::summary,
+        )
+        .get(
+            "roster_summary_slash",
+            "/api/v1/teams/project/{project_id}/roster/summary/",
+            of_project,
+            State::On,
+            roster::summary,
+        )
+        .get(
+            "roster_candidates",
+            "/api/v1/teams/project/{project_id}/roster/candidates",
+            of_project,
+            State::On,
+            roster::candidates,
+        )
+        .get(
+            "roster_candidates_slash",
+            "/api/v1/teams/project/{project_id}/roster/candidates/",
+            of_project,
+            State::On,
+            roster::candidates,
+        )
 }
 
 const STATE: &str = "/api/v1/teams/project/{project_id}/visibility/{entity_type}/{entity_id}";
