@@ -4,7 +4,7 @@ mod write;
 
 use http::Method;
 use oe_core::{
-    Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
+    Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, ask, projects,
     stored::{Id, Record, Stored, failed},
 };
 use serde::Serialize;
@@ -79,27 +79,27 @@ struct Document {
     days_until_expiry: i32,
 }
 
-macro_rules! documents {
+macro_rules! selected {
     () => {
         concat!(
             "SELECT t.id, t.project_id, t.doc_type, t.name, t.issuer, t.policy_number, t.coverage_amount, \
              t.currency, to_char(t.effective_date, 'YYYY-MM-DD') AS effective_date, \
              to_char(t.expires_at, 'YYYY-MM-DD') AS expires_at, t.notify_days_before, t.status, \
              t.attachment_document_id, t.notes, t.metadata::text AS metadata, t.created_by, ",
-            moment!("t.created_at"),
+            oe_core::moment!("t.created_at"),
             " AS created, ",
-            moment!("t.updated_at"),
+            oe_core::moment!("t.updated_at"),
             " AS updated, t.expires_at - (now() AT TIME ZONE 'UTC')::date AS days_until_expiry \
              FROM oe_compliance_docs_doc t "
         )
     };
 }
 
-pub(crate) use documents;
+pub(crate) use selected;
 
 async fn documents(ctx: Ctx, _: Principal) -> Outcome {
     let sql = concat!(
-        documents!(),
+        selected!(),
         "WHERE t.project_id = $1 AND ($2::text IS NULL OR t.status = $2) \
            AND ($3::text IS NULL OR t.doc_type = $3) ORDER BY t.expires_at"
     );
@@ -119,7 +119,7 @@ fn most(ctx: &Ctx) -> Result<i64, Stop> {
 
 async fn expiring(ctx: Ctx, _: Principal) -> Outcome {
     let sql = concat!(
-        documents!(),
+        selected!(),
         "WHERE t.project_id = $1 AND t.status IN ('expiring_soon', 'expired') ORDER BY t.expires_at LIMIT $2"
     );
     let rows: Vec<Document> =
@@ -128,7 +128,7 @@ async fn expiring(ctx: Ctx, _: Principal) -> Outcome {
 }
 
 async fn document(ctx: Ctx, user: Principal) -> Outcome {
-    let row: Document = sqlx::query_as(concat!(documents!(), "WHERE t.id = $1"))
+    let row: Document = sqlx::query_as(concat!(selected!(), "WHERE t.id = $1"))
         .bind(ctx.id("doc_id")?)
         .fetch_optional(&ctx.pool)
         .await

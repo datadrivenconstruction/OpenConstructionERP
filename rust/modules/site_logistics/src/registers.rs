@@ -20,7 +20,7 @@ use sqlx::FromRow;
 
 use crate::{
     NAME,
-    plan::{Complaint, Coordination, Entry, complaints},
+    plan::{Complaint, Coordination, Entry, complaint_rows},
     planned,
     reads::Merged,
 };
@@ -229,7 +229,7 @@ async fn update_coordination(ctx: Ctx, _: Principal, fields: EntryFields, mut ch
 
 /// The complaint of the path, locked until the change is done.
 async fn complaint(ctx: &Ctx, change: &mut Change) -> Result<Complaint, Stop> {
-    sqlx::query_as(complaints!("WHERE id = $1 AND project_id = $2 FOR UPDATE"))
+    sqlx::query_as(complaint_rows!("WHERE id = $1 AND project_id = $2 FOR UPDATE"))
         .bind(ctx.id("issue_id")?)
         .bind(ctx.project()?)
         .fetch_optional(change.db())

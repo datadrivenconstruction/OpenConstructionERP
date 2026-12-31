@@ -82,7 +82,7 @@ impl Input for NewOrder {
 
 /// `create_order`: the next code of the project, its currency, the rules, and a warning when the
 /// project has variation orders that may cover the same scope.
-pub async fn create(ctx: Ctx, user: Principal, new: NewOrder, mut change: Change) -> Result<Written, Stop> {
+pub async fn create(ctx: Ctx, _: Principal, new: NewOrder, mut change: Change) -> Result<Written, Stop> {
     if SERVERS.iter().any(|key| new.metadata.contains_key(*key)) {
         return Err(Stop::Forward("metadata that Python fills or reads itself"));
     }

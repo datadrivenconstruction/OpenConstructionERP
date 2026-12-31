@@ -82,17 +82,18 @@ async fn demands(db: &mut PgConnection, budget: &str) -> Result<Vec<Demanded>, S
         .collect()
 }
 
+/// What the rules look at beside the association.
+struct Payload<'a> {
+    default_key: Option<&'a str>,
+    frequency: &'a str,
+    lines: &'a [BudgetLine],
+    demanded: &'a [Demanded],
+    sources: &'a [String],
+}
+
 /// The rules of the set over the payload of a budget; any finding sends the request to Python.
-async fn rules_pass(
-    db: &mut PgConnection,
-    assoc: &Association,
-    budget: &str,
-    default_key: Option<&str>,
-    frequency: &str,
-    lines: &[BudgetLine],
-    demanded: &[Demanded],
-    sources: &[String],
-) -> Result<(), Stop> {
+async fn rules_pass(db: &mut PgConnection, assoc: &Association, payload: Payload<'_>) -> Result<(), Stop> {
+    let Payload { default_key, frequency, lines, demanded, sources } = payload;
     let used: Vec<&str> = lines.iter().map(|line| line.key_id.0.as_str()).chain(default_key).collect();
     let keys: Vec<check::Key> =
         sqlx::query_as(check::KEYS).bind(&assoc.id).fetch_all(&mut *db).await.map_err(failed)?;
@@ -165,7 +166,9 @@ pub(crate) async fn approve_budget(ctx: Ctx, user: Principal, mut change: Change
     }
     let demanded = demands(change.db(), budget).await?;
     let default_key = old.default_key_id.as_deref();
-    rules_pass(change.db(), &assoc, budget, default_key, &old.demand_frequency, &lines, &demanded, &[]).await?;
+    let payload =
+        Payload { default_key, frequency: &old.demand_frequency, lines: &lines, demanded: &demanded, sources: &[] };
+    rules_pass(change.db(), &assoc, payload).await?;
     sqlx::query(
         "UPDATE oe_service_charges_budget SET status = 'approved', approved_at = clock_timestamp(), \
          approved_by = $2, updated_at = clock_timestamp() WHERE id = $1",
@@ -387,7 +390,14 @@ pub(crate) async fn compute_reconciliation(ctx: Ctx, user: Principal, mut change
     let demanded = demands(change.db(), budget).await?;
     let currencies: Vec<String> = costs.sources.iter().map(|source| source.currency.clone()).collect();
     let default_key = old.default_key_id.as_deref();
-    rules_pass(change.db(), &assoc, budget, default_key, &old.demand_frequency, &lines, &demanded, &currencies).await?;
+    let payload = Payload {
+        default_key,
+        frequency: &old.demand_frequency,
+        lines: &lines,
+        demanded: &demanded,
+        sources: &currencies,
+    };
+    rules_pass(change.db(), &assoc, payload).await?;
 
     let mut owed: BTreeMap<String, i128> = BTreeMap::new();
     for demand in &demanded {

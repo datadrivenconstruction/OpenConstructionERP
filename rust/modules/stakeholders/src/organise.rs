@@ -370,10 +370,10 @@ async fn put_members(ctx: Ctx, user: Principal, sent: Members, mut change: Chang
         if let Some(holder) = holder {
             require_member(&ctx, change.db(), &holder).await?;
         }
-        if let Some(contact) = contact {
-            if !linked.contains(&contact) {
-                assignable(&user, change.db(), &contact).await?;
-            }
+        if let Some(contact) = contact
+            && !linked.contains(&contact)
+        {
+            assignable(&user, change.db(), &contact).await?;
         }
         if backwards(seat.valid_from, seat.valid_to) {
             return Err(REFUSED);

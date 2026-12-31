@@ -75,12 +75,13 @@ impl Base {
     fn convert(&self, amount: Num, currency: &str) -> Result<Num, Stop> {
         let code = currency.trim().to_uppercase();
         let mut value = amount;
-        if !code.is_empty() && code != self.code {
-            if let Some(rate) = self.rates.get(&code) {
-                let rate = Num::read(rate)?.ok_or(Stop::Forward("a rate Python reads"))?;
-                if rate.is_positive() {
-                    value = value.times(rate)?;
-                }
+        if !code.is_empty()
+            && code != self.code
+            && let Some(rate) = self.rates.get(&code)
+        {
+            let rate = Num::read(rate)?.ok_or(Stop::Forward("a rate Python reads"))?;
+            if rate.is_positive() {
+                value = value.times(rate)?;
             }
         }
         value.round(self.places)

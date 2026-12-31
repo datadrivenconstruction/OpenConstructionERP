@@ -329,6 +329,7 @@ impl Module {
 
     /// Add a `POST` route whose body is a form with one file in `field`, see [`crate::upload`].
     #[must_use]
+    #[allow(clippy::too_many_arguments, reason = "a declaration reads like those of the other routes")]
     pub fn upload<F, R>(
         mut self,
         name: &'static str,

@@ -641,7 +641,7 @@ jobs:
         if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
         working-directory: rust
         run: |
-          nohup nice -n 10 sh -c 'cargo build --release --locked -p oe-server; echo $? > "$RUNNER_TEMP/build.code"' \
+          nohup nice -n 10 sh -c 'cargo build --release --locked --keep-going -p oe-server; echo $? > "$RUNNER_TEMP/build.code"' \
             > "$RUNNER_TEMP/build.log" 2>&1 &
       - &install
         name: Install the Python server
@@ -692,7 +692,7 @@ jobs:
         id: clippy
         if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
         working-directory: rust
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+        run: cargo clippy --workspace --all-targets --locked --keep-going -- -D warnings
       - &tests
         name: Tests
         id: tests

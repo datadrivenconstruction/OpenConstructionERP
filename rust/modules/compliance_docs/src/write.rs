@@ -12,7 +12,7 @@ use oe_core::{
 use serde_json::{Map, Value, json};
 use sqlx::FromRow;
 
-use crate::{Document, documents};
+use crate::{Document, selected};
 
 pub async fn delete(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let id = ctx.id("doc_id")?;
@@ -95,7 +95,7 @@ async fn finished(
     sent: Option<Option<Num>>,
     previous: Option<&str>,
 ) -> Result<(Document, Events), Stop> {
-    let mut row: Document = sqlx::query_as(concat!(documents!(), "WHERE t.id = $1"))
+    let mut row: Document = sqlx::query_as(concat!(selected!(), "WHERE t.id = $1"))
         .bind(id)
         .fetch_one(change.db())
         .await

@@ -333,14 +333,14 @@ fn listed(list: &Stored<Option<Vec<String>>>) -> String {
 async fn create_plan_item(ctx: Ctx, user: Principal, mut sent: Planned, mut change: Change) -> Result<Written, Stop> {
     let Context { framework, .. } = context(&ctx).await?;
     let level = |sent: &Planned| filled(sent.participation_level.as_ref().and_then(|v| v.as_deref())).is_some();
-    if let Some(Some(code)) = sent.format_code.clone() {
-        if let Some(format) = framework.format(&code).filter(|_| !code.is_empty() && !level(&sent)) {
-            sent.participation_level = Some(Some(format.default_level.clone()));
-            if filled(sent.channel.as_ref().and_then(|v| v.as_deref())).is_none() {
-                if let Some(channel) = format.default_channels.first() {
-                    sent.channel = Some(Some(channel.clone()));
-                }
-            }
+    if let Some(Some(code)) = sent.format_code.clone()
+        && let Some(format) = framework.format(&code).filter(|_| !code.is_empty() && !level(&sent))
+    {
+        sent.participation_level = Some(Some(format.default_level.clone()));
+        if filled(sent.channel.as_ref().and_then(|v| v.as_deref())).is_none()
+            && let Some(channel) = format.default_channels.first()
+        {
+            sent.channel = Some(Some(channel.clone()));
         }
     }
     for value in [&sent.participation_level, &sent.channel, &sent.title] {

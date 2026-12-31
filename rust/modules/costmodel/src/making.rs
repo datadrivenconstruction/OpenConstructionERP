@@ -7,7 +7,7 @@ use oe_core::{
     Change, Ctx, Event, Events, Fields, History, Input, Principal, Refusal, Reply, Stop, Written,
     body::{amount, flag, id, record, stripped},
     json::dumps,
-    new_id,
+    moment, new_id,
     num::{Num, float_of, sure},
     stored::{Record, Stored, failed},
     text,

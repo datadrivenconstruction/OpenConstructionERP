@@ -5,7 +5,7 @@
 
 use http::Method;
 use oe_core::{
-    Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Reply, Rule, State, Stop, Update, Written,
+    Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Reply, State, Stop, Update, Written,
     body::{flag, id, one_of, record, stripped},
     json::dumps,
     moment, new_id,

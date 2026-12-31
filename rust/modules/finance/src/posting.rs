@@ -344,7 +344,10 @@ static RULES: RuleSet<Payload> = RuleSet {
 };
 
 /// What the check needs of an order beside its commitment: supplier, state, tolerances, retention mode.
-type Terms = (Option<String>, Option<String>, Option<bool>, Option<String>, Option<String>);
+type Terms = (Text, Text, Option<bool>, Text, Text);
+
+/// A column that may be empty.
+type Text = Option<String>;
 
 /// `_allowance`: the overrun an order lets its invoices carry.
 fn allowance(percent: Option<&str>, amount: Option<&str>, revised: Num) -> Result<Num, Stop> {
@@ -416,15 +419,14 @@ async fn check(ctx: Ctx, user: Principal, sent: Sent, change: Change) -> Result<
     let changes = committed::changes(&ctx, &sent.project).await?;
     let mut linked: Option<(Commitment, Option<Terms>)> = None;
     if let Some(order) = &order {
-        let terms: Option<(String, Option<String>, Option<String>, Option<bool>, Option<String>, Option<String>)> =
-            sqlx::query_as(
-                "SELECT project_id, vendor_contact_id::text, status, retain_on_receipt, invoice_tolerance_pct::text, \
+        let terms: Option<(String, Text, Text, Option<bool>, Text, Text)> = sqlx::query_as(
+            "SELECT project_id, vendor_contact_id::text, status, retain_on_receipt, invoice_tolerance_pct::text, \
                  invoice_tolerance_abs::text FROM oe_procurement_po WHERE id = $1",
-            )
-            .bind(order)
-            .fetch_optional(&ctx.pool)
-            .await
-            .map_err(failed)?;
+        )
+        .bind(order)
+        .fetch_optional(&ctx.pool)
+        .await
+        .map_err(failed)?;
         let (project, vendor, status, retain, percent, amount) = terms.ok_or(MISSING)?;
         if project != sent.project || matches!(status.as_deref(), Some("draft" | "cancelled")) {
             return Err(Stop::Forward("an order this invoice cannot be linked to"));

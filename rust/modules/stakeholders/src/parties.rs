@@ -62,7 +62,7 @@ fn geo(value: &Value) -> Option<Option<Map<String, Value>>> {
         }
         out.insert(key.clone(), Value::from(text));
     }
-    Some(Some(out).filter(|out| out.as_ref().is_some_and(|out| !out.is_empty())))
+    Some(Some(out).filter(|out| !out.is_empty()))
 }
 
 #[derive(Default)]
@@ -221,18 +221,18 @@ async fn checked(
         let category = category.as_deref().filter(|code| found.framework.knows_category(code));
         category.ok_or(Stop::Forward("a category the framework does not know"))?;
     }
-    if let Some(Some(contact)) = &sent.contact_id {
-        if row.is_none_or(|(_, old)| old.contact_id.as_ref() != Some(contact)) {
-            assignable(user, db, contact).await?;
-        }
+    if let Some(Some(contact)) = &sent.contact_id
+        && row.is_none_or(|(_, old)| old.contact_id.as_ref() != Some(contact))
+    {
+        assignable(user, db, contact).await?;
     }
     if let Some(Some(parent)) = &sent.parent_stakeholder_id {
         const PARENT: &str = "SELECT 1 FROM oe_stakeholders_stakeholder WHERE id = $1 AND project_id = $2";
         of_project(ctx, db, PARENT, parent).await?;
-        if let Some((id, _)) = row {
-            if loops(ctx, db, id, parent).await? {
-                return Err(Stop::Forward("a parent below the party itself"));
-            }
+        if let Some((id, _)) = row
+            && loops(ctx, db, id, parent).await?
+        {
+            return Err(Stop::Forward("a parent below the party itself"));
         }
     }
     for user in [&sent.user_id, &sent.relationship_owner_user_id].into_iter().flatten().flatten() {

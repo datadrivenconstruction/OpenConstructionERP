@@ -50,10 +50,10 @@ pub(crate) fn cut_length(standard: &str, code: &str, diameter: Num, dims: &Dims)
         }
     }
     let held = |at: usize| dims[at].unwrap_or(Num::ZERO);
-    if let Some(limit) = shape.get("max_b_of_a").filter(|limit| !limit.is_null()) {
-        if held(1).compare(held(0).times(number(limit)?)?)? == Ordering::Greater {
-            return Ok(None);
-        }
+    if let Some(limit) = shape.get("max_b_of_a").filter(|limit| !limit.is_null())
+        && held(1).compare(held(0).times(number(limit)?)?)? == Ordering::Greater
+    {
+        return Ok(None);
     }
     let mut radius = Num::ZERO;
     for band in block.get("bend_radius").and_then(Value::as_array).into_iter().flatten() {

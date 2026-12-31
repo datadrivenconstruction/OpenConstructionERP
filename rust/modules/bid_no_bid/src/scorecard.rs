@@ -15,6 +15,8 @@ use sqlx::{FromRow, PgConnection};
 
 use crate::{BEST, CRITERIA, score, whole};
 
+type Object = Map<String, Value>;
+
 const SILENT_EVENTS: Events = Events::Silent("Python publishes nothing about a scorecard");
 const OWN_TRAIL: History = History::Silent("the trail of a scorecard is a table of its own");
 const WORDED: Stop = Stop::Forward("a conflict or a broken rule that Python words");
@@ -141,7 +143,7 @@ struct Shown {
 }
 
 /// `clean_weights` and `clean_scores`: every criterion in its order.
-fn cleaned(card: &Card) -> Result<(Map<String, Value>, Map<String, Value>), Stop> {
+fn cleaned(card: &Card) -> Result<(Object, Object), Stop> {
     let (mut weights, mut scores) = (Map::new(), Map::new());
     for (name, usual) in CRITERIA {
         let weight = whole(card.weights.0.as_ref().and_then(|map| map.get(name)))?.unwrap_or(usual);

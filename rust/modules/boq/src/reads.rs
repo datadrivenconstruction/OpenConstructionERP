@@ -15,9 +15,12 @@ use crate::{
     access, markups,
     money::{Fx, Line, minor_units},
     positions,
-    stored::{costing, object},
+    stored::costing,
     widgets,
 };
+
+/// A column that may be empty.
+type Text = Option<String>;
 
 const OTHER: Stop = Stop::Forward("a stored value Python reads its own way");
 
@@ -265,7 +268,7 @@ async fn plain_totals(pool: &Db, bills: &[&str]) -> Result<HashMap<String, Money
     .fetch_all(pool)
     .await?;
     let currencies: HashMap<String, Option<String>> = currencies.into_iter().collect();
-    let lines: Vec<(String, Option<String>, Option<String>, Option<String>, Option<String>)> = sqlx::query_as(
+    let lines: Vec<(String, Text, Text, Text, Text)> = sqlx::query_as(
         "SELECT boq_id, markup_type, percentage, fixed_amount, apply_to FROM oe_boq_markup \
          WHERE boq_id = ANY($1) AND is_active ORDER BY sort_order",
     )
@@ -628,7 +631,7 @@ pub(crate) async fn branch_tree(ctx: Ctx, user: Principal) -> Outcome {
         .await?;
     let currency = currency.flatten().unwrap_or_default();
     let places = if currency.is_empty() { 2 } else { minor_units(&currency) };
-    let options: Vec<(String, Option<String>, String, Option<String>, Option<String>)> = sqlx::query_as(
+    let options: Vec<(String, Text, String, Text, Text)> = sqlx::query_as(
         "SELECT o.id, o.name, o.set_id, o.boq_id, s.name FROM oe_design_options_option o \
          JOIN oe_design_options_set s ON s.id = o.set_id WHERE o.project_id = $1 ORDER BY s.name, o.sort_order",
     )

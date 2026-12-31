@@ -271,7 +271,7 @@ pub(crate) struct Complaint {
 }
 
 /// `overdue` is read against the day in UTC, and `created_at` as `datetime.isoformat` writes it.
-macro_rules! complaints {
+macro_rules! complaint_rows {
     ($rest:literal) => {
         concat!(
             "SELECT id, kind, reported_on::text AS reported_on, reporter, location::text AS location, description, \
@@ -285,10 +285,10 @@ macro_rules! complaints {
         )
     };
 }
-pub(crate) use complaints;
+pub(crate) use complaint_rows;
 
 const COMPLAINTS: &str =
-    complaints!("WHERE project_id = $1 AND ($2::text IS NULL OR state = $2) ORDER BY reported_on DESC");
+    complaint_rows!("WHERE project_id = $1 AND ($2::text IS NULL OR state = $2) ORDER BY reported_on DESC");
 
 impl Complaint {
     /// What the caller may do with the record as it stands.

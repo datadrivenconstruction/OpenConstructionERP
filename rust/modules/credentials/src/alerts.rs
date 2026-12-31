@@ -2,9 +2,9 @@
 //! into "running out" or "run out". Python keeps no history, and words every refusal.
 
 use oe_core::{
-    Change, Ctx, Event, Events, Fields, History, Input, Principal, Reply, Rule, Stop, Written,
+    Change, Ctx, Event, Events, Fields, History, Input, Principal, Reply, Stop, Written,
     body::{day, id, record, stripped, whole},
-    json, new_id, projects,
+    json, new_id,
     stored::{alike, failed},
 };
 use serde::Serialize;
