@@ -155,3 +155,57 @@ CASES += [
     Case("a manifest, unknown", f"{LIST}{UNKNOWN}/manifest", expect=404, by="python"),
     Case("a manifest, a role without the permission", PAPER, who="nobody", expect=403),
 ]
+
+# Opening, changing and removing a session.
+
+NEW = {"project_id": "{shared}", "document_ref": " Abnahme 7 ", "document_content_hash": "ff00"}
+SLOTS = [{"name": " Ann ", "role": "a"}, {"name": "Ben", "role": "b", "required": False, "user_id": None}]
+FULL_ONE = f"{LIST}{BARE}/"
+
+
+def opened(what: str, body: dict[str, Any], expect: int = 201, **how: Any) -> Case:
+    how.setdefault("leaves", {f"INSERT {SESSION}": 1} if expect == 201 else {})
+    return Case(f"a new session, {what}", LIST, method="POST", body=NEW | body, expect=expect, **how)
+
+
+def altered(what: str, body: dict[str, Any], expect: int = 200, path: str = ONE, **how: Any) -> Case:
+    how.setdefault("leaves", {f"UPDATE {SESSION}": 1} if expect == 200 else {})
+    return Case(f"a session changed, {what}", path, method="PATCH", body=body, expect=expect, **how)
+
+
+def removed(what: str, path: str, expect: int = 204, **how: Any) -> Case:
+    how.setdefault("leaves", {f"DELETE {SESSION}": 1} if expect == 204 else {})
+    how.setdefault("who", "manager")
+    return Case(f"a session removed, {what}", path, method="DELETE", expect=expect, **how)
+
+
+CASES += [
+    opened("plain", {}),
+    opened("with everybody", {"signatory_map": SLOTS, "metadata": {"a": 1}, "expires_at": "2099-01-01T10:00:00+02:00"}),
+    opened("a draft", {"status": "draft", "provider_capability": "qualified_electronic"}),
+    opened("already expired", {"expires_at": "2020-01-01T00:00:00Z"}),
+    opened("two of a role", {"signatory_map": [SLOTS[0], SLOTS[0]]}, 422, by="python"),
+    opened("a status that is derived", {"status": "fully_signed"}, 422, by="python"),
+    opened("no document", {"document_ref": " "}, 422, by="python"),
+    opened("by a viewer", {}, 403, who="viewer"),
+    opened("by a stranger", {}, 404, who="stranger"),
+    opened("sent twice", {}, again=201, leaves={f"INSERT {SESSION}": 1}),
+    altered("a new content", {"document_content_hash": "bb22"}),
+    altered("back to the signed content", {"signatory_map": [{"name": "A", "role": "engineer"}]}),
+    altered("metadata merged", {"metadata": {"b": 2, "c": "x"}}),
+    altered("the expiry cleared", {"expires_at": None}),
+    altered("expired", {"expires_at": "2020-01-01T00:00:00Z"}, path=FULL_ONE),
+    altered("the same name", {"document_ref": "doc 2"}, path=FULL_ONE, leaves={}),
+    altered("nothing sent", {}, path=FULL_ONE, leaves={}),
+    altered("a null name", {"document_ref": None}, 500, by="python"),
+    altered("unknown", {"document_ref": "x"}, 404, path=f"{LIST}{UNKNOWN}/"),
+    altered("of a foreign project", {"document_ref": "x"}, 404, path=f"{LIST}{FOREIGN}/", who="stranger"),
+    altered("by a viewer", {"document_ref": "x"}, 403, who="viewer"),
+    altered("at once", {"document_ref": "together"}, path=FULL_ONE, together=3),
+    removed("with its signatures", ONE, leaves={f"DELETE {SESSION}": 1, f"DELETE {SIGNATURE}": 5}),
+    removed("twice", FULL_ONE, again=404),
+    removed("at once", FULL_ONE, 0, together=3, statuses=(204, 404), leaves={f"DELETE {SESSION}": 1}),
+    removed("unknown", f"{LIST}{UNKNOWN}/", 404),
+    removed("of a foreign project", f"{LIST}{FOREIGN}/", 404, who="stranger"),
+    removed("by a viewer", ONE, 403, who="viewer"),
+]

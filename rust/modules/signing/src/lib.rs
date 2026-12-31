@@ -1,7 +1,10 @@
 //! Signing sessions, their signatures and the certificates that are about to expire.
 
+mod write;
+
 use std::collections::{BTreeSet, HashMap};
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, moment, projects,
     stored::{Id, Record, Stored, failed},
@@ -15,6 +18,10 @@ const READ: &str = "signing.read";
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some(READ), rule: Rule::Shared };
+    let create = Access::ProjectInBody { permission: Some("signing.create"), rule: Rule::Shared };
+    let update = Access::NoProject { permission: Some("signing.update"), reason: "the handler checks the project" };
+    let delete = Access::NoProject { permission: Some("signing.delete"), reason: "the handler checks the project" };
+    let one_session = "/api/v1/signing/sessions/{session_id}/";
     let by_id =
         Access::NoProject { permission: Some(READ), reason: "the handler checks the project the record belongs to" };
     Module::new("signing")
@@ -25,6 +32,9 @@ pub fn module() -> Module {
         .get("get_meta", "/api/v1/signing/meta", Access::Permission(READ), State::On, meta)
         .get("get_certificate", "/api/v1/signing/sessions/{session_id}/certificate", by_id, State::On, certificate)
         .get("get_manifest", "/api/v1/signing/sessions/{session_id}/manifest", by_id, State::On, manifest)
+        .write_body("create_session", Method::POST, "/api/v1/signing/sessions/", create, State::On, write::create)
+        .write_body("update_session", Method::PATCH, one_session, update, State::On, write::update)
+        .write("delete_session", Method::DELETE, one_session, delete, State::On, write::delete)
 }
 
 #[derive(Serialize, FromRow)]
