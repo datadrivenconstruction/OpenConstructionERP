@@ -917,3 +917,10 @@ CASES += [
     draft("remove a line twice", "DELETE", ONE_LINE, 200, {f"DELETE {LINE}": 1}, again=404),
     draft("remove an unknown line", "DELETE", ADD + UNKNOWN + "/", 404),
 ]
+
+STATUS = ROOT + "clock/status/?project_id="
+CASES[:0] = [
+    Case("who is on site", STATUS + "{shared}", check=lambda b: b["on_site_count"] == len(b["on_site"])),
+    Case("who is on site, a project of others", STATUS + "{foreign}", who="stranger", expect=404),
+    Case("who is on site, without a project", ROOT + "clock/status/", expect=422, by="python"),
+]

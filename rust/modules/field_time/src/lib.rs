@@ -40,6 +40,7 @@ pub fn module() -> Module {
         .get("get_summary", "/api/v1/field-time/timesheets/summary/", of_project, State::On, summary)
         .get("clock_labour_cost", "/api/v1/field-time/clock/labour-cost/", of_project, State::On, labour_cost)
         .reading(|ctx| ask::day(ctx, "date_from").and(ask::day(ctx, "date_to")).map(drop))
+        .get("clock_status", "/api/v1/field-time/clock/status/", of_project, State::On, clock_status)
         .get("get_timesheet", "/api/v1/field-time/timesheets/{timesheet_id}/", by_id, State::On, timesheet)
         .get("list_geofences", "/api/v1/field-time/geofences/", of_project, State::On, geofences)
         .get("get_clock_settings", "/api/v1/field-time/clock/settings/", of_project, State::On, clock_settings)
@@ -534,6 +535,115 @@ async fn labour_cost(ctx: Ctx, _: Principal) -> Outcome {
         timesheets: sheets.len(),
         from_clock_hours: from_clock.round_even(2)?.to_string(),
     })
+}
+
+// ── Who is on site ───────────────────────────────────────────────────────────
+
+/// A clock of the last week, its instant also in microseconds for the arithmetic.
+#[derive(FromRow)]
+struct Clocked {
+    id: Id,
+    resource_id: Id,
+    name: String,
+    kind: String,
+    inside: bool,
+    at: i64,
+    occurred_at: String,
+}
+
+#[derive(Serialize)]
+struct OnSite {
+    resource_id: Id,
+    resource_name: String,
+    clocked_in_at: String,
+    inside: bool,
+    event_id: Id,
+}
+
+const HOUR: i64 = 3_600_000_000;
+
+async fn clock_status(ctx: Ctx, _: Principal) -> Outcome {
+    let project = ctx.project()?;
+    let now: i64 = sqlx::query_scalar("SELECT (extract(epoch FROM now()) * 1000000)::bigint")
+        .fetch_one(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    // The newest 20,000, then by worker and time, a clock-in before a clock-out of the same instant.
+    let events: Vec<Clocked> = sqlx::query_as(concat!(
+        "SELECT * FROM (SELECT e.id, e.resource_id, COALESCE(r.name, '') AS name, e.kind, ",
+        "COALESCE(e.inside, false) AS inside, (extract(epoch FROM e.occurred_at) * 1000000)::bigint AS at, ",
+        oe_core::moment!("e.occurred_at"),
+        " AS occurred_at FROM oe_field_time_clock_event e ",
+        "LEFT JOIN oe_resources_resource r ON r.id = e.resource_id ",
+        "WHERE e.project_id = $1 AND e.occurred_at >= now() - interval '7 days' ",
+        "ORDER BY e.occurred_at DESC LIMIT 20000) w ",
+        "ORDER BY w.resource_id COLLATE \"C\", w.at, w.kind <> 'in'"
+    ))
+    .bind(project)
+    .fetch_all(&ctx.pool)
+    .await
+    .map_err(failed)?;
+
+    // Shifts in that order: where each began, and when it ended.
+    let mut shifts: Vec<(usize, Option<i64>)> = Vec::new();
+    let mut open: Option<usize> = None;
+    for (at, event) in events.iter().enumerate() {
+        if open.is_some_and(|shift| events[shifts[shift].0].resource_id.0 != event.resource_id.0) {
+            open = None;
+        }
+        if event.kind == "in" {
+            open = Some(shifts.len());
+            shifts.push((at, None));
+        } else if let Some(shift) = open.take() {
+            shifts[shift].1 = Some(event.at);
+        }
+    }
+
+    let midnight = now - now.rem_euclid(24 * HOUR);
+    let (mut on_site, mut missing, mut hours) = (Vec::new(), 0, Num::ZERO);
+    for (index, &(first, ended)) in shifts.iter().enumerate() {
+        let begun = &events[first];
+        if begun.at >= midnight {
+            let seconds = (ended.unwrap_or(now) - begun.at).max(0) as f64 / 1e6;
+            hours = hours.plus(Num::of_float(seconds / 3600.0)?)?;
+        }
+        if ended.is_some() {
+            continue;
+        }
+        // Forgotten: a later shift of the same worker, or open too long.
+        let superseded = shifts.get(index + 1).is_some_and(|next| events[next.0].resource_id.0 == begun.resource_id.0);
+        if superseded || now - begun.at > 16 * HOUR {
+            missing += 1;
+        } else {
+            on_site.push(begun);
+        }
+    }
+    on_site.sort_by_key(|event| event.at);
+    let on_site: Vec<OnSite> = on_site
+        .into_iter()
+        .map(|event| OnSite {
+            resource_id: Id(event.resource_id.0.clone()),
+            resource_name: event.name.clone(),
+            clocked_in_at: event.occurred_at.clone(),
+            inside: event.inside,
+            event_id: Id(event.id.0.clone()),
+        })
+        .collect();
+    let pending: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM oe_field_time_clock_event WHERE project_id = $1 AND approval_status = 'pending'",
+    )
+    .bind(project)
+    .fetch_one(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    Reply::json(&serde_json::json!({
+        "project_id": project,
+        "on_site": on_site,
+        "on_site_count": on_site.len(),
+        "pending_approvals": pending,
+        "missing_clock_outs": missing,
+        "today_hours": hours.round_even(2)?.to_string(),
+    }))
 }
 
 // ── The time clock ───────────────────────────────────────────────────────────
