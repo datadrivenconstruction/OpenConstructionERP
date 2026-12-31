@@ -12,6 +12,8 @@ use serde::{Serialize, Serializer};
 use serde_json::{Value, json};
 use sqlx::FromRow;
 
+mod edit;
+mod rules;
 mod write;
 
 #[must_use]
@@ -31,7 +33,7 @@ pub fn module() -> Module {
         .reading(|ctx| category_page(ctx).map(drop))
         .get("template", "/api/v1/assemblies/templates/{template_id}", shipped, State::On, template)
         .get("assembly", "/api/v1/assemblies/{assembly_id}", one, State::On, assembly);
-    write::routes(module)
+    edit::routes(write::routes(module))
 }
 
 /// An admin sees every assembly, everybody else their own.
