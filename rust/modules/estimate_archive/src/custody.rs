@@ -24,8 +24,8 @@ pub(crate) fn declare(module: Module) -> Module {
     let seal = "/api/v1/estimate-archive/seals/{seal_id}";
     module
         .write("mutate_seal", Method::PATCH, seal, changes, State::On, mutate_seal)
-        .write("mutate_seal", Method::PUT, seal, changes, State::On, mutate_seal)
-        .write("mutate_seal", Method::DELETE, seal, changes, State::On, mutate_seal)
+        .write("mutate_seal_put", Method::PUT, seal, changes, State::On, mutate_seal)
+        .write("mutate_seal_delete", Method::DELETE, seal, changes, State::On, mutate_seal)
         .write(
             "position_viewed",
             Method::POST,
