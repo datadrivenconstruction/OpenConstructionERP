@@ -5,6 +5,7 @@
 mod write_more;
 
 mod books;
+mod ledger;
 mod lists;
 mod reads;
 
@@ -40,7 +41,7 @@ pub fn module() -> Module {
             State::On,
             tr_fields,
         );
-    lists::routes(books::routes(reads::routes(module)))
+    ledger::routes(lists::routes(books::routes(reads::routes(module))))
 }
 
 /// The project named in the query, checked.
