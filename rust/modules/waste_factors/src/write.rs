@@ -17,7 +17,6 @@ use crate::Factor;
 const MANAGE: &str = "waste_factors.manage";
 const UNKNOWN: Stop = Stop::Forward("no such factor, which Python says");
 const REFUSED: Stop = Stop::Forward("Python words this refusal");
-const NULL: Stop = Stop::Forward("a null that Python answers itself");
 
 /// Category, label, factor in hundredths and note of the factors the library starts with.
 const DEFAULTS: [(&str, &str, u32, &str); 10] = [
