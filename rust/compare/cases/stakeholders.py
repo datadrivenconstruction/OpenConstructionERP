@@ -1219,7 +1219,7 @@ def removals(
     what: str, path: str, row: str, expect: int, leaves: dict[str, int]
 ) -> list[Case]:
     """What every removal of one record is asked."""
-    one, unknown = f"{{shared}}/{path}/{row}", f"{{shared}}/{path}/{UNKNOWN}"
+    one, unknown = f"{{told}}/{path}/{row}", f"{{told}}/{path}/{UNKNOWN}"
     return [
         removed(what, one, expect, leaves),
         removed(f"{what}, unknown", unknown, 404),
@@ -1245,7 +1245,7 @@ CASES += [
     *removals("plan item", "plan-items", MONTHLY, 204, {f"DELETE {PLAN}": 1}),
     removed(
         "plan item, twice",
-        f"{{shared}}/plan-items/{MONTHLY}",
+        f"{{told}}/plan-items/{MONTHLY}",
         204,
         {f"DELETE {PLAN}": 1},
         again=404,
@@ -1253,37 +1253,37 @@ CASES += [
     *removals("event", "events", FREE_EVENT, 204, {f"UPDATE {EVENT}": 1}),
     removed(
         "event, twice",
-        f"{{shared}}/events/{FREE_EVENT}",
+        f"{{told}}/events/{FREE_EVENT}",
         204,
         {f"UPDATE {EVENT}": 1},
         again=404,
     ),
-    removed("event that is gone", f"{{shared}}/events/{GONE_EVENT}", 404),
+    removed("event that is gone", f"{{told}}/events/{GONE_EVENT}", 404),
     Case(
         "DELETE event of a plan item",
-        ROOT + f"{{shared}}/events/{PLANNED_EVENT}",
+        ROOT + f"{{told}}/events/{PLANNED_EVENT}",
         method="DELETE",
         who="manager",
         expect=204,
         by="python",
     ),
     *removals("body", "organisation/bodies", IDLE, 204, {f"DELETE {BODY_ROW}": 1}),
-    removed("body in use", f"{{shared}}/organisation/bodies/{STEERING}", 409),
+    removed("body in use", f"{{told}}/organisation/bodies/{STEERING}", 409),
     removed(
         "body in use, German",
-        f"{{shared}}/organisation/bodies/{STEERING}",
+        f"{{told}}/organisation/bodies/{STEERING}",
         409,
         headers=GERMAN,
     ),
     *removals("party", "stakeholders", CLIENT, 200, {f"UPDATE {PARTY_ROW}": 1}),
     removed(
         "party, twice",
-        f"{{shared}}/stakeholders/{CLIENT}",
+        f"{{told}}/stakeholders/{CLIENT}",
         200,
         {f"UPDATE {PARTY_ROW}": 1},
         again=200,
     ),
-    removed("party, archived before", f"{{shared}}/stakeholders/{PRESS}", 200),
+    removed("party, archived before", f"{{told}}/stakeholders/{PRESS}", 200),
 ]
 
 CASES += changed_rules("stakeholders", f"{TOLD}validation?{DAY}")
