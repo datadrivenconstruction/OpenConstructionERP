@@ -1547,6 +1547,225 @@ CASES += [
     changed("event, unknown", f"{EVENTS}/{UNKNOWN}", {"outcome": "x"}, expect=404),
 ]
 
+
+async def unmandated(world: World) -> None:
+    """No mandates on the project apart, so that no change of the organisation is in conflict."""
+    await world.db.execute(
+        "DELETE FROM oe_stakeholders_mandate WHERE project_id = $1", APART
+    )
+
+
+BODIES, COMMITMENTS = "organisation/bodies", "commitments"
+MANDATES = "organisation/mandates"
+NEW_BODY = {"body_type": "steering_committee", "name": "Lenkungskreis «Ü»"}
+NEW_PROMISE = {"stakeholder_ids": [CLIENT, CLIENT], "text": "Ruhe ab 18 Uhr «Ü»"}
+FULL_PROMISE = NEW_PROMISE | {
+    "source_kind": "permit_condition",
+    "source_ref": "Auflage 7",
+    "category": "noise",
+    "due_date": "2026-09-01",
+    "verification": "Messung",
+    "cost_estimate": "1250.50",
+}
+SEATS = {
+    "members": [
+        {"role_code": "client_pm"},
+        {"role_code": "lead_designer", "voting": False, "valid_to": "2027-01-01"},
+    ]
+}
+MATRIX = {
+    "rows": [
+        {
+            "decision_type": "order_award",
+            "holder_kind": "role",
+            "holder_code": "project_manager",
+            "letter": "D",
+            "scope_note": "bis 1 Mio. «Ü»",
+        },
+        {
+            "decision_type": "budget_release",
+            "scope": "lot 1",
+            "holder_kind": "body",
+            "holder_code": "board",
+            "letter": "D",
+        },
+    ]
+}
+BODY_ADDED = {"INSERT oe_stakeholders_body": 1}
+SEATED = {
+    "DELETE oe_stakeholders_body_member": 4,
+    "INSERT oe_stakeholders_body_member": 2,
+}
+HELD = {"DELETE oe_stakeholders_role": 1, "INSERT oe_stakeholders_role": 1}
+PROMISED = {"INSERT oe_stakeholders_commitment": 1}
+REPROMISED = {"UPDATE oe_stakeholders_commitment": 1}
+SEATING = f"{BODIES}/{STEERING}/members"
+ONE_PROMISE = f"{COMMITMENTS}/{FIRST_PROMISE}"
+
+
+def put(
+    name: str, path: str, body: Any, leaves: dict[str, int] | None = None, **how: Any
+) -> Case:
+    how.setdefault("expect", 200)
+    return sent(name, path, body, leaves, method="PUT", **how)
+
+
+CASES += [
+    sent("body", BODIES, NEW_BODY, BODY_ADDED),
+    sent(
+        "body with every field",
+        BODIES,
+        NEW_BODY
+        | {
+            "code": "works",
+            "chair_role_code": "client_pm",
+            "quorum_kind": "min_members",
+            "quorum_min": 2,
+            "decision_level": 3,
+            "meeting_series_ref": "MS-9",
+            "terms_container_id": None,
+        },
+        BODY_ADDED,
+    ),
+    sent("body with a code in use", BODIES, NEW_BODY | {"code": "board"}, expect=409),
+    sent("body of no type", BODIES, {"name": "x"}, expect=422, by="python"),
+    sent(
+        "body, unknown chair",
+        BODIES,
+        NEW_BODY | {"chair_role_code": "nobody"},
+        expect=422,
+        by="python",
+    ),
+    sent("body, a viewer", BODIES, NEW_BODY, who="viewer", expect=403),
+    changed(
+        "body",
+        f"{BODIES}/{IDLE}",
+        {"name": "Neu «Ü»", "decision_level": 2},
+        {"UPDATE oe_stakeholders_body": 1},
+    ),
+    changed("body, nothing changed", f"{BODIES}/{IDLE}", {"quorum_kind": "unanimous"}),
+    changed(
+        "body, short of its quorum",
+        f"{BODIES}/{IDLE}",
+        {"quorum_kind": "min_members"},
+        expect=422,
+        by="python",
+    ),
+    changed("body, unknown", f"{BODIES}/{UNKNOWN}", {"name": "x"}, expect=404),
+    put("members", SEATING, SEATS, SEATED, before=unmandated),
+    put(
+        "members, none",
+        SEATING,
+        {"members": []},
+        {"DELETE oe_stakeholders_body_member": 4},
+        before=unmandated,
+    ),
+    put(
+        "members, two in one seat",
+        SEATING,
+        {"members": [{"role_code": "client_pm", "user_id": UNKNOWN}]},
+        expect=422,
+        by="python",
+    ),
+    put("members of an unknown body", f"{BODIES}/{UNKNOWN}/members", SEATS, expect=404),
+    put("members, a viewer", SEATING, SEATS, who="viewer", expect=403),
+    put(
+        "holders",
+        "organisation/roles/client_pm",
+        {"holders": [{"roster_member_id": ANN, "valid_from": "2026-01-01"}]},
+        HELD,
+        before=unmandated,
+    ),
+    put(
+        "holders, none",
+        "organisation/roles/client_pm",
+        {"holders": []},
+        {"DELETE oe_stakeholders_role": 1},
+        before=unmandated,
+    ),
+    put(
+        "holders of an unknown role",
+        "organisation/roles/nobody",
+        {"holders": []},
+        expect=422,
+        by="python",
+    ),
+    put(
+        "holders, both kinds",
+        "organisation/roles/client_pm",
+        {"holders": [{}]},
+        expect=422,
+        by="python",
+    ),
+    put(
+        "holders, a viewer",
+        "organisation/roles/client_pm",
+        {"holders": []},
+        who="viewer",
+        expect=403,
+    ),
+    put(
+        "matrix",
+        MANDATES,
+        MATRIX,
+        {"DELETE oe_stakeholders_mandate": 11, "INSERT oe_stakeholders_mandate": 2},
+    ),
+    put(
+        "matrix, emptied",
+        MANDATES,
+        {"rows": []},
+        {"DELETE oe_stakeholders_mandate": 11},
+    ),
+    put(
+        "matrix, two deciders",
+        MANDATES,
+        {"rows": [MATRIX["rows"][0], MATRIX["rows"][0] | {"holder_code": "client_pm"}]},
+        expect=422,
+        by="python",
+    ),
+    put("matrix, a viewer", MANDATES, MATRIX, who="viewer", expect=403),
+    sent("promise", COMMITMENTS, NEW_PROMISE, PROMISED),
+    sent("promise with every field", COMMITMENTS, FULL_PROMISE, PROMISED),
+    sent(
+        "promise without a text",
+        COMMITMENTS,
+        {"stakeholder_ids": [CLIENT]},
+        expect=422,
+        by="python",
+    ),
+    sent(
+        "promise to nobody",
+        COMMITMENTS,
+        {"text": "x", "stakeholder_ids": []},
+        expect=422,
+        by="python",
+    ),
+    sent("promise, a viewer", COMMITMENTS, NEW_PROMISE, who="viewer", expect=403),
+    changed(
+        "promise",
+        ONE_PROMISE,
+        {"text": "Neu «Ü»", "cost_estimate": "10.00", "due_date": None},
+        REPROMISED,
+    ),
+    changed("promise, no change", ONE_PROMISE, {}),
+    changed("promise, unknown", f"{COMMITMENTS}/{UNKNOWN}", {"text": "x"}, expect=404),
+    changed(
+        "promise, unknown, German",
+        f"{COMMITMENTS}/{UNKNOWN}",
+        {"text": "x"},
+        expect=404,
+        headers=GERMAN,
+    ),
+    changed(
+        "promise that is verified",
+        f"{COMMITMENTS}/{ID.format(579)}",
+        {"text": "x"},
+        expect=409,
+        by="python",
+    ),
+    changed("promise, a viewer", ONE_PROMISE, {"text": "x"}, who="viewer", expect=403),
+]
+
 _ONE = ROOT + "{project_id}/"
 BODY = {
     "POST " + _ONE + PARTIES: NEW_PARTY,
@@ -1557,4 +1776,11 @@ BODY = {
     "POST " + _ONE + ITEMS + "/{item_id}/record": {"held_on": "2026-08-01"},
     "POST " + _ONE + EVENTS: NEW_EVENT,
     "PATCH " + _ONE + EVENTS + "/{event_id}": {"outcome": "x"},
+    "POST " + _ONE + BODIES: NEW_BODY,
+    "PATCH " + _ONE + BODIES + "/{body_id}": {"name": "x"},
+    "PUT " + _ONE + BODIES + "/{body_id}/members": {"members": []},
+    "PUT " + _ONE + "organisation/roles/{role_code}": {"holders": []},
+    "PUT " + _ONE + MANDATES: {"rows": []},
+    "POST " + _ONE + COMMITMENTS: NEW_PROMISE,
+    "PATCH " + _ONE + COMMITMENTS + "/{commitment_id}": {"text": "x"},
 }

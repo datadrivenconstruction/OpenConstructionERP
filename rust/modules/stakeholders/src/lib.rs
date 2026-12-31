@@ -7,9 +7,11 @@ mod framework;
 mod governance;
 mod mandates;
 mod organisation;
+mod organise;
 mod parties;
 mod plan;
 mod planning;
+mod promises;
 mod recurrence;
 mod register;
 mod write;
@@ -171,7 +173,7 @@ pub fn module() -> Module {
             State::On,
             organisation::who_decides,
         );
-    planning::declare(parties::declare(write::declare(reads)))
+    promises::declare(organise::declare(planning::declare(parties::declare(write::declare(reads)))))
 }
 
 async fn list_frameworks(ctx: Ctx, user: Principal) -> Outcome {

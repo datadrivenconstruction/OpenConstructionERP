@@ -154,7 +154,7 @@ pub(crate) async fn of_project(ctx: &Ctx, db: &mut PgConnection, sql: &'static s
 }
 
 /// `assignable_contact`; what it refuses is Python's to say.
-async fn assignable(user: &Principal, db: &mut PgConnection, contact: &str) -> Result<(), Stop> {
+pub(crate) async fn assignable(user: &Principal, db: &mut PgConnection, contact: &str) -> Result<(), Stop> {
     let usable: Option<bool> = sqlx::query_scalar(
         "SELECT is_active AND ($2 OR tenant_id::text = $3 OR created_by::text = $3) IS TRUE \
          FROM oe_contacts_contact WHERE id = $1",

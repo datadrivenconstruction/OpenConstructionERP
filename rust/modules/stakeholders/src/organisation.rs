@@ -8,11 +8,11 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::{Value, json};
-use sqlx::FromRow;
+use sqlx::{FromRow, PgConnection};
 use time::{Date, OffsetDateTime};
 
 use crate::{
-    framework::{Context, context},
+    framework::{Context, Framework, context},
     mandates::{self, Body, Holder, Member, Party, Row},
     page,
 };
@@ -57,19 +57,19 @@ pub(crate) async fn contacts(ctx: &Ctx, ids: BTreeSet<String>) -> Result<HashMap
 }
 
 #[derive(FromRow)]
-struct RoleRow {
-    id: Id,
-    role_code: String,
-    custom_label: String,
-    roster_member_id: Option<Id>,
-    holder_contact_id: Option<Id>,
-    deputy_roster_member_id: Option<Id>,
-    valid_from: Option<Date>,
-    valid_to: Option<Date>,
-    conflict_rationale: String,
-    user_id: Option<Id>,
-    member_contact: Option<Id>,
-    member_name: Option<String>,
+pub(crate) struct RoleRow {
+    pub(crate) id: Id,
+    pub(crate) role_code: String,
+    pub(crate) custom_label: String,
+    pub(crate) roster_member_id: Option<Id>,
+    pub(crate) holder_contact_id: Option<Id>,
+    pub(crate) deputy_roster_member_id: Option<Id>,
+    pub(crate) valid_from: Option<Date>,
+    pub(crate) valid_to: Option<Date>,
+    pub(crate) conflict_rationale: String,
+    pub(crate) user_id: Option<Id>,
+    pub(crate) member_contact: Option<Id>,
+    pub(crate) member_name: Option<String>,
 }
 
 const ROLES: &str = "\
@@ -80,7 +80,11 @@ const ROLES: &str = "\
      WHERE r.project_id = $1 ORDER BY r.role_code, r.created_at";
 
 async fn roles(ctx: &Ctx) -> Result<Vec<RoleRow>, Stop> {
-    sqlx::query_as(ROLES).bind(ctx.project()?).fetch_all(&ctx.pool).await.map_err(failed)
+    roles_in(&mut *ctx.pool.acquire().await?, ctx.project()?).await
+}
+
+pub(crate) async fn roles_in(db: &mut PgConnection, project: &str) -> Result<Vec<RoleRow>, Stop> {
+    sqlx::query_as(ROLES).bind(project).fetch_all(db).await.map_err(failed)
 }
 
 fn holders(rows: &[RoleRow]) -> Vec<Holder> {
@@ -131,9 +135,12 @@ const MEMBERS: &str = "SELECT id, body_id, role_code, user_id, contact_id, votin
      FROM oe_stakeholders_body_member WHERE project_id = $1 ORDER BY created_at";
 
 async fn body_rows(ctx: &Ctx) -> Result<(Vec<BodyRow>, Vec<MemberRow>), Stop> {
-    let project = ctx.project()?;
-    let bodies = sqlx::query_as(BODIES).bind(project).fetch_all(&ctx.pool).await.map_err(failed)?;
-    let members = sqlx::query_as(MEMBERS).bind(project).fetch_all(&ctx.pool).await.map_err(failed)?;
+    body_rows_in(&mut *ctx.pool.acquire().await?, ctx.project()?).await
+}
+
+async fn body_rows_in(db: &mut PgConnection, project: &str) -> Result<(Vec<BodyRow>, Vec<MemberRow>), Stop> {
+    let bodies = sqlx::query_as(BODIES).bind(project).fetch_all(&mut *db).await.map_err(failed)?;
+    let members = sqlx::query_as(MEMBERS).bind(project).fetch_all(&mut *db).await.map_err(failed)?;
     Ok((bodies, members))
 }
 
@@ -172,7 +179,11 @@ const MANDATES: &str = "SELECT id, decision_type, scope, holder_kind, holder_cod
      ORDER BY decision_type, scope, letter";
 
 async fn mandate_rows(ctx: &Ctx) -> Result<Vec<MandateRow>, Stop> {
-    sqlx::query_as(MANDATES).bind(ctx.project()?).fetch_all(&ctx.pool).await.map_err(failed)
+    mandate_rows_in(&mut *ctx.pool.acquire().await?, ctx.project()?).await
+}
+
+async fn mandate_rows_in(db: &mut PgConnection, project: &str) -> Result<Vec<MandateRow>, Stop> {
+    sqlx::query_as(MANDATES).bind(project).fetch_all(db).await.map_err(failed)
 }
 
 fn parsed(rows: &[MandateRow]) -> Vec<Row> {
@@ -195,10 +206,15 @@ pub(crate) struct Organisation {
 }
 
 pub(crate) async fn organisation(ctx: &Ctx) -> Result<Organisation, Stop> {
-    let holders = holders(&roles(ctx).await?);
-    let (bodies, members) = body_rows(ctx).await?;
+    organisation_in(&mut *ctx.pool.acquire().await?, ctx.project()?).await
+}
+
+/// The same as an open change sees it.
+pub(crate) async fn organisation_in(db: &mut PgConnection, project: &str) -> Result<Organisation, Stop> {
+    let holders = holders(&roles_in(db, project).await?);
+    let (bodies, members) = body_rows_in(db, project).await?;
     let bodies = bodies.iter().map(|row| body(row, &members)).collect();
-    Ok(Organisation { holders, bodies, rows: parsed(&mandate_rows(ctx).await?) })
+    Ok(Organisation { holders, bodies, rows: parsed(&mandate_rows_in(db, project).await?) })
 }
 
 #[derive(Serialize)]
@@ -227,7 +243,7 @@ struct HolderOut {
 }
 
 #[derive(Serialize)]
-struct RolesOut<'a> {
+pub(crate) struct RolesOut<'a> {
     roles: Vec<Defined<'a>>,
     holders: Vec<HolderOut>,
     vacant: Vec<&'a str>,
@@ -238,9 +254,18 @@ pub(crate) async fn list_roles(ctx: Ctx, _: Principal) -> Outcome {
     let day = today(&ctx)?;
     let Context { framework, .. } = context(&ctx).await?;
     let rows = roles(&ctx).await?;
+    Reply::json(&roles_out(&ctx, &framework, rows, day).await?)
+}
+
+pub(crate) async fn roles_out<'a>(
+    ctx: &Ctx,
+    framework: &'a Framework,
+    rows: Vec<RoleRow>,
+    day: Date,
+) -> Result<RolesOut<'a>, Stop> {
     let held = holders(&rows);
     let wanted = rows.iter().filter_map(|row| row.holder_contact_id.as_ref()).map(|id| id.0.clone()).collect();
-    let names = contacts(&ctx, wanted).await?;
+    let names = contacts(ctx, wanted).await?;
     let out = rows
         .into_iter()
         .zip(&held)
@@ -267,11 +292,11 @@ pub(crate) async fn list_roles(ctx: Ctx, _: Principal) -> Outcome {
         multi: role.multi,
         required: role.required,
     });
-    Reply::json(&RolesOut {
+    Ok(RolesOut {
         roles: defined.collect(),
         holders: out,
-        vacant: mandates::vacant(&framework, &held, day, false),
-        vacant_required: mandates::vacant(&framework, &held, day, true),
+        vacant: mandates::vacant(framework, &held, day, false),
+        vacant_required: mandates::vacant(framework, &held, day, true),
     })
 }
 
@@ -288,8 +313,8 @@ struct MemberOut {
 }
 
 #[derive(Serialize)]
-struct BodyOut {
-    id: Id,
+pub(crate) struct BodyOut {
+    pub(crate) id: Id,
     code: String,
     body_type: String,
     name: String,
@@ -308,8 +333,12 @@ struct BodyOut {
 /// The one list that does not ask for a framework.
 pub(crate) async fn list_bodies(ctx: Ctx, _: Principal) -> Outcome {
     let day = today(&ctx)?;
-    let (rows, members) = body_rows(&ctx).await?;
-    let held = holders(&roles(&ctx).await?);
+    page(&bodies_out(&mut *ctx.pool.acquire().await?, ctx.project()?, day).await?)
+}
+
+pub(crate) async fn bodies_out(db: &mut PgConnection, project: &str, day: Date) -> Result<Vec<BodyOut>, Stop> {
+    let (rows, members) = body_rows_in(db, project).await?;
+    let held = holders(&roles_in(db, project).await?);
     let read: Vec<Body> = rows.iter().map(|row| body(row, &members)).collect();
     let mut seats: HashMap<String, Vec<MemberOut>> = HashMap::new();
     for m in members {
@@ -348,46 +377,56 @@ pub(crate) async fn list_bodies(ctx: Ctx, _: Principal) -> Outcome {
             }
         })
         .collect::<Vec<_>>();
-    page(&out)
+    Ok(out)
 }
 
 #[derive(Serialize)]
-struct MandateOut {
+pub(crate) struct MandateOut {
     id: Id,
-    decision_type: String,
+    pub(crate) decision_type: String,
     scope: String,
     holder_kind: String,
     holder_code: String,
     letter: String,
     scope_note: String,
-    limit_ref: Option<Record>,
+    pub(crate) limit_ref: Option<Record>,
 }
 
 #[derive(Serialize)]
-struct Matrix<'a> {
+pub(crate) struct Matrix<'a> {
     decision_types: Option<&'a Value>,
-    roles: BTreeSet<&'a str>,
-    bodies: Vec<&'a str>,
-    rows: Vec<MandateOut>,
+    roles: BTreeSet<String>,
+    bodies: Vec<String>,
+    pub(crate) rows: Vec<MandateOut>,
     missing: Vec<&'a str>,
     conflicts: Vec<mandates::Conflict>,
 }
 
 pub(crate) async fn list_mandates(ctx: Ctx, _: Principal) -> Outcome {
     let day = today(&ctx)?;
-    let Context { framework, body: whole, .. } = context(&ctx).await?;
-    let rows = mandate_rows(&ctx).await?;
-    let held = holders(&roles(&ctx).await?);
-    let (body_rows, members) = body_rows(&ctx).await?;
+    let found = context(&ctx).await?;
+    Reply::json(&matrix(&mut *ctx.pool.acquire().await?, ctx.project()?, &found, day).await?)
+}
+
+pub(crate) async fn matrix<'a>(
+    db: &mut PgConnection,
+    project: &str,
+    found: &'a Context,
+    day: Date,
+) -> Result<Matrix<'a>, Stop> {
+    let Context { framework, body: whole, .. } = found;
+    let rows = mandate_rows_in(db, project).await?;
+    let held = holders(&roles_in(db, project).await?);
+    let (body_rows, members) = body_rows_in(db, project).await?;
     let bodies: Vec<Body> = body_rows.iter().map(|row| body(row, &members)).collect();
     let read = parsed(&rows);
     let named = framework.roles.iter().map(|role| role.code.as_str());
-    Reply::json(&Matrix {
+    Ok(Matrix {
         decision_types: whole.get("decision_types"),
-        roles: named.chain(held.iter().map(|holder| holder.role_code.as_str())).collect(),
-        bodies: bodies.iter().map(|body| body.code.as_str()).collect(),
-        missing: mandates::missing(&framework, &read),
-        conflicts: mandates::conflicts(&framework, &read, &held, &bodies, day),
+        roles: named.map(str::to_owned).chain(held.iter().map(|holder| holder.role_code.clone())).collect(),
+        bodies: bodies.iter().map(|body| body.code.clone()).collect(),
+        missing: mandates::missing(framework, &read),
+        conflicts: mandates::conflicts(framework, &read, &held, &bodies, day),
         rows: rows
             .into_iter()
             .map(|row| MandateOut {

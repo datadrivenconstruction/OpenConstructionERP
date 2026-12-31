@@ -6,7 +6,7 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::{Map, Value, json};
-use sqlx::FromRow;
+use sqlx::{FromRow, PgConnection};
 use time::{Date, OffsetDateTime};
 
 use crate::{
@@ -56,7 +56,33 @@ const COMMITMENTS: &str = "\
       FROM oe_stakeholders_commitment WHERE project_id = $1 AND ($2::text IS NULL OR id = $2) ORDER BY code";
 
 pub(crate) async fn commitments(ctx: &Ctx, id: Option<&str>) -> Result<Vec<Commitment>, Stop> {
-    sqlx::query_as(COMMITMENTS).bind(ctx.project()?).bind(id).fetch_all(&ctx.pool).await.map_err(failed)
+    commitments_in(&mut *ctx.pool.acquire().await?, ctx.project()?, id).await
+}
+
+async fn commitments_in(db: &mut PgConnection, project: &str, id: Option<&str>) -> Result<Vec<Commitment>, Stop> {
+    sqlx::query_as(COMMITMENTS).bind(project).bind(id).fetch_all(db).await.map_err(failed)
+}
+
+/// The answer to a write. `snapshot` and `cost` are what Python still holds as they were sent.
+pub(crate) async fn answer(
+    ctx: &Ctx,
+    user: &Principal,
+    db: &mut PgConnection,
+    id: &str,
+    snapshot: Option<Record>,
+    cost: Option<Option<String>>,
+) -> Result<Reply, Stop> {
+    let day = OffsetDateTime::now_utc().date();
+    let mut row =
+        commitments_in(db, ctx.project()?, Some(id)).await?.pop().ok_or(Stop::Forward("a promise not found"))?;
+    if let Some(cost) = cost {
+        row.cost_estimate = cost;
+    }
+    let mut made = out(row, &caller(ctx, user, day).await?, day);
+    if let Some(snapshot) = snapshot {
+        made.source_snapshot = snapshot;
+    }
+    Reply::json(&made)
 }
 
 impl Commitment {
