@@ -34,12 +34,25 @@ def missing(routes: list[dict[str, Any]], reports: list[dict[str, Any]]) -> list
     return found + [text for report in reports for text in report["different"]]
 
 
+def summary(reports: list[dict[str, Any]]) -> str:
+    """How far the comparison is, in one line."""
+    modules = {name: row for report in reports for name, row in report["by_module"].items()}
+    compared = sum(row["compared"] for row in modules.values())
+    different = sum(row["different"] + row["off"] for row in modules.values())
+    equal = sum(not row["different"] and not row["off"] for row in modules.values())
+    return (
+        f"{len(modules)} modules done, {equal} of them fully equal; {compared} cases compared,"
+        f" {compared - different} equal, {different} different"
+    )
+
+
 def main() -> int:
     routes, *reports = (json.loads(Path(name).read_text(encoding="utf-8")) for name in sys.argv[1:])
     found = missing(routes, reports)
     for text in found:
         print(f"FAILED  {text}")
     cases = sum(report["cases"] for report in reports)
+    print(summary(reports))
     print(f"{len(routes)} routes, {cases} cases in {len(reports)} parts, {len(found)} failures")
     return 1 if found else 0
 
