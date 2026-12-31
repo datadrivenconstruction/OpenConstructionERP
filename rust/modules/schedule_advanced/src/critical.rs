@@ -351,7 +351,7 @@ pub async fn compute(ctx: Ctx, user: Principal, mut change: Change) -> Result<Wr
 }
 
 /// `date.fromisoformat(text[:10])`, or `None` where that fails. The other ISO forms are Python's.
-fn day(stored: &str) -> Result<Option<Date>, Stop> {
+pub(crate) fn day(stored: &str) -> Result<Option<Date>, Stop> {
     let head: String = stored.chars().take(10).collect();
     let bytes = head.as_bytes();
     let dashed = bytes.len() == 10

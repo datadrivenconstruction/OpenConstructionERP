@@ -430,6 +430,29 @@ def example(route: dict[str, Any], project: str) -> Any:
     return json.loads(for_project(json.dumps(body), project))
 
 
+def _stated(rule_set: str, shipped: bool) -> Callable[[World], Awaitable[None]]:
+    """Rewrite the export as Python writes it while the set runs as shipped, or while it does not."""
+
+    async def edit(world: World) -> None:
+        from app.core.permission_export import export_path
+
+        path = export_path()
+        export = json.loads(path.read_text(encoding="utf-8"))
+        others = [name for name in export["rule_sets"] if name != rule_set]
+        export["rule_sets"] = [*others, rule_set] if shipped else others
+        path.write_text(json.dumps(export), encoding="utf-8")
+
+    return edit
+
+
+def changed_rules(rule_set: str, path: str, **how: Any) -> list[Case]:
+    """A rule set that a pack has changed is judged by Python; the second case puts the export back."""
+    return [
+        Case(f"{rule_set}: changed rules", path, by="python", before=_stated(rule_set, False), **how),
+        Case(f"{rule_set}: rules as shipped again", path, before=_stated(rule_set, True), **how),
+    ]
+
+
 def for_project(text: str, project: str) -> str:
     """Put a project in: "{project_id}" becomes the project, and "{area_id}" becomes "{area_id_shared}"."""
     name = project.strip("{}")

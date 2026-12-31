@@ -8,7 +8,7 @@ from typing import Any
 
 from generated.schedule_advanced import CASES as WRITTEN
 from generated.schedule_advanced import ROWS
-from kit import Case, Reader, World, put
+from kit import Case, Reader, World, changed_rules, put
 
 PREFIX = "oe_schedule_advanced_"
 TABLES = [
@@ -1512,6 +1512,39 @@ PATHS_CASES = [
 ]
 
 
+CHECKED = f"{API}/delay-analyses/{W_CUT}/validation"
+W_LOOP, W_SOUND = W.format(96), W.format(97)
+
+
+async def fragments(world: World) -> None:
+    """One event that closes a circle of links and one that only lengthens an activity."""
+    step = [{"id": "N", "duration": 1, "predecessors": [[W_POUR, "FS", 0]]}]
+    back = [{"successor_id": W_DIG, "pred_id": "N", "op": "add"}]
+    for key, code, mode, new, rewires, day, minutes in (
+        (W_LOOP, "loop", "insert_after", step, back, 9999, 1),
+        (W_SOUND, "", "lengthen_activity", [], [], 0, 2),
+    ):
+        await world.add(
+            PREFIX + "delay_event", id=key, analysis_id=W_CUT, code=code, title="Frost", responsibility="neutral",
+            start_workday=day, created_at=START + timedelta(minutes=minutes),
+        )  # fmt: skip
+        await world.add(
+            PREFIX + "fragnet", delay_event_id=key, insert_mode=mode, insert_at_activity_ref=W_DIG,
+            added_duration_days=1, fragnet_activities=json.dumps(new), rewires=json.dumps(rewires),
+        )  # fmt: skip
+
+
+CHECKS = [
+    Case("checks: no events", CHECKED, check=lambda body: len(body["results"]) == 1),
+    Case("checks: a circle of links", CHECKED, before=fragments, check=lambda body: body["failed"] >= 1),
+    Case("checks: no schedule", f"{API}/delay-analyses/{ANALYSIS}/validation"),
+    Case("checks: empty", f"{API}/delay-analyses/{BARE}/validation"),
+    Case("checks: someone else's", f"{API}/delay-analyses/{FOREIGN_ANALYSIS}/validation", expect=404),
+    Case("checks: unknown", f"{API}/delay-analyses/{UNKNOWN}/validation", expect=404),
+    *changed_rules("schedule_delay", CHECKED),
+]
+
+
 CASES = [
     *PATHS_CASES,
     *map(as_answered, WRITTEN),
@@ -1599,4 +1632,5 @@ CASES = [
     *patched(),
     *MOVES,
     *DELAYS,
+    *CHECKS,
 ]

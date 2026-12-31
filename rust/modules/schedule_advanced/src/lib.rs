@@ -5,6 +5,7 @@
 mod critical;
 mod dashboard;
 mod delay;
+mod delay_check;
 mod delay_write;
 mod generated;
 mod leveling;
@@ -153,6 +154,13 @@ pub fn module() -> Module {
             critical::preview_windows,
         )
         .reading(|ctx| critical::mode(ctx).map(drop))
+        .get(
+            "validate_delay_analysis",
+            "/api/v1/schedule-advanced/delay-analyses/{analysis_id}/validation",
+            records,
+            State::On,
+            delay_check::validate,
+        )
         .get(
             "look_ahead_readiness",
             "/api/v1/schedule-advanced/look-aheads/{la_id}/readiness",
