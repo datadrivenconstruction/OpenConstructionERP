@@ -26,6 +26,7 @@ reads = [
     "backend/app/modules/boq/service.py",
     "backend/app/core/partner_pack/**",
     "backend/app/modules/delivery_model/models.py",
+    "backend/app/modules/permits/**",
     "backend/app/modules/procurement/models.py",
     "backend/app/modules/project_governance/**",
     "backend/app/modules/projects/models.py",

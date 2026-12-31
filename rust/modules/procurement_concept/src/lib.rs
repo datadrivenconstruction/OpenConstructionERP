@@ -4,6 +4,7 @@
 mod frameworks;
 mod plan;
 mod profiles;
+mod reads;
 mod write;
 mod write_more;
 
@@ -112,6 +113,20 @@ pub fn module() -> Module {
             of_project,
             State::On,
             plan::prequal,
+        )
+        .get(
+            "list_soundings",
+            "/api/v1/procurement-concept/projects/{project_id}/market-soundings",
+            of_project,
+            State::On,
+            reads::soundings,
+        )
+        .get(
+            "list_permit_conditions",
+            "/api/v1/procurement-concept/projects/{project_id}/permit-conditions",
+            of_project,
+            State::On,
+            reads::permit_conditions,
         )
 }
 
