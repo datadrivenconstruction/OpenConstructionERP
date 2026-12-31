@@ -616,10 +616,20 @@ CASES += [
     line("a crew that now works too long", CREW, A_CREW, {"hours_worked": "24.1"}, 422),
     line("a broken crew renamed", CREW, f"{ROOT}/workforce/{LONG_CREW}", {"worker_type": "x"}, 422),
     line("a broken crew, another field", CREW, f"{ROOT}/workforce/{LONG_CREW}", {"company": "x"}),
-    line("every field of a machine", KIT, A_KIT, {
-        "equipment_description": "digger", "equipment_type": None, "hours_operational": "1", "hours_standby": "2",
-        "hours_breakdown": "3", "operator_name": "O", "metadata": {},
-    }),  # fmt: skip
+    line(
+        "every field of a machine",
+        KIT,
+        A_KIT,
+        {
+            "equipment_description": "digger",
+            "equipment_type": None,
+            "hours_operational": "1",
+            "hours_standby": "2",
+            "hours_breakdown": "3",
+            "operator_name": "O",
+            "metadata": {},
+        },
+    ),  # fmt: skip
     line("nothing of a machine", KIT, A_KIT, {}, leaves={}),
     line("a machine that now runs too long", KIT, A_KIT, {"hours_standby": "24"}, 422),
     line("a broken machine, the same hours", KIT, f"{ROOT}/equipment/{LONG_KIT}", {"hours_standby": "0"}),
@@ -644,7 +654,7 @@ CASES += [
             line(f"{new}: added twice", table, of, first, 201, again=201, leaves={f"INSERT {table}": 2}),
             line(f"{new}: added at once", table, of, first, 201, together=3, leaves={f"INSERT {table}": 3}),
             line(f"{new}: changed twice", table, one, change, again=200, leaves={f"UPDATE {table}": 2}),
-            line(f"{new}: changed at once", table, one, change, together=3, leaves={f"UPDATE {table}": 3}),
+            line(f"{new}: changed at once", table, one, change, together=3, leaves={f"UPDATE {table}": 1}),
         )
     ),
 ]

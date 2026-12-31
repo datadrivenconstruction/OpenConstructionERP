@@ -484,7 +484,10 @@ def project_cases(route: dict[str, Any]) -> list[Case]:
     refusal = {"by": "python"} if live else {}
     # A module may leave a record that is not on file to Python, which words that refusal.
     missing = {"by": "python"} if route.get("missing_by_python") else untranslated
-    if route.get("missing"):
+    answer = 404
+    if isinstance(route.get("missing"), int):
+        answer = route["missing"]
+    elif route.get("missing"):
         missing = {"by": route["missing"]}
     # The id of a record says nothing about how its project was written.
     ids = [
@@ -503,8 +506,8 @@ def project_cases(route: dict[str, Any]) -> list[Case]:
         case("administrator by title", "superuser", "{foreign}", refused, **refusal),
         case("archived project", "lead", "{archived}", 404 if strict else 200, **untranslated),
         case("archived project of someone else", "stranger", "{archived}", 404, **untranslated),
-        case("unknown project", "lead", "{unknown}", 404, **missing),
-        case("unknown project, administrator", "admin", "{unknown}", 404, **missing),
+        case("unknown project", "lead", "{unknown}", answer, **missing),
+        case("unknown project, administrator", "admin", "{unknown}", answer, **missing),
         case("no token for a foreign project", None, "{foreign}", 401),
         *([] if route.get("record") else ids),
     ]

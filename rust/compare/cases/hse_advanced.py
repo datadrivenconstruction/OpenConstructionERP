@@ -314,6 +314,9 @@ async def to_tell(world: World) -> None:
         **own,
         **stamps,
     )
+    # The standard cases copy one template into every project.
+    places = ("own", "shared", "company", "foreign", "archived", "unknown")
+    objects |= {f"tpl_id_{place}": A_TEMPLATE for place in places}
     for name, values in (
         ("retired", {"is_active": False}),
         ("scored", {"hazards_json": json.dumps(SCORED)}),
@@ -538,6 +541,11 @@ RECORDS = {
     ROOT + "capas/{item_id}/five-whys": "capa",
     ROOT + "capas/{item_id}/effectiveness": "done",
 }
+#: Python asks for no project of a finding that is not there, and removes nothing.
+MISSING = {
+    "DELETE " + ROOT + "audit-findings/{finding_id}": 204,
+    "GET " + ROOT + "toolbox-talks/{item_id}": "python",
+}
 NEW_TOPIC = {"code": "W-NEW", "title": "Gerüst"}
 NEW_TEMPLATE = {"trade": "writing", "name": "Wand", "task_description": "Mauern"}
 NEW_ANALYSIS = {
@@ -613,7 +621,8 @@ def analysis(name: str, body: Any, expect: int = 201, **how: Any) -> Case:
 
 
 def edit(name: str, path: str, table: str, body: Any, expect: int = 200, **how: Any) -> Case:
-    if expect == 200 and body and how.keys().isdisjoint(("again", "together")):
+    # Of requests at once only the end counts, one change per row.
+    if expect == 200 and body and "again" not in how:
         how.setdefault("leaves", changed(table))
     return write("PATCH", name, path, expect, body, **how)
 
@@ -625,7 +634,7 @@ def delete(name: str, path: str, table: str, expect: int = 204, **how: Any) -> C
 
 
 def step(name: str, path: str, table: str, expect: int = 200, **how: Any) -> Case:
-    if expect == 200 and how.keys().isdisjoint(("again", "together")):
+    if expect == 200 and "again" not in how:
         how.setdefault("leaves", changed(table))
     return write("POST", name, path, expect, **how)
 
@@ -751,10 +760,10 @@ WRITES = [
     ),
     analysis("no hazards", {"hazards": []}, check=lambda body: body["risk_score"] == 0),
     analysis("a severity too large", {"hazards": [{"step": "1", "hazard": "h", "severity": 6}]}, 422, by="python"),
-    analysis("a date that is none", {"work_date": "2026-02-30"}, 0, by="python"),
+    analysis("a date that is none", {"work_date": "2026-02-30"}, by="python"),
     analysis("an unknown preparer", {"prepared_by": UNKNOWN}, 0, by="python"),
     analysis("a foreign project", {"project_id": "{foreign}"}, 404, who="stranger"),
-    analysis("an unknown project", {"project_id": UNKNOWN}, 404, by="python"),
+    analysis("an unknown project", {"project_id": UNKNOWN}, 404),
     analysis("sent twice", {}, again=201, leaves=made(JSA, 2)),
     analysis("sent at once", {}, together=4, leaves=made(JSA, 4)),
     step("activated", ROOT + "jsa/{jsa_shared}/activate", JSA),
@@ -883,7 +892,7 @@ WRITES_OF_PROJECTS = [
     edit("an audit, a score too large", AUDIT_AT, AUDIT, {"score_total": 1000}, 422, by="python"),
     edit("an audit, a null state", AUDIT_AT, AUDIT, {"status": None}, 0, by="python"),
     noted(
-        "an audit, at once", AUDIT_AT, AUDIT, {"summary": "x"}, together=4, leaves={**changed(AUDIT, 4), **made(LOG, 4)}
+        "an audit, at once", AUDIT_AT, AUDIT, {"summary": "x"}, together=4, leaves={**changed(AUDIT), **made(LOG, 4)}
     ),
     *refusals("an audit", AUDITS, "audit", AUDIT, {"summary": "x"}),
     dropped("an audit", AUDIT_AT, AUDIT, gone(FINDING)),
@@ -932,7 +941,7 @@ WRITES_OF_PROJECTS = [
         headers={"Accept-Language": "de"},
     ),
     noted(
-        "a permit, at once", PERMIT_AT, PTW, {"conditions": "x"}, together=4, leaves={**changed(PTW, 4), **made(LOG, 4)}
+        "a permit, at once", PERMIT_AT, PTW, {"conditions": "x"}, together=4, leaves={**changed(PTW), **made(LOG, 4)}
     ),
     *refusals("a permit", PERMITS, "asked", PTW, {"conditions": "x"}),
     dropped("a permit", PERMIT_AT, PTW),

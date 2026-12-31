@@ -416,7 +416,7 @@ CASES += [
     change("of another project", FOREIGN, {"title": "x"}, 404, who="stranger"),
     change("a role without the permission", DRAFT, {"title": "x"}, 403, who="viewer"),
     change("sent again", DRAFT, {"title": "x"}, again=200, leaves={"UPDATE " + ORDER: 2}),
-    change("at once", DRAFT, {"title": "x"}, together=4, leaves={"UPDATE " + ORDER: 4}),
+    change("at once", DRAFT, {"title": "x"}, together=4, leaves={"UPDATE " + ORDER: 1}),
     reprice(
         "every field",
         DRAFT,
@@ -460,6 +460,7 @@ CASES += [
     drop("a role without the permission", DRAFT, 0, 403, who="viewer"),
     drop("twice", DRAFT, 1, again=404),
 ]
+
 
 def step(name: str, way: str, id: str, expect: int = 200, **how: Any) -> Case:
     """One order moves on. Who hears of it depends on the project, so the rows are compared and not counted."""

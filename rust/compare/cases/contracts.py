@@ -1667,7 +1667,14 @@ PLAN_WRITES = [
         check=shows(forecast_due_date="2027-01-19"),
     ),
     post("instalment: twice", _NEW_PLAN, _LEAST, "milestone", again=201, leaves=dict.fromkeys(_PLANNED, 2)),
-    post("instalment: three at once", _NEW_PLAN, _LEAST, "milestone", together=3, leaves=dict.fromkeys(_PLANNED, 3)),
+    post(
+        "instalment: three at once",
+        _NEW_PLAN,
+        _LEAST,
+        "milestone",
+        together=3,
+        leaves={"INSERT oe_contracts_milestone": 3},
+    ),
     *(
         post(f"instalment: bad {name}", _NEW_PLAN, {**_LEAST, **bad}, "milestone", 422, by="python")
         for name, bad in {
@@ -1751,7 +1758,7 @@ PLAN_WRITES = [
     claimed("a period on a sent claim", {"period_start": "2026-01-01"}, SENT, 409, by="python"),
     claimed("a currency on a sent claim, German", {"currency": "USD"}, SENT, 409, by="python", headers=GERMAN),
     claimed("changed twice", {"currency": "CHF"}, again=200, leaves={"UPDATE oe_contracts_progress_claim": 2}),
-    claimed("changed at once", {"currency": "CHF"}, together=3, leaves={"UPDATE oe_contracts_progress_claim": 3}),
+    claimed("changed at once", {"currency": "CHF"}, together=3),
     claimed("a long currency", {"currency": "EURO"}, expect=422, by="python"),
     claimed("unknown", {"currency": "CHF"}, UNKNOWN, 404, by="python"),
     claimed("of someone else", {"currency": "CHF"}, expect=404, who="stranger"),

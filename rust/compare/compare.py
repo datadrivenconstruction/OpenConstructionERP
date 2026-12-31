@@ -339,7 +339,8 @@ class Run:
         if not lines:
             self.passed += 1
             return
-        text = f"{case.path}  [{case.name}]" + "".join(f"\n      {line}" for line in lines)
+        asked = f"{case.method} {case.path}"
+        text = f"{asked}  [{case.name}]" + "".join(f"\n      {line}" for line in lines)
         off = any(matching(route, [(case.method, case.path)]) for route in self.off)
         if off:
             self.off_different.append(text)
@@ -347,9 +348,9 @@ class Run:
             self.failed += 1
             self.different.append(text)
         # The standard cases of a route mostly fail together, and in the same way.
-        key = (case.path, *lines)
+        key = (asked, *lines)
         if first := self.seen.get(key):
-            text = f"{case.path}  [{case.name}]  the same as in [{first}]"
+            text = f"{asked}  [{case.name}]  the same as in [{first}]"
         self.seen.setdefault(key, case.name)
         print(f"DIFFERENT{', route is off' if off else ''}  {text}", flush=True)
 

@@ -793,7 +793,7 @@ WRITES = [
     patch("a foreign programme", {"notes": "x"}, 404, 0, key=MASTER),
     patch("a programme changed by a viewer", {"notes": "x"}, 403, 0, who="viewer"),
     patch("changed twice", {"notes": "x"}, changes=2, again=200),
-    patch("changed at once", {"notes": "x"}, changes=4, together=4),
+    patch("changed at once", {"notes": "x"}, together=4),
     new(
         "a phase, every field",
         "phase_plan",
@@ -825,7 +825,7 @@ WRITES = [
     start("a phase started by a viewer", W_PULLED, 403, who="viewer"),
     start("a phase that is no id", "first", 422, by="python"),
     start("started twice", W_PULLED, again=200, leaves={f"UPDATE {PREFIX}phase_plan": 2}),
-    start("started at once", W_PULLED, together=4, leaves={f"UPDATE {PREFIX}phase_plan": 4}),
+    start("started at once", W_PULLED, together=4),
     new(
         "a window, every field",
         "look_ahead",

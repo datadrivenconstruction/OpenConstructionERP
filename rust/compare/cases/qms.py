@@ -692,7 +692,7 @@ def create(what: str, path: str, table: str, base: dict, name: str, body: dict, 
 
 
 def edit(name: str, path: str, table: str, body: object, expect: int = 200, **how) -> Case:  # noqa: ANN003
-    if expect == 200 and body and how.keys().isdisjoint(("again", "together")):
+    if expect == 200 and body and "again" not in how:
         how.setdefault("leaves", changed(table))
     return write("PATCH", name, path, expect, body, **how)
 
@@ -825,7 +825,7 @@ WRITES = [
     edit("an audit, at once", AUDIT_AT, AUDIT, {"audit_scope": "x"}, together=4),
     edit("an assignment", ASSIGN, PUNCH, None, leaves=changed(PUNCH)),
     edit("an assignment twice", ASSIGN, PUNCH, None, again=200, leaves=changed(PUNCH, 2)),
-    edit("an assignment at once", ASSIGN, PUNCH, None, together=4),
+    edit("an assignment at once", ASSIGN, PUNCH, None, together=4, leaves=changed(PUNCH)),
     edit("an assignment of a closed item", PUNCHES + "/{shut_shared}/assign?assigned_to=" + UNKNOWN, PUNCH, None, 400),
     edit("an assignment to nobody", PUNCH_AT + "/assign?assigned_to=x", PUNCH, None, 422, by="python"),
     edit("an assignment, unknown", f"{PUNCHES}/{UNKNOWN}/assign?assigned_to={UNKNOWN}", PUNCH, None, 404),

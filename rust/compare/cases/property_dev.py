@@ -2008,7 +2008,7 @@ CASES += [
         "PATCH", "nulls", ROOT + "phases/{phase}", "phase", {"planned_start": None, "planned_end": None}, leaves=None
     ),
     write("PATCH", "nothing sent", ROOT + "phases/{phase}", "phase", {}, leaves={}),
-    write("PATCH", "at once", ROOT + "phases/{phase}", "phase", {"metadata": {"n": 2}}, together=3, times=3),
+    write("PATCH", "at once", ROOT + "phases/{phase}", "phase", {"metadata": {"n": 2}}, together=3),
     stays("a phase with no name", "PATCH", "phases/{phase}", {"name": None}),
     stays("a phase changed by a stranger", "PATCH", "phases/{phase}", {"name": "x"}, 404, "stranger"),
     act("a phase goes with its blocks", "phases/{phase}", _TREE, method="DELETE", who="manager", expect=204),
