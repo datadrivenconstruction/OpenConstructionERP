@@ -1,5 +1,6 @@
 //! The location tree of a project. The path of a location is built from the codes above it.
 
+mod reads;
 mod write;
 
 use std::collections::{HashMap, HashSet};
@@ -26,6 +27,9 @@ pub fn module() -> Module {
     };
     // Creating and changing a location run the validation rules, which stay in Python.
     Module::new("locations")
+        .get("get_settings", "/api/v1/locations/settings", of_project, State::On, reads::settings)
+        .get("location_at_point", "/api/v1/locations/at-point", of_project, State::On, reads::at_point)
+        .get("element_map", "/api/v1/locations/element-map", of_project, State::On, reads::element_map)
         .shipped("list_presets", "/api/v1/locations/presets", Access::Permission(READ))
         .get("list_locations", "/api/v1/locations/", of_project, State::On, locations)
         .get("get_location", "/api/v1/locations/{location_id}", by_id, State::On, location)
