@@ -383,7 +383,7 @@ async fn create_resource(_: Ctx, _: Principal, new: NewResource, mut change: Cha
         return Err(conflict(format!("Resource with code '{}' already exists", new.code)));
     }
     let (id, now) = (new_id(), change.now().await?);
-    let metadata = Value::Object(new.metadata);
+    let metadata = Value::Object(new.metadata.clone());
     sqlx::query(
         "INSERT INTO oe_resources_resource (id, created_at, updated_at, code, name, resource_type, home_project_id, \
          contact_id, payroll_ref, default_cost_rate, currency, capacity_percent, status, avatar_url, notes, metadata) \
@@ -425,7 +425,7 @@ async fn create_resource(_: Ctx, _: Principal, new: NewResource, mut change: Cha
         "created_at": now,
         "updated_at": now,
     }))?;
-    done(change, reply.created())
+    done(change, reply.ordered_as(&new.metadata)?.created())
 }
 
 pub struct ResourceSets(Sets);
@@ -527,12 +527,12 @@ async fn create_skill(_: Ctx, _: Principal, new: NewSkill, mut change: Change) -
     .bind(&new.name)
     .bind(&new.category)
     .bind(&new.description)
-    .bind(dumps(&Value::Object(new.metadata)))
+    .bind(dumps(&Value::Object(new.metadata.clone())))
     .execute(change.db())
     .await?;
     let saved: SkillResponse = row(&mut change, SKILL, &id).await?;
     let reply = Reply::json(&saved)?;
-    done(change, reply.created())
+    done(change, reply.ordered_as(&new.metadata)?.created())
 }
 
 pub struct SkillSets(Sets);
@@ -718,12 +718,12 @@ async fn create_certification(_: Ctx, _: Principal, new: NewCertificate, mut cha
     .bind(&new.url)
     .bind(status)
     .bind(&new.notes)
-    .bind(dumps(&Value::Object(new.metadata)))
+    .bind(dumps(&Value::Object(new.metadata.clone())))
     .execute(change.db())
     .await?;
     let saved: CertificationResponse = row(&mut change, reads::CERTIFICATIONS, &id).await?;
     let reply = Reply::json(&saved)?;
-    done(change, reply.created())
+    done(change, reply.ordered_as(&new.metadata)?.created())
 }
 
 pub struct CertificateSets {
@@ -927,12 +927,12 @@ async fn create_link(_: Ctx, _: Principal, new: NewLink, mut change: Change) -> 
     .bind(&new.secondary)
     .bind(&new.kind)
     .bind(&new.notes)
-    .bind(dumps(&Value::Object(new.metadata)))
+    .bind(dumps(&Value::Object(new.metadata.clone())))
     .execute(change.db())
     .await?;
     let saved: ResourceLinkResponse = row(&mut change, reads::LINKS, &id).await?;
     let reply = Reply::json(&saved)?;
-    done(change, reply.created())
+    done(change, reply.ordered_as(&new.metadata)?.created())
 }
 
 pub struct LinkSets(Sets);

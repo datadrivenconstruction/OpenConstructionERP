@@ -332,7 +332,7 @@ pub async fn create_zone(_: Ctx, user: Principal, new: NewZone, mut change: Chan
         usage_note: new.usage_note,
         site_area_id: new.site_area_id,
         created_by: Some(user.id),
-        metadata: given(new.metadata, Record::new())?,
+        metadata: given(new.metadata.clone(), Record::new())?,
         created_at: now.clone(),
         updated_at: now,
     };
@@ -352,7 +352,7 @@ pub async fn create_zone(_: Ctx, user: Principal, new: NewZone, mut change: Chan
     .bind(dumps(&Value::Object(zone.metadata.clone())))
     .execute(change.db())
     .await?;
-    let reply = Reply::json(&zone)?.created();
+    let reply = Reply::json(&zone)?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 

@@ -78,14 +78,14 @@ pub async fn create_baseline(_: Ctx, user: Principal, new: NewBaseline, mut chan
     .bind(&new.project_id)
     .bind(&new.name)
     .bind(&new.baseline_date)
-    .bind(json::dumps(&Value::Object(new.snapshot_data)))
+    .bind(json::dumps(&Value::Object(new.snapshot_data.clone())))
     .bind(new.is_active)
     .bind(&user.id)
-    .bind(json::dumps(&Value::Object(new.metadata)))
+    .bind(json::dumps(&Value::Object(new.metadata.clone())))
     .fetch_one(change.db())
     .await
     .map_err(failed)?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.ordered_as(&new.snapshot_data)?.created();
     Ok(change.done(reply, SILENT.0, SILENT.1))
 }
 

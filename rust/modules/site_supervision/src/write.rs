@@ -200,11 +200,11 @@ pub(crate) async fn create_visit(_: Ctx, user: Principal, new: NewVisit, mut cha
     .bind(&new.status)
     .bind(&new.summary)
     .bind(json::dumps(&as_json(new.photos)))
-    .bind(json::dumps(&Value::Object(new.metadata)))
+    .bind(json::dumps(&Value::Object(new.metadata.clone())))
     .bind(&user.id)
     .execute(change.db())
     .await?;
-    let reply = Reply::json(&visit_as_left(&mut change, &visit).await?)?.created();
+    let reply = Reply::json(&visit_as_left(&mut change, &visit).await?)?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 

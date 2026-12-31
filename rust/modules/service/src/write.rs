@@ -549,10 +549,12 @@ async fn create_asset(ctx: Ctx, user: Principal, new: NewAsset, mut change: Chan
     .bind(&new.installed)
     .bind(&new.warranty)
     .bind(&new.status)
-    .bind(object(new.metadata))
+    .bind(object(new.metadata.clone()))
     .execute(change.db())
     .await?;
-    made::<ServiceAssetResponse>(change, ASSET, &id).await
+    let found: ServiceAssetResponse = row(&mut change, ASSET, &id).await?;
+    let reply = Reply::json(&found)?.ordered_as(&new.metadata)?.created();
+    done(change, reply)
 }
 
 pub struct AssetSets(Sets);
@@ -740,10 +742,12 @@ async fn create_schedule(ctx: Ctx, user: Principal, new: NewSchedule, mut change
     .bind(&new.due)
     .bind(&new.checklist)
     .bind(new.active)
-    .bind(object(new.metadata))
+    .bind(object(new.metadata.clone()))
     .execute(change.db())
     .await?;
-    made::<ServiceScheduleResponse>(change, SCHEDULE, &id).await
+    let found: ServiceScheduleResponse = row(&mut change, SCHEDULE, &id).await?;
+    let reply = Reply::json(&found)?.ordered_as(&new.metadata)?.created();
+    done(change, reply)
 }
 
 pub struct ScheduleSets(Sets);
@@ -837,10 +841,12 @@ async fn create_sla(_: Ctx, _: Principal, new: NewSla, mut change: Change) -> Re
     .bind(new.resolution)
     .bind(object(new.severity))
     .bind(new.active)
-    .bind(object(new.metadata))
+    .bind(object(new.metadata.clone()))
     .execute(change.db())
     .await?;
-    made::<SLADefinitionResponse>(change, SLA, &id).await
+    let found: SLADefinitionResponse = row(&mut change, SLA, &id).await?;
+    let reply = Reply::json(&found)?.ordered_as(&new.metadata)?.created();
+    done(change, reply)
 }
 
 pub struct SlaSets(Sets);
@@ -900,10 +906,12 @@ async fn create_checklist(_: Ctx, _: Principal, new: NewChecklist, mut change: C
     .bind(&new.kind)
     .bind(objects(new.items))
     .bind(new.active)
-    .bind(object(new.metadata))
+    .bind(object(new.metadata.clone()))
     .execute(change.db())
     .await?;
-    made::<AssetChecklistResponse>(change, CHECKLIST, &id).await
+    let found: AssetChecklistResponse = row(&mut change, CHECKLIST, &id).await?;
+    let reply = Reply::json(&found)?.ordered_as(&new.metadata)?.created();
+    done(change, reply)
 }
 
 pub struct ChecklistSets(Sets);
