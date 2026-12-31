@@ -946,6 +946,36 @@ async def to_move(world: World) -> None:
             )
 
 
+R_BARE, R_PARTIED, R_CLAIMED, R_SENT_ON, R_BILLED, R_RUNNING = (f"c0417ac7-0000-4000-8000-0000000009{i:02}" for i in range(1, 7))
+
+
+async def to_remove(world: World) -> None:
+    """Drafts that may go and ones that may not, in the project of lead and ann."""
+    for at, (id, status) in enumerate(
+        (
+            (R_BARE, "draft"),
+            (R_PARTIED, "draft"),
+            (R_CLAIMED, "draft"),
+            (R_SENT_ON, "draft"),
+            (R_BILLED, "draft"),
+            (R_RUNNING, "active"),
+        )
+    ):
+        await contract(world, id, "shared", f"R-{at}", 200 + at, status=status)
+    await world.add("oe_contracts_party", contract_id=R_PARTIED, party_role="other", display_name="Weg")
+    money = dict.fromkeys(("gross_amount", "retention_amount", "prior_claims_total", "net_due"), Decimal("0"))
+    for of, status in ((R_CLAIMED, "draft"), (R_SENT_ON, "rejected")):
+        await world.add("oe_contracts_progress_claim", contract_id=of, claim_number="R-1", status=status, currency="EUR", **money)
+    figures = dict.fromkeys(("quantity", "unit_rate", "total_value"), Decimal("1"))
+    line = await world.add("oe_contracts_contract_line", contract_id=R_BILLED, code="1", description="x", line_type="work", order_index=0, **figures)
+    claim = await world.add(
+        "oe_contracts_progress_claim", contract_id=R_BILLED, claim_number="R-2", status="draft", currency="EUR", **money
+    )
+    columns = ("period_completed_qty", "period_completed_value", "period_completed_pct", "cumulative_completed_value")
+    billed = dict.fromkeys(columns, Decimal("1"))
+    await world.add("oe_contracts_progress_claim_line", progress_claim_id=claim, contract_line_id=line, **billed)
+
+
 async def seed(world: World) -> None:
     await to_write(world)
     await to_payment_plan(world)
@@ -1007,6 +1037,7 @@ async def seed(world: World) -> None:
     await templates(world)
     await valued(world)
     await to_break(world)
+    await to_remove(world)
     for table in TABLES:
         await world.db.execute(f"ANALYZE {table}")
 
@@ -2438,3 +2469,30 @@ WRITES_OF_PARTIES = [
     *removed(f"{CONTRACTS}/parties", "party_id", "party"),
 ]
 CASES += WRITES_OF_PARTIES
+
+# ── A contract removed ───────────────────────────────────────────────────
+
+_ONE_OF = f"{CONTRACTS}/{{contract_id}}"
+BASE |= {f"DELETE {_ONE_OF}": f"{CONTRACTS}/{R_BARE}"}
+_GONE = {"DELETE oe_contracts_contract": 1}
+
+
+def remove(name: str, id: str, expect: int = 204, **how: Any) -> Case:
+    how = {"who": "manager", "leaves": _GONE if expect == 204 else {}, **how}
+    return Case(name, f"{CONTRACTS}/{id}", method="DELETE", expect=expect, **how)
+
+
+CASES += [
+    remove("remove a bare draft", R_BARE),
+    remove("remove a draft with a party", R_PARTIED, leaves={**_GONE, "DELETE oe_contracts_party": 1}),
+    remove("remove a draft with a draft claim", R_CLAIMED, leaves={**_GONE, "DELETE oe_contracts_progress_claim": 1}),
+    remove("remove twice", R_BARE, again=404),
+    remove("remove at once", R_BARE, together=3, statuses=(204, 404)),
+    remove("remove a draft with a claim past draft", R_SENT_ON, 409, by="python"),
+    remove("remove a draft with a billed line", R_BILLED, 409, by="python"),
+    remove("remove a running contract", R_RUNNING, 400, by="python"),
+    remove("remove a running contract, German", R_RUNNING, 400, by="python", headers=GERMAN),
+    remove("remove an unknown contract", UNKNOWN, 404, by="python"),
+    remove("remove a contract of someone else", R_BARE, 404, who="stranger"),
+    remove("remove without the right", R_BARE, 403, who="viewer"),
+]

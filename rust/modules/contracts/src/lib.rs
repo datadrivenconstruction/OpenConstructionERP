@@ -290,6 +290,14 @@ fn writes(module: Module) -> Module {
             State::On,
             write::delete_contract_line,
         )
+        .write(
+            "delete_contract",
+            remove.clone(),
+            "/api/v1/contracts/contracts/{contract_id}",
+            delete,
+            State::On,
+            write::delete_contract,
+        )
         .write_body(
             "create_contract_party",
             post.clone(),

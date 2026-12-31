@@ -611,6 +611,34 @@ pub async fn delete_contract_milestone(ctx: Ctx, user: Principal, change: Change
     delete(ctx, user, change, MILESTONES, "milestone_id").await
 }
 
+// A contract. Only a draft nothing was billed on may go; the database takes what hangs on it.
+
+pub async fn delete_contract(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let id = ctx.id("contract_id")?.to_owned();
+    let status: Option<String> =
+        sqlx::query_scalar("SELECT status FROM oe_contracts_contract WHERE id = $1 FOR UPDATE")
+            .bind(&id)
+            .fetch_optional(change.db())
+            .await
+            .map_err(failed)?;
+    let status = status.ok_or(MISSING)?;
+    may_change(&ctx, &user, &mut change, &id).await?;
+    let billed: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM oe_contracts_progress_claim_line l \
+          JOIN oe_contracts_contract_line s ON s.id = l.contract_line_id WHERE s.contract_id = $1) \
+          OR EXISTS (SELECT 1 FROM oe_contracts_progress_claim WHERE contract_id = $1 AND status <> 'draft')",
+    )
+    .bind(&id)
+    .fetch_one(change.db())
+    .await
+    .map_err(failed)?;
+    if status != "draft" || billed {
+        return Err(MISSING);
+    }
+    remove(&mut change, "oe_contracts_contract", &id).await?;
+    Ok(done(change, Reply::nothing()))
+}
+
 // Lines of the schedule of values. A line may go while its contract is a draft and no claim bills it.
 
 pub async fn delete_contract_line(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
