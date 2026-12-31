@@ -455,6 +455,7 @@ async def worked(world: World, at: datetime) -> None:
         claim_number="1",
         status="approved",
     )
+    world.objects["claim_w_locked"] = claim
     for name, billed in (("free", None), ("locked", claim)):
         package = await world.fill(
             "oe_subcontractors_work_package", agreement_id=world.objects["ag_ww"], name=name, status="planned"
@@ -479,6 +480,46 @@ async def worked(world: World, at: datetime) -> None:
         claim_number="2",
         status="submitted",
     )
+    for name, project in (("roll", own), ("rollfar", far)):
+        contract = await world.fill(
+            "oe_contracts_contract",
+            code=f"W-{name}",
+            project_id=project,
+            contract_type="lump_sum",
+            counterparty_type="client",
+            currency="EUR",
+        )
+        world.objects[f"claim_{name}"] = await world.fill(
+            "oe_contracts_progress_claim",
+            contract_id=contract,
+            claim_number="1",
+            status="draft",
+            currency="EUR",
+        )
+    for name, prime, currency, state_ in (
+        ("plain", None, "EUR", "submitted"),
+        ("second", None, "", "draft"),
+        ("dollar", None, "USD", "submitted"),
+        ("turned", None, "EUR", "rejected"),
+        ("prime", world.objects["contract_prime"], "EUR", "submitted"),
+    ):
+        agreement = await world.fill(
+            "oe_subcontractors_agreement",
+            subcontractor_id=mine,
+            project_id=own,
+            title=f"roll {name}",
+            status="active",
+            currency="EUR",
+            prime_contract_id=prime,
+            created_at=at,
+        )
+        world.objects[f"roll_{name}"] = await world.fill(
+            "oe_subcontractors_payment_application",
+            agreement_id=agreement,
+            application_number=f"R-{name}",
+            status=state_,
+            currency=currency,
+        )
     for name, project in (("ww", "own"), ("wfar", "foreign")):
         world.objects[f"taken_{project}"] = await world.fill(
             "oe_subcontractors_payment_application",
@@ -2504,3 +2545,80 @@ READERS = dict.fromkeys(
     ),
     Reader(("lead",), refused=404, by="rust"),
 )
+
+# Pay applications into a claim of the owner.
+INCLUDE = ROOT + "progress-claims/{claim_roll}/rollup/include"
+TWO = {"payment_application_ids": ["{roll_second}", "{roll_plain}", "{roll_second}"]}
+BODY |= {"POST " + INCLUDE: {"payment_application_ids": ["{roll_plain}"]}}
+
+
+def rolled(
+    name: str, body: Any, expect: int = 200, path: str = INCLUDE, **how: Any
+) -> Case:
+    how.setdefault(
+        "leaves",
+        {} if expect >= 400 else one("UPDATE", "payment_application") | heard(1),
+    )
+    return own("POST", name, path, body, expect, **how)
+
+
+def only(application: str) -> dict[str, Any]:
+    return {"payment_application_ids": [application]}
+
+
+CASES += [
+    rolled("include an application", only("{roll_plain}")),
+    rolled(
+        "include two, one named twice",
+        TWO,
+        leaves={"UPDATE oe_subcontractors_payment_application": 2} | heard(2),
+    ),
+    rolled("include an application twice", only("{roll_plain}"), again=200),
+    rolled("include at once", only("{roll_plain}"), together=3, statuses=(200,)),
+    rolled("include a rejected one", only("{roll_turned}"), 409),
+    rolled(
+        "include a rejected one, German", only("{roll_turned}"), 409, headers=GERMAN
+    ),
+    rolled("include one of another currency", only("{roll_dollar}"), 422),
+    rolled("include one under another prime contract", only("{roll_prime}"), 422),
+    rolled("include one of another project", only("{taken_foreign}"), 422),
+    rolled("include one of another claim", only("{taken_own}"), 409),
+    rolled(
+        "include an unknown one",
+        {"payment_application_ids": ["{roll_plain}", UNKNOWN]},
+        404,
+    ),
+    rolled(
+        "include a good one and a rejected one",
+        {"payment_application_ids": ["{roll_plain}", "{roll_turned}"]},
+        409,
+    ),
+    rolled(
+        "include into an approved claim",
+        only("{roll_plain}"),
+        409,
+        ROOT + "progress-claims/{claim_w_locked}/rollup/include",
+    ),
+    rolled(
+        "include into an unknown claim",
+        only("{roll_plain}"),
+        404,
+        f"{ROOT}progress-claims/{UNKNOWN}/rollup/include",
+    ),
+    rolled(
+        "include into a foreign claim",
+        only("{roll_plain}"),
+        404,
+        ROOT + "progress-claims/{claim_rollfar}/rollup/include",
+    ),
+    rolled("include nothing", {"payment_application_ids": []}, 422, by="python"),
+    rolled(
+        "include too many",
+        {"payment_application_ids": [UNKNOWN] * 201},
+        422,
+        by="python",
+    ),
+    rolled("include what is no id", only("x"), 422, by="python"),
+    rolled("include without a list", {}, 422, by="python"),
+    rolled("include without the right", only("{roll_plain}"), 403, who="viewer"),
+]
