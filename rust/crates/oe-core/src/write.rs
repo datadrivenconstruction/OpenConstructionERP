@@ -159,6 +159,8 @@ pub enum History {
     },
     /// One row with more of what `log_activity` takes.
     Full(Box<Entry>),
+    /// Such a row for each of several parts of one change.
+    Each(Vec<Entry>),
     /// Python writes none for this change either. The text says so.
     Silent(&'static str),
 }
@@ -199,6 +201,7 @@ impl History {
                 row.before.clone_from(&before);
                 row.after.clone_from(&after);
             }),
+            Self::Each(entries) => entries,
             Self::Silent(_) => Vec::new(),
         }
     }

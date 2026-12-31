@@ -9,6 +9,7 @@ publish.workspace = true
 [package.metadata.python]
 reads = [
     "backend/app/core/offline_merge.py",
+    "backend/app/core/optimistic_lock.py",
     "backend/app/core/validation/site_rules.py",
     "backend/app/modules/site_sensors/models.py",
 ]

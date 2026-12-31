@@ -16,6 +16,7 @@ mod days;
 mod entries;
 mod figures;
 mod media;
+mod merge;
 mod overviews;
 mod pairs;
 mod parts;
@@ -82,7 +83,7 @@ pub fn module() -> Module {
             records::signature,
         );
     let module = productivity::add(pairs::add(weather::add(entries::add(days::add(media::add(module))))));
-    overviews::add(sensor::add(module))
+    merge::add(overviews::add(sensor::add(module)))
 }
 
 #[derive(Serialize, FromRow)]

@@ -17,7 +17,7 @@ use crate::{
     stamped,
 };
 
-const TABLE: &str = "oe_daily_diary_diary";
+pub const TABLE: &str = "oe_daily_diary_diary";
 const MOST_PEOPLE: i64 = 10_000;
 const MOST_MACHINES: i64 = 5_000;
 
@@ -55,7 +55,7 @@ fn reason(ctx: &Ctx) -> Result<Option<&str>, Stop> {
     ask::text(ctx, "reason", 0, 2000)
 }
 
-async fn diary(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<Diary, Stop> {
+pub async fn diary(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<Diary, Stop> {
     locked(ctx, user, change, DIARY_TO_CHANGE, "diary_id", missing_diary()).await
 }
 
@@ -170,7 +170,7 @@ async fn insert(diary: &mut Diary, change: &mut Change) -> Result<bool, Stop> {
 }
 
 /// `_diary_signed_immutable_detail`
-fn unsealed(diary: &Diary) -> Result<(), Stop> {
+pub fn unsealed(diary: &Diary) -> Result<(), Stop> {
     let (id, status) = (&diary.id.0, &diary.status);
     if status != "signed" && status != "archived" {
         return Ok(());

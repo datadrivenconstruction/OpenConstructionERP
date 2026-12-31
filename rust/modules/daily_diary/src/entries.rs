@@ -16,7 +16,7 @@ use crate::{
     stamped,
 };
 
-const TABLE: &str = "oe_daily_diary_entry";
+pub const TABLE: &str = "oe_daily_diary_entry";
 const KINDS: &[&str] =
     &["visitor", "event", "delivery", "completion", "incident_summary", "inspection_summary", "photo_note", "general"];
 /// The most entries of one request.
@@ -192,26 +192,40 @@ impl Input for Patch {
     }
 }
 
-/// The entry in the path, locked after its diary as everywhere else, and the state of the diary.
-async fn stored(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<(Entry, String), Stop> {
+/// An entry with the state and the project of its diary.
+pub struct Found {
+    pub entry: Entry,
+    pub project: String,
+    status: String,
+}
+
+/// The entry in the path, locked after its diary as everywhere else. `first` sees the state and the id of the
+/// diary before anybody asks about the project.
+pub async fn stored(
+    ctx: &Ctx,
+    user: &Principal,
+    change: &mut Change,
+    first: fn(&str, &str) -> Result<(), Stop>,
+) -> Result<Found, Stop> {
     let missing = || Stop::from(Refusal::new(StatusCode::NOT_FOUND, "Diary entry not found"));
     let entry = ctx.id("entry_id")?;
-    let diary: Option<(String, String)> = sqlx::query_as(
-        "SELECT d.project_id, d.status FROM oe_daily_diary_diary d \
+    let diary: Option<(String, String, String)> = sqlx::query_as(
+        "SELECT d.id, d.project_id, d.status FROM oe_daily_diary_diary d \
          WHERE d.id = (SELECT e.diary_id FROM oe_daily_diary_entry e WHERE e.id = $1) FOR SHARE",
     )
     .bind(entry)
     .fetch_optional(change.db())
     .await?;
-    let (project, status) = diary.ok_or_else(missing)?;
+    let (diary, project, status) = diary.ok_or_else(missing)?;
+    first(&status, &diary)?;
     projects::check(&ctx.pool, &project, user, Rule::Shared).await?;
     let entry: Option<Entry> =
         sqlx::query_as(ENTRY_TO_CHANGE).bind(entry).fetch_optional(change.db()).await.map_err(failed)?;
-    Ok((checked(entry.ok_or_else(missing)?)?, status))
+    Ok(Found { entry: checked(entry.ok_or_else(missing)?)?, project, status })
 }
 
 async fn update_entry(ctx: Ctx, user: Principal, patch: Patch, mut change: Change) -> Result<Written, Stop> {
-    let (mut entry, status) = stored(&ctx, &user, &mut change).await?;
+    let Found { mut entry, status, .. } = stored(&ctx, &user, &mut change, |_, _| Ok(())).await?;
     version::check(entry.version, patch.version, &entry)?;
     unsealed(&status, &entry.diary_id.0)?;
     let mut update = Update::new(TABLE);
@@ -244,7 +258,7 @@ async fn update_entry(ctx: Ctx, user: Principal, patch: Patch, mut change: Chang
 }
 
 async fn delete_entry(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
-    let (entry, status) = stored(&ctx, &user, &mut change).await?;
+    let Found { entry, status, .. } = stored(&ctx, &user, &mut change, |_, _| Ok(())).await?;
     unsealed(&status, &entry.diary_id.0)?;
     deleted(change, "DELETE FROM oe_daily_diary_entry WHERE id = $1", &entry.id.0).await
 }

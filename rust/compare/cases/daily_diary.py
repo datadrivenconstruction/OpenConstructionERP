@@ -34,6 +34,7 @@ VIDEOS, SURVEYS, CAPTURES = ROOT + "diary-videos/", ROOT + "drone-surveys/", ROO
 SIGNATURES = ROOT + "archive-signatures/"
 PAIRS, BULK = PHOTOS + "before-after", DIARIES + "{diary_id}/entries/bulk"
 ARCHIVE, UNLOCK = DIARIES + "{diary_id}/archive", DIARIES + "{diary_id}/unlock"
+MERGE_DAY, MERGE_ENTRY = DIARIES + "{diary_id}/merge/", ENTRIES + "{entry_id}/merge/"
 #: The project of the general cases is in the body of a new record, and else that of the record in the path.
 OF = {"project_id": "{project_id}"}
 BODY = {
@@ -42,6 +43,8 @@ BODY = {
     f"POST {ENTRIES}": {"diary_id": "{closed}", "entry_type": "event", "entry_time": "1999-01-03T08:00:00Z"},
     f"POST {BULK}": [{"entry_type": "event", "entry_time": "1999-01-03T08:00:00Z"}],
     f"PATCH {ENTRIES}{{entry_id}}": {"title": "Öz"},
+    f"POST {MERGE_DAY}": {"base_version": 1, "against_version": 1, "fields": {"notes": "Öz"}},
+    f"POST {MERGE_ENTRY}": {"base_version": 1, "against_version": 1, "fields": {"title": "Öz"}},
     f"POST {ONE_WEATHER}": {**OF, "captured_at": "2026-06-01T08:00:00Z", "temperature_c": "7.5"},
     f"PATCH {ONE_WEATHER}{{weather_id}}": {"temperature_c": "-3.25"},
     f"POST {ONE_PHOTO}": {**OF, "taken_at": "2026-06-01T08:00:00Z", "file_url": "/p/1.jpg"},
@@ -66,6 +69,8 @@ RECORDS = {
     f"POST {BULK}": DIARIES + "{closed}/entries/bulk",
     f"POST {ARCHIVE}": DIARIES + "{signed}/archive",
     f"POST {UNLOCK}": DIARIES + "{closed}/unlock",
+    f"POST {MERGE_DAY}": DIARIES + "{closed}/merge/",
+    f"POST {MERGE_ENTRY}": ENTRIES + "{entry}/merge/",
     **{
         f"{method} {path}{{{key}}}": path + name
         for method in ("PATCH", "DELETE")
@@ -1262,6 +1267,106 @@ CASES += [
     Case("merges of an entry", ENTRIES + FULL + MERGES, check=size(1)),
     Case("merges of a foreign entry", ENTRIES + FOREIGN + MERGES, who="stranger", expect=404),
     Case("merges of an unknown entry", ENTRIES + UNKNOWN + MERGES, expect=404),
+]
+
+
+def merge(name: str, of: str, fields: Any, expect: int = 200, seen: tuple[Any, Any] = (1, 1), **how: Any) -> Case:
+    """A device settles what it changed while it was offline. `chosen` and `base` go into the body."""
+    body = {"base_version": seen[0], "against_version": seen[1], "fields": fields}
+    if (chosen := how.pop("chosen", None)) is not None:
+        body["resolutions"] = chosen
+    body |= {key: how.pop(key) for key in ("base", "device_id") if key in how}
+    if expect == 200:
+        table = ENTRY if of.startswith(ENTRIES) else DIARY
+        named = len({*fields, *(chosen or {})})
+        how.setdefault("leaves", {f"UPDATE {table}": 1, **HEARD, NOTED: named + 1})
+    how.setdefault("leaves", {})
+    return Case(f"merge: {name}", of + "/merge/", method="POST", expect=expect, body=body, **how)
+
+
+def merged(version: int, **sides: str) -> Callable[[Any], bool]:
+    return lambda body: (
+        body["version"] == body["item"]["version"] == version
+        and {row["field"]: row["side"] for row in body["merged"]} == sides
+        and [row["field"] for row in body["merged"]] == sorted(sides)
+    )
+
+
+_DAY, _ENTRY = DIARIES + "{closed_shared}", ENTRIES + "{entry_shared}"
+_BOTH = {"notes": "vom Gerät", "labour_count": 12}
+CASES += [
+    merge("a day nobody else touched", _DAY, _BOTH, check=merged(2, notes="mine", labour_count="mine")),
+    merge("nothing", _DAY, {}, check=merged(2)),
+    merge("a day without a version", DIARIES + NULLS, {"notes": " x "}, check=merged(2, notes="mine")),
+    merge(
+        "every field of a rich day",
+        DIARIES + FULL,
+        {"notes": None, "labour_count": 0, "equipment_count": 3, "weather_summary": {"z": [1.5, None], "a": "Öz"}},
+        seen=(7, 7),
+        device_id="phone-1",
+        check=lambda body: body["item"]["notes"] is None and [*body["item"]["weather_summary"]] == ["z", "a"],
+    ),
+    merge(
+        "the weather in another order",
+        DIARIES + FULL,
+        {"weather_summary": {"text": "heiter", "t": 21.5}},
+        seen=(7, 7),
+        check=merged(8, weather_summary="mine"),
+    ),
+    merge(
+        "both sides chosen",
+        DIARIES + FULL,
+        {"notes": "beides", "labour_count": 40},
+        seen=(5, 7),
+        chosen={"notes": "manual", "labour_count": "theirs", "equipment_count": "theirs"},
+        check=merged(8, notes="manual", labour_count="theirs", equipment_count="theirs"),
+    ),
+    merge("a number both have changed", DIARIES + FULL, {"labour_count": 40}, seen=(5, 7)),
+    merge("a conflict", DIARIES + FULL, _BOTH, 422, seen=(5, 7), by="python"),
+    merge("a conflict, German", DIARIES + FULL, _BOTH, 422, seen=(5, 7), by="python", headers=GERMAN),
+    merge("a conflict by the first text", DIARIES + FULL, _BOTH, 422, seen=(7, 7), base={"notes": "alt"}, by="python"),
+    merge("a text the server left alone", _DAY, _BOTH, base={"notes": None}, check=field("version", 2)),
+    merge("an old version", DIARIES + FULL, _BOTH, 409, seen=(5, 6), check=refusal(current_version=7)),
+    merge("an old version, German", DIARIES + FULL, _BOTH, 409, seen=(5, 6), headers=GERMAN),
+    merge("a signed day", DIARIES + "{signed_shared}", _BOTH, 409, check=refusal(code="diary_signed_immutable")),
+    merge("an archived day", DIARIES + "{in_archive}", _BOTH, 409),
+    merge("an unknown day", DIARIES + UNKNOWN, _BOTH, 404),
+    merge("a day of a foreign project", DIARIES + "{closed_foreign}", _BOTH, 404, who="stranger"),
+    merge("a day without the right", _DAY, _BOTH, 403, who="viewer"),
+    merge("a day, sent twice", _DAY, _BOTH, again=409, check=merged(2, notes="mine", labour_count="mine")),
+    *(
+        merge(f"refused: {name}", _DAY, fields, 422, by="python", **how)
+        for name, fields, how in (
+            ("a field that is none", {"status": "signed"}, {}),
+            ("a count below zero", {"labour_count": -1}, {}),
+            ("a count that is a text", {"labour_count": "3"}, {}),
+            ("a count that is true", {"labour_count": True}, {}),
+            ("a long text", {"notes": "x" * 20_001}, {}),
+            ("weather that is a list", {"weather_summary": []}, {}),
+            ("an unknown side", {"notes": "x"}, {"chosen": {"notes": "both"}}),
+            ("a side without a value", {}, {"chosen": {"notes": "mine"}}),
+            ("version 0", {"notes": "x"}, {"seen": (0, 1)}),
+            ("no version", {"notes": "x"}, {"seen": (1, None)}),
+            ("a long device", {"notes": "x"}, {"device_id": "x" * 65}),
+        )
+    ),
+    merge(
+        "an entry",
+        _ENTRY,
+        {"title": "", "description": "Riß", "photo_ids": [UNKNOWN, FULL]},
+        check=merged(2, title="mine", description="mine", photo_ids="mine"),
+    ),
+    merge("a rich entry", ENTRIES + FULL, {}, seen=(1, 3), chosen={"photo_ids": "theirs"}, check=field("version", 4)),
+    merge("photos both have changed", _ENTRY, {"photo_ids": [FULL]}, 422, base={"photo_ids": [ODD]}, by="python"),
+    merge("a photo that is none", _ENTRY, {"photo_ids": ["x"]}, 0, by="python"),
+    merge("an entry without a title", _ENTRY, {"title": None}, 0, by="python"),
+    merge("a title that is too long", _ENTRY, {"title": "x" * 501}, 422, by="python"),
+    merge("an old version of an entry", ENTRIES + FULL, {"title": "x"}, 409, check=refusal(current_version=3)),
+    merge("an entry of a signed day", ENTRIES + "{sealed_entry}", {"title": "x"}, 409),
+    merge("an entry of an archived day, German", ENTRIES + "{archived_entry}", {}, 409, headers=GERMAN),
+    merge("an unknown entry", ENTRIES + UNKNOWN, {}, 404),
+    merge("an entry of a foreign project", ENTRIES + "{entry_foreign}", {}, 404, who="stranger"),
+    merge("an entry without the right", _ENTRY, {}, 403, who="viewer"),
 ]
 
 
