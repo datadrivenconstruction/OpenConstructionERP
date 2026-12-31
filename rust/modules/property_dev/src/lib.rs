@@ -42,6 +42,7 @@ mod screens;
 mod write_choices;
 mod write_claims;
 mod write_contracts;
+mod write_events;
 mod write_handover;
 mod write_house;
 mod write_inventory;
@@ -240,5 +241,5 @@ pub fn module() -> Module {
     let module = write_inventory::declare(brokers::declare(module));
     let module = write_house::declare(write_people::declare(write_choices::declare(module)));
     let module = write_ledger::declare(write_contracts::declare(module));
-    write_claims::declare(write_handover::declare(module))
+    write_events::declare(write_claims::declare(write_handover::declare(module)))
 }

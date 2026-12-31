@@ -2847,3 +2847,54 @@ CASES += [
     *rest("PATCH", "every field", "price-matrices/{matrix}", "price_matrix", without(_MATRIX, "development_id")),
     *rest("DELETE", "one", "price-matrices/{matrix}", "price_matrix", again=404),
 ]
+
+# ── Writes that tell the other modules ───────────────────────────────────
+
+_NOTED_SNAG = {
+    "handover_id": "{handover}",
+    "buyer_id": "{buyer}",
+    "category": "finishing",
+    "location_in_plot": " Küche ",
+    "severity": "safety",
+    "description": " Fliese gerissen ",
+    "status": "fixed",
+    "reported_at": "2026-03-01",
+    "cost_impact": "12.5",
+    "metadata": {"b": "Süd", "a": [1, None]},
+}
+# The punch list answers the event with an item of its own, which the snag then points at.
+_FOUND = {f"INSERT {PREFIX}snag": 1, "INSERT oe_punchlist_item": 1, f"UPDATE {PREFIX}snag": 1}
+_MATCH = {"bank_reference": " KTO-2026-7 "}
+
+CASES += [
+    write("POST", "every field", ROOT + "snags/", "snag", _NOTED_SNAG, leaves=_FOUND, check=shows(cost_impact="12.5")),
+    write(
+        "POST",
+        "defaults",
+        ROOT + "snags/",
+        "snag",
+        {"handover_id": "{handover}", "description": "Kratzer"},
+        leaves=_FOUND,
+        check=shows(cost_impact="0", severity="minor"),
+    ),
+    write(
+        "POST", "unknown buyer", ROOT + "snags/", "snag", {**_NOTED_SNAG, "buyer_id": UNKNOWN}, by="python", leaves={}
+    ),
+    *bad("POST", ROOT + "snags/", "snag", _NOTED_SNAG, description="  ", severity="huge", reported_at="1.3.2026"),
+    stays("a snag by a stranger", "POST", "snags/", _NOTED_SNAG, 404, "stranger"),
+]
+
+for _name, _path, _table, _body in (
+    ("reconcile_escrow_transaction", "escrow-transactions/{transaction}/reconcile", "escrow_transaction", _MATCH),
+    ("activate_price_matrix", "price-matrices/{matrix}/activate", "price_matrix", None),
+    ("activate_price_list", "price-lists/{price_list}/activate/", "price_list", None),
+):
+    CASES += [
+        act(_name, _path, {f"UPDATE {_table}": 1}, _body),
+        stays(f"{_name} by a stranger", "POST", _path, _body, 404, "stranger"),
+    ]
+
+CASES += [
+    stays("reconcile without a reference", "POST", "escrow-transactions/{transaction}/reconcile", {}, 422),
+]
+CASES += rest("DELETE", "one", "handovers/{handover2}", "handover", again=404)
