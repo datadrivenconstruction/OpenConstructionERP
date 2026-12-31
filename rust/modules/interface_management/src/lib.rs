@@ -8,6 +8,7 @@ use oe_core::{
 use serde::Serialize;
 use sqlx::FromRow;
 
+mod record;
 mod write;
 
 const READ: &str = "interface_management.read";
@@ -30,7 +31,7 @@ pub fn module() -> Module {
             State::On,
             history,
         );
-    write::declare(reads)
+    record::declare(write::declare(reads))
 }
 
 /// The interface `s` of project `$2`, when user `$3` may see it: the owner of the project, an

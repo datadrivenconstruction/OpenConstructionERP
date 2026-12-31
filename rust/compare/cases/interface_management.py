@@ -88,6 +88,20 @@ async def seed(world: World) -> None:
             created_at=START,
             updated_at=START,
         )
+    # What a link may not point at: rows of another project.
+    for key, project in (("other", "foreign"),):
+        schedule = await world.fill("oe_schedule_schedule", project_id=world.projects[project], name=f"IF {key}")
+        world.objects[f"activity_{key}"] = await world.fill(
+            "oe_schedule_activity", schedule_id=schedule, name=f"IF {key}", start_date="2026-05-01", end_date="2026-06-01"
+        )
+        world.objects[f"rfi_{key}"] = await world.fill(
+            "oe_rfi_rfi",
+            project_id=world.projects[project],
+            rfi_number=f"IF-{key}",
+            subject="s",
+            question="q",
+            raised_by=world.people["ann"],
+        )
 
 
 ONE = BASE_PATH + OPEN
@@ -182,6 +196,63 @@ CASES += [
     write("DELETE", "interface of another project", BASE_PATH + FOREIGN, 404, by="python"),
     write("DELETE", "interface, unknown", BASE_PATH + UNKNOWN, 404, by="python"),
     write("DELETE", "interface, a viewer", ONE, 403, who="viewer"),
+]
+NEW_PATH = BASE_PATH.rstrip("/")
+AGREEABLE = BASE_PATH + OURS
+FRESH = {"reference": " IF-90 ", "title": " Neue Schnittstelle "}
+ROW = {f"INSERT {INTERFACE}": 1, f"INSERT {HISTORY}": 1}
+EDITED = {f"UPDATE {INTERFACE}": 1}
+MOVED = {f"UPDATE {INTERFACE}": 1, f"INSERT {HISTORY}": 1}
+EVERY = {
+    "description": "d",
+    "owner_party": " Rohbau ",
+    "owner_subcontractor_id": UNKNOWN,
+    "accepter_party": "TGA",
+    "accepter_subcontractor_id": UNKNOWN,
+    "discipline_from": "arch",
+    "discipline_to": "mep",
+    "work_package_from": "A",
+    "work_package_to": "B",
+    "interface_type": "spatial",
+    "status": "agreed",
+    "priority": "critical",
+    "need_by_date": "2026-08-01",
+    "location": "Achse 3",
+    "sort_order": 4,
+    "notes": "n",
+}
+
+CASES += [
+    write("POST", "interface, every field", NEW_PATH, 201, {**FRESH, **EVERY}, leaves=ROW),
+    write("POST", "interface, the least", NEW_PATH, 201, FRESH, leaves=ROW),
+    write("POST", "interface, closed at once", NEW_PATH, 201, {**FRESH, "status": "closed"}, leaves=ROW),
+    write("POST", "interface, a reference in use", NEW_PATH, 409, {**FRESH, "reference": "IF-1"}, by="python"),
+    write("POST", "interface, a foreign activity", NEW_PATH, 422, {**FRESH, "schedule_activity_id": "{activity_other}"}),
+    write("POST", "interface, a foreign request", NEW_PATH, 422, {**FRESH, "rfi_id": "{rfi_other}"}),
+    write("POST", "interface, a pin", NEW_PATH, 0, {**FRESH, "location_anchor": {"z": 1, "a": 2}}, by="python"),
+    write("POST", "interface, no title", NEW_PATH, 422, {"reference": "x"}, by="python"),
+    write("POST", "interface, a viewer", NEW_PATH, 403, FRESH, who="viewer"),
+    write("POST", "interface, twice", NEW_PATH, 201, FRESH, again=409, leaves=ROW),
+    write("POST", "interface, four at once", NEW_PATH, 0, FRESH, together=4, statuses=(201, 409), leaves=ROW),
+    write("PATCH", "interface, the title", ONE, 200, {"title": " Anders ", "sort_order": 9}, leaves=EDITED),
+    write("PATCH", "interface, emptied", ONE, 200, {"description": None, "need_by_date": None}, leaves=EDITED),
+    write("PATCH", "interface, unpinned", ONE, 200, {"location_anchor": None}, leaves=EDITED),
+    write("PATCH", "interface, nothing", ONE, 200, {}),
+    write("PATCH", "interface, the same", ONE, 200, {"status": "identified", "reference": "IF-1", "status_comment": "x"}),
+    write("PATCH", "interface, agreed", ONE, 200, {"status": "agreed", "status_comment": " ok "}, leaves=MOVED),
+    write("PATCH", "interface, on hold", ONE, 200, {"status": "on_hold", "title": "t"}, leaves=MOVED),
+    write("PATCH", "interface, closed too early", ONE, 422, {"status": "closed"}),
+    write("PATCH", "interface, closed too early, German", ONE, 422, {"status": "closed"}, headers=GERMAN),
+    write("PATCH", "interface, a reference in use", ONE, 409, {"reference": "IF-2"}, by="python"),
+    write("PATCH", "interface, a foreign activity", ONE, 422, {"schedule_activity_id": "{activity_other}"}),
+    write("PATCH", "interface, a foreign request", ONE, 422, {"rfi_id": "{rfi_other}"}),
+    write("PATCH", "interface, a null title", ONE, 0, {"title": None}, by="python"),
+    write("PATCH", "interface of another team", BASE_PATH + THEIRS, 404, {"title": "t"}, by="python"),
+    write("PATCH", "interface of another project", BASE_PATH + FOREIGN, 404, {"title": "t"}, by="python"),
+    write("PATCH", "interface, unknown", BASE_PATH + UNKNOWN, 404, {"title": "t"}, by="python"),
+    write("PATCH", "interface, a viewer", ONE, 403, {"title": "t"}, who="viewer"),
+    write("PATCH", "interface, moved twice", ONE, 200, {"status": "open"}, again=200, leaves=MOVED),
+    write("PATCH", "interface, moved four at once", ONE, 200, {"status": "open"}, together=4, leaves=MOVED),
 ]
 EMPTY = []
 LARGE = []
