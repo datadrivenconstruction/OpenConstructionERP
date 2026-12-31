@@ -190,3 +190,40 @@ CASES += [
     refused("DELETE", "delete a policy as editor", ONE_POLICY, None, 403, who="ann"),
     refused("DELETE", "delete a policy from outside", ONE_POLICY, None, 404, who="stranger"),
 ]
+
+
+RATE_MAP = "/api/v1/fx/rates/"
+REVALUE = "/api/v1/fx/revalue/"
+LINES = [
+    {"currency": "usd", "baseline_amount": "1000", "current_amount": 1250.5, "ref": "PK-1", "description": "Stahl Ü"},
+    {"currency": "EUR", "baseline_amount": 10, "current_amount": 10},
+    {"currency": "ZZZ", "baseline_amount": "1.50", "current_amount": "2"},
+    {"currency": "IRR", "baseline_amount": "100000", "current_amount": "90000"},
+]
+THEN_NOW = {"baseline_date": "2026-01-01", "current_date": "2026-01-02"}
+
+
+def revalued(name: str, expect: int = 200, **more: object) -> Case:
+    body = {"reporting_currency": "eur", "lines": LINES, **THEN_NOW}
+    by = more.pop("by", "rust")
+    return Case(name, REVALUE, method="POST", body={**body, **more}, expect=expect, by=by, leaves={})
+
+
+CASES += [
+    Case("the rates of the newest set", RATE_MAP),
+    Case("the rates of a day", RATE_MAP + "?on_date=2026-01-01"),
+    Case("the rates of one set on another base", RATE_MAP + "?rate_set_id={rate_set}&base=usd"),
+    Case("the rates of a set that does not cover the day", RATE_MAP + "?rate_set_id={fx_set1}&on_date=2025-12-31"),
+    Case("the shipped rates", RATE_MAP + "?on_date=2025-01-01", check=lambda body: body["origin"] == "seed"),
+    Case("the shipped rates in yen", RATE_MAP + "?on_date=2025-01-01&base=JPY"),
+    Case("rates of an unknown base", RATE_MAP + "?base=ZZZ", expect=422, by="python"),
+    Case("rates of an unknown set", RATE_MAP + "?rate_set_id={nothing}", expect=404, by="python"),
+    revalued("lines revalued"),
+    revalued("lines revalued in yen", reporting_currency="JPY", baseline_date="2025-01-01"),
+    revalued("by named sets", baseline_rate_set_id="{fx_set0}", current_rate_set_id="{fx_set1}"),
+    revalued("under a pinned policy", project_id="{shared}"),
+    revalued("nothing priced", lines=LINES[2:3]),
+    revalued("an unknown reporting currency", reporting_currency="Q1Q", expect=422, by="python"),
+    revalued("an unknown set to start from", baseline_rate_set_id=NOBODY, expect=404, by="python"),
+    revalued("no lines", lines=[], expect=422, by="python"),
+]

@@ -1,5 +1,6 @@
 //! The recorded sets of exchange rates and the currency policy of a project.
 
+mod rates;
 mod write;
 
 use http::{Method, StatusCode};
@@ -68,6 +69,15 @@ pub fn module() -> Module {
             of_project,
             State::On,
             write::delete_fx_policy,
+        )
+        .get("fx_rates", "/api/v1/fx/rates/", Access::Permission("fx.read"), State::On, rates::rates)
+        .write_body(
+            "fx_revalue",
+            Method::POST,
+            "/api/v1/fx/revalue/",
+            Access::NoProject { permission: Some("fx.read"), reason: "Python asks for no right to the project named" },
+            State::On,
+            rates::revalue,
         )
         .get("rate_sets", "/api/v1/fx/rate-sets/", Access::Permission("fx.read"), State::On, rate_sets)
         .reading(|ctx| Asked::read(ctx).map(drop))
