@@ -1,5 +1,6 @@
-//! Reality-capture scans of a project: the register and one scan.
+//! Reality-capture scans of a project: the register, one scan and how far they are from a model.
 
+mod deviation;
 mod records;
 
 use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, projects, stored::failed};
@@ -23,6 +24,8 @@ pub fn module() -> Module {
         .get("scans", "/api/v1/pointcloud/scans", of_project, State::On, scans)
         .reading(|ctx| Asked::read(ctx).map(drop))
         .get("scan", "/api/v1/pointcloud/scans/{scan_id}", by_id, State::On, scan)
+        .get("get_model_deviation", "/api/v1/pointcloud/deviation", of_project, State::On, deviation::read)
+        .reading(|ctx| deviation::asked(ctx).map(drop))
 }
 
 struct Asked<'a> {
