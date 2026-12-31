@@ -1,8 +1,9 @@
 //! Saving a step of the setup and dropping the naming mask of a folder. Python keeps no history of
 //! either on these routes.
 
+use http::StatusCode;
 use oe_core::{
-    Change, Ctx, Event, Events, Fields, History, Input, Principal, Reply, Rule, Stop, Update, Written,
+    Change, Ctx, Event, Events, Fields, History, Input, Principal, Refusal, Reply, Rule, Stop, Update, Written,
     body::{flag, one_of, stripped, whole},
     moment, projects,
     stored::{Id, Record, Stored, failed},
@@ -10,6 +11,8 @@ use oe_core::{
 use serde::Serialize;
 use serde_json::{Value, json};
 use sqlx::FromRow;
+
+use crate::register::{Container, ContainerRow, ONE, visible};
 
 const HISTORY: History = History::Silent("the setup and the naming mask keep no history");
 const LEVELS: [&str; 4] = ["not_started", "forming", "operational", "mature"];
@@ -145,4 +148,101 @@ pub async fn delete_folder_naming(ctx: Ctx, user: Principal, mut change: Change)
         data: json!({"project_id": project, "scope": folder, "mode": null, "preset_id": null}),
     };
     Ok(change.done(Reply::empty(), HISTORY, Events::Send(vec![event])))
+}
+
+/// The columns of a container that a change sets. Naming parts and `metadata` pass through registries of
+/// the Python process (code checkers, server keys), so a body with one of them is left to it.
+pub struct ContainerChange {
+    columns: Vec<(&'static str, Option<String>)>,
+}
+
+const CONTAINER_REGISTERED: [&str; 8] = [
+    "container_code",
+    "originator_code",
+    "functional_breakdown",
+    "spatial_breakdown",
+    "form_code",
+    "discipline_code",
+    "sequence_number",
+    "metadata",
+];
+
+impl Input for ContainerChange {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        for name in CONTAINER_REGISTERED {
+            if fields.get(name, |_| None::<()>)?.sent().is_some() {
+                return Err(Stop::Forward("a naming part or metadata"));
+            }
+        }
+        let system = |value: &Value| {
+            stripped(0, 100)(value).filter(|text| ["uniclass", "din276", "csi"].contains(&text.as_str()))
+        };
+        let mut columns = Vec::new();
+        if let Some(value) = fields.get("classification_system", system)?.sent() {
+            columns.push(("classification_system", value));
+        }
+        for (name, most) in [
+            ("classification_code", 50),
+            ("suitability_code", 10),
+            ("description", usize::MAX),
+            ("security_classification", 50),
+        ] {
+            if let Some(value) = fields.get(name, stripped(0, most))?.sent() {
+                columns.push((name, value));
+            }
+        }
+        if let Some(title) = kept(fields.get("title", stripped(1, 500))?.sent())? {
+            columns.push(("title", Some(title)));
+        }
+        Ok(Self { columns })
+    }
+}
+
+/// `codes_for_state`
+fn suitability(state: &str) -> &'static [&'static str] {
+    match state {
+        "wip" => &["S0"],
+        "shared" => &["S1", "S2", "S3", "S4", "S6", "S7"],
+        "published" => &["A1", "A2", "A3", "A4", "A5"],
+        "archived" => &["AR"],
+        _ => &[],
+    }
+}
+
+/// `validate_suitability_for_state`
+fn fits(code: Option<&str>, state: &str) -> Result<(), Stop> {
+    let Some(code) = code.filter(|code| !code.trim().is_empty()) else { return Ok(()) };
+    let allowed = suitability(state);
+    if allowed.contains(&code) {
+        return Ok(());
+    }
+    if allowed.is_empty() || !code.bytes().all(|b| b.is_ascii_alphanumeric() || b" -_.".contains(&b)) {
+        return Err(Stop::Forward("a code or state that Python words"));
+    }
+    let listed = allowed.iter().map(|code| format!("'{code}'")).collect::<Vec<_>>().join(", ");
+    let reason = format!("Suitability code '{code}' is not allowed in state '{state}'. Allowed codes: [{listed}]");
+    Err(Refusal::new(StatusCode::BAD_REQUEST, reason).into())
+}
+
+pub async fn container(ctx: Ctx, user: Principal, sent: ContainerChange, mut change: Change) -> Result<Written, Stop> {
+    let row = ctx.id("container_id")?;
+    visible(&ctx, &user, row).await?;
+    const LOCK: &str = "SELECT cde_state, suitability_code FROM oe_cde_container WHERE id = $1 FOR UPDATE";
+    let (state, code): (String, Option<String>) = sqlx::query_as(LOCK).bind(row).fetch_one(change.db()).await?;
+    if state == "archived" {
+        return Err(Refusal::new(StatusCode::BAD_REQUEST, "Cannot edit an archived container").into());
+    }
+    if !sent.columns.is_empty() {
+        let next = sent.columns.iter().find(|(name, _)| *name == "suitability_code");
+        fits(next.map_or(code.as_deref(), |(_, value)| value.as_deref()), &state)?;
+        let mut update = Update::new("oe_cde_container");
+        for (column, value) in sent.columns {
+            update.put(column, value, "");
+        }
+        update.run(row, change.db()).await?;
+    }
+    let found: ContainerRow = sqlx::query_as(ONE).bind(row).fetch_one(change.db()).await.map_err(failed)?;
+    let reply = Reply::json(&Container::new(found)?)?;
+    let history = History::Silent("Python writes no history for a change of a container");
+    Ok(change.done(reply, history, Events::Silent("nor does it publish an event")))
 }

@@ -23,6 +23,8 @@ pub fn module() -> Module {
         permission: Some("cde.naming.manage"),
         reason: "the handler checks the project the query names",
     };
+    let edit =
+        Access::NoProject { permission: Some("cde.update"), reason: "the handler checks the project of the container" };
     Module::new("cde")
         .shipped("list_functional_roles", "/api/v1/cde/functional-roles/", Access::SignedIn)
         .or_anonymous()
@@ -64,6 +66,16 @@ pub fn module() -> Module {
         .get("readiness", "/api/v1/cde/readiness/", of_project, State::On, register::readiness)
         .get("readiness_bare", "/api/v1/cde/readiness", of_project, State::On, register::readiness)
         .get("container", "/api/v1/cde/containers/{container_id}", by_id, State::On, register::container)
+        .write_body(
+            "update_container",
+            Method::PATCH,
+            "/api/v1/cde/containers/{container_id}",
+            edit,
+            State::On,
+            write::container,
+        )
+        .get("get_go_live_gate", "/api/v1/cde/go-live/", of_project, State::On, register::go_live)
+        .get("get_go_live_gate_bare", "/api/v1/cde/go-live", of_project, State::On, register::go_live)
         .get("history", "/api/v1/cde/containers/{container_id}/history/", by_id, State::On, register::history)
         .get(
             "transmittals",

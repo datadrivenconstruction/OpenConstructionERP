@@ -38,7 +38,8 @@ _MANY = """
 async def seed(world: World) -> None:
     people, projects = world.people, world.projects
     for project in ("shared", "own", "company", "foreign", "archived"):
-        await world.add("oe_cde_settings", project_id=projects[project], role_assignments="{}")
+        gate = {"go_live_gate_enabled": True, "min_readiness_level": "forming"} if project == "company" else {}
+        await world.add("oe_cde_settings", project_id=projects[project], role_assignments="{}", **gate)
 
     async def org(
         number: int, code: str, members: dict[str, str] | None, project: str = "shared", **values: Any
@@ -425,3 +426,50 @@ CASES += shipped.cases(
     "/api/v1/cde/suitability-codes/",
     "/api/v1/cde/suitability-codes",
 )
+
+
+GO_LIVE = ROOT + "go-live/"
+ONE = LIST.rstrip("/") + "/"
+
+
+def change(what: str, key: str, body: Any, expect: int = 200, who: str | None = "ann", **how: Any) -> Case:
+    how.setdefault("leaves", {"UPDATE oe_cde_container": 1} if expect == 200 and body else {})
+    return Case(f"a container changed, {what}", ONE + key, method="PATCH", expect=expect, body=body, who=who, **how)
+
+
+CASES += [
+    Case("go live, the gate off", GO_LIVE + SHARED, check=lambda b: b["allowed"] and not b["gate_enabled"]),
+    Case("go live, without the slash", GO_LIVE.rstrip("/") + SHARED),
+    Case("go live, blocked", GO_LIVE + "?project_id={company}", who="ben", check=lambda b: not b["allowed"]),
+    Case("go live, a foreign project", GO_LIVE + "?project_id={foreign}", who="stranger", **NOT_FOUND),
+    Case("go live, no sign-in", GO_LIVE + SHARED, who=None, expect=401),
+    change(
+        "every field",
+        A_WIP,
+        {
+            "title": " Neu ",
+            "description": None,
+            "classification_system": "din276",
+            "classification_code": "300",
+            "suitability_code": "S0",
+            "security_classification": "restricted",
+        },
+    ),
+    change("nothing", A_WIP, {}),
+    change("the code of another state", A_WIP, {"suitability_code": "A1"}, 400),
+    change(
+        "the code of another state, German", A_WIP, {"suitability_code": "A1"}, 400, headers={"Accept-Language": "de"}
+    ),
+    change("the code taken away", A_WIP, {"suitability_code": None}),
+    change("an archived one", ARCHIVED, {"title": "T"}, 400),
+    change("a naming part", A_WIP, {"sequence_number": "0002"}, by="python"),
+    change("metadata", A_WIP, {"metadata": {"k": 1}}, by="python"),
+    change("a null title", A_WIP, {"title": None}, 0, by="python", leaves={}),
+    change("another organisation's work", B_WIP, {"title": "T"}, 404),
+    change("unknown", UNKNOWN, {"title": "T"}, 404),
+    change("a foreign project", A_WIP, {"title": "T"}, 404, who="stranger"),
+    change("a viewer", B_SHARED, {"title": "T"}, 403, who="viewer"),
+    change("no sign-in", A_WIP, {"title": "T"}, 401, who=None),
+    change("at once", B_SHARED, {"title": "T"}, together=4),
+]
+BODY["PATCH " + ONE + "{container_id}"] = {"title": "T"}

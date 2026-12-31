@@ -36,7 +36,7 @@ macro_rules! visible {
 }
 
 #[derive(sqlx::FromRow)]
-struct ContainerRow {
+pub(crate) struct ContainerRow {
     id: String,
     project_id: String,
     container_code: String,
@@ -64,7 +64,7 @@ struct ContainerRow {
 }
 
 #[derive(Serialize)]
-struct Container {
+pub(crate) struct Container {
     id: String,
     project_id: String,
     container_code: String,
@@ -92,7 +92,7 @@ struct Container {
 }
 
 impl Container {
-    fn new(row: ContainerRow) -> Result<Self, Stop> {
+    pub(crate) fn new(row: ContainerRow) -> Result<Self, Stop> {
         Ok(Self {
             id: id(row.id)?,
             project_id: id(row.project_id)?,
@@ -153,7 +153,7 @@ macro_rules! wanted {
 
 const ALL_OF_PROJECT: &str = wanted!("$2::text IS NOT NULL");
 const VISIBLE_OF_PROJECT: &str = wanted!(visible!());
-const ONE: &str = containers!("c.id = $1");
+pub(crate) const ONE: &str = containers!("c.id = $1");
 const SEES_ALL: &str = concat!("SELECT ", bypass!());
 const SEES_ORG: &str = concat!("SELECT ", bypass!(), " OR $3 IN (", own_orgs!(), ")");
 
@@ -199,7 +199,7 @@ fn missing(what: &'static str) -> Stop {
 
 /// The container, if the caller may see it: it exists, its project is theirs, and it is not
 /// another organisation's work in progress.
-async fn visible(ctx: &Ctx, user: &Principal, container: &str) -> Result<ContainerRow, Stop> {
+pub(crate) async fn visible(ctx: &Ctx, user: &Principal, container: &str) -> Result<ContainerRow, Stop> {
     let row: Option<ContainerRow> = sqlx::query_as(ONE).bind(container).fetch_optional(&ctx.pool).await?;
     let row = row.ok_or_else(|| missing("Document container not found"))?;
     projects::check(&ctx.pool, &row.project_id, user, Rule::Shared).await?;
@@ -561,6 +561,58 @@ pub(crate) async fn readiness(ctx: Ctx, _: Principal) -> Outcome {
     let f: Facts = sqlx::query_as(FACTS).bind(ctx.project()?).fetch_one(&ctx.pool).await?;
     let met = [f.total > 0, f.named, f.suited, f.classified, f.shared, f.published, f.signed, f.revised, f.archived];
     Reply::json(&evaluate(f.total, met))
+}
+
+#[derive(Serialize)]
+struct GoLive {
+    project_id: String,
+    gate_enabled: bool,
+    allowed: bool,
+    level: &'static str,
+    min_readiness_level: String,
+    score: u32,
+    reason: String,
+}
+
+/// `level_rank`: an unknown level ranks lowest.
+fn rank(level: &str) -> usize {
+    ["not_started", "forming", "operational", "mature"].iter().position(|known| *known == level).unwrap_or(0)
+}
+
+fn gate(enabled: bool, level: &str, required: &str) -> (bool, String) {
+    if !enabled {
+        return (true, "Go-live gate is disabled for this project.".to_owned());
+    }
+    if rank(level) >= rank(required) {
+        return (true, format!("CDE readiness is '{level}', which meets the required '{required}'."));
+    }
+    let reason = format!(
+        "CDE readiness is '{level}', below the required '{required}'. Exercise the CDE workflow further before \
+         inviting the whole team."
+    );
+    (false, reason)
+}
+
+/// A project without a settings row gets one from Python, which writes it on this read.
+pub(crate) async fn go_live(ctx: Ctx, _: Principal) -> Outcome {
+    let project = ctx.project()?;
+    const SETTINGS: &str =
+        "SELECT go_live_gate_enabled, min_readiness_level FROM oe_cde_settings WHERE project_id = $1";
+    let settings: Option<(bool, String)> = sqlx::query_as(SETTINGS).bind(project).fetch_optional(&ctx.pool).await?;
+    let (enabled, required) = settings.ok_or(Stop::Forward("a project without CDE settings"))?;
+    let f: Facts = sqlx::query_as(FACTS).bind(project).fetch_one(&ctx.pool).await?;
+    let met = [f.total > 0, f.named, f.suited, f.classified, f.shared, f.published, f.signed, f.revised, f.archived];
+    let readiness = evaluate(f.total, met);
+    let (allowed, reason) = gate(enabled, readiness.level, &required);
+    Reply::json(&GoLive {
+        project_id: id(project.to_owned())?,
+        gate_enabled: enabled,
+        allowed,
+        level: readiness.level,
+        min_readiness_level: required,
+        score: readiness.score,
+        reason,
+    })
 }
 
 #[cfg(test)]
