@@ -26,6 +26,7 @@ reads = [
     "backend/app/modules/subcontractors/models.py",
     "backend/app/modules/us_pack/billing_forms.py",
     "backend/app/modules/users/models.py",
+    "backend/app/modules/variations/models.py",
 ]
 
 [lints]

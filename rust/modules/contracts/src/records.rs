@@ -362,6 +362,21 @@ child!(FinalAccount, FINAL_ACCOUNT, "oe_contracts_final_account",
     notes: Option<String>,
 });
 
+child!(Release, RELEASE, "oe_contracts_retention_release",
+    "t.id, t.contract_id, t.event, t.status, t.amount, t.withheld_for_open_items, \
+     to_char(t.released_on, 'YYYY-MM-DD') AS released_on, t.progress_claim_id, \
+     t.document_ids::text AS document_ids, t.created_by, t.metadata::text AS metadata", {
+    event: String,
+    status: String,
+    amount: Money,
+    withheld_for_open_items: Money,
+    released_on: Option<String>,
+    progress_claim_id: Option<Id>,
+    document_ids: Stored<Vec<String>>,
+    created_by: Option<String>,
+    metadata: Stored<Record>,
+});
+
 child!(Schedule, SCHEDULE, "oe_contracts_retention_schedule",
     "t.id, t.contract_id, t.accrual_rule::text AS accrual_rule, t.release_rule::text AS release_rule, t.notes", {
     accrual_rule: Stored<Record>,

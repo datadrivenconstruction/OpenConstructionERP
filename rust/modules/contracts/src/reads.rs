@@ -365,14 +365,14 @@ fn actual_cost(ctx: &Ctx) -> Result<Num, Stop> {
 }
 
 #[derive(sqlx::FromRow)]
-struct Split {
+pub(crate) struct Split {
     contract_type: String,
     #[sqlx(flatten)]
-    terms: Terms,
+    pub terms: Terms,
 }
 
 #[derive(sqlx::FromRow)]
-struct Terms {
+pub(crate) struct Terms {
     target_cost: Num,
     gmp_cap: Num,
     owner_pct: Num,
@@ -380,7 +380,7 @@ struct Terms {
     overrun_responsibility: String,
 }
 
-const SPLIT: &str = "\
+pub(crate) const SPLIT: &str = "\
     SELECT t.contract_type, g.target_cost::text AS target_cost, g.gmp_cap::text AS gmp_cap, \
            g.savings_split_owner_pct::text AS owner_pct, g.savings_split_contractor_pct::text AS contractor_pct, \
            g.overrun_responsibility \
@@ -388,15 +388,15 @@ const SPLIT: &str = "\
      WHERE t.id = $1";
 
 #[derive(Debug, Default)]
-struct Shares {
-    savings: Num,
+pub(crate) struct Shares {
+    pub savings: Num,
     owner: Num,
     contractor: Num,
-    overrun: Num,
+    pub overrun: Num,
 }
 
 impl Terms {
-    fn share(&self, actual: Num) -> Result<Shares, Stop> {
+    pub(crate) fn share(&self, actual: Num) -> Result<Shares, Stop> {
         // `value or 0` turns a zero of any scale into a bare one.
         let bare = |value: Num| if value.is_zero() { Num::ZERO } else { value };
         let (actual, target, cap) = (bare(actual), bare(self.target_cost), bare(self.gmp_cap));

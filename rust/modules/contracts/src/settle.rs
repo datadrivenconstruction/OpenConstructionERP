@@ -266,7 +266,7 @@ pub async fn delete_retention_schedule(ctx: Ctx, user: Principal, mut change: Ch
 // Final accounts.
 
 /// A day in a schema that strips nothing.
-fn exact_day(value: &Value) -> Option<String> {
+pub(crate) fn exact_day(value: &Value) -> Option<String> {
     dated(value).filter(|day| value.as_str() == Some(day.as_str()))
 }
 

@@ -3,6 +3,7 @@
 //! A record Python would not find is left to Python, which words that refusal in the user's language.
 
 mod breakdown;
+mod closing;
 mod note;
 mod parties;
 mod payment;
@@ -47,9 +48,9 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission: PERMISSION, rule: Rule::Shared };
     let by_id = Access::NoProject { permission: PERMISSION, reason: "the handler checks the project of the contract" };
     let catalogue = Access::Permission("contracts.read");
-    sov::add(state::add(templates::add(regimes::add(reads::add(settling(writes(reads_of(
+    closing::add(sov::add(state::add(templates::add(regimes::add(reads::add(settling(writes(reads_of(
         of_project, by_id, catalogue,
-    ))))))))
+    )))))))))
 }
 
 fn reads_of(of_project: Access, by_id: Access, catalogue: Access) -> Module {

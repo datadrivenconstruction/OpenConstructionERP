@@ -1038,6 +1038,7 @@ async def seed(world: World) -> None:
     await valued(world)
     await to_break(world)
     await to_remove(world)
+    await releases(world)
     for table in TABLES:
         await world.db.execute(f"ANALYZE {table}")
 
@@ -2567,4 +2568,83 @@ CASES += [
     Case("sov status of a draft", f"{_NESTED}/sov-status"),
     Case("sov status of an unknown contract", f"{CONTRACTS}/{UNKNOWN}/sov-status", expect=404, by="python"),
     Case("sov status of someone else", f"{CONTRACTS}/{FOREIGN}/sov-status", who="stranger", expect=404),
+]
+
+# -- closing out ------------------------------------------------------------------------------------------------------
+
+R_PROPOSED, R_APPROVED, R_ON_CLAIM, R_VOIDED = (f"c0417ac7-0000-4000-8000-0000000008{i:02}" for i in range(1, 5))
+
+
+async def releases(world: World) -> None:
+    """Releases of retention on a draft, one in each state."""
+    figures = {"event": "manual", "withheld_for_open_items": Decimal("0"), "amount": Decimal("12.50")}
+    for id, status in ((R_PROPOSED, "proposed"), (R_APPROVED, "approved"), (R_ON_CLAIM, "billed"), (R_VOIDED, "void")):
+        await world.add(
+            "oe_contracts_retention_release",
+            id=id,
+            contract_id=WC["shared"],
+            status=status,
+            document_ids="[]",
+            metadata='{"z": "ü", "aa": 1}',
+            **figures,
+        )
+
+
+_ACCOUNTS = f"{ROOT}/final-accounts/"
+_VOID = f"{ROOT}/retention-releases/{{release_id}}/void"
+_FRESH = {"contract_id": R_PARTIED}
+_STATED = {
+    **_FRESH,
+    "final_contract_value": "1000.123456",
+    "total_paid": 400,
+    "retention_held": "50",
+    "retention_released": 0,
+    "final_balance": "600.5",
+    "sign_off_date": "2026-03-31",
+    "sign_off_by": "  A. Maurer ",
+    "status": "agreed",
+    "notes": " offen ",
+}
+BASE |= {f"POST {_ACCOUNTS}": _ACCOUNTS, f"POST {_VOID}": _VOID.replace("{release_id}", R_PROPOSED)}
+BODY |= {f"POST {_ACCOUNTS}": _FRESH}
+
+
+def account(name: str, body: dict[str, Any], expect: int = 201, **how: Any) -> Case:
+    return post(name, _ACCOUNTS, body, "final_account", expect, **{"who": "manager", **how})
+
+
+def void(name: str, id: str, expect: int = 200, **how: Any) -> Case:
+    how = {"who": "manager", "leaves": {"UPDATE oe_contracts_retention_release": 1} if expect == 200 else {}, **how}
+    return Case(name, _VOID.replace("{release_id}", id), method="POST", expect=expect, **how)
+
+
+CASES += [
+    *[
+        Case(f"{what} of {name}", f"{CONTRACTS}/{id}/{what}", **how)
+        for what in ("dashboard", "final-account-checklist", "signing-sessions")
+        for name, id, how in (
+            ("a full contract", FULL, {}),
+            ("a bare contract", BARE, {}),
+            ("a draft", WC["shared"], {}),
+            ("an unknown contract", UNKNOWN, {"expect": 404, "by": "python"}),
+            ("someone else", FOREIGN, {"expect": 404, "who": "stranger"}),
+        )
+    ],
+    account("account: figures from the claims", _FRESH),
+    account("account: every field", _STATED),
+    account("account: agreed at once", {**_FRESH, "status": "agreed"}),
+    account("account: a start that is none", {**_FRESH, "status": "closed"}, 409, by="python"),
+    account("account: a day that is none", {**_FRESH, "sign_off_date": "31.03.2026"}, 422, by="python"),
+    account("account: unknown contract", {"contract_id": UNKNOWN}, 404, by="python"),
+    account("account: of someone else", _FRESH, 404, who="stranger"),
+    account("account: by a viewer", _FRESH, 403, who="viewer"),
+    void("void a proposed release", R_PROPOSED),
+    void("void an approved release", R_APPROVED),
+    void("void twice", R_PROPOSED, again=409),
+    void("void at once", R_PROPOSED, together=3, statuses=(200, 409)),
+    void("void a void release", R_VOIDED, 409, by="python"),
+    void("void a billed release", R_ON_CLAIM, 0, by="python", leaves=None),
+    void("void an unknown release", UNKNOWN, 404, by="python"),
+    void("void a release of someone else", R_PROPOSED, 404, who="stranger"),
+    void("void by a viewer", R_PROPOSED, 403, who="viewer"),
 ]
