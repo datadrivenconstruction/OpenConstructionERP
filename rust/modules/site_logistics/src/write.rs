@@ -462,3 +462,22 @@ pub async fn update_zone(ctx: Ctx, user: Principal, fields: ZoneFields, mut chan
     let reply = Reply::json(&current)?;
     Ok(done(change, reply))
 }
+
+/// Removes a delivery booking. Its bill lines go with it by their foreign key.
+pub async fn delete_delivery(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let id = ctx.id("delivery_id")?;
+    let project: String =
+        sqlx::query_scalar("SELECT project_id FROM oe_site_logistics_delivery WHERE id = $1 FOR UPDATE")
+            .bind(id)
+            .fetch_optional(change.db())
+            .await?
+            .ok_or_else(|| refused(StatusCode::NOT_FOUND, "Delivery not found"))?;
+    projects::check(&ctx.pool, &project, &user, Rule::Shared).await?;
+    sqlx::query("DELETE FROM oe_site_logistics_delivery_line WHERE delivery_id = $1")
+        .bind(id)
+        .execute(change.db())
+        .await?;
+    sqlx::query("DELETE FROM oe_site_logistics_delivery WHERE id = $1").bind(id).execute(change.db()).await?;
+    let reply = Reply::empty();
+    Ok(done(change, reply))
+}

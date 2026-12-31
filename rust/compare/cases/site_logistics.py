@@ -258,7 +258,7 @@ async def records(world: World) -> None:
         world.objects[f"customs_{state}"] = await world.fill(
             "oe_site_logistics_customs_case", project_id=project, incoterm="DAP", state=state
         )
-    await world.fill(
+    world.objects["booking"] = await world.fill(
         "oe_site_logistics_delivery",
         project_id=project,
         transport_id=world.objects["transport_planned"],
@@ -320,6 +320,44 @@ async def seed(world: World) -> None:
     await bill(world)
     await records(world)
     await record_of_each(world)
+    await plan_writes(world)
+
+
+async def plan_writes(world: World) -> None:
+    """Complaints that can still move in the shared project, and rows the link fields can name in "mine"."""
+    project = world.projects["shared"]
+    for name, state, response in (
+        ("issue_new", "received", ""),
+        ("issue_seen", "acknowledged", "Antwort"),
+        ("issue_silent", "acknowledged", "  "),
+        ("issue_acted", "action_taken", "Antwort"),
+    ):
+        world.objects[name] = await world.fill(
+            "oe_site_logistics_neighbour_issue",
+            project_id=project,
+            kind="noise",
+            reported_on=date(2026, 2, 4),
+            response=response,
+            overdue_notified_on=date(2026, 2, 5),
+            state=state,
+        )
+    project = world.projects["mine"]
+    schedule = await world.fill("oe_schedule_schedule", project_id=project)
+    master = await world.fill("oe_schedule_advanced_master_schedule", project_id=project)
+    takt = await world.fill("oe_schedule_advanced_takt_schedule", master_schedule_id=master, name="Takt Rohbau")
+    for order, word in enumerate(("Aushub 100%", "Decke_EG"), start=1):
+        await world.fill(
+            "oe_schedule_activity",
+            schedule_id=schedule,
+            name=word,
+            wbs_code=f"0{order}",
+            start_date="2026-03-01",
+            end_date="2026-03-05",
+            sort_order=order,
+        )
+        await world.fill("oe_schedule_advanced_takt_location", takt_schedule_id=takt, name=word, sequence_order=order)
+        await world.fill("oe_procurement_po", project_id=project, po_number=word, status="draft")
+        await world.fill("oe_documents_document", project_id=project, name=word, mime_type="application/pdf")
 
 
 async def record_of_each(world: World) -> None:
@@ -732,4 +770,150 @@ CASES += [
     drop("stages", "{stage}", 404, name="through another project", project="{own}", who="lead"),
     drop("stages", "{stage}", 403, name="by a viewer", who="viewer"),
     drop("stages", "{stage}", 404, name="a foreign project", who="stranger"),
+]
+
+
+ISSUE = PLAN_PATH + "neighbour-issues/{issue_id}"
+ENTRIES = PLAN + "coordination"
+LOGGED = {"INSERT oe_site_logistics_coordination": 1, "INSERT oe_activity_log": 1}
+EDITED = {"UPDATE oe_site_logistics_coordination": 1, "INSERT oe_activity_log": 1}
+ANSWERED = {"UPDATE oe_site_logistics_neighbour_issue": 1, "INSERT oe_activity_log": 1}
+NOTED = {"INSERT oe_activity_log": 1}
+BOOKING = ROOT + "deliveries/{booking}"
+
+
+async def started(world: World) -> None:
+    """The first write of the shared plan has happened, and there are two letters to link."""
+    for of in ("shared", "foreign"):
+        world.objects[f"letter_{of}"] = await world.fill(
+            "oe_correspondence_correspondence", project_id=world.projects[of]
+        )
+    await world.add(
+        CONCEPT,
+        project_id=world.projects["shared"],
+        catalogue_source="shipped",
+        catalogue_id="neutral",
+        catalogue_version=1,
+        strategy="[]",
+        rules_text="",
+    )
+
+
+def log(name: str, body: Any, expect: int = 201, path: str = ENTRIES, **how: Any) -> Case:
+    how.setdefault("leaves", LOGGED if expect == 201 else {})
+    how.setdefault("before", started)
+    return Case(f"coordination: {name}", path, method="POST", body=body, expect=expect, **how)
+
+
+def edit(name: str, body: Any, expect: int = 200, key: str = "{entry}", **how: Any) -> Case:
+    how.setdefault("leaves", EDITED if expect == 200 else {})
+    how.setdefault("before", started if "{letter" in str(body) else None)
+    return Case(f"coordination edit: {name}", f"{ENTRIES}/{key}", method="PATCH", body=body, expect=expect, **how)
+
+
+def answer(name: str, body: Any, expect: int = 200, key: str = "{issue_new}", **how: Any) -> Case:
+    how.setdefault("leaves", ANSWERED if expect == 200 else {})
+    path = f"{PLAN}neighbour-issues/{key}"
+    return Case(f"complaint: {name}", path, method="PATCH", body=body, expect=expect, **how)
+
+
+def move(name: str, key: str, target: str, expect: int = 200, **how: Any) -> Case:
+    how.setdefault("leaves", ANSWERED if expect == 200 else {})
+    path = f"{PLAN}neighbour-issues/{key}/transition"
+    return Case(f"complaint move: {name}", path, method="POST", body={"target": target}, expect=expect, **how)
+
+
+ENTRY = {
+    "entry_date": "2026-05-04",
+    "body": "utility",
+    "topic": "  Strom  ",
+    "outcome": "Zugesagt",
+    "next_action_due": "2026-05-11",
+    "correspondence_id": "{letter_shared}",
+}
+EVERY_ANSWER = {
+    "kind": "dust",
+    "reported_on": "2026-03-07",
+    "reporter": " Anwohner ",
+    "location": {"z": 1, "a": 2},
+    "description": "Staub",
+    "response": "Gewässert",
+    "response_due": None,
+    "transport_id": "{transport_planned}",
+}
+CASES += [
+    log("every field", ENTRY),
+    log("the date alone", {"entry_date": "2026-05-04"}),
+    log("empty fields", {"entry_date": "2026-05-04", "topic": "", "next_action_due": None, "correspondence_id": None}),
+    log("no date", {"body": "police"}, by="python"),
+    log("a body outside the list", {"entry_date": "2026-05-04", "body": "bank"}, 422, by="python"),
+    log("an unknown field", {"entry_date": "2026-05-04", "colour": "red"}, 422, by="python"),
+    log("a date that is none", {"entry_date": "2026-02-30"}, 422, by="python"),
+    log("the letter of another project", {**ENTRY, "correspondence_id": "{letter_foreign}"}, 404),
+    log("unknown letter, German", {**ENTRY, "correspondence_id": "{nowhere}"}, 404, headers=GERMAN),
+    log("the first write of a plan", ENTRY, by="python", before=None),
+    log("by a viewer", ENTRY, 403, who="viewer"),
+    log("a foreign project", ENTRY, 404, who="stranger"),
+    log("together", ENTRY, together=3, leaves={"INSERT oe_site_logistics_coordination": 3, "INSERT oe_activity_log": 3}),
+    edit("every field", ENTRY),
+    edit("the same again", {"body": "police"}, leaves=NOTED),
+    edit("nothing sent", {}, leaves=NOTED),
+    edit("clear the due day", {"next_action_due": None}, leaves=NOTED),
+    edit("a null topic", {"topic": None}, 422, by="python"),
+    edit("the letter of another project", {"correspondence_id": "{letter_foreign}"}, 404),
+    edit("unknown", {"topic": "x"}, 404, "{nowhere}"),
+    edit("unknown, German", {"topic": "x"}, 404, "{nowhere}", headers=GERMAN),
+    edit("by a viewer", {"topic": "x"}, 403, who="viewer"),
+    edit("a foreign project", {"topic": "x"}, 404, who="stranger"),
+    edit("twice", {"topic": "Neu"}, again=200, leaves={**EDITED, "INSERT oe_activity_log": 2}),
+    answer("every field", EVERY_ANSWER),
+    answer("nothing sent", {}, leaves=NOTED),
+    answer("a response", {"response": "Morgen"}),
+    answer("an owner who is the caller", {"owner_user_id": "{manager}"}, who="manager"),
+    answer("an owner who is another", {"owner_user_id": "{nowhere}"}, 422, by="python"),
+    answer("an unknown kind", {"kind": "smell_of_roses"}, 422, by="python"),
+    answer("a null kind", {"kind": None}, 422, by="python"),
+    answer("an unknown transport", {"transport_id": "{nowhere}"}, 404),
+    answer("an unknown delivery, German", {"delivery_id": "{nowhere}"}, 404, headers=GERMAN),
+    answer("closed", {"response": "x"}, 409, "{complaint}"),
+    answer("closed, German", {"response": "x"}, 409, "{complaint}", headers=GERMAN),
+    answer("unknown", {"response": "x"}, 404, "{nowhere}"),
+    answer("by a viewer", {"response": "x"}, 403, who="viewer"),
+    answer("a foreign project", {"response": "x"}, 404, who="stranger"),
+    move("acknowledged", "{issue_new}", "acknowledged"),
+    move("action taken", "{issue_seen}", "action_taken"),
+    move("closed", "{issue_acted}", "closed"),
+    move("without a response", "{issue_silent}", "closed", 422),
+    move("without a response, German", "{issue_silent}", "action_taken", 422, headers=GERMAN),
+    move("a step that is none", "{issue_new}", "closed", 409, by="python"),
+    move("a state that is none", "{issue_new}", "lost", 409, by="python"),
+    move("unknown", "{nowhere}", "acknowledged", 404),
+    move("by a viewer", "{issue_new}", "acknowledged", 403, who="viewer"),
+    move("a foreign project", "{issue_new}", "acknowledged", 404, who="stranger"),
+]
+for kind in ("activity", "takt_schedule", "takt_location", "purchase_order", "document"):
+    path = ROOT + "projects/{mine}/link-options/" + kind
+    CASES += [
+        Case(f"link options: {kind}", path),
+        Case(f"link options: {kind}, searched", path + "?search=%20aus%20"),
+        Case(f"link options: {kind}, a wildcard is text", path + "?search=_"),
+        Case(f"link options: {kind}, one", path + "?limit=1"),
+    ]
+CASES += [
+    Case("link options: unknown kind", ROOT + "projects/{mine}/link-options/colour", expect=422, by="python"),
+    Case("link options: a limit too high", ROOT + "projects/{mine}/link-options/document?limit=501", expect=422, by="python"),
+    Case("link options: stranger", ROOT + "projects/{mine}/link-options/document", who="stranger", expect=404),
+    Case("link options: without the permission", ROOT + "projects/{mine}/link-options/document", who="nobody", expect=403),
+    Case("delete delivery", BOOKING, method="DELETE", expect=204, leaves={"DELETE oe_site_logistics_delivery": 1}),
+    Case("delete delivery: unknown", ROOT + "deliveries/{nowhere}", method="DELETE", expect=404, leaves={}),
+    Case("delete delivery: by a viewer", BOOKING, method="DELETE", who="viewer", expect=403, leaves={}),
+    Case("delete delivery: a foreign project", BOOKING, method="DELETE", who="stranger", expect=404, leaves={}),
+    Case(
+        "delete delivery: twice",
+        BOOKING,
+        method="DELETE",
+        expect=204,
+        again=404,
+        leaves={"DELETE oe_site_logistics_delivery": 1},
+    ),
 ]

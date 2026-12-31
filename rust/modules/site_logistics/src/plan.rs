@@ -124,7 +124,7 @@ fn write(ctx: &Ctx, user: &Principal) -> Result<bool, Stop> {
 }
 
 #[derive(Serialize)]
-struct Changes {
+pub(crate) struct Changes {
     edit: Flag,
     delete: Flag,
 }
@@ -191,7 +191,7 @@ async fn areas(ctx: Ctx, user: Principal) -> Outcome {
 }
 
 #[derive(Serialize)]
-struct Steps {
+pub(crate) struct Steps {
     edit: Flag,
     delete: Flag,
     transitions: Moves,
@@ -246,19 +246,19 @@ async fn media(ctx: Ctx, user: Principal) -> Outcome {
 }
 
 #[derive(Serialize, FromRow)]
-struct Complaint {
-    id: Id,
-    kind: String,
-    reported_on: String,
-    reporter: String,
-    location: Option<Stored<Value>>,
-    description: String,
-    transport_id: Option<Id>,
-    delivery_id: Option<Id>,
-    response: String,
-    response_due: Option<String>,
-    owner_user_id: Option<Id>,
-    state: String,
+pub(crate) struct Complaint {
+    pub(crate) id: Id,
+    pub(crate) kind: String,
+    pub(crate) reported_on: String,
+    pub(crate) reporter: String,
+    pub(crate) location: Option<Stored<Value>>,
+    pub(crate) description: String,
+    pub(crate) transport_id: Option<Id>,
+    pub(crate) delivery_id: Option<Id>,
+    pub(crate) response: String,
+    pub(crate) response_due: Option<String>,
+    pub(crate) owner_user_id: Option<Id>,
+    pub(crate) state: String,
     overdue: bool,
     created_at: String,
     #[sqlx(skip)]
@@ -266,14 +266,38 @@ struct Complaint {
 }
 
 /// `overdue` is read against the day in UTC, and `created_at` as `datetime.isoformat` writes it.
-const COMPLAINTS: &str = "\
-    SELECT id, kind, reported_on::text AS reported_on, reporter, location::text AS location, description, \
-           transport_id, delivery_id, response, response_due::text AS response_due, owner_user_id, state, \
-           coalesce(state = 'received' AND (now() AT TIME ZONE 'UTC')::date > response_due, false) AS overdue, \
-           replace(to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"+00:00\"'), \
-                   '.000000+', '+') AS created_at \
-      FROM oe_site_logistics_neighbour_issue \
-     WHERE project_id = $1 AND ($2::text IS NULL OR state = $2) ORDER BY reported_on DESC";
+macro_rules! complaints {
+    ($rest:literal) => {
+        concat!(
+            "SELECT id, kind, reported_on::text AS reported_on, reporter, location::text AS location, description, \
+                    transport_id, delivery_id, response, response_due::text AS response_due, owner_user_id, state, \
+                    coalesce(state = 'received' AND (now() AT TIME ZONE 'UTC')::date > response_due, false) \
+                        AS overdue, \
+                    replace(to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"+00:00\"'), \
+                            '.000000+', '+') AS created_at \
+               FROM oe_site_logistics_neighbour_issue ",
+            $rest
+        )
+    };
+}
+pub(crate) use complaints;
+
+const COMPLAINTS: &str =
+    complaints!("WHERE project_id = $1 AND ($2::text IS NULL OR state = $2) ORDER BY reported_on DESC");
+
+impl Complaint {
+    /// What the caller may do with the record as it stands.
+    pub(crate) fn allow(&mut self, write: bool) {
+        let answered = !text::py_strip(&self.response).is_empty();
+        self.can = Some(Steps {
+            edit: flag(write, (self.state == "closed").then_some("complaint_closed"), true),
+            delete: may(write),
+            transitions: moves(COMPLAINT, &self.state, write, |target| {
+                (matches!(target, "action_taken" | "closed") && !answered).then_some("response_required")
+            }),
+        });
+    }
+}
 
 async fn complaints(ctx: Ctx, user: Principal) -> Outcome {
     let write = write(&ctx, &user)?;
@@ -284,34 +308,33 @@ async fn complaints(ctx: Ctx, user: Principal) -> Outcome {
     let mut rows: Vec<Complaint> =
         sqlx::query_as(COMPLAINTS).bind(ctx.project()?).bind(state).fetch_all(&ctx.pool).await.map_err(failed)?;
     for row in &mut rows {
-        let answered = !text::py_strip(&row.response).is_empty();
-        row.can = Some(Steps {
-            edit: flag(write, (row.state == "closed").then_some("complaint_closed"), true),
-            delete: may(write),
-            transitions: moves(COMPLAINT, &row.state, write, |target| {
-                (matches!(target, "action_taken" | "closed") && !answered).then_some("response_required")
-            }),
-        });
+        row.allow(write);
     }
     page(rows, write)
 }
 
 #[derive(Serialize)]
-struct Entry<T: Serialize> {
+pub(crate) struct Entry<T: Serialize> {
     #[serde(flatten)]
     row: T,
     can: Changes,
 }
 
+impl<T: Serialize> Entry<T> {
+    pub(crate) fn of(row: T, write: bool) -> Self {
+        Self { row, can: Changes { edit: may(write), delete: may(write) } }
+    }
+}
+
 #[derive(Serialize, FromRow)]
-struct Coordination {
-    id: Id,
-    entry_date: String,
-    body: String,
-    topic: String,
-    outcome: String,
-    next_action_due: Option<String>,
-    correspondence_id: Option<Id>,
+pub(crate) struct Coordination {
+    pub(crate) id: Id,
+    pub(crate) entry_date: String,
+    pub(crate) body: String,
+    pub(crate) topic: String,
+    pub(crate) outcome: String,
+    pub(crate) next_action_due: Option<String>,
+    pub(crate) correspondence_id: Option<Id>,
 }
 
 async fn coordination(ctx: Ctx, user: Principal) -> Outcome {
@@ -325,7 +348,7 @@ async fn coordination(ctx: Ctx, user: Principal) -> Outcome {
     .fetch_all(&ctx.pool)
     .await
     .map_err(failed)?;
-    let rows = rows.into_iter().map(|row| Entry { row, can: Changes { edit: may(write), delete: may(write) } });
+    let rows = rows.into_iter().map(|row| Entry::of(row, write));
     page(rows.collect(), write)
 }
 

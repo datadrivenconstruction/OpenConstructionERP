@@ -1,4 +1,4 @@
-//! Site logistics: the delivery board, the writes of gates and zones, and deleting records of the plan.
+//! Site logistics: the delivery board, the writes of gates and zones, and records of the plan.
 
 use std::sync::LazyLock;
 
@@ -12,6 +12,7 @@ use serde_json::{Map, Value, json};
 mod bill;
 mod plan;
 mod reads;
+mod registers;
 mod remove;
 mod write;
 
@@ -25,7 +26,15 @@ pub fn module() -> Module {
     };
     let new = Access::ProjectInBody { permission: Some("site_logistics.write"), rule: Rule::Shared };
     let gate = "/api/v1/site-logistics/gates/{gate_id}";
-    let module = plan::declare(reads::declare(Module::new(NAME)))
+    let module = registers::declare(plan::declare(reads::declare(Module::new(NAME))))
+        .write(
+            "delete_delivery",
+            Method::DELETE,
+            "/api/v1/site-logistics/deliveries/{delivery_id}",
+            of_row,
+            State::On,
+            write::delete_delivery,
+        )
         .write_body("create_gate", Method::POST, "/api/v1/site-logistics/gates/", new, State::On, write::create_gate)
         .write_body("update_gate", Method::PATCH, gate, of_row, State::On, write::update_gate)
         .write("delete_gate", Method::DELETE, gate, of_row, State::On, write::delete_gate)

@@ -43,8 +43,8 @@ pub(crate) fn declare(module: Module) -> Module {
 
 /// A shipped catalogue with those it extends merged in, `registry_export.py`.
 #[derive(Deserialize)]
-struct Merged {
-    body: Record,
+pub(crate) struct Merged {
+    pub(crate) body: Record,
     resolved_thresholds: Record,
 }
 
