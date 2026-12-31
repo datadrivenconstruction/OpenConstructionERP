@@ -382,6 +382,7 @@ PART = FEDERATION + "/models/{model_mine}"
 NEW = {"project_id": "{shared}", "name": " Koordination Ü ", "origin_offset": {"x": 2, "y": -1.25}}
 RULE = {"project_id": "{shared}", "name": "Wände Ü", "quantity_source": "area_m2"}
 UPLOAD = {"project_id": "{shared}", "name": "Modell Ü"}
+GROUP = {"name": " Decken Ü ", "is_dynamic": False, "element_ids": [], "folder": "a", "color": "#2979ff"}
 
 WRITES = [
     post("federation new", FEDERATIONS, NEW, leaves={"INSERT oe_bim_federation": 1}),
@@ -481,6 +482,23 @@ WRITES = [
     ),
     write("member switched to another project", "POST", PART + "/switch", {"target_model_id": "{model_foreign}"}, 404),
     write("no member to switch", "POST", BARE + "/models/{model_shared}/switch", {}, 404),
+    post("group new", GROUPS + "?project_id={shared}", GROUP, leaves={"INSERT oe_bim_element_group": 1}),
+    post("group of a taken name", GROUPS + "?project_id={shared}", {**GROUP, "name": "walls"}, 409),
+    post("group, a colour by name", GROUPS + "?project_id={shared}", {**GROUP, "color": "red"}, 422),
+    post("group of a model elsewhere", GROUPS + "?project_id={shared}", {**GROUP, "model_id": "{model_own}"}, 400),
+    post("group of a foreign project", GROUPS + "?project_id={foreign}", GROUP, 404, who="stranger"),
+    post("group as viewer", GROUPS + "?project_id={shared}", GROUP, 403, who="viewer"),
+    post("group that follows", GROUPS + "?project_id={shared}", {"name": "dyn"}, by="python", leaves=None),
+    write(
+        "group changed",
+        "PATCH",
+        GROUPS + "{group_0}",
+        {"name": "Wände", "folder": " ", "color": "", "element_ids": [], "metadata": {"a": 1}},
+        leaves={"UPDATE oe_bim_element_group": 1},
+    ),
+    write("group unchanged", "PATCH", GROUPS + "{group_0}", {"name": "walls"}),
+    write("group, no name", "PATCH", GROUPS + "{group_0}", {"name": None}, 422),
+    write("no group to change", "PATCH", GROUPS + "{unknown}", {}, 404),
     write("group gone", "DELETE", GROUPS + "{group_0}", expect=204, leaves={"DELETE oe_bim_element_group": 1}),
     write("no group to delete", "DELETE", GROUPS + "{unknown}", expect=404),
     write("group deleted from outside", "DELETE", GROUPS + "{group_0}", expect=404, who="stranger"),

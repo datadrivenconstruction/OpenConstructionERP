@@ -15,7 +15,7 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 use sqlx::{FromRow, PgConnection};
 
-use crate::{Federation, FullFederation, Member, QuantityMap, Version, may_open};
+use crate::{Federation, FullFederation, Group, GroupRow, Member, QuantityMap, Version, may_open};
 
 const REFUSED: Stop = Stop::Forward("a refusal that Python words");
 const DISCIPLINES: [&str; 6] = ["arch", "struct", "mep", "landscape", "civil", "other"];
@@ -42,6 +42,7 @@ pub(crate) fn routes(module: Module) -> Module {
     let saved = path!("federations/{federation_id}/versions");
     let restored = path!("federations/{federation_id}/versions/{version_number}/restore");
     let switched = path!("federations/{federation_id}/models/{model_id}/switch");
+    let groups = path!("element-groups/");
     let group = path!("element-groups/{group_id}");
     let maps = path!("quantity-maps/");
     let map = path!("quantity-maps/{map_id}");
@@ -55,6 +56,8 @@ pub(crate) fn routes(module: Module) -> Module {
         .write_body("save_federation_version", Method::POST, saved, edit, State::On, save_version)
         .write("restore_federation_version", Method::POST, restored, edit, State::On, restore_version)
         .write_body("switch_federation_member", Method::POST, switched, edit, State::On, switch_member)
+        .write_body("create_element_group", Method::POST, groups, create, State::On, create_group)
+        .write_body("update_element_group", Method::PATCH, group, edit, State::On, update_group)
         .write("delete_element_group", Method::DELETE, group, remove, State::On, delete_group)
         .write_body("create_quantity_map", Method::POST, maps, create, State::On, create_map)
         .write_body("update_quantity_map", Method::PATCH, map, edit, State::On, update_map)
@@ -702,7 +705,238 @@ async fn switch_member(ctx: Ctx, user: Principal, new: Switch, mut change: Chang
     Ok(done(change, reply))
 }
 
-// Element groups.
+// Element groups. A group that follows a filter is resolved by Python.
+
+/// `#rgb`, `#rrggbb` or `#rrggbbaa`; an empty text is no colour.
+fn hex(value: &Value) -> Option<Option<String>> {
+    let text = stripped(0, 20)(value)?;
+    if text.is_empty() {
+        return Some(None);
+    }
+    let digits = text.strip_prefix('#')?;
+    (matches!(digits.len(), 3 | 6 | 8) && digits.bytes().all(|b| b.is_ascii_hexdigit())).then_some(Some(text))
+}
+
+fn ids(value: &Value) -> Option<Vec<String>> {
+    value.as_array()?.iter().map(id).collect()
+}
+
+struct GroupBody {
+    name: Option<String>,
+    description: Option<Option<String>>,
+    folder: Option<Option<String>>,
+    model: Option<Option<String>>,
+    dynamic: Option<bool>,
+    filtered: bool,
+    members: Option<Vec<String>>,
+    color: Option<Option<String>>,
+    metadata: Option<Map<String, Value>>,
+}
+
+impl Input for GroupBody {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let criteria = kept(fields.get("filter_criteria", record)?.sent())?;
+        // A filter is checked and resolved by Python.
+        if criteria.as_ref().is_some_and(|criteria| !criteria.is_empty()) {
+            return Err(Stop::Forward("a group filter"));
+        }
+        Ok(Self {
+            name: kept(fields.get("name", stripped(1, 255))?.sent())?,
+            description: fields.get("description", stripped(0, usize::MAX))?.sent(),
+            // A blank folder is none.
+            folder: fields
+                .get("folder", stripped(0, 255))?
+                .sent()
+                .map(|folder| folder.filter(|folder| !folder.is_empty())),
+            model: fields.get("model_id", id)?.sent(),
+            dynamic: kept(fields.get("is_dynamic", flag)?.sent())?,
+            filtered: criteria.is_some(),
+            members: kept(fields.get("element_ids", ids)?.sent())?,
+            color: fields.get("color", hex)?.sent().map(Option::flatten),
+            metadata: kept(fields.get("metadata", record)?.sent())?,
+        })
+    }
+}
+
+async fn model_of(db: &mut PgConnection, project: &str, model: &str) -> Result<(), Stop> {
+    let held: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM oe_bim_model WHERE id = $1 AND project_id = $2)")
+        .bind(model)
+        .bind(project)
+        .fetch_one(db)
+        .await?;
+    if held { Ok(()) } else { Err(REFUSED) }
+}
+
+async fn name_of_group_free(db: &mut PgConnection, project: &str, name: &str, but: &str) -> Result<(), Stop> {
+    let taken: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM oe_bim_element_group WHERE project_id = $1 AND name = $2 AND id <> $3)",
+    )
+    .bind(project)
+    .bind(name)
+    .bind(but)
+    .fetch_one(db)
+    .await?;
+    if taken { Err(REFUSED) } else { Ok(()) }
+}
+
+async fn group_reply(db: &mut PgConnection, id: &str) -> Result<Reply, Stop> {
+    let row: GroupRow = sqlx::query_as(concat!(
+        "SELECT t.id, t.project_id, t.model_id, t.name, t.description, t.folder, t.is_dynamic, ",
+        "COALESCE(NULLIF(t.filter_criteria::text, 'null'), '{}') AS filter_criteria, ",
+        "COALESCE(NULLIF(t.element_ids::text, 'null'), '[]') AS element_ids, t.element_count, t.color, ",
+        "t.created_by, COALESCE(NULLIF(t.metadata::text, 'null'), '{}') AS metadata, ",
+        moment!("t.created_at"),
+        " AS created_at, ",
+        moment!("t.updated_at"),
+        " AS updated_at FROM oe_bim_element_group t WHERE t.id = $1"
+    ))
+    .bind(id)
+    .fetch_one(db)
+    .await
+    .map_err(failed)?;
+    let members = row.element_ids.0;
+    if !members.iter().all(|member| oe_core::text::is_id(member)) {
+        return Err(Stop::Forward("a member id in another spelling"));
+    }
+    Ok(Reply::json(&Group {
+        id: row.id,
+        project_id: row.project_id,
+        model_id: row.model_id,
+        name: row.name,
+        description: row.description,
+        folder: row.folder,
+        is_dynamic: row.is_dynamic,
+        filter_criteria: row.filter_criteria.0,
+        member_element_ids: members.clone(),
+        element_ids: members,
+        element_count: row.element_count,
+        color: row.color,
+        created_by: row.created_by,
+        metadata: row.metadata.0,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+    })?)
+}
+
+async fn create_group(ctx: Ctx, user: Principal, new: GroupBody, mut change: Change) -> Result<Written, Stop> {
+    let project = ctx.query("project_id").filter(|text| oe_core::text::is_id(text)).ok_or(REFUSED)?;
+    let name = new.name.ok_or(REFUSED)?;
+    if new.dynamic.unwrap_or(true) {
+        return Err(Stop::Forward("a group that follows a filter"));
+    }
+    may_open(&ctx, &user, project).await?;
+    let model = new.model.flatten();
+    if let Some(model) = &model {
+        model_of(change.db(), project, model).await?;
+    }
+    name_of_group_free(change.db(), project, &name, "").await?;
+    let members = new.members.unwrap_or_default();
+    let count = i32::try_from(members.len()).map_err(|_| REFUSED)?;
+    let id = new_id();
+    sqlx::query(
+        "INSERT INTO oe_bim_element_group (id, created_at, updated_at, project_id, model_id, name, description, \
+         folder, is_dynamic, filter_criteria, element_ids, element_count, color, created_by, metadata) \
+         SELECT $1, t, t, $2, $3, $4, $5, $6, false, '{}'::json, $7::text::json, $8, $9, $10, $11::text::json \
+         FROM clock_timestamp() t",
+    )
+    .bind(&id)
+    .bind(project)
+    .bind(model)
+    .bind(name)
+    .bind(new.description.flatten())
+    .bind(new.folder.flatten())
+    .bind(dumps(&json!(members)))
+    .bind(count)
+    .bind(new.color.flatten())
+    .bind(&user.id)
+    .bind(dumps(&Value::Object(new.metadata.unwrap_or_default())))
+    .execute(change.db())
+    .await?;
+    let reply = group_reply(change.db(), &id).await?.created();
+    Ok(done(change, reply))
+}
+
+#[derive(FromRow)]
+struct HeldGroup {
+    project_id: String,
+    model_id: Option<String>,
+    name: String,
+    description: Option<String>,
+    folder: Option<String>,
+    is_dynamic: bool,
+    filter_criteria: Option<String>,
+    element_ids: Option<String>,
+    element_count: i32,
+    color: Option<String>,
+    metadata: Option<String>,
+}
+
+/// The value of a JSON column.
+fn parsed(text: Option<&str>) -> Value {
+    text.and_then(|text| serde_json::from_str(text).ok()).unwrap_or(Value::Null)
+}
+
+async fn update_group(ctx: Ctx, user: Principal, new: GroupBody, mut change: Change) -> Result<Written, Stop> {
+    let id = ctx.id("group_id")?;
+    let held: Option<HeldGroup> = sqlx::query_as(
+        "SELECT project_id::text, model_id::text, name, description, folder, is_dynamic, \
+         filter_criteria::text, element_ids::text, element_count, color, metadata::text \
+         FROM oe_bim_element_group WHERE id = $1 FOR UPDATE",
+    )
+    .bind(id)
+    .fetch_optional(change.db())
+    .await?;
+    let held = held.ok_or(REFUSED)?;
+    may_open(&ctx, &user, &held.project_id).await?;
+    let resolves = new.filtered || new.model.is_some() || new.dynamic.is_some();
+    if resolves && new.dynamic.unwrap_or(held.is_dynamic) {
+        return Err(Stop::Forward("a group that follows a filter"));
+    }
+    if let Some(Some(model)) = &new.model {
+        model_of(change.db(), &held.project_id, model).await?;
+    }
+    let mut update = Update::new("oe_bim_element_group");
+    if let Some(name) = new.name {
+        name_of_group_free(change.db(), &held.project_id, &name, id).await?;
+        update.set("name", &held.name, name);
+    }
+    if let Some(description) = new.description {
+        update.set("description", &held.description, description);
+    }
+    if let Some(folder) = new.folder {
+        update.set("folder", &held.folder, folder);
+    }
+    if let Some(model) = new.model {
+        update.set("model_id", &held.model_id, model);
+    }
+    if let Some(dynamic) = new.dynamic {
+        update.set("is_dynamic", &held.is_dynamic, dynamic);
+    }
+    if new.filtered && parsed(held.filter_criteria.as_deref()) != json!({}) {
+        update.put("filter_criteria", "{}".to_owned(), "::text::json");
+    }
+    if let Some(members) = new.members {
+        let count = i32::try_from(members.len()).map_err(|_| REFUSED)?;
+        let members = json!(members);
+        if parsed(held.element_ids.as_deref()) != members {
+            update.put("element_ids", dumps(&members), "::text::json");
+        }
+        update.set("element_count", &held.element_count, count);
+    }
+    if let Some(color) = new.color {
+        update.set("color", &held.color, color);
+    }
+    if let Some(sent) = new.metadata {
+        let before = parsed(held.metadata.as_deref());
+        let all = merged(held.metadata, sent);
+        if before != all {
+            update.put("metadata", dumps(&all), "::text::json");
+        }
+    }
+    update.run(id, change.db()).await?;
+    let reply = group_reply(change.db(), id).await?;
+    Ok(done(change, reply))
+}
 
 async fn delete_group(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let id = ctx.id("group_id")?;
