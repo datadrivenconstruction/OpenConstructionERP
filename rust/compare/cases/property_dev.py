@@ -7,7 +7,13 @@ from decimal import Decimal
 from typing import Any
 
 import shipped
-from kit import UNKNOWN, Case, Reader, World
+from kit import (
+    UNKNOWN,
+    Case,
+    Reader,
+    World,
+    as_sent,
+)
 
 PREFIX = "oe_property_dev_"
 #: Children first, so that the rows can be removed in this order.
@@ -2898,3 +2904,27 @@ CASES += [
     stays("reconcile without a reference", "POST", "escrow-transactions/{transaction}/reconcile", {}, 422),
 ]
 CASES += rest("DELETE", "one", "handovers/{handover2}", "handover", again=404)
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "POST broker, defaults", "metadata"),
+    as_sent(CASES, "POST broker_licence, defaults", "metadata"),
+    as_sent(CASES, "POST commission_agreement, defaults", "metadata", "structure"),
+    as_sent(CASES, "POST buyer_option_group, least", "metadata"),
+    as_sent(CASES, "POST buyer_option, least", "metadata"),
+    as_sent(CASES, "POST buyer_selection, least", "metadata"),
+    as_sent(CASES, "POST price_matrix, every field", "metadata", "rules"),
+    as_sent(CASES, "POST payment_schedule, every field", "metadata"),
+    as_sent(CASES, "POST instalment, every field", "metadata"),
+    as_sent(CASES, "POST snag, every field", "metadata"),
+    as_sent(CASES, "POST handover_doc, every field", "metadata"),
+    as_sent(CASES, "POST handover, every field", "metadata"),
+    as_sent(CASES, "POST house_type_variant, least", "metadata"),
+    as_sent(CASES, "POST phase, least", "metadata"),
+    as_sent(CASES, "POST block, least", "metadata"),
+    as_sent(CASES, "POST plot, least", "metadata"),
+    as_sent(CASES, "POST escrow_account, every field", "metadata"),
+    as_sent(CASES, "POST pricing_rule, every field", "condition"),
+    as_sent(CASES, "a buyer with a new contact", "metadata"),
+]

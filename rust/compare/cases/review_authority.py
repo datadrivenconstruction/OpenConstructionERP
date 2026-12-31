@@ -4,7 +4,11 @@ import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from kit import Case, World
+from kit import (
+    Case,
+    World,
+    as_sent,
+)
 
 CYCLE = "oe_review_authority_cycle"
 REMARK = "oe_review_authority_remark"
@@ -323,4 +327,11 @@ CASES += [
     post("decide: no decision", _DECIDE, {"decision": "maybe"}, {}, 422, by="python"),
     post("decide: unknown", f"{REMARKS}{UNKNOWN}/decide", {"decision": "accepted"}, {}, 404),
     post("decide: by someone outside", _DECIDE, {"decision": "accepted"}, {}, 404, who="stranger"),
+]
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "cycle: every field", "metadata"),
+    as_sent(CASES, "remark: every field", "metadata"),
 ]

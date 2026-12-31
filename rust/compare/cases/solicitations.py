@@ -5,7 +5,11 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from kit import Case, World
+from kit import (
+    Case,
+    World,
+    as_sent,
+)
 
 EVENT, REQUIREMENT, ESTIMATE_LINE, ESTIMATE, FACILITY, LINE, AWARD, DOCUMENT, BOND, OFFER, PROGRAM, PURSUIT = TABLES = [
     "oe_solicitation_event",
@@ -702,4 +706,10 @@ CASES += [
     Case("findings", f"{ROOT}{LOOSE}/validation/"),
     Case("findings of a shared pursuit", f"{ROOT}{SHARED}/validation/"),
     Case("findings of no pursuit", f"{ROOT}{UNKNOWN}/validation/", expect=404, by="python"),
+]
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "new pursuit", "sources"),
 ]

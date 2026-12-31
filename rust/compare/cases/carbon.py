@@ -9,7 +9,14 @@ from typing import Any
 
 from generated.carbon import CASES as WRITTEN
 from generated.carbon import ROWS
-from kit import UNKNOWN, Case, Reader, World, put
+from kit import (
+    UNKNOWN,
+    Case,
+    Reader,
+    World,
+    as_sent,
+    put,
+)
 
 TABLES = [
     "oe_carbon_report",
@@ -1051,3 +1058,10 @@ CASES = [
 ]
 
 LARGE = [TOTALS, DASHBOARD, EMBODIED + "?limit=2000", EMBODIED + "?stage=a4&limit=500&offset=100"]
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "epd: every field", "metadata"),
+    as_sent(CASES, "embodied: every field", "metadata"),
+]

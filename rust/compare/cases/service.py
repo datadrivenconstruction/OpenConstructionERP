@@ -6,7 +6,13 @@ from typing import Any
 
 from generated.service import CASES as WRITTEN
 from generated.service import ROWS
-from kit import UNKNOWN, Case, World, put
+from kit import (
+    UNKNOWN,
+    Case,
+    World,
+    as_sent,
+    put,
+)
 
 TABLES = [
     "oe_service_debrief",
@@ -1011,3 +1017,9 @@ CASES += [
 ]
 
 LARGE = [TICKETS + "?limit=200", CONTRACTS + "?limit=200", ORDERS + "?limit=200"]
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "a new asset", "metadata"),
+]

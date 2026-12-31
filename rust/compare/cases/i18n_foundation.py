@@ -4,7 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from kit import Case, World
+from kit import (
+    Case,
+    World,
+    as_sent,
+)
 
 TABLES = ["oe_i18n_exchange_rate", "oe_i18n_country", "oe_i18n_work_calendar", "oe_i18n_tax_config"]
 ROOT = "/api/v1/i18n-foundation/"
@@ -369,4 +373,11 @@ CASES += [
     write("PATCH", "unknown, German", CALENDARS + NOWHERE, {"name": "x"}, 404, headers=GERMAN),
     write("PATCH", "by a manager", CALENDARS + "{calendar}", {"name": "x"}, 403, who="manager", by="rust"),
     *bad("PATCH", CALENDARS + "{calendar}", {}, country_code="d", work_days=[8], exceptions={}, name="x" * 256),
+]
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "POST exchange_rate, defaults", "metadata"),
+    as_sent(CASES, "POST work_calendar, defaults", "exceptions", "metadata"),
 ]
