@@ -3,6 +3,7 @@
 //! Python words a refusal of its own here in the language of the caller, so a project that may not be
 //! opened, or a record that is not there, is left to Python.
 
+mod assets;
 mod left;
 
 use http::Method;
@@ -65,6 +66,13 @@ pub fn module() -> Module {
             Access::NoProject { permission, reason: "the handler checks the project of the federation" },
             State::On,
             list_federation_versions,
+        )
+        .get(
+            "list_assets",
+            "/api/v1/bim-hub/assets",
+            Access::NoProject { permission, reason: asked },
+            State::On,
+            assets::list,
         )
 }
 

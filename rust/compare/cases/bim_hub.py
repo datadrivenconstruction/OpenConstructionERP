@@ -10,7 +10,7 @@ ROOT = "/api/v1/bim-hub/"
 LINKS, MAPS = ROOT + "links/", ROOT + "quantity-maps/"
 GROUPS, COVERAGE = ROOT + "element-groups/", ROOT + "coverage-summary/"
 
-FEDERATIONS = ROOT + "federations/"
+FEDERATIONS, ASSETS = ROOT + "federations/", ROOT + "assets"
 
 TABLES = [
     "oe_bim_federation_version",
@@ -35,6 +35,7 @@ QUERY = {
     GROUPS: "?project_id={shared}",
     COVERAGE: "?project_id={shared}",
     FEDERATIONS: "?project_id={shared}",
+    ASSETS: "?project_id={shared}",
 }
 START = datetime(2026, 3, 1, 8, 30, 15, 250000, tzinfo=UTC)
 
@@ -114,6 +115,24 @@ async def seed(world: World) -> None:
     world.objects["wall"], world.objects["bare"] = positions[0], positions[3]
 
     ours = elements["shared"]
+    tracked = (
+        ("shared", "P-01", "Pump", "Pumpe Süd", {"manufacturer": "Müller", "serial_number": "SN-1", "power_kw": 5.5}),
+        ("shared", "p-02", "Pump", None, {"operational_status": "active", "asset_tag": "AT_7", "model": "X"}),
+        ("shared", "A-03", "Door", "Tür", None),
+        ("shared", "A-04", None, None, {"operational_status": "retired", "warranty_until": "2030-01-01", "tags": [1]}),
+    )
+    for project, stable, kind, name, info in tracked:
+        await add(
+            "oe_bim_element",
+            model_id=models[project],
+            stable_id=stable,
+            element_type=kind,
+            name=name,
+            storey="EG",
+            discipline="MEP" if info else None,
+            asset_info="null" if info is None else info,
+            is_tracked_asset=True,
+        )
     for i, (position, element) in enumerate(((0, 0), (0, 1), (1, 1), (2, 2))):
         await add(
             "oe_bim_boq_link",
@@ -308,6 +327,7 @@ EMPTY = [
     Case("no quantity rules", MAPS, check=lambda body: body == {"items": [], "total": 0}),
     Case("no groups", GROUPS + "?project_id={shared}", check=lambda body: body == []),
     Case("nothing to cover", COVERAGE + "?project_id={shared}", check=lambda body: body["elements_total"] == 0),
+    Case("no assets", ASSETS + "?project_id={shared}", check=lambda body: body["total"] == 0),
     Case("no federations", FEDERATIONS + "?project_id={shared}", check=lambda body: body == {"items": [], "total": 0}),
 ]
 CASES = [
@@ -340,7 +360,7 @@ CASES = [
         "coverage",
         COVERAGE + "?project_id={shared}",
         check=covered(
-            elements_total=5,
+            elements_total=9,
             elements_linked_to_boq=3,
             elements_costed=3,
             elements_validated=3,
@@ -391,6 +411,24 @@ CASES = [
     Case(
         "versions, limit too large", FEDERATIONS + "{federation_shared_0}/versions?limit=501", expect=422, by="python"
     ),
+    Case("assets", ASSETS + "?project_id={shared}", check=paged(4, 4)),
+    Case("assets page", ASSETS + "?project_id={shared}&offset=1&limit=2", check=paged(2, 4)),
+    Case("assets past the end", ASSETS + "?project_id={shared}&offset=50", check=paged(0, 4)),
+    Case("assets of a kind", ASSETS + "?project_id={shared}&element_type=Pump", check=paged(2, 2)),
+    Case("assets of an empty kind", ASSETS + "?project_id={shared}&element_type=", check=paged(0, 0)),
+    Case("assets in use", ASSETS + "?project_id={shared}&operational_status=active", check=paged(1, 1)),
+    Case("assets by maker", ASSETS + "?project_id={shared}&search=%20M%C3%9CLL%20", check=paged(1, 1)),
+    Case("assets by number", ASSETS + "?project_id={shared}&search=sn-1", check=paged(1, 1)),
+    Case("assets by tag", ASSETS + "?project_id={shared}&search=at_7", check=paged(1, 1)),
+    Case("assets by any sign", ASSETS + "?project_id={shared}&search=%25", check=paged(4, 4)),
+    Case("assets by blanks", ASSETS + "?project_id={shared}&search=%20", check=paged(4, 4)),
+    Case("assets by nothing", ASSETS + "?project_id={shared}&search=", expect=422, by="python"),
+    Case("assets, limit too large", ASSETS + "?project_id={shared}&limit=501", expect=422, by="python"),
+    Case("assets of an empty project", ASSETS + "?project_id={company}", who="lead", check=paged(0, 0)),
+    Case("assets of a foreign project", ASSETS + "?project_id={foreign}", who="stranger", expect=404, by="python"),
+    Case("assets of no project", ASSETS + "?project_id={unknown}", expect=404, by="python"),
+    Case("assets without a project", ASSETS, expect=422, by="python"),
+    Case("assets, no sign-in", ASSETS + "?project_id={shared}", who=None, expect=401),
     Case("coverage, no sign-in", COVERAGE + "?project_id={shared}", who=None, expect=401),
     *CLEANUPS,
 ]
