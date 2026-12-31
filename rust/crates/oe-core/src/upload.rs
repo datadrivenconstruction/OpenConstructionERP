@@ -7,6 +7,7 @@ use std::{
     fs::{self, File, OpenOptions},
     io::{self, Read, Write},
     path::{Path, PathBuf},
+    time::Duration,
 };
 
 use crate::{Stop, files::Storage};
@@ -54,6 +55,25 @@ impl Drop for Temp {
 #[must_use]
 pub fn spool(storage: &Storage) -> PathBuf {
     Path::new(&storage.data_dir).join(".rust-uploads")
+}
+
+/// Remove what a server that was killed left in the spool. No upload takes this long. Blocking.
+pub fn sweep(dir: &Path) {
+    const OLD: Duration = Duration::from_secs(24 * 60 * 60);
+    let Ok(entries) = fs::read_dir(dir) else { return };
+    for entry in entries.flatten() {
+        // Not followed: a link is never one of ours.
+        let Ok(meta) = entry.metadata() else { continue };
+        let old = meta.modified().is_ok_and(|at| at.elapsed().is_ok_and(|age| age > OLD));
+        let ours = entry.file_name().to_str().is_some_and(|name| uuid::Uuid::try_parse(name).is_ok());
+        if meta.is_file()
+            && old
+            && ours
+            && let Err(error) = fs::remove_file(entry.path())
+        {
+            tracing::warn!(%error, "an old temporary file of an upload cannot be removed");
+        }
+    }
 }
 
 /// The one file of a form, and its text fields.
@@ -109,21 +129,29 @@ impl Upload {
     ///
     /// The file is there before the commit, as with Python, so that a row never names a file that is
     /// missing. Without a commit it is removed again.
-    pub fn place(&self, dir: &Path, name: &str) -> Result<Placed, Stop> {
-        if name.is_empty() || name.starts_with('.') || name.contains(['/', '\\', '\0']) || name.len() > 255 {
+    pub async fn place(&self, dir: &Path, name: &str) -> Result<Placed, Stop> {
+        const FAILED: Stop = Stop::Forward("the file could not be stored");
+        if name.is_empty() || name.starts_with('.') || name.contains(['/', '\\', ':', '\0']) || name.len() > 255 {
             return Err(Stop::Forward("an unusual file name"));
         }
-        let failed = |_| Stop::Forward("the file could not be stored");
-        fs::create_dir_all(dir).map_err(failed)?;
-        let path = dir.join(name);
-        // The bytes reach the disk before a row names them.
-        File::open(self.file.path()).and_then(|file| file.sync_all()).map_err(failed)?;
-        fs::hard_link(self.file.path(), &path).map_err(failed)?;
-        // `0o644` as the files Python copies, for a web server or a backup that reads them.
-        #[cfg(unix)]
-        fs::set_permissions(&path, std::os::unix::fs::PermissionsExt::from_mode(0o644)).map_err(failed)?;
-        Ok(Placed { path, keep: false })
+        let (from, dir, path) = (self.file.path().to_owned(), dir.to_owned(), dir.join(name));
+        // Writing a large file out takes a while, so not on a thread that serves requests.
+        let placed = tokio::task::spawn_blocking(move || link(&from, &dir, path));
+        placed.await.map_err(|_| FAILED)?.map_err(|_| FAILED)
     }
+}
+
+/// From the moment the file is in place, every way out but a commit takes it away again.
+fn link(from: &Path, dir: &Path, path: PathBuf) -> io::Result<Placed> {
+    fs::create_dir_all(dir)?;
+    // The bytes reach the disk before a row names them.
+    OpenOptions::new().write(true).open(from)?.sync_all()?;
+    fs::hard_link(from, &path)?;
+    let placed = Placed { path, keep: false };
+    // `0o644` as the files Python copies, for a web server or a backup that reads them.
+    #[cfg(unix)]
+    fs::set_permissions(&placed.path, std::os::unix::fs::PermissionsExt::from_mode(0o644))?;
+    Ok(placed)
 }
 
 /// The boundary of a `multipart/form-data` content type, in its plain form.
@@ -326,17 +354,21 @@ mod tests {
     const FILE: &str =
         "Content-Disposition: form-data; name=\"file\"; filename=\"a b.pdf\"\r\nContent-Type: application/pdf";
 
-    #[test]
-    fn reads_a_file_larger_than_a_piece_and_leaves_nothing_behind() {
+    #[tokio::test]
+    async fn reads_a_file_larger_than_a_piece_and_leaves_nothing_behind() {
         let dir = std::env::temp_dir().join(format!("oe-upload-{}", uuid::Uuid::new_v4()));
         let data: Vec<u8> = b"%PDF-".iter().copied().chain((0..200_000_u32).map(|n| (n % 251) as u8)).collect();
         let body = form(&[("Content-Disposition: form-data; name=\"note\"", b"hi"), (FILE, &data)]);
         let upload = read_form(body.as_slice(), "xYz", "file", &dir).unwrap();
         assert_eq!((upload.filename.as_str(), upload.size, upload.field("note")), ("a b.pdf", 200_005, Some("hi")));
         assert_eq!(fs::read(upload.file.path()).unwrap(), data);
-        let mut placed = upload.place(&dir.join("to"), "one").unwrap();
-        assert!(upload.place(&dir.join("to"), "one").is_err(), "nothing is written over");
-        assert!(upload.place(&dir.join("to"), "../one").is_err());
+        let mut placed = upload.place(&dir.join("to"), "one").await.unwrap();
+        assert!(upload.place(&dir.join("to"), "one").await.is_err(), "nothing is written over");
+        for bad in ["../one", "a:b", ".one", ""] {
+            assert!(upload.place(&dir.join("to"), bad).await.is_err(), "{bad}");
+        }
+        drop(upload.place(&dir.join("to"), "undone").await.unwrap());
+        assert!(!dir.join("to/undone").exists(), "a file without a commit is taken away");
         placed.keep();
         drop((placed, upload));
         assert_eq!(fs::read(dir.join("to/one")).unwrap(), data);

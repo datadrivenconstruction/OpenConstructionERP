@@ -5,6 +5,7 @@ use std::{
     fs::File,
     io::{self, Read, Write},
     path::Path,
+    sync::Once,
 };
 
 use axum::body::{Body, Bytes};
@@ -46,6 +47,11 @@ impl Incoming {
 
     /// Write the whole body to a file in `dir`, a piece at a time.
     async fn spool(&mut self, dir: &Path) -> Result<(), Stop> {
+        static SWEPT: Once = Once::new();
+        if !SWEPT.is_completed() {
+            let spool = dir.to_owned();
+            tokio::task::spawn_blocking(move || SWEPT.call_once(|| upload::sweep(&spool)));
+        }
         let (temp, mut file) = Temp::create(dir).map_err(|_| LOST)?;
         self.spooled = Some((temp, 0));
         while let Some(body) = self.left.as_mut() {

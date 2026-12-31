@@ -96,7 +96,7 @@ pub async fn upload(ctx: Ctx, user: Principal, file: Upload, mut change: Change)
     let unique = new_id();
     let name = format!("{id}_{}__{}", &unique[..8], original_name(&file.filename));
     let [module, kind] = FOLDER;
-    let placed = file.place(&storage.uploads().join(module).join(kind), &name)?;
+    let placed = file.place(&storage.uploads().join(module).join(kind), &name).await?;
     let mut entry = Entry::new(row, OffsetDateTime::now_utc().date())?;
     entry.attachments.push(format!("{module}/{kind}/{name}"));
     sqlx::query(

@@ -92,25 +92,28 @@ impl Storage {
         first(&roots, key)
     }
 
+    /// The first step of `_resolve_photo_blob`: the file of an absolute path below a data root and in a
+    /// directory of the project. A file that has moved since is looked for by Python.
+    pub fn as_stored(&self, raw: &str, project: &str) -> Result<PathBuf, Stop> {
+        let roots: Vec<PathBuf> = self.roots.iter().map(PathBuf::from).collect();
+        absolute(&roots, Path::new(raw), project)
+    }
+
+    /// Where Python looks for a stored path, in its order.
+    fn bases(&self) -> Vec<PathBuf> {
+        let uploads = self.upload_roots();
+        let parents = uploads.iter().filter_map(|root| root.parent().map(Path::to_path_buf));
+        uploads.iter().cloned().chain(parents).chain(self.roots.iter().map(PathBuf::from)).collect()
+    }
+
     /// `project_stored_file(raw, project)`: the file a row of the project names, relative or
     /// absolute, only from a directory of that project or one every project shares.
     pub fn of_project(&self, raw: &str, project: &str) -> Result<PathBuf, Stop> {
-        let mut bases = Vec::new();
-        for root in self.upload_roots() {
-            bases.extend(root.parent().map(Path::to_path_buf));
-            bases.insert(0, root);
-        }
-        bases.extend(self.roots.iter().map(PathBuf::from));
+        // The uploads in use come first, so that an older copy is not served in their place.
+        let bases = self.bases();
         let stored = Path::new(raw);
         if stored.is_absolute() {
-            let inside = |base: &PathBuf| stored.strip_prefix(base).ok().and_then(Path::to_str);
-            let found = bases.iter().filter_map(|base| Some((base, inside(base)?)));
-            for (base, relative) in found {
-                if in_scope(relative, project) {
-                    return first(std::slice::from_ref(base), relative);
-                }
-            }
-            return Err(Stop::Forward("a stored path outside the data directories"));
+            return absolute(&bases, stored, project);
         }
         if !plain(raw) {
             return Err(Stop::Forward("a stored path that is not plain"));
@@ -128,6 +131,17 @@ impl Storage {
         }
         Err(Stop::Forward("no such file here"))
     }
+}
+
+/// The file of an absolute path, from the first base below which it is the project's.
+fn absolute(bases: &[PathBuf], stored: &Path, project: &str) -> Result<PathBuf, Stop> {
+    for base in bases {
+        let Some(relative) = stored.strip_prefix(base).ok().and_then(Path::to_str) else { continue };
+        if in_scope(relative, project) {
+            return first(std::slice::from_ref(base), relative);
+        }
+    }
+    Err(Stop::Forward("a stored path outside the data directories"))
 }
 
 fn in_scope(relative: &str, project: &str) -> bool {
@@ -240,6 +254,8 @@ enum Source {
     Whole(Vec<u8>),
     /// `StreamingResponse`: without a length.
     Streamed(Vec<u8>),
+    /// `StreamingResponse` of a stored file with its length: no tag, no ranges.
+    Blob(PathBuf),
 }
 
 /// The bytes of an answer as they are sent.
@@ -293,6 +309,12 @@ impl Download {
         Self::of(Source::Streamed(body), media_type)
     }
 
+    /// `StreamingResponse` of the bytes of a stored file, with `Content-Length`.
+    #[must_use]
+    pub fn blob(path: PathBuf, media_type: &str) -> Self {
+        Self::of(Source::Blob(path), media_type)
+    }
+
     /// A header of the route, such as `Content-Disposition` or `Cache-Control`.
     pub fn header(mut self, name: HeaderName, value: &str) -> Result<Self, Stop> {
         let value = HeaderValue::from_str(value).map_err(|_| Stop::Forward("an unusual header"))?;
@@ -313,7 +335,7 @@ impl Download {
         let mut headers = HeaderMap::new();
         headers.insert(header::CONTENT_TYPE, value(&kind)?);
         headers.extend(own);
-        let path = match source {
+        let (path, plain) = match source {
             Source::Whole(body) => {
                 return Ok(Sent { status: StatusCode::OK, headers, payload: Payload::Whole(body), compresses });
             }
@@ -321,10 +343,11 @@ impl Download {
                 let payload = Payload::Stream(Box::pin(stream::iter([Ok(body)])));
                 return Ok(Sent { status: StatusCode::OK, headers, payload, compresses: false });
             }
-            Source::File(path) => path,
+            Source::File(path) => (path, false),
+            Source::Blob(path) => (path, true),
         };
         let lost = |_| Stop::Forward("a file that cannot be read");
-        let mut file = File::open(&path).map_err(lost)?;
+        let mut file = open(&path).map_err(lost)?;
         let meta = file.metadata().map_err(lost)?;
         if !meta.is_file() {
             return Err(Stop::Forward("not a file"));
@@ -332,6 +355,11 @@ impl Download {
         let size = meta.len();
         if gzip && compresses && size >= 1024 {
             return Err(Stop::Forward("a file that Python compresses"));
+        }
+        if plain {
+            headers.insert(header::CONTENT_LENGTH, size.into());
+            let payload = Payload::Stream(pieces(file, size));
+            return Ok(Sent { status: StatusCode::OK, headers, payload, compresses: false });
         }
         let (tag, modified) = stamps(meta.modified().map_err(lost)?, size)?;
         headers.insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
@@ -358,6 +386,14 @@ impl Download {
 
 fn value(text: &str) -> Result<HeaderValue, Stop> {
     HeaderValue::from_str(text).map_err(|_| Stop::Forward("an unusual header"))
+}
+
+/// Open a file whose path has been checked. A link put in its place since then is not followed.
+fn open(path: &Path) -> io::Result<File> {
+    if std::fs::symlink_metadata(path)?.file_type().is_symlink() {
+        return Err(io::Error::from(io::ErrorKind::InvalidInput));
+    }
+    File::open(path)
 }
 
 /// The bytes of a file, a piece at a time.
@@ -465,6 +501,47 @@ mod tests {
         for bad in ["link", "../secret", "gone"] {
             assert!(first(&roots, bad).is_err(), "{bad}");
         }
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[cfg(unix)]
+    fn stated(data: &Path, cwd: &Path) -> Storage {
+        let text = |path: &Path| path.to_str().unwrap().to_owned();
+        Storage {
+            backend: "local".into(),
+            data_dir: text(data),
+            cwd_uploads: text(&cwd.join("uploads")),
+            roots: vec![text(data)],
+            marker: String::new(),
+            limits_file: String::new(),
+            ceiling: 0,
+            block_uploads: false,
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_stored_file_comes_from_the_uploads_in_use() {
+        let root = std::env::temp_dir().join(format!("oe-files-{}", uuid::Uuid::new_v4()));
+        let (data, cwd) = (root.join("data"), root.join("cwd"));
+        for base in [&data, &cwd] {
+            std::fs::create_dir_all(base.join("uploads/p1")).unwrap();
+            std::fs::write(base.join("uploads/p1/a.jpg"), "a").unwrap();
+        }
+        let root = root.canonicalize().unwrap();
+        let (data, cwd) = (root.join("data"), root.join("cwd"));
+        let storage = stated(&data, &cwd);
+        let current = data.join("uploads/p1/a.jpg");
+        assert_eq!(storage.of_project("p1/a.jpg", "p1").ok(), Some(current.clone()));
+        assert!(storage.of_project("p1/a.jpg", "p2").is_err());
+        let path = |file: &Path| file.to_str().unwrap().to_owned();
+        assert_eq!(storage.as_stored(&path(&current), "p1").ok(), Some(current.clone()));
+        assert!(storage.as_stored(&path(&current), "p2").is_err());
+        let older = path(&cwd.join("uploads/p1/a.jpg"));
+        assert!(storage.of_project(&older, "p1").is_ok());
+        assert!(storage.as_stored(&older, "p1").is_err(), "not a data root");
+        let around = path(&data.join("uploads/p1/../p1/a.jpg"));
+        assert!(storage.as_stored(&around, "p1").is_err());
         std::fs::remove_dir_all(root).unwrap();
     }
 
