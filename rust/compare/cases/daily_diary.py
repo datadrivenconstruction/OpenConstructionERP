@@ -295,6 +295,32 @@ async def seed(world: World) -> None:
     ):
         await add(ENTRY, None, diary_id=CREWS, entry_time=START + timedelta(minutes=minute), metadata=json.dumps(crew))
     await to_write(world)
+    await add_merges(world)
+
+
+async def add_merges(world: World) -> None:
+    """What devices changed on two days and an entry."""
+    device = {"field": "notes", "side": "device", "device_id": "tablet", "base_version": 1, "version": 2}
+    for minute, (kind, record, noted, before, after) in enumerate(
+        (
+            ("daily_diary", FULL, device, {"notes": "alt", "labour_count": 1}, {"notes": "Öz"}),
+            ("daily_diary", FULL, {"field": "weather_summary"}, None, {"weather_summary": {"b": 1, "a": [None]}}),
+            ("daily_diary", FULL, {}, {"notes": "alt"}, None),
+            ("daily_diary", BUSY, {**device, "version": 2.5}, None, None),
+            ("daily_diary_entry", FULL, {**device, "field": "photo_ids"}, {"photo_ids": []}, {"photo_ids": [FULL]}),
+        )
+    ):
+        await world.add(
+            "oe_activity_log",
+            entity_type=kind,
+            entity_id=record,
+            action="offline_merge",
+            actor_id=world.people["ann"] if minute == 0 else None,
+            metadata=json.dumps(noted),
+            before_state=json.dumps(before) if before else None,
+            after_state=json.dumps(after),
+            created_at=START + timedelta(minutes=minute, microseconds=minute % 2),
+        )
 
 
 def ids(*wanted: str):  # noqa: ANN201
@@ -1207,6 +1233,36 @@ CASES = [
     ),
 ]
 CASES += shipped.cases("/api/v1/daily-diary/productivity/trades")
+
+DASHBOARD, BY_DAY, MERGES = ROOT + "dashboard", PHOTOS + "timeline", "/merge-audit/"
+EMPTY += [
+    Case("no dashboard", DASHBOARD + SHARED, check=lambda body: body["diaries_by_date"] == {}),
+    Case("no photo timeline", BY_DAY + SHARED, check=lambda body: body["buckets"] == []),
+]
+CASES += [
+    Case(
+        "dashboard",
+        DASHBOARD + SHARED,
+        check=lambda body: body["signed_count"] > 1 and body["photos_total"] > 3 and body["drone_surveys_total"] > 1,
+    ),
+    Case("dashboard, administrator", DASHBOARD + "?project_id={foreign}", who="admin"),
+    Case("dashboard of a foreign project", DASHBOARD + "?project_id={foreign}", who="stranger", expect=404),
+    Case("dashboard without a project", DASHBOARD, expect=422, by="python"),
+    Case("photo timeline", BY_DAY + SHARED, check=lambda body: len(body["buckets"]) > 2),
+    Case("photo timeline of a foreign project", BY_DAY + "?project_id={foreign}", who="stranger", expect=404),
+    Case("photo timeline from a moment on", BY_DAY + SHARED + "&date_from=2026-05-07T08:00:00Z", by="python"),
+    Case("photo timeline from a bad day", BY_DAY + SHARED + "&date_to=yesterday", expect=422, by="python"),
+    Case("merges of a day", DIARIES + FULL + MERGES, check=lambda body: body["items"][0]["new_value"] == "Öz"),
+    Case("merges of a day, a page", DIARIES + FULL + MERGES + "?limit=1&offset=1", check=size(1)),
+    Case("merges of a day without any", DIARIES + NULLS + MERGES, check=none(1000)),
+    Case("merges in an odd form", DIARIES + BUSY + MERGES, expect=0, by="python"),
+    Case("merges of a day, too many", DIARIES + FULL + MERGES + "?limit=1001", expect=422, by="python"),
+    Case("merges of a foreign day", DIARIES + FOREIGN + MERGES, who="stranger", expect=404),
+    Case("merges of an unknown day", DIARIES + UNKNOWN + MERGES, expect=404),
+    Case("merges of an entry", ENTRIES + FULL + MERGES, check=size(1)),
+    Case("merges of a foreign entry", ENTRIES + FOREIGN + MERGES, who="stranger", expect=404),
+    Case("merges of an unknown entry", ENTRIES + UNKNOWN + MERGES, expect=404),
+]
 
 
 def figure_cases() -> list[Case]:

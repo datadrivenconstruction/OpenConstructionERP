@@ -1,13 +1,11 @@
 //! The counts of a project's tasks.
 
-use std::collections::BTreeMap;
-
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop,
     json::{list, one_decimal, truthy},
 };
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use crate::today;
 
@@ -16,32 +14,31 @@ pub(crate) fn add(module: Module) -> Module {
     module.get("stats", "/api/v1/tasks/stats/", of_project, State::On, stats)
 }
 
-#[derive(sqlx::FromRow)]
-struct Group {
-    status: String,
-    task_type: String,
-    priority: String,
-    tasks: i64,
-    overdue: i64,
+/// Somebody else's private task is not counted.
+macro_rules! tasks {
+    ($what:literal, $rest:literal) => {
+        concat!(
+            "SELECT ",
+            $what,
+            " FROM oe_tasks_task WHERE project_id = $1 AND (NOT is_private OR created_by = $2)",
+            $rest
+        )
+    };
 }
-
-/// Somebody else's private task is not counted. A due date is text, and is compared as text.
-const GROUPS: &str = "\
-    SELECT status, task_type, priority, count(*) AS tasks, \
-           count(*) FILTER (WHERE status <> 'completed' AND due_date < $3) AS overdue \
-      FROM oe_tasks_task WHERE project_id = $1 AND (NOT is_private OR created_by = $2) \
-     GROUP BY status, task_type, priority";
-const CHECKLISTS: &str = "\
-    SELECT checklist::text FROM oe_tasks_task \
-     WHERE project_id = $1 AND (NOT is_private OR created_by = $2) AND status <> 'completed' \
-       AND checklist::text NOT IN ('null', '[]')";
+/// A due date is text, and is compared as text.
+const STATES: &str =
+    tasks!("status, count(*), count(*) FILTER (WHERE status <> 'completed' AND due_date < $3)", " GROUP BY status");
+const TYPES: &str = tasks!("task_type, count(*)", " GROUP BY task_type");
+const PRIORITIES: &str = tasks!("priority, count(*)", " GROUP BY priority");
+const CHECKLISTS: &str =
+    tasks!("checklist::text", " AND status <> 'completed' AND checklist::text NOT IN ('null', '[]')");
 
 #[derive(Serialize)]
 struct Stats {
     total: i64,
-    by_status: BTreeMap<String, i64>,
-    by_type: BTreeMap<String, i64>,
-    by_priority: BTreeMap<String, i64>,
+    by_status: Map<String, Value>,
+    by_type: Map<String, Value>,
+    by_priority: Map<String, Value>,
     overdue_count: i64,
     completed_count: i64,
     avg_checklist_progress: Option<f64>,
@@ -68,36 +65,32 @@ fn mean(shares: &[f64]) -> Option<f64> {
     (!shares.is_empty()).then(|| one_decimal((sum + lost) / count(shares.len())))
 }
 
+/// The groups in the order of the database, as in Python.
+fn named(groups: Vec<(String, i64)>) -> Map<String, Value> {
+    groups.into_iter().map(|(name, tasks)| (name, tasks.into())).collect()
+}
+
 async fn stats(ctx: Ctx, user: Principal) -> Outcome {
     let project = ctx.project()?;
-    let groups: Vec<Group> =
-        sqlx::query_as(GROUPS).bind(project).bind(&user.id).bind(today()).fetch_all(&ctx.pool).await?;
+    let states: Vec<(String, i64, i64)> =
+        sqlx::query_as(STATES).bind(project).bind(&user.id).bind(today()).fetch_all(&ctx.pool).await?;
+    let groups = |sql| sqlx::query_as::<_, (String, i64)>(sql).bind(project).bind(&user.id).fetch_all(&ctx.pool);
+    let (by_type, by_priority) = (named(groups(TYPES).await?), named(groups(PRIORITIES).await?));
     let checklists: Vec<String> =
         sqlx::query_scalar(CHECKLISTS).bind(project).bind(&user.id).fetch_all(&ctx.pool).await?;
     let mut shares = Vec::with_capacity(checklists.len());
     for checklist in &checklists {
         shares.extend(share(&list(checklist)?));
     }
-    let mut stats = Stats {
-        total: 0,
-        by_status: BTreeMap::new(),
-        by_type: BTreeMap::new(),
-        by_priority: BTreeMap::new(),
-        overdue_count: 0,
-        completed_count: 0,
+    Reply::json(&Stats {
+        total: states.iter().map(|(_, tasks, _)| tasks).sum(),
+        overdue_count: states.iter().map(|(_, _, overdue)| overdue).sum(),
+        completed_count: states.iter().find(|(name, ..)| name == "completed").map_or(0, |(_, tasks, _)| *tasks),
+        by_status: named(states.into_iter().map(|(name, tasks, _)| (name, tasks)).collect()),
+        by_type,
+        by_priority,
         avg_checklist_progress: mean(&shares),
-    };
-    for Group { status, task_type, priority, tasks, overdue } in groups {
-        stats.total += tasks;
-        stats.overdue_count += overdue;
-        if status == "completed" {
-            stats.completed_count += tasks;
-        }
-        *stats.by_status.entry(status).or_default() += tasks;
-        *stats.by_type.entry(task_type).or_default() += tasks;
-        *stats.by_priority.entry(priority).or_default() += tasks;
-    }
-    Reply::json(&stats)
+    })
 }
 
 #[cfg(test)]

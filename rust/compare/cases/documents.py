@@ -171,6 +171,10 @@ def total(count: int):
     return lambda body: body["total"] == count
 
 
+def tagged(count: int):
+    return lambda body: len(body["items"]) == count
+
+
 def ids(*wanted: str):
     return lambda body: [row["id"] for row in body["history"]] == list(wanted)
 
@@ -181,24 +185,24 @@ CASES += [
     Case("summary for the owner", FIRST + "summary/" + OF_COMPANY, who="ben", check=total(6)),
     Case("summary of a foreign project", FIRST + "summary/" + OF_COMPANY, who="stranger", expect=404),
     Case("summary of another project", FIRST + "summary/" + OF_SHARED, who="viewer"),
-    Case("photos", PHOTOS.format("") + OF_SHARED, check=total(6)),
-    Case("photos, a page", PHOTOS.format("") + OF_SHARED + "&limit=2&offset=1"),
-    Case("photos of a category", PHOTOS.format("") + OF_SHARED + "&category=aerial", check=total(1)),
-    Case("photos of no category", PHOTOS.format("") + OF_SHARED + "&category=", check=total(0)),
-    Case("photos with a tag", PHOTOS.format("") + OF_SHARED + "&tag=roof", check=lambda body: len(body["items"]) == 4),
-    Case("photos, a page with a tag", PHOTOS.format("") + OF_SHARED + "&tag=roof&limit=2", check=total(6)),
-    Case("photos with an empty tag", PHOTOS.format("") + OF_SHARED + "&tag=", check=total(6)),
-    Case("photos searched", PHOTOS.format("") + OF_SHARED + "&search=ROHBAU", check=total(2)),
-    Case("photos searched by a pattern", PHOTOS.format("") + OF_SHARED + "&search=50%25_shared", check=total(1)),
-    Case("photos searched for nothing", PHOTOS.format("") + OF_SHARED + "&search=", check=total(6)),
-    Case("photos of a place", PHOTOS.format("") + OF_SHARED + "&location_id=" + UNKNOWN, check=total(0)),
-    Case("photos with empty days", PHOTOS.format("") + OF_SHARED + "&date_from=&date_to=", check=total(6)),
+    Case("photos", PHOTOS.format("") + OF_COMPANY, check=total(5), who="lead"),
+    Case("photos, a page", PHOTOS.format("") + OF_COMPANY + "&limit=2&offset=1", who="lead"),
+    Case("photos of a category", PHOTOS.format("") + OF_COMPANY + "&category=aerial", check=total(1), who="lead"),
+    Case("photos of no category", PHOTOS.format("") + OF_COMPANY + "&category=", check=total(0), who="lead"),
+    Case("photos with a tag", PHOTOS.format("") + OF_COMPANY + "&tag=roof", check=tagged(3), who="lead"),
+    Case("photos, a page with a tag", PHOTOS.format("") + OF_COMPANY + "&tag=roof&limit=2", check=total(5), who="lead"),
+    Case("photos with an empty tag", PHOTOS.format("") + OF_COMPANY + "&tag=", check=total(5), who="lead"),
+    Case("photos searched", PHOTOS.format("") + OF_COMPANY + "&search=ROHBAU", check=total(2), who="lead"),
+    Case("photos searched by a pattern", PHOTOS.format("") + OF_COMPANY + "&search=50%25_company", check=total(1), who="lead"),
+    Case("photos searched for nothing", PHOTOS.format("") + OF_COMPANY + "&search=", check=total(5), who="lead"),
+    Case("photos of a place", PHOTOS.format("") + OF_COMPANY + "&location_id=" + UNKNOWN, check=total(0), who="lead"),
+    Case("photos with empty days", PHOTOS.format("") + OF_COMPANY + "&date_from=&date_to=", check=total(5), who="lead"),
     Case("photos of a foreign project", PHOTOS.format("") + "?project_id={foreign}", who="stranger", expect=404),
-    python("photos since a day", PHOTOS.format("") + OF_SHARED + "&date_from=2026-03-02", 200),
-    python("photos, a day that is none", PHOTOS.format("") + OF_SHARED + "&date_to=soon", 200),
-    python("photos, too many", PHOTOS.format("") + OF_SHARED + "&limit=501"),
-    python("photos of a place that is none", PHOTOS.format("") + OF_SHARED + "&location_id=x"),
-    Case("photo timeline", PHOTOS.format("timeline/") + OF_SHARED, check=total(6)),
+    python("photos since a day", PHOTOS.format("") + OF_COMPANY + "&date_from=2026-03-02", 200, who="lead"),
+    python("photos, a day that is none", PHOTOS.format("") + OF_COMPANY + "&date_to=soon", 200, who="lead"),
+    python("photos, too many", PHOTOS.format("") + OF_COMPANY + "&limit=501", who="lead"),
+    python("photos of a place that is none", PHOTOS.format("") + OF_COMPANY + "&location_id=x", who="lead"),
+    Case("photo timeline", PHOTOS.format("timeline/") + OF_COMPANY, check=total(5), who="lead"),
     Case("photo timeline, foreign", PHOTOS.format("timeline/") + "?project_id={foreign}", who="stranger", expect=404),
     Case("recent photos", PHOTOS.format("recent/")),
     Case("recent photos of a manager", PHOTOS.format("recent/"), who="lead"),
@@ -209,7 +213,7 @@ CASES += [
     Case(
         "recent photos of a project",
         PHOTOS.format("recent/") + OF_SHARED,
-        check=lambda body: len([row for row in body if (row["caption"] or "").strip().lower() == "rohbau"]) == 1,
+        check=lambda body: [(row["caption"] or "").strip().lower() for row in body].count("rohbau") == 1,
     ),
     Case("recent photos, foreign", PHOTOS.format("recent/") + "?project_id={foreign}", check=lambda body: body == []),
     python("recent photos, too many", PHOTOS.format("recent/?limit=49")),

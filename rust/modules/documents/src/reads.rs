@@ -1,7 +1,7 @@
 //! What is read of photos, sheets, model links and share links. A record that is not there or not
 //! for the user is left to Python, as in the rest of this module.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 
 use http::{HeaderName, HeaderValue};
 use oe_core::{
@@ -12,6 +12,7 @@ use oe_core::{
     text,
 };
 use serde::Serialize;
+use serde_json::{Map, Value};
 
 use crate::{Link, Photo, REFUSED, link_columns, photo_columns, reachable};
 
@@ -90,35 +91,49 @@ async fn open(ctx: &Ctx, user: &Principal, query: &'static str, key: &str) -> Re
 const KINDS: [&str; 7] =
     ["drawing", "contract", "specification", "photo", "correspondence", "reality_capture", "other"];
 
-/// The documents of a project the caller may see: work in progress of an organisation is for its own
-/// people, the owner of the project and administrators.
-macro_rules! visible_documents {
-    ($($what:tt)*) => {
+/// Work in progress of an organisation is for its own people, the owner of the project and administrators.
+const SEES_ALL: &str = "\
+    SELECT EXISTS (SELECT 1 FROM oe_users_user u WHERE u.id = $2 AND u.role = 'admin') \
+        OR EXISTS (SELECT 1 FROM oe_projects_project p WHERE p.id = $1 AND p.owner_id = $2)";
+macro_rules! seen {
+    () => {
+        " AND $2::text IS NOT NULL"
+    };
+}
+macro_rules! seen_by_others {
+    () => {
+        " AND (d.owner_org_id IS NULL \
+          OR (coalesce(d.cde_state, '') <> 'wip' AND d.id NOT IN (SELECT r.document_id FROM oe_cde_revision r \
+              JOIN oe_cde_container c ON c.id = r.container_id \
+              WHERE c.cde_state = 'wip' AND r.document_id IS NOT NULL)) \
+          OR d.owner_org_id IN (SELECT o.id FROM oe_cde_project_org o \
+              JOIN oe_teams_membership m ON m.team_id = o.team_id \
+              WHERE o.project_id = $1 AND o.status IN ('invited', 'active') AND m.user_id = $2))"
+    };
+}
+/// The groups come in the order of the database, so the query is shaped as Python's.
+macro_rules! by_category {
+    ($seen:ident) => {
         concat!(
-            "SELECT ",
-            $($what)*,
-            " FROM oe_documents_document d WHERE d.project_id = $1 AND (d.owner_org_id IS NULL \
-              OR EXISTS (SELECT 1 FROM oe_users_user u WHERE u.id = $2 AND u.role = 'admin') \
-              OR EXISTS (SELECT 1 FROM oe_projects_project p WHERE p.id = $1 AND p.owner_id = $2) \
-              OR (coalesce(d.cde_state, '') <> 'wip' AND NOT EXISTS (SELECT 1 FROM oe_cde_revision r \
-                  JOIN oe_cde_container c ON c.id = r.container_id \
-                  WHERE c.cde_state = 'wip' AND r.document_id = d.id)) \
-              OR d.owner_org_id IN (SELECT o.id FROM oe_cde_project_org o \
-                  JOIN oe_teams_membership m ON m.team_id = o.team_id \
-                  WHERE o.project_id = $1 AND o.status IN ('invited', 'active') AND m.user_id = $2))"
+            "SELECT d.category, count(d.id), coalesce(sum(d.file_size), 0)::bigint FROM oe_documents_document d \
+              WHERE d.project_id = $1",
+            $seen!(),
+            " GROUP BY d.category"
         )
     };
 }
-const BY_CATEGORY: &str =
-    concat!(visible_documents!("d.category, count(*), coalesce(sum(d.file_size), 0)::bigint"), " GROUP BY d.category");
-const RECENT_UPLOADS: &str = concat!(
-    visible_documents!(concat!(
-        "d.name, ",
-        moment!("d.created_at"),
-        " AS uploaded_at, coalesce(d.file_size, 0)::bigint AS size"
-    )),
-    " ORDER BY d.created_at DESC LIMIT 5"
-);
+macro_rules! recent_uploads {
+    ($seen:ident) => {
+        concat!(
+            "SELECT d.name, ",
+            moment!("d.created_at"),
+            " AS uploaded_at, coalesce(d.file_size, 0)::bigint AS size FROM oe_documents_document d \
+              WHERE d.project_id = $1",
+            $seen!(),
+            " ORDER BY d.created_at DESC LIMIT 5"
+        )
+    };
+}
 
 #[derive(Serialize, sqlx::FromRow)]
 struct Upload {
@@ -133,7 +148,8 @@ struct Summary {
     total_documents: i64,
     total_size_bytes: i64,
     total_size_mb: f64,
-    by_category: BTreeMap<String, i64>,
+    /// In the order the database gives, as in Python.
+    by_category: Map<String, Value>,
     recent_uploads: Vec<Upload>,
 }
 
@@ -144,19 +160,26 @@ fn megabytes(bytes: i64) -> f64 {
 
 async fn summary(ctx: Ctx, user: Principal) -> Outcome {
     let project = ctx.project()?;
+    let all: bool = sqlx::query_scalar(SEES_ALL).bind(project).bind(&user.id).fetch_one(&ctx.pool).await?;
+    let (by_category, uploads) = if all {
+        (by_category!(seen), recent_uploads!(seen))
+    } else {
+        (by_category!(seen_by_others), recent_uploads!(seen_by_others))
+    };
     let groups: Vec<(Option<String>, i64, i64)> =
-        sqlx::query_as(BY_CATEGORY).bind(project).bind(&user.id).fetch_all(&ctx.pool).await?;
+        sqlx::query_as(by_category).bind(project).bind(&user.id).fetch_all(&ctx.pool).await?;
     let mut recent_uploads: Vec<Upload> =
-        sqlx::query_as(RECENT_UPLOADS).bind(project).bind(&user.id).fetch_all(&ctx.pool).await?;
+        sqlx::query_as(uploads).bind(project).bind(&user.id).fetch_all(&ctx.pool).await?;
     for upload in &mut recent_uploads {
         upload.uploaded_at = upload.uploaded_at.replace('Z', "+00:00");
     }
-    let (mut total, mut bytes, mut by_category) = (0, 0, BTreeMap::new());
+    let (mut total, mut bytes, mut by_category) = (0, 0, Map::new());
     for (category, documents, size) in groups {
         total += documents;
         bytes += size;
         let known = category.filter(|name| KINDS.contains(&name.as_str())).unwrap_or_else(|| "other".to_owned());
-        *by_category.entry(known).or_default() += documents;
+        let before = by_category.get(&known).and_then(Value::as_i64).unwrap_or_default();
+        by_category.insert(known, (before + documents).into());
     }
     Reply::json(&Summary {
         total,
