@@ -893,3 +893,18 @@ READERS = dict.fromkeys(
     ("POST /api/v1/construction-control/asbuilt/{record_id}/verify",),
     Reader(("lead",), refused=404, by="rust"),
 )
+
+def _revoke(name: str, row: str, expect: int = 200, **how: Any) -> Case:
+    how.setdefault("leaves", changed(HANDOVER) if expect == 200 else {})
+    return write("POST", name, f"{HANDOVERS}/{row}/revoke", expect, None, **how)
+
+
+CASES += [
+    _revoke("revoke an issued certificate", ISSUED),
+    _revoke("revoke a draft package", LINKED[HANDOVER], 400),
+    _revoke("revoke a ready package", GATED, 400),
+    _revoke("revoke an unknown package", extra(999), 404),
+    _revoke("revoke a package of an outsider", ISSUED, 404, who="stranger"),
+    _revoke("revoke, viewer", ISSUED, 403, who="viewer"),
+    _revoke("revoked twice", ISSUED, again=400, leaves=changed(HANDOVER)),
+]

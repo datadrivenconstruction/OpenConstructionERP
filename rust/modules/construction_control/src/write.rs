@@ -1,9 +1,9 @@
-//! Changes that publish no event. Those that raise a non-conformance report are left to Python.
+//! Writes. Those that raise a non-conformance report are left to Python; only a revocation publishes an event.
 
 use http::{Method, StatusCode};
 use oe_core::{
-    Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Refusal, Reply, Rule, State, Stop, Update,
-    Written,
+    Access, Change, Ctx, Event, Events, Fields, History, Input, Module, Principal, Refusal, Reply, Rule, State, Stop,
+    Update, Written,
     body::{amount, flag, id, record, stripped, whole},
     json::{dumps, merged},
     new_id,
@@ -12,7 +12,7 @@ use oe_core::{
     stored::failed,
     text,
 };
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 use sqlx::{FromRow, Row, postgres::PgRow};
 
 use crate::generated::{AcceptanceCriterionResponse, HoldGateResponse};
@@ -1351,6 +1351,36 @@ macro_rules! at {
     };
 }
 
+async fn revoke_handover(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    const LOCK: &str = "SELECT project_id, status FROM oe_cc_handover_package WHERE id = $1 FOR UPDATE";
+    let row = ctx.id("package_id")?;
+    let old = locked(&ctx, &user, &mut change, LOCK, row, NO_HANDOVER).await?;
+    let status: &str = column(&old, "status")?;
+    if status != "issued" {
+        return Err(bad(&format!(
+            "Cannot revoke a handover package with status '{status}'; only an issued package can be revoked"
+        )));
+    }
+    let project: String = column::<&str>(&old, "project_id")?.to_owned();
+    sqlx::query("UPDATE oe_cc_handover_package SET status = 'revoked', updated_at = clock_timestamp() WHERE id = $1")
+        .bind(row)
+        .execute(change.db())
+        .await
+        .map_err(failed)?;
+    let found: Handover = sqlx::query_as(HANDOVER).bind(row).fetch_one(change.db()).await.map_err(failed)?;
+    let mut rows = [found];
+    link(&ctx, &mut rows).await?;
+    let reply = Reply::json(&rows[0])?;
+    let event = Event {
+        name: "cc.handover.revoked",
+        source_module: "construction_control",
+        object: format!("handover_package:{row}"),
+        data: json!({ "package_id": row, "project_id": project, "revoked_by": user.id }),
+    };
+    let history = History::Silent("Python writes no history for this change");
+    Ok(change.done(reply, history, Events::Send(vec![event])))
+}
+
 pub fn declare(module: Module) -> Module {
     let criterion = at!("criteria/{criterion_id}");
     let inspection = at!("inspections/{inspection_id}");
@@ -1425,6 +1455,14 @@ pub fn declare(module: Module) -> Module {
         .write("delete_gate", delete.clone(), gate, holds("cc.gate.delete"), on, delete_gate)
         .write_body("update_handover_package", patch, package, holds("cc.handover.update"), on, update_handover)
         .write("delete_handover_package", delete, package, holds("cc.handover.delete"), on, delete_handover)
+        .write(
+            "revoke_handover_package",
+            Method::POST,
+            at!("handover/{package_id}/revoke"),
+            holds("cc.handover.issue"),
+            on,
+            revoke_handover,
+        )
 }
 
 #[cfg(test)]
