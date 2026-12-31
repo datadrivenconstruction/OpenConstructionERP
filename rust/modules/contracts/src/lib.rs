@@ -2,6 +2,7 @@
 //!
 //! A record Python would not find is left to Python, which words that refusal in the user's language.
 
+mod breakdown;
 mod payment;
 mod plan;
 mod plan_rules;
@@ -67,6 +68,13 @@ fn reads_of(of_project: Access, by_id: Access, catalogue: Access) -> Module {
         .get("milestone", "/api/v1/contracts/contracts/milestones/{milestone_id}", by_id, State::On, milestone)
         .get("payment_plan", PLAN, by_id, State::On, plan::answer)
         .get(
+            "get_breakdown",
+            "/api/v1/contracts/contracts/{contract_id}/sov/breakdown",
+            by_id,
+            State::On,
+            breakdown::get,
+        )
+        .get(
             "milestone_schedule",
             "/api/v1/contracts/contracts/{contract_id}/milestone-schedule",
             by_id,
@@ -117,6 +125,14 @@ fn writes(module: Module) -> Module {
     let (create, update, delete) = (may("contracts.create"), may("contracts.update"), may("contracts.delete"));
     let (post, patch, remove) = (Method::POST, Method::PATCH, Method::DELETE);
     module
+        .write_body(
+            "preview_breakdown",
+            post.clone(),
+            "/api/v1/contracts/contracts/{contract_id}/sov/breakdown/preview",
+            may("contracts.read"),
+            State::On,
+            breakdown::preview,
+        )
         .write_body(
             "create_fee_structure",
             post.clone(),

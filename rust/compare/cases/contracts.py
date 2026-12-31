@@ -1,5 +1,6 @@
 """Contracts: the register, one contract and what hangs on it, the claims and two summaries."""
 
+import json
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -671,6 +672,105 @@ async def valued(world: World) -> None:
             cumulative_completed_value=Decimal(cumulative),
             **more,
         )
+# ── The payment breakdown ────────────────────────────────────────────────
+
+SOV, BILL, SECTION, P_SPLIT, P_LINKED, P_FREE = (ID.format(i) for i in range(83, 89))
+L_HALF, L_REST, L_LINK, L_OPEN, L_ADJUSTS = (ID.format(i) for i in range(89, 94))
+
+
+async def to_break(world: World) -> None:
+    """A bill and a contract that covers it in every way a line can: shares, one link, none, an adjustment."""
+    project = world.projects["shared"]
+    await world.add(
+        "oe_boq_boq", id=BILL, project_id=project, name="LV Süd", description="", status="draft",
+        is_locked=False, metadata="{}",
+    )  # fmt: skip
+    rows = (
+        (SECTION, None, "01", "Rohbau", "section", "0", "0", "0"),
+        (P_SPLIT, SECTION, "01.010", "Beton", "m3", "10", "100.005", "1000.05"),
+        (P_LINKED, SECTION, "01.020", "Schalung", "m2", "20", "5", "100"),
+        (P_FREE, SECTION, "01.030", "Stahl", "kg", "3", "7", "21"),
+    )
+    for at, (id, parent, ordinal, text, unit, quantity, rate, total) in enumerate(rows):
+        await world.add(
+            "oe_boq_position", id=id, boq_id=BILL, parent_id=parent, ordinal=ordinal, description=text,
+            unit=unit, quantity=quantity, unit_rate=rate, total=total, classification="{}", source="manual",
+            cad_element_ids="[]", validation_status="pending", metadata="{}", sort_order=at, version=1,
+        )  # fmt: skip
+    await contract(world, SOV, "shared", "W-sov", 130, total_value=Decimal("2000"))
+    lines = (
+        (L_HALF, "L1", "600.0000", {}),
+        (L_REST, "L2", "400.0000", {}),
+        (L_LINK, "L3", "100.0000", {"boq_position_id": P_LINKED}),
+        (L_OPEN, "L4", "50.0000", {"sov_basis": "manual"}),
+        (L_ADJUSTS, "L5", "-5.0000", {"adjusts_line_id": L_OPEN}),
+    )
+    for at, (id, code, value, meta) in enumerate(lines):
+        await world.add(
+            "oe_contracts_contract_line", id=id, contract_id=SOV, code=code, description=f"Los {code}",
+            line_type="work", unit="ls", quantity=Decimal("1"), unit_rate=Decimal(value),
+            total_value=Decimal(value), order_index=at, metadata=json.dumps(meta), **when(at),
+        )  # fmt: skip
+    for line, basis, percent, amount in ((L_HALF, "percent", "60", "600.03"), (L_REST, "rest", "40", "400.02")):
+        await world.add(
+            "oe_contracts_sov_allocation", contract_id=SOV, contract_line_id=line, boq_position_id=P_SPLIT,
+            basis=basis, share_percent=Decimal(percent), amount=Decimal(amount), source_total=Decimal("1000.05"),
+            source_currency="EUR", source_quantity="10", source_unit="m3", source_ordinal="01.010",
+        )  # fmt: skip
+    await world.add(
+        "oe_contracts_progress_claim_line", progress_claim_id=CLAIM, contract_line_id=L_LINK,
+        period_completed_qty=Decimal("0"), period_completed_pct=Decimal("0"),
+        period_completed_value=Decimal("0"), cumulative_completed_value=Decimal("0"),
+    )  # fmt: skip
+
+
+_BREAKDOWN = f"{CONTRACTS}/{SOV}/sov/breakdown"
+_PREVIEW = _BREAKDOWN + "/preview"
+
+
+def share(line: str, position: str, basis: str = "rest", value: Any = None) -> dict[str, Any]:
+    return {"line": line, "boq_position_id": position, "basis": basis, "value": value}
+
+
+_KEPT = [share(L_HALF, P_SPLIT, "percent", "60"), share(L_REST, P_SPLIT), share(L_LINK, P_LINKED)]
+
+
+def preview(name: str, body: dict[str, Any], expect: int = 200, **how: Any) -> Case:
+    return Case(name, _PREVIEW, method="POST", body=body, expect=expect, **{"leaves": {}, **how})
+
+
+def fresh(key: str, **values: Any) -> dict[str, Any]:
+    return {"key": key, "code": "N1", **values}
+
+
+BREAKDOWN_CASES = [
+    Case("the breakdown", _BREAKDOWN, check=lambda body: body["line_count"] == 5 and len(body["positions"]) == 3),
+    Case("the breakdown without positions", _BREAKDOWN + "?positions=false", check=lambda b: "positions" not in b),
+    Case("the breakdown with a bill named", _BREAKDOWN + f"?boq_id={BILL}"),
+    Case("the breakdown of a contract without a bill", f"{CONTRACTS}/{BARE}/sov/breakdown"),
+    Case("the breakdown with an unknown bill", f"{CONTRACTS}/{BARE}/sov/breakdown?boq_id={UNKNOWN}"),
+    Case("the breakdown of an unknown contract", f"{CONTRACTS}/{UNKNOWN}/sov/breakdown", expect=404, by="python"),
+    Case("the breakdown for a stranger", _BREAKDOWN, expect=404, who="stranger"),
+    Case("positions asked in another word", _BREAKDOWN + "?positions=perhaps", expect=422, by="python"),
+    preview("the mapping as it is", {"rows": _KEPT, "manual_lines": [L_OPEN]}),
+    preview("nothing mapped", {"boq_ids": [BILL]}),
+    preview("thirds by amount and rest", {"rows": [share(L_HALF, P_FREE, "amount", "7"),
+            share(L_REST, P_FREE, "percent", "33.333333333"), share(L_OPEN, P_FREE)]}),
+    preview("more than the whole", {"rows": [share(L_HALF, P_SPLIT, "percent", 90), share(L_REST, P_SPLIT, "percent", 20)]}),
+    preview("two whole shares", {"rows": [share(L_HALF, P_FREE), share(L_REST, P_FREE, "percent", 100)]}),
+    preview("an unknown line and a section", {"rows": [share(UNKNOWN, P_FREE), share(L_HALF, SECTION)]}),
+    preview("a share said twice", {"rows": [share(L_HALF, P_FREE), share(L_HALF, P_FREE)]}),
+    preview("a new line from a position", {"rows": [share("new:1", P_FREE)],
+            "new_lines": [fresh("new:1", description=" Stahl ", scope_section=" A ")]}),
+    preview("new lines over the contract sum", {"rows": [share("new:1", P_FREE), share("new:2", P_LINKED)],
+            "new_lines": [fresh("new:1"), fresh("new:2")], "new_line_values": "contract_sum"}),
+    preview("a new line with a stated value", {"new_lines": [fresh("new:1", value="12.345650")]}),
+    preview("a new line without a value", {"new_lines": [fresh("new:1", value=0)]}),
+    preview("a key that is not new", {"new_lines": [fresh("1")]}, 422, by="python"),
+    preview("rows that are null", {"rows": None}, 422, by="python"),
+    preview("a basis that is none", {"rows": [share(L_HALF, P_FREE, "half")]}, 422, by="python"),
+    preview("a preview for a stranger", {}, 404, who="stranger"),
+]
 
 
 async def seed(world: World) -> None:
@@ -730,6 +830,7 @@ async def seed(world: World) -> None:
     await singles(world)
     await templates(world)
     await valued(world)
+    await to_break(world)
     for table in TABLES:
         await world.db.execute(f"ANALYZE {table}")
 
@@ -871,6 +972,8 @@ FORWARDS_MISSING = True
 _WC = "{contract_write}"
 _NESTED = f"{CONTRACTS}/{_WC}"
 BASE |= {
+    f"{CONTRACTS}/{{contract_id}}/sov/breakdown": f"{CONTRACTS}/{FULL}/sov/breakdown",
+    f"POST {CONTRACTS}/{{contract_id}}/sov/breakdown/preview": f"{_NESTED}/sov/breakdown/preview",
     f"POST {CONTRACTS}/{{contract_id}}/documents": f"{_NESTED}/documents",
     f"POST {CONTRACTS}/{{contract_id}}/eot-claims": f"{_NESTED}/eot-claims",
     # The claim the reads take is granted, which takes no change.
@@ -883,6 +986,7 @@ BASE |= {
     f"PATCH {ROOT}/progress-claims/{{claim_id}}": f"{ROOT}/progress-claims/{{claim_id_shared}}",
 }
 BODY = {
+    f"POST {CONTRACTS}/{{contract_id}}/sov/breakdown/preview": {},
     f"POST {ROOT}/{FEES}/": {"contract_id": _WC, "fee_percent": "2.5"},
     f"POST {ROOT}/{GAINS}/": {"contract_id": _WC, "target_cost": "1000"},
     f"POST {ROOT}/{CLAUSES}/": {"contract_id": _WC, "per_day_amount": "250"},
@@ -1697,6 +1801,7 @@ def plan(name: str, contract_id: str, **how: Any) -> Case:
     return Case(name, f"{CONTRACTS}/{contract_id}/payment-plan", **how)
 
 
+CASES += BREAKDOWN_CASES
 CASES += [
     plan("a plan with findings", PLANNED, check=lambda body: len(body["findings"]) == 5),
     plan("a plan with findings, German", PLANNED, headers=GERMAN),
