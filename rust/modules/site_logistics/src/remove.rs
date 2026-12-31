@@ -1,8 +1,8 @@
-//! Deleting a single record of the plan. Each delete leaves one history row.
+//! Deleting a single record of the plan or a stage of it. Each delete leaves one history row.
 
 use http::StatusCode;
-use oe_core::{Activity, Change, Ctx, Events, History, Principal, Reply, Stop, Written};
-use serde_json::Map;
+use oe_core::{Activity, Change, Ctx, Event, Events, History, Principal, Reply, Stop, Written};
+use serde_json::{Map, json};
 
 use crate::{NAME, planned};
 
@@ -113,3 +113,43 @@ handler!(permit, PERMIT);
 handler!(customs, CUSTOMS);
 handler!(complaint, COMPLAINT);
 handler!(coordination, COORDINATION);
+
+/// Takes a stage of the plan away. The one in force stays, and so does the last one. Its
+/// allocations and demands go with it by their foreign keys.
+pub async fn stage(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {
+    let (project, id) = (ctx.project()?, ctx.id("stage_id")?);
+    let state: Option<String> =
+        sqlx::query_scalar("SELECT state FROM oe_site_logistics_stage WHERE id = $1 AND project_id = $2 FOR UPDATE")
+            .bind(id)
+            .bind(project)
+            .fetch_optional(change.db())
+            .await?;
+    let Some(state) = state else {
+        return Err(planned(StatusCode::NOT_FOUND, "stage_not_found", ctx.language));
+    };
+    if state == "active" {
+        return Err(planned(StatusCode::CONFLICT, "stage_active", ctx.language));
+    }
+    let stages: i64 = sqlx::query_scalar("SELECT count(*) FROM oe_site_logistics_stage WHERE project_id = $1")
+        .bind(project)
+        .fetch_one(change.db())
+        .await?;
+    if stages <= 1 {
+        return Err(planned(StatusCode::CONFLICT, "last_stage", ctx.language));
+    }
+    sqlx::query("DELETE FROM oe_site_logistics_stage WHERE id = $1").bind(id).execute(change.db()).await?;
+    let history = History::Rows(vec![Activity {
+        entity_type: "logistics_stage",
+        entity_id: id.to_owned(),
+        action: "stage_deleted",
+        module: Some(NAME),
+        metadata: Map::new(),
+    }]);
+    let events = Events::Send(vec![Event {
+        name: "site_logistics.area_balance.changed",
+        source_module: NAME,
+        object: format!("logistics_stage:{id}"),
+        data: json!({"project_id": project, "stage_id": id}),
+    }]);
+    Ok(change.done(Reply::empty(), history, events))
+}

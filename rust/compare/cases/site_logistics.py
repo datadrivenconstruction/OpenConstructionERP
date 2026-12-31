@@ -229,6 +229,10 @@ async def records(world: World) -> None:
     """One record of each kind to delete, and those whose state keeps them."""
     project = world.projects["shared"]
     stage = await world.fill("oe_site_logistics_stage", project_id=project, code="S9", state="planned")
+    world.objects["stage"] = stage
+    world.objects["stage_active"] = await world.fill(
+        "oe_site_logistics_stage", project_id=project, code="S10", state="active"
+    )
     media = await world.fill("oe_site_logistics_media", project_id=project, media_kind="gas", state="offered")
     for key, of in (("demand", media), ("demand_loose", None)):
         world.objects[key] = await world.fill(
@@ -282,6 +286,7 @@ async def seed(world: World) -> None:
         stage = await world.add(
             "oe_site_logistics_stage", project_id=project, code="S1", title="Rohbau", ordinal=1, state="planned"
         )
+        world.objects[f"stage_{name}"] = stage
         for code in ("A1", "A2"):
             area = await world.add(
                 "oe_site_logistics_area",
@@ -329,6 +334,7 @@ PLAN_DELETES = {
     "customs/{case_id}": "customs_open",
     "neighbour-issues/{issue_id}": "complaint",
     "coordination/{entry_id}": "entry",
+    "stages/{stage_id}": "stage",
 }
 PLAN_PATH = "/api/v1/site-logistics/projects/{project_id}/"
 RECORDS = {
@@ -677,4 +683,20 @@ CASES += [
 # A create answers its objects as they were written, not in the order jsonb keeps.
 CASES += [
     as_sent(CASES, "zone: every field", "metadata"),
+]
+STAGE_GONE = {
+    "DELETE oe_site_logistics_stage": 1,
+    "DELETE oe_site_logistics_media_demand": 2,
+    "INSERT oe_activity_log": 1,
+}
+CASES += [
+    drop("stages", "{stage}", leaves=STAGE_GONE),
+    drop("stages", "{stage}", leaves=STAGE_GONE, name="twice", again=404),
+    drop("stages", "{stage_active}", 409),
+    drop("stages", "{stage_active}", 409, name="in force, German", headers=GERMAN),
+    drop("stages", "{stage_own}", 409, name="the last one", project="{own}", who="lead"),
+    drop("stages", "{nowhere}", 404),
+    drop("stages", "{stage}", 404, name="through another project", project="{own}", who="lead"),
+    drop("stages", "{stage}", 403, name="by a viewer", who="viewer"),
+    drop("stages", "{stage}", 404, name="a foreign project", who="stranger"),
 ]

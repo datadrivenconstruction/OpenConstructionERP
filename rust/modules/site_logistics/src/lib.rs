@@ -64,6 +64,14 @@ pub fn module() -> Module {
             remove::demand,
         )
         .write(
+            "plan_delete_stage",
+            Method::DELETE,
+            "/api/v1/site-logistics/projects/{project_id}/stages/{stage_id}",
+            plan,
+            State::On,
+            remove::stage,
+        )
+        .write(
             "plan_delete_transport",
             Method::DELETE,
             "/api/v1/site-logistics/projects/{project_id}/transports/{transport_id}",
