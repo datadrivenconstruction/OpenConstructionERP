@@ -25,7 +25,7 @@ const BY_REQUIREMENT: &str = concat!(
     project_of!("oe_solicitation_requirement r JOIN oe_solicitation s ON s.id = r.solicitation_id"),
     "r.id = $1"
 );
-const BY_ESTIMATE: &str =
+pub(crate) const BY_ESTIMATE: &str =
     concat!(project_of!("oe_solicitation_estimate e JOIN oe_solicitation s ON s.id = e.solicitation_id"), "e.id = $1");
 const BY_LINE: &str = concat!(
     project_of!(
@@ -400,7 +400,7 @@ pub async fn delete_requirement(ctx: Ctx, user: Principal, mut change: Change) -
 // ── Estimates ──────────────────────────────────────────────────────────────
 
 #[derive(Serialize)]
-struct Totals {
+pub(crate) struct Totals {
     currency: String,
     total: String,
     by_kind: Map<String, Value>,
@@ -408,19 +408,28 @@ struct Totals {
 }
 
 #[derive(Serialize, FromRow)]
-struct Estimate {
-    id: Id,
+pub(crate) struct Estimate {
+    pub(crate) id: Id,
     solicitation_id: Id,
     revision_no: i32,
     method: String,
     status: String,
-    currency: String,
+    pub(crate) currency: String,
     assumptions: String,
     notes: String,
     approved_at: Option<String>,
     promoted_boq_id: Option<Id>,
     #[sqlx(skip)]
-    totals: Option<Totals>,
+    #[serde(serialize_with = "or_empty")]
+    pub(crate) totals: Option<Totals>,
+}
+
+/// `EstimateOut.totals` is an empty object where it was not worked out.
+fn or_empty<S: serde::Serializer>(totals: &Option<Totals>, serializer: S) -> Result<S::Ok, S::Error> {
+    match totals {
+        Some(totals) => totals.serialize(serializer),
+        None => Map::<String, Value>::new().serialize(serializer),
+    }
 }
 
 const ESTIMATE: &str = "SELECT id, solicitation_id, revision_no, method, status, currency, assumptions, notes, \
@@ -434,17 +443,21 @@ macro_rules! priced {
     };
 }
 
+/// The minor units `logic.quantize` rounds to.
+pub(crate) fn places(currency: &str) -> Result<i32, Stop> {
+    i32::try_from(listed(&py_strip(currency).to_uppercase())).map_err(|_| Stop::Forward("an odd currency"))
+}
+
 /// `logic.estimate_totals`.
-async fn totals(estimate: &str, currency: &str, change: &mut Change) -> Result<Totals, Stop> {
-    let places =
-        i32::try_from(listed(&py_strip(currency).to_uppercase())).map_err(|_| Stop::Forward("an odd currency"))?;
+pub(crate) async fn totals(estimate: &str, currency: &str, db: &mut sqlx::PgConnection) -> Result<Totals, Stop> {
+    let places = places(currency)?;
     let (total, unpriced_lines): (String, i64) = sqlx::query_as(concat!(
         "SELECT coalesce(sum(value), 0)::text, count(*) FILTER (WHERE value IS NULL) FROM ",
         priced!()
     ))
     .bind(estimate)
     .bind(places)
-    .fetch_one(change.db())
+    .fetch_one(&mut *db)
     .await?;
     let kinds: Vec<(String, String)> = sqlx::query_as(concat!(
         "SELECT kind, sum(value)::text FROM ",
@@ -453,7 +466,7 @@ async fn totals(estimate: &str, currency: &str, change: &mut Change) -> Result<T
     ))
     .bind(estimate)
     .bind(places)
-    .fetch_all(change.db())
+    .fetch_all(&mut *db)
     .await?;
     let by_kind = kinds.into_iter().map(|(kind, sum)| (kind, Value::String(sum))).collect();
     Ok(Totals { currency: currency.to_owned(), total, by_kind, unpriced_lines })
@@ -471,7 +484,7 @@ async fn editable(estimate: &str, change: &mut Change) -> Result<Estimate, Stop>
 }
 
 async fn estimate_answer(mut row: Estimate, change: &mut Change) -> Result<Reply, Stop> {
-    row.totals = Some(totals(&row.id.0, &row.currency, change).await?);
+    row.totals = Some(totals(&row.id.0, &row.currency, change.db()).await?);
     Reply::json(&row)
 }
 
@@ -609,7 +622,7 @@ pub async fn update_estimate(
 }
 
 #[derive(Serialize, FromRow)]
-struct LineOut {
+pub(crate) struct LineOut {
     kind: String,
     description: String,
     unit: String,
@@ -624,7 +637,7 @@ struct LineOut {
     id: Id,
     estimate_id: Id,
     line_no: i32,
-    #[sqlx(skip)]
+    #[sqlx(default)]
     computed_amount: Option<String>,
 }
 

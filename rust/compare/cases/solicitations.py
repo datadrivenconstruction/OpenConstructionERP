@@ -679,3 +679,27 @@ CASES += [
     refused("POST", "extend as viewer", EXTEND, {"expiry_date": "2100-01-01"}, 403, who="viewer"),
     refused("POST", "extend no bond", f"{ROOT}bonds/{UNKNOWN}/extend/", {"expiry_date": "2100-01-01"}, 404),
 ]
+
+# ── Reads that work something out ────────────────────────────────────────────
+
+_BENCH = ROOT + "rate-benchmarks/?currency=eur&unit=m2"
+CASES += [
+    Case("estimate with its lines", ESTIMATES + EST_OPEN + "/"),
+    Case("estimate without lines", ESTIMATES + EST_FOREIGN + "/", who="admin"),
+    Case("estimate of somebody else's", ESTIMATES + EST_FOREIGN + "/", who="stranger", expect=404, by="python"),
+    Case("no estimate", ESTIMATES + UNKNOWN + "/", expect=404, by="python"),
+    Case("estimates of a pursuit", f"{ROOT}{LOOSE}/estimates/", check=lambda body: body["total"] == 2),
+    Case("estimates, the second page", f"{ROOT}{LOOSE}/estimates/?limit=1&offset=1"),
+    Case("benchmarks of nothing", _BENCH + "&description=nothing", check=lambda body: body["total"] == 0),
+    Case("benchmarks folded by other rules", _BENCH + "&description=Stra%C3%9Fe", by="python"),
+    Case("benchmarks without a text", _BENCH, expect=422, by="python"),
+    Case("checklist", f"{ROOT}{LOOSE}/requirements/"),
+    Case("checklist, one item a page", f"{ROOT}{LOOSE}/requirements/?limit=1&offset=1"),
+    Case("history", f"{ROOT}{LOOSE}/history/"),
+    Case("history of a shared pursuit", f"{ROOT}{SHARED}/history/"),
+    Case("results", f"{ROOT}{LOOSE}/results/"),
+    Case("results of a foreign pursuit", f"{ROOT}{FOREIGN}/results/", who="admin"),
+    Case("findings", f"{ROOT}{LOOSE}/validation/"),
+    Case("findings of a shared pursuit", f"{ROOT}{SHARED}/validation/"),
+    Case("findings of no pursuit", f"{ROOT}{UNKNOWN}/validation/", expect=404, by="python"),
+]

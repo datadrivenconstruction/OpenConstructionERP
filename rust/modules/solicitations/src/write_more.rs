@@ -361,29 +361,31 @@ async fn set_bid_decision(ctx: Ctx, user: Principal, new: Decision, mut change: 
 
 /// `RequirementOut`.
 #[derive(Serialize, FromRow)]
-struct Item {
+pub(crate) struct Item {
     title: String,
     kind: String,
-    mandatory: bool,
+    pub(crate) mandatory: bool,
     due_at: Option<String>,
     due_timezone: String,
     responsible: String,
     file_ref: String,
     id: String,
     solicitation_id: String,
-    status: String,
+    pub(crate) status: String,
     reason: String,
     prepared_by_name: String,
     checked_by_name: String,
-    overdue: bool,
+    pub(crate) overdue: bool,
     self_checked: bool,
 }
 
 /// Overdue as `logic.item_is_overdue`, while the checklist is live. A bid due date has no zone, so
 /// it has passed at noon UTC of the day after.
-const ITEM: &str = concat!(
+macro_rules! item_rows {
+    ($tail:literal) => {
+        concat!(
     "SELECT r.title, r.kind, r.mandatory, ",
-    moment!("r.due_at"),
+    oe_core::moment!("r.due_at"),
     " AS due_at, r.due_timezone, r.responsible, r.file_ref, r.id::text AS id, ",
     "r.solicitation_id::text AS solicitation_id, r.status, r.reason, ",
     "COALESCE(NULLIF(p.full_name, ''), p.email, '') AS prepared_by_name, ",
@@ -394,8 +396,11 @@ const ITEM: &str = concat!(
     "COALESCE(r.status = 'checked' AND r.checked_by <> '' AND r.checked_by = r.prepared_by, false) AS self_checked ",
     "FROM oe_solicitation_requirement r JOIN oe_solicitation s ON s.id = r.solicitation_id ",
     "LEFT JOIN oe_users_user p ON p.id::text = r.prepared_by ",
-    "LEFT JOIN oe_users_user c ON c.id::text = r.checked_by WHERE r.id = $1"
-);
+    "LEFT JOIN oe_users_user c ON c.id::text = r.checked_by", $tail)
+    };
+}
+pub(crate) use item_rows;
+const ITEM: &str = item_rows!(" WHERE r.id = $1");
 
 async fn item(change: &mut Change, requirement_id: &str) -> Result<Item, Stop> {
     let row: Option<Item> =
