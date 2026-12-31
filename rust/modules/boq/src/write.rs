@@ -5,7 +5,9 @@
 use http::Method;
 use oe_core::{Access, Change, Events, History, Module, Reply, Rule, State, Stop, Written};
 
-use crate::{bill_writes, bills, cards, columns, edit, flags, layouts, markup_writes, position_writes, remove, state};
+use crate::{
+    bill_writes, bills, cards, columns, copy, edit, flags, layouts, markup_writes, position_writes, remove, state,
+};
 
 /// The project is found through the row in the path, and checked by the handler.
 const fn by_row(permission: &'static str) -> Access {
@@ -17,6 +19,7 @@ const fn by_row(permission: &'static str) -> Access {
 
 pub(crate) fn declare(module: Module) -> Module {
     let update = by_row("boq.update");
+    let new_copy = by_row("boq.create");
     let of_project = Access::Project { permission: Some("boq.update"), rule: Rule::Shared };
     // No archived project, as `_verify_project_owner_for_boq`.
     let new_bill = Access::ProjectInBody { permission: Some("boq.create"), rule: Rule::Live };
@@ -40,6 +43,22 @@ pub(crate) fn declare(module: Module) -> Module {
         .write_body("create_boq", Method::POST, "/api/v1/boq/boqs/", new_bill, State::On, bill_writes::create)
         .write_body("update_boq", Method::PATCH, bill, update, State::On, bill_writes::update)
         .write("delete_boq", Method::DELETE, bill, own, State::On, bill_writes::delete)
+        .write(
+            "duplicate_boq",
+            Method::POST,
+            "/api/v1/boq/boqs/{boq_id}/duplicate/",
+            new_copy,
+            State::On,
+            copy::duplicate,
+        )
+        .write(
+            "create_revision",
+            Method::POST,
+            "/api/v1/boq/boqs/{boq_id}/create-revision/",
+            new_copy,
+            State::On,
+            copy::revision,
+        )
         .write_body(
             "create_section",
             Method::POST,

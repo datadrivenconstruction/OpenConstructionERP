@@ -1413,3 +1413,27 @@ CASES += [
     registers("registers with an id that is none", ["x"], 422, by="python"),
     registers("registers, page too large", ["{mine}"], 422, query="?limit=101", by="python"),
 ]
+
+
+# A copy publishes boq.boq.duplicated, whose subscribers are not listed here: leaves=None.
+CASES += [
+    post("duplicate of a priced bill", bill("base", "/duplicate/"), 201, body={}, leaves=None),
+    post("duplicate with lines and markups", bill("issue 0", "/duplicate/"), 201, body={}, leaves=None),
+    post("duplicate twice", bill("issue 0", "/duplicate/"), 201, body={}, again=201, leaves=None),
+    post("duplicate of peers and odd lines", bill("issue 1", "/duplicate/"), 201, body={}, leaves=None),
+    post("duplicate from outside", bill("issue 0", "/duplicate/"), 404, who="clerk", body={}, by="python", leaves={}),
+    post("duplicate of nothing", f"{ROOT}/boqs/{NOTHING}/duplicate/", 404, body={}, by="python", leaves={}),
+    post(
+        "revision past a legacy member",
+        bill("issue 0", "/create-revision/"),
+        201,
+        body={},
+        leaves=None,
+        check=lambda b: b["name"] == "issue 0 (R3)" and b["metadata"]["revision"]["number"] == 3,
+    ),
+    post("revision of a revision", bill("issue 1", "/create-revision/"), 201, body={}, leaves=None),
+    post("revision of a scenario", bill("issue what if", "/create-revision/"), 201, body={}, leaves=None),
+    post("revision twice", bill("issue 0", "/create-revision/"), 201, body={}, again=201, leaves=None),
+    post("revision from outside", bill("issue 0", "/create-revision/"), 404, who="clerk", body={}, by="python", leaves={}),
+    post("revision of nothing", f"{ROOT}/boqs/{NOTHING}/create-revision/", 404, body={}, by="python", leaves={}),
+]

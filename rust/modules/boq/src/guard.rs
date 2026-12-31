@@ -20,6 +20,12 @@ pub(crate) async fn writable(change: &mut Change, bill: &str) -> Result<(), Stop
     open(locked)
 }
 
+/// Hold a bill until the write ends, locked or not.
+pub(crate) async fn locked(change: &mut Change, bill: &str) -> Result<(), Stop> {
+    sqlx::query("SELECT 1 FROM oe_boq_boq WHERE id = $1 FOR UPDATE").bind(bill).fetch_optional(change.db()).await?;
+    Ok(())
+}
+
 /// The version a changed line gets. `sent` is the one the client read; without it nothing is checked.
 /// The handler holds the row `FOR UPDATE`.
 #[cfg_attr(not(test), expect(dead_code, reason = "for the position writes, which publish events"))]

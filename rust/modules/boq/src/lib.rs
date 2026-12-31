@@ -8,6 +8,7 @@ mod branches;
 mod cards;
 mod columns;
 mod composition;
+mod copy;
 mod edit;
 mod feed;
 mod flags;

@@ -320,8 +320,8 @@ async fn names(pool: &Db, users: &[&str]) -> Result<HashMap<String, String>, Sto
 }
 
 #[derive(sqlx::FromRow)]
-struct Version {
-    id: String,
+pub(crate) struct Version {
+    pub(crate) id: String,
     project_id: String,
     name: String,
     status: String,
@@ -362,7 +362,7 @@ impl Version {
     }
 
     /// The revision number written on the bill.
-    fn number(&self) -> Result<Option<i64>, Stop> {
+    pub(crate) fn number(&self) -> Result<Option<i64>, Stop> {
         let metadata = self.metadata()?;
         Ok(metadata.pointer("/revision/number").and_then(Value::as_i64).filter(|number| *number >= 0))
     }
@@ -373,7 +373,7 @@ async fn version(pool: &Db, bill: &str) -> Result<Option<Version>, Stop> {
 }
 
 /// The first bill of the chain and every formal revision below it, oldest first.
-async fn members(pool: &Db, bill: &str) -> Result<Vec<Version>, Stop> {
+pub(crate) async fn members(pool: &Db, bill: &str) -> Result<Vec<Version>, Stop> {
     let mut node = version(pool, bill).await?.ok_or(Stop::Forward("the bill is gone"))?;
     let mut seen: HashSet<String> = HashSet::from([node.id.clone()]);
     while let Some(parent) = node.parent_estimate_id.clone() {
