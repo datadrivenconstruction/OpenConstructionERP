@@ -4,7 +4,7 @@
 
 use std::cmp::Ordering;
 
-use http::{Method, StatusCode};
+use http::Method;
 use oe_core::{
     Access, Change, Ctx, Events, Field, Fields, History, Input, Module, Principal, Reply, Rule, State, Stop, Update,
     Written,
