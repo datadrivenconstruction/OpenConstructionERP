@@ -3,6 +3,7 @@
 
 mod order;
 mod reads;
+mod signals;
 mod variance;
 mod write;
 
@@ -72,8 +73,51 @@ pub fn module() -> Module {
 fn writes(module: Module) -> Module {
     let of_row =
         Access::NoProject { permission: Some("costmodel.write"), reason: "the handler checks the project of the row" };
+    let own = Access::Project { permission: Some("costmodel.write"), rule: Rule::Shared };
+    let of_row_managed =
+        Access::NoProject { permission: Some("costmodel.manage"), reason: "the handler checks the project of the row" };
     let manage = Access::Project { permission: Some("costmodel.manage"), rule: Rule::Shared };
     module
+        .write(
+            "delete_budget_line",
+            Method::DELETE,
+            "/api/v1/costmodel/5d/budget-lines/{line_id}",
+            of_row,
+            State::On,
+            signals::delete_budget_line,
+        )
+        .write(
+            "delete_snapshot",
+            Method::DELETE,
+            "/api/v1/costmodel/projects/{project_id}/5d/snapshots/{snapshot_id}",
+            own,
+            State::On,
+            signals::delete_snapshot,
+        )
+        .write(
+            "delete_control_account",
+            Method::DELETE,
+            "/api/v1/costmodel/spine/accounts/{account_id}",
+            of_row_managed,
+            State::On,
+            signals::delete_control_account,
+        )
+        .write(
+            "delete_cost_line",
+            Method::DELETE,
+            "/api/v1/costmodel/spine/lines/{line_id}",
+            of_row_managed,
+            State::On,
+            signals::delete_cost_line,
+        )
+        .write(
+            "delete_cost_control_snapshot",
+            Method::DELETE,
+            "/api/v1/costmodel/cost-control/snapshots/{snapshot_id}/",
+            of_row,
+            State::On,
+            signals::delete_cost_control_snapshot,
+        )
         .write_body(
             "update_cost_line",
             Method::PATCH,

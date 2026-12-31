@@ -20,6 +20,10 @@ FORECASTS = f"{PROJECT}cost-control/snapshots/"
 ID = "c0570000-0000-4000-8000-{:012}"
 APART = ID.format(9000)
 POSITION, OTHER_LINE = ID.format(700), ID.format(299)
+#: Rows that only the removals touch.
+OWN_BUDGET, FAR_BUDGET, BOUND_BUDGET, OWN_SNAP, FAR_SNAP = (ID.format(i) for i in range(800, 805))
+DRAFT_SNAP, FROZEN_SNAP, FAR_FORECAST, FREE_ACCOUNT, FREE_LINE, BUSY_LINE = (ID.format(i) for i in range(805, 811))
+BUSY_ACCOUNT = ID.format(100)
 START = datetime(2026, 3, 1, tzinfo=UTC)
 
 TABLES = [
@@ -27,6 +31,8 @@ TABLES = [
     "oe_costmodel_control_account", "oe_costmodel_cost_line", "oe_costmodel_forecast_override",
     "oe_costmodel_forecast_method", "oe_costmodel_code_list", "oe_costmodel_forecast_snapshot",
     "oe_costmodel_cost_control_settings",
+    "oe_costmodel_forecast_method", "oe_costmodel_code_list", "oe_costmodel_budget_line",
+    "oe_costmodel_forecast_snapshot",
 ]  # fmt: skip
 
 
@@ -136,6 +142,25 @@ async def stored(world: World, project: str) -> None:
             totals=json.dumps(totals), meta=json.dumps(meta), label=f"Stand {at}", created_at=START,
             frozen_at=None if status == "draft" else START, frozen_by=None if status == "draft" else ID.format(1),
         )  # fmt: skip
+
+    await removal_rows(world)
+
+
+async def removal_rows(world: World) -> None:
+    own, far = world.projects["shared"], world.projects["foreign"]
+    for key, project in ((FREE_LINE, own), (BUSY_LINE, own)):
+        await world.fill("oe_costmodel_cost_line", id=key, project_id=project, code=key[-3:], description="frei")
+    await world.fill(
+        "oe_costmodel_control_account", id=FREE_ACCOUNT, project_id=own, code="frei", name="frei", status="open"
+    )
+    for key, project, line in ((OWN_BUDGET, own, None), (FAR_BUDGET, far, None), (BOUND_BUDGET, own, BUSY_LINE)):
+        await world.fill("oe_costmodel_budget_line", id=key, project_id=project, category="material", cost_line_id=line)
+    for key, project in ((OWN_SNAP, own), (FAR_SNAP, far)):
+        await world.fill("oe_costmodel_snapshot", id=key, project_id=project, period="2025-12")
+    for key, project, state in ((DRAFT_SNAP, own, "draft"), (FROZEN_SNAP, own, "frozen"), (FAR_FORECAST, far, "draft")):
+        await world.fill(
+            "oe_costmodel_forecast_snapshot", id=key, project_id=project, taken_on="2026-01-31", status=state
+        )
 
 
 async def leave(world: World) -> None:
@@ -385,3 +410,31 @@ CASES += [
     Case("variance of a project of someone else", VARIANCE + "{foreign}", expect=404),
     Case("variance without a project", f"{API}variance/", expect=422, by="python"),
 ]
+def removal(name: str, path: str, expect: int = 204, table: str = "", **how: Any) -> Case:
+    how.setdefault("by", "rust" if expect == 204 else "python")
+    how.setdefault("leaves", {f"DELETE oe_costmodel_{table}": 1} if table else {})
+    return Case(name, f"/api/v1/costmodel/{path}", method="DELETE", expect=expect, **how)
+
+
+GERMAN = {"Accept-Language": "de"}
+CASES += [
+    removal("delete a budget line", f"5d/budget-lines/{OWN_BUDGET}", table="budget_line", again=404),
+    removal("delete a budget line at once", f"5d/budget-lines/{OWN_BUDGET}", table="budget_line", together=3,
+            statuses=(204, 404)),  # fmt: skip
+    removal("delete a foreign budget line", f"5d/budget-lines/{FAR_BUDGET}", 404),
+    removal("delete a budget line by a viewer", f"5d/budget-lines/{OWN_BUDGET}", 403, who="viewer"),
+    removal("delete a snapshot", f"projects/{{shared}}/5d/snapshots/{OWN_SNAP}", table="snapshot", again=404),
+    removal("delete a snapshot of another project", f"projects/{{shared}}/5d/snapshots/{FAR_SNAP}", 404),
+    removal("delete an unknown snapshot", f"projects/{{shared}}/5d/snapshots/{ID.format(999)}", 404),
+    removal("delete a free account", f"spine/accounts/{FREE_ACCOUNT}", table="control_account", again=404),
+    removal("delete an account with lines", f"spine/accounts/{BUSY_ACCOUNT}", 409),
+    removal("delete an account with lines, German", f"spine/accounts/{BUSY_ACCOUNT}", 409, headers=GERMAN),
+    removal("delete a foreign account", f"spine/accounts/{ID.format(199)}", 404),
+    removal("delete a free cost line", f"spine/lines/{FREE_LINE}", table="cost_line", again=404),
+    removal("delete a linked cost line", f"spine/lines/{BUSY_LINE}", 409),
+    removal("delete a forecast draft", f"cost-control/snapshots/{DRAFT_SNAP}/", table="forecast_snapshot", again=404),
+    removal("delete a frozen forecast", f"cost-control/snapshots/{FROZEN_SNAP}/", 409),
+    removal("delete a frozen forecast, German", f"cost-control/snapshots/{FROZEN_SNAP}/", 409, headers=GERMAN),
+    removal("delete a foreign forecast", f"cost-control/snapshots/{FAR_FORECAST}/", 404),
+]
+
