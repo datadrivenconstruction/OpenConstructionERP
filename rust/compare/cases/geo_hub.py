@@ -689,3 +689,15 @@ CASES += [
     Case("counters of the geocoding cache", STATS, who="admin", check=lambda b: b["ttl_days"] == 30),
     Case("counters of the geocoding cache, not for me", STATS, expect=403),
 ]
+
+SURVEYS = ROOT + "surveys/?project_id={own}"
+CASES += [
+    Case("surveys of a project", SURVEYS),
+    Case("surveys, a page", SURVEYS + "&limit=1&offset=1"),
+    Case("surveys, none there", ROOT + "surveys/?project_id={shared}"),
+    Case("surveys, administrator, unknown project", ROOT + "surveys/?project_id={nowhere}", who="admin"),
+    Case("surveys, foreign project", ROOT + "surveys/?project_id={foreign}", who="ann", expect=404, by="python"),
+    Case("surveys, no sign-in", SURVEYS, who=None, expect=401),
+    Case("surveys, too many", SURVEYS + "&limit=501", expect=422, by="python"),
+    Case("surveys, no project", ROOT + "surveys/", expect=422, by="python"),
+]

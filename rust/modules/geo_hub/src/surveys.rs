@@ -20,6 +20,9 @@ pub(crate) fn routes(module: Module) -> Module {
     let read =
         Access::NoProject { permission: Some("geo_hub.read"), reason: "the handler checks the project of the survey" };
     let admin = Access::NoProject { permission: Some("geo_hub.admin"), reason: "the cache serves every project" };
+    let owned =
+        Access::NoProject { permission: Some("geo_hub.read"), reason: "the handler checks the project asked for" };
+    let module = module.get("list_surveys", "/api/v1/geo-hub/surveys/", owned, State::On, list);
     module.get("survey_progress", "/api/v1/geo-hub/surveys/{survey_id}/progress", read, State::On, progress).get(
         "geocode_cache_stats",
         "/api/v1/geo-hub/geocode/cache/stats",
@@ -27,6 +30,40 @@ pub(crate) fn routes(module: Module) -> Module {
         State::On,
         cache,
     )
+}
+
+const CAPTURES: &str = concat!(
+    "SELECT json_build_object('id', t.id, 'project_id', t.project_id, 'kind', t.kind, 'platform', t.platform, ",
+    "'captured_on', t.captured_on, 'name', t.name, 'overlay_id', t.overlay_id, 'scan_id', t.scan_id, ",
+    "'gsd_cm', t.gsd_cm::text, 'crs_epsg', t.crs_epsg, 'bbox_min_lat', t.bbox_min_lat::text, ",
+    "'bbox_min_lon', t.bbox_min_lon::text, 'bbox_max_lat', t.bbox_max_lat::text, ",
+    "'bbox_max_lon', t.bbox_max_lon::text, 'sensor', t.sensor, 'width_px', t.width_px, ",
+    "'height_px', t.height_px, 'metadata', t.metadata, 'created_at', ",
+    moment!("t.created_at"),
+    ", 'updated_at', ",
+    moment!("t.updated_at"),
+    ", 'warnings', CASE WHEN json_typeof(t.metadata::json -> 'warnings') = 'array' ",
+    "THEN t.metadata::json -> 'warnings' ELSE '[]'::json END, 'findings', '[]'::json) ",
+    "FROM oe_geo_survey_capture t WHERE t.project_id = $1 ",
+    "ORDER BY t.captured_on DESC, t.created_at DESC, t.id LIMIT $2 OFFSET $3"
+);
+
+/// A list carries no findings: the rules run for one capture at a time.
+async fn list(ctx: Ctx, user: Principal) -> Outcome {
+    let page = PageQuery::read(ctx.query("limit"), ctx.query("offset"), 200, 500)?;
+    let project = crate::asked_project(&ctx, &user).await?;
+    let items: Vec<Value> = sqlx::query_scalar(CAPTURES)
+        .bind(project)
+        .bind(page.limit)
+        .bind(page.offset)
+        .fetch_all(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    let total: i64 = sqlx::query_scalar("SELECT count(*) FROM oe_geo_survey_capture WHERE project_id = $1")
+        .bind(project)
+        .fetch_one(&ctx.pool)
+        .await?;
+    Reply::json(&json!({"items": items, "total": total, "offset": page.offset, "limit": page.limit}))
 }
 
 async fn cache(ctx: Ctx, _: Principal) -> Outcome {
