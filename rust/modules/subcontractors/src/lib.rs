@@ -19,6 +19,7 @@ use time::{Date, Duration, OffsetDateTime};
 
 mod chain;
 mod changes;
+mod claims;
 mod eligibility;
 mod events;
 mod generated;
@@ -26,6 +27,7 @@ mod grid;
 mod office;
 mod owner_chain;
 mod papers;
+mod ratings;
 mod records;
 mod terms;
 mod valuation;
@@ -208,7 +210,7 @@ pub fn module() -> Module {
             State::On,
             terms::get_sov_summary,
         );
-    chain::routes(write::routes(read))
+    ratings::routes(claims::routes(chain::routes(write::routes(read))))
 }
 
 async fn list_subcontractors(ctx: Ctx, _: Principal) -> Outcome {

@@ -422,6 +422,7 @@ async def seed(world: World) -> None:
     await money(world, at)
     await twins(world, at)
     await worked(world, at)
+    await billing(world, today, at)
 
 
 async def worked(world: World, at: datetime) -> None:
@@ -529,6 +530,74 @@ async def worked(world: World, at: datetime) -> None:
         world.objects[f"contact_{name}"] = await world.fill(
             "oe_subcontractors_subcontractor_contact", subcontractor_id=mine, name=name, email=email, primary=False
         )
+
+
+async def billing(world: World, today: date, at: datetime) -> None:
+    """A subcontract that is billed: 500.00 of 1000.00 approved, and one that waits for its waiver."""
+    own = world.projects["own"]
+    payer = await firm(world, "bills")
+    for cert_type in ("insurance", "license"):
+        await paper(world, payer, cert_type, today + timedelta(days=400), issue_date=date(2026, 1, 1))
+    for name, holder, waiver in (("bills", payer, False), ("waits", payer, True), ("barred", "", False)):
+        world.objects[f"ag_{name}"] = await world.fill(
+            "oe_subcontractors_agreement",
+            subcontractor_id=holder or world.objects["firm_barred"],
+            project_id=own,
+            title=f"billing {name}",
+            status="active",
+            currency="EUR",
+            total_value=Decimal("1000.00"),
+            retention_percent=Decimal("5.00"),
+            requires_lien_waiver=waiver,
+            created_at=at,
+        )
+        world.objects[f"wp_{name}"] = await world.fill(
+            "oe_subcontractors_work_package",
+            agreement_id=world.objects[f"ag_{name}"],
+            name=name,
+            status="planned",
+            planned_value=Decimal("800.10"),
+        )
+    locked = await world.fill(
+        "oe_contracts_progress_claim",
+        contract_id=world.objects["contract_prime"],
+        claim_number="3",
+        status="approved",
+    )
+    for i, (name, status, gross, claim, payable) in enumerate(
+        (
+            ("done", "finance_approved", "500.00", None, None),
+            ("sent", "submitted", "200.00", None, None),
+            ("locked", "submitted", "10.00", locked, None),
+            ("over", "rejected", "10.00", None, None),
+            ("paid", "paid", "0.00", None, None),
+            ("owed", "foreman_approved", "10.00", None, UNKNOWN),
+        )
+    ):
+        world.objects[f"bill_{name}"] = await world.fill(
+            "oe_subcontractors_payment_application",
+            agreement_id=world.objects["ag_bills"],
+            application_number=f"B-{i}",
+            status=status,
+            gross_amount=Decimal(gross),
+            currency="EUR",
+            submitted_at=at + timedelta(hours=i),
+            progress_claim_id=claim,
+            metadata=json.dumps({"payable_invoice_id": payable} if payable else {}),
+        )
+    for agreement, application in (("bills", "bill_sent"), ("waits", None)):
+        await world.add(
+            "oe_subcontractors_retention_ledger",
+            agreement_id=world.objects[f"ag_{agreement}"],
+            payment_application_id=application and world.objects[application],
+            accrued_amount=Decimal("10.00"),
+            released_amount=Decimal("0"),
+        )
+    for period, basis in (
+        ("2026-01", '{"ncr_count": 2, "hse_incidents": 1, "cost_variance_percent": "-4.5", "note": "ü"}'),
+        ("2026-02", '{"ncr_count": "3"}'),
+    ):
+        await world.fill("oe_subcontractors_rating", subcontractor_id=payer, period=period, basis=basis)
 
 
 async def firm(world: World, name: str, **values: object) -> str:
@@ -2196,4 +2265,185 @@ CASES += [
 # A create answers its objects as they were written, not in the order jsonb keeps.
 CASES += [
     as_sent(CASES, "a new prequalification", "answers"),
+]
+# What is billed, what is held back of it, and how a firm did.
+RELEASE = ROOT + "retention/release"
+SENT = PAYMENTS + "{bill_sent}"
+APPROVE, REJECT = SENT + "/approve-foreman", SENT + "/reject"
+SCORES = {"quality_score": "80", "hse_score": "90.5", "schedule_score": 70, "cost_score": "60.25"}
+RATING = {"subcontractor_id": "{firm_bills}", "period": "2026-05"}
+COMPUTE = SUBS + "{firm_bills}/ratings/compute"
+FREED = {"agreement_id": "{ag_bills}", "amount": "10", "reason": " Handover "}
+CLAIMED = {"agreement_id": "{ag_bills}", "gross_amount": "100.1"}
+FULL_CLAIM = CLAIMED | {
+    "application_number": " A-7 ",
+    "period_start": "2026-04-01",
+    "period_end": "2026-04-30",
+    "currency": "chf",
+    "overage_reason": " More rock, geprüft 👷 ",
+    "lines": [
+        {"work_package_id": "{wp_bills}", "this_period_percent": "12.5", "claimed_amount": "1"},
+        {"work_package_id": "{wp_bills}", "claimed_amount": "0.005", "contract_line_id": "{line_prime}"},
+    ],
+}
+BODY |= {
+    "POST " + RELEASE: FREED,
+    "POST " + PAYMENTS: CLAIMED,
+    "PATCH " + SENT: {"gross_amount": "150"},
+    "POST " + RATINGS: {"data": RATING},
+}
+BASE |= {"POST " + REJECT: REJECT + "?reason=late", "POST " + COMPUTE: COMPUTE + "?period=2026-01"}
+
+
+def claim(name: str, body: Any, expect: int = 201, **how: Any) -> Case:
+    return own("POST", f"claim {name}", PAYMENTS, body, expect, **how)
+
+
+def edit(name: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    return own("PATCH", f"edit a claim, {name}", SENT, body, expect, **how)
+
+
+def free(name: str, body: Any, expect: int = 201, **how: Any) -> Case:
+    return own("POST", f"release {name}", RELEASE, FREED | body, expect, **how)
+
+
+def rate(name: str, body: Any, expect: int = 201, **how: Any) -> Case:
+    return post(f"rate {name}", RATINGS, body, expect, **how)
+
+
+CLAIM_LEFT = one("INSERT", "payment_application") | one("INSERT", "retention_ledger") | heard(1)
+EDIT_LEFT = one("UPDATE", "payment_application")
+RATED = one("INSERT", "rating") | one("UPDATE", "subcontractor")
+RATED_AGAIN = one("UPDATE", "rating") | one("UPDATE", "subcontractor")
+
+CASES += [
+    # A new pay application.
+    claim("an amount", CLAIMED, check=is_(application_number="PA-0007", currency="EUR"), leaves=CLAIM_LEFT),
+    claim(
+        "with everything",
+        FULL_CLAIM,
+        check=is_(application_number="A-7", currency="CHF"),
+        leaves=CLAIM_LEFT | {"INSERT oe_subcontractors_payment_application_line": 2},
+    ),
+    claim("a round amount", CLAIMED | {"gross_amount": 100}),
+    claim("with half a cent", CLAIMED | {"gross_amount": "0.105"}),
+    claim("a cent above the value", CLAIMED | {"gross_amount": "500.01"}),
+    claim("two cents above the value", CLAIMED | {"gross_amount": "500.02"}, 422, by="python"),
+    claim("two cents above, German", CLAIMED | {"gross_amount": "500.02"}, 422, headers=GERMAN, by="python"),
+    claim("nothing", CLAIMED | {"gross_amount": 0}, 422, leaves={}),
+    claim("less than nothing", CLAIMED | {"gross_amount": -1}, 422, by="python"),
+    claim("on a draft", CLAIMED | {"agreement_id": "{ag_wempty}"}, 409, leaves={}),
+    claim("for a barred firm", CLAIMED | {"agreement_id": "{ag_barred}"}, 409, leaves={}),
+    claim("without certificates", CLAIMED | {"agreement_id": "{ag_ww}"}, 409, leaves={}),
+    claim("a package of another", CLAIMED | {"lines": [{"work_package_id": "{wp_waits}"}]}, 422, leaves={}),
+    claim(
+        "on a line of another project",
+        CLAIMED | {"lines": [{"work_package_id": "{wp_bills}", "contract_line_id": "{line_far}"}]},
+        422,
+        by="python",
+    ),
+    claim(
+        "too large a share",
+        CLAIMED | {"lines": [{"work_package_id": "{wp_bills}", "this_period_percent": 1001}]},
+        422,
+        by="python",
+    ),
+    claim("in no currency", CLAIMED | {"currency": "E1"}, 422, by="python"),
+    claim("without an agreement", {"gross_amount": "1"}, 422, by="python"),
+    claim("on an unknown agreement", CLAIMED | {"agreement_id": UNKNOWN}, 404, by="python"),
+    claim("on a foreign agreement", CLAIMED | {"agreement_id": "{ag_wfar}"}, 404, leaves={}),
+    claim("without the right", CLAIMED, 403, who="viewer", leaves={}),
+    claim("twice", CLAIMED, again=201),
+    # A pay application that is changed.
+    edit("the amount", {"gross_amount": "150.1"}, leaves=EDIT_LEFT | one("UPDATE", "retention_ledger")),
+    edit("the rest", {"period_start": "2026-04-01", "period_end": None, "currency": "usd"}, leaves=EDIT_LEFT),
+    edit("a reason", {"rejection_reason": " ü 👷 "}, check=is_(rejection_reason="ü 👷"), leaves=EDIT_LEFT),
+    edit("a reason of two lines", {"rejection_reason": "a\r\nb"}, by="python"),
+    edit("nothing", {}, leaves={}),
+    edit("up to the value", {"gross_amount": "500.01"}),
+    edit("beyond the value", {"gross_amount": "500.02"}, 422, by="python"),
+    edit("to nothing", {"gross_amount": "0"}, 422, leaves={}),
+    edit("in no currency", {"currency": "e1"}, 422, by="python"),
+    own("PATCH", "edit an approved application", PAYMENTS + "{bill_done}", {"currency": "USD"}, 409, leaves={}),
+    own("PATCH", "edit one on an approved claim", PAYMENTS + "{bill_locked}", {"currency": "USD"}, 409, leaves={}),
+    own("PATCH", "edit an unknown application", PAYMENTS + UNKNOWN, {"currency": "USD"}, 404, leaves={}),
+    own("PATCH", "edit a foreign application", PAYMENTS + "{taken_foreign}", {"currency": "USD"}, 404, leaves={}),
+    edit("without the right", {"currency": "USD"}, 403, who="viewer", leaves={}),
+    # The approval on site.
+    own("POST", "approve an application", APPROVE, check=is_(status="foreman_approved"), leaves=EDIT_LEFT),
+    own("POST", "approve an application twice", APPROVE, again=400),
+    own("POST", "approve an application at once", APPROVE, together=3, statuses=(200, 400), python_repeats=True),
+    own("POST", "approve a paid one", PAYMENTS + "{bill_paid}/approve-foreman", None, 400, leaves={}),
+    own("POST", "approve an unknown one", f"{PAYMENTS}{UNKNOWN}/approve-foreman", None, 404, leaves={}),
+    own("POST", "approve a foreign one", PAYMENTS + "{taken_foreign}/approve-foreman", None, 404, leaves={}),
+    own("POST", "approve without the right", APPROVE, None, 403, who="viewer", leaves={}),
+    # The refusal.
+    own(
+        "POST",
+        "reject an application",
+        REJECT + "?reason=%20zu%20sp%C3%A4t%20",
+        check=is_(status="rejected", rejection_reason=" zu spät "),
+        leaves=EDIT_LEFT | one("UPDATE", "retention_ledger"),
+    ),
+    own("POST", "reject an application twice", REJECT + "?reason=x", again=409),
+    own("POST", "reject with the longest reason", REJECT + "?reason=" + "x" * 255),
+    own("POST", "reject with too long a reason", REJECT + "?reason=" + "x" * 256, None, 422, by="python"),
+    own("POST", "reject without a reason", REJECT, None, 422, by="python"),
+    own("POST", "reject a rejected one", PAYMENTS + "{bill_over}/reject?reason=x", None, 409, leaves={}),
+    own("POST", "reject a paid one", PAYMENTS + "{bill_paid}/reject?reason=x", None, 409, leaves={}),
+    own("POST", "reject one on an approved claim", PAYMENTS + "{bill_locked}/reject?reason=x", None, 409, leaves={}),
+    own("POST", "reject one with a payable", PAYMENTS + "{bill_owed}/reject?reason=x", by="python"),
+    own("POST", "reject an unknown one", f"{PAYMENTS}{UNKNOWN}/reject?reason=x", None, 404, leaves={}),
+    own("POST", "reject a foreign one", PAYMENTS + "{taken_foreign}/reject?reason=x", None, 404, leaves={}),
+    own("POST", "reject without the right", REJECT + "?reason=x", None, 403, who="viewer", leaves={}),
+    # Retention that is released.
+    free(
+        "all of it",
+        {},
+        check=is_(accrued_amount="0", released_amount="10", release_reason="Handover", warnings=[]),
+        leaves=one("INSERT", "retention_ledger") | heard(1),
+    ),
+    free("without a waiver", {"agreement_id": "{ag_waits}"}, check=is_(warnings=["no_final_lien_waiver"])),
+    free("half a cent", {"amount": "0.005"}),
+    free("too much", {"amount": "10.01"}, 409, leaves={}),
+    free("where nothing is held", {"agreement_id": "{ag_ww}"}, 409, leaves={}),
+    free("nothing", {"amount": 0}, 422, by="python"),
+    free("without a reason", {"reason": " "}, 422, by="python"),
+    free("for two lines of reason", {"reason": "a\nb"}, by="python"),
+    free("for an unknown agreement", {"agreement_id": UNKNOWN}, 404, by="python"),
+    free("for a foreign agreement", {"agreement_id": "{ag_wfar}"}, 404, leaves={}),
+    free("twice", {}, again=409),
+    free("at once", {}, together=3, statuses=(201, 409), python_repeats=True),
+    free("without the right", {}, 403, who="ann", leaves={}),
+    # A rating.
+    rate("by scores", {"data": RATING | SCORES | {"basis": {"by": "ü"}}}, leaves=RATED),
+    rate("with nothing", {"data": RATING}, leaves=RATED),
+    rate("a month again", {"data": RATING | SCORES | {"period": "2026-01"}}, leaves=RATED_AGAIN),
+    rate("twice", {"data": RATING | SCORES}, again=201),
+    rate(
+        "by events",
+        {
+            "data": RATING | {"basis": {"hse_incidents": 9, "more": 1}},
+            "events": {"ncr_count": 1, "schedule_deviations_days": 4, "cost_variance_percent": "-1.255"},
+        },
+        leaves=RATED,
+    ),
+    rate("by no events", {"data": RATING | SCORES, "events": {}}, leaves=RATED),
+    rate("by events in words", {"data": RATING, "events": {"ncr_count": "2"}}, by="python"),
+    rate("by direct scores", {"data": RATING, "events": {"direct_scores": {"quality": 50}}}, by="python"),
+    rate("by too many events", {"data": RATING, "events": {f"e{i}": i for i in range(51)}}, 422, by="python"),
+    rate("above a hundred", {"data": RATING | {"cost_score": "100.01"}}, 422, by="python"),
+    rate("no month", {"data": RATING | {"period": "2026-5"}}, 422, by="python"),
+    rate("without the wrapping", RATING, 422, by="python"),
+    rate("an unknown firm", {"data": RATING | {"subcontractor_id": UNKNOWN}}, 404, leaves={}),
+    rate("without the right", {"data": RATING}, 403, who="ann", leaves={}),
+    post("compute a rating", COMPUTE + "?period=2026-01", leaves=RATED_AGAIN | heard(1)),
+    post("compute a new rating", COMPUTE + "?period=2026-07", leaves=RATED | heard(1)),
+    post("compute from words", COMPUTE + "?period=2026-02", by="python"),
+    post("compute a rating twice", COMPUTE + "?period=2026-01", again=200),
+    post("compute at once", COMPUTE + "?period=2026-08", together=3, statuses=(200,), python_repeats=True),
+    post("compute no month", COMPUTE + "?period=2026-7", expect=422, by="python"),
+    post("compute without a month", COMPUTE, expect=422, by="python"),
+    post("compute for an unknown firm", SUBS + UNKNOWN + "/ratings/compute?period=2026-01", expect=404, leaves={}),
+    post("compute without the right", COMPUTE + "?period=2026-01", expect=403, who="ann", leaves={}),
 ]

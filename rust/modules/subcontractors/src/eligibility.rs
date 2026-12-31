@@ -3,8 +3,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use http::StatusCode;
 use oe_core::{
-    Ctx, Money, Outcome, Principal, Reply, Stop, ask,
+    Ctx, Money, Outcome, Principal, Refusal, Reply, Stop, ask,
     json::truthy,
     stored::{Id, Stored, failed},
     text::py_strip,
@@ -186,6 +187,27 @@ fn insurance_status(certs: &[Cert], on: Date) -> Result<&'static str, Stop> {
 
 fn today() -> Date {
     OffsetDateTime::now_utc().date()
+}
+
+/// Refuses a firm that may not be awarded work. Answers with what a payment waits for.
+pub(crate) async fn may_bill(ctx: &Ctx, id: &str) -> Result<Vec<String>, Stop> {
+    let firm: Option<Firm> =
+        sqlx::query_as(firm!("WHERE t.id = $1")).bind(id).fetch_optional(&ctx.pool).await.map_err(failed)?;
+    let firm = firm.ok_or_else(|| Refusal::new(StatusCode::NOT_FOUND, "Subcontractor not found"))?;
+    let (certs, on) = (certificates(ctx, id).await?, today());
+    let verdict = verdict(&firm, &certs, on)?;
+    if let Some(code) = verdict.reasons.first() {
+        let message = "This subcontractor is not approved for award. Clear the block, complete prequalification, or \
+                       renew the expired compliance documents named below before activating the agreement.";
+        let detail = json!({"code": code, "message": message, "reasons": verdict.reasons, "details": verdict.details});
+        return Err(Refusal::new(StatusCode::CONFLICT, detail).into());
+    }
+    let lacking = missing(&certs, on)?;
+    let said = |one: &Finding| match one.state {
+        "missing" => format!("missing_required_certificate:{}", one.document_type),
+        _ => format!("expired_or_revoked_certificate:{}", one.document_type),
+    };
+    Ok(lacking.iter().map(said).collect())
 }
 
 pub(crate) async fn award_eligibility(ctx: Ctx, _: Principal) -> Outcome {
