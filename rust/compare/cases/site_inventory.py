@@ -290,3 +290,44 @@ CASES += [
     restock("a material changed twice", {"name": "y"}, again=200),
     restock("a material changed at once", {"name": "z"}, together=2),
 ]
+
+LEDGER = ROOT + "{}/movements"
+BODY |= {
+    "POST /api/v1/site-inventory/projects/{project_id}/movements": {
+        "item_id": "{stock_free}",
+        "movement_type": "INBOUND",
+        "quantity": "1",
+    },
+}
+
+
+def move(name: str, body: dict[str, Any], expect: int = 201, **how: Any) -> Case:
+    sent = {"item_id": "{stock_free}", "movement_type": "INBOUND", "quantity": "12.5", **body}
+    how.setdefault("leaves", {f"INSERT {MOVE}": 1} if expect == 201 else {})
+    return Case(name, LEDGER.format("{shared}"), method="POST", body=sent, expect=expect, **how)
+
+
+CASES += [
+    move("a receipt by its quantity alone", {}),
+    move(
+        "a priced receipt with every field",
+        {
+            "unit_cost": "3.25",
+            "currency": " EUR ",
+            "location_id": "{stock_bay}",
+            "occurred_at": "2026-05-06T07:08:09+02:00",
+            "note": " Lieferschein 7 ",
+            "metadata": {"ü": [1]},
+        },
+    ),
+    move("a removal with no history", {"movement_type": "CONSUMPTION"}),
+    move("a transfer without a target", {"movement_type": "TRANSFER"}, 422, by="python"),
+    move("a quantity of nothing", {"quantity": "0"}, 422, by="python"),
+    move("a price in the currency of the material", {"unit_cost": "1"}, leaves={f"INSERT {MOVE}": 1}),
+    move("a day to come", {"occurred_at": "2999-01-01T00:00:00Z"}, 422, by="python"),
+    move("an unknown material moved", {"item_id": NOBODY}, 404),
+    move("a material of another project", {"item_id": FAR_THING}, 404),
+    move("a location of another project", {"location_id": FAR_PLACE}, 404),
+    move("a movement by a stranger", {}, 404, who="stranger"),
+    move("two receipts at once", {}, together=2, leaves={f"INSERT {MOVE}": 2}),
+]

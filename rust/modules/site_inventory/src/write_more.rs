@@ -1,4 +1,4 @@
-//! Stock items: the record of a material. The ledger of its movements stays with Python.
+//! Stock items: the record of a material.
 
 use http::{Method, StatusCode};
 use oe_core::{
@@ -45,7 +45,7 @@ fn done(change: Change, reply: Reply) -> Written {
 
 /// An amount Python would echo and store exactly as sent: no sign, exponent or spare zero in front,
 /// and no more decimals than the column has. Python reads and refuses every other spelling.
-fn exact(text: &str) -> Option<Money> {
+pub(crate) fn exact(text: &str) -> Option<Money> {
     let (whole, part) = text.split_once('.').map_or((text, None), |(whole, part)| (whole, Some(part)));
     let digits = |text: &str| !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit());
     let plain = digits(whole)
