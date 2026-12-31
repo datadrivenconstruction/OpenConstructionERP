@@ -149,7 +149,7 @@ async fn list(ctx: Ctx, _: Principal) -> Outcome {
     let mut items: Vec<Transmittal> = Select::new(transmittals!(""))
         .only("s.project_id =", Some(project))
         .only("s.status =", status)
-        .page("s.created_at DESC, s.id", limit, offset)
+        .page("s.created_at DESC, s.id DESC", limit, offset)
         .build_query_as()
         .fetch_all(&ctx.pool)
         .await
