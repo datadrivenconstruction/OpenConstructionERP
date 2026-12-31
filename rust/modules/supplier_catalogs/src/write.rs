@@ -109,19 +109,19 @@ pub(crate) fn routes(module: Module) -> Module {
         )
 }
 
-fn answer(change: Change, reply: Reply, events: Vec<Event>) -> Written {
+pub(crate) fn answer(change: Change, reply: Reply, events: Vec<Event>) -> Written {
     change.done(reply, History::Silent("Python keeps no history of this"), Events::Send(events))
 }
 
-fn event(name: &'static str, object: String, data: Value) -> Event {
+pub(crate) fn event(name: &'static str, object: String, data: Value) -> Event {
     Event { name, source_module: "oe_supplier_catalogs", object, data }
 }
 
-fn refusal(status: StatusCode, detail: impl Into<Value>) -> Stop {
+pub(crate) fn refusal(status: StatusCode, detail: impl Into<Value>) -> Stop {
     Refusal::new(status, detail).into()
 }
 
-const TRANSLATED: Stop = Stop::Forward("Python translates this refusal");
+pub(crate) const TRANSLATED: Stop = Stop::Forward("Python translates this refusal");
 
 /// A column that cannot be empty: an explicit `null` is refused by Python.
 fn kept<T>(field: Field<T>) -> Result<Option<T>, Stop> {
@@ -216,7 +216,7 @@ impl Input for VendorChange {
     }
 }
 
-async fn vendor_answer(vendor: &str, change: &mut Change) -> Result<Reply, Stop> {
+pub(crate) async fn vendor_answer(vendor: &str, change: &mut Change) -> Result<Reply, Stop> {
     let row: VendorResponse = sqlx::query_as(VENDOR).bind(vendor).fetch_one(change.db()).await.map_err(failed)?;
     Reply::json(&row)
 }

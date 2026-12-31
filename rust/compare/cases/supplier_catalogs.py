@@ -776,3 +776,271 @@ CASES += [
     Case("validation of no list", VALIDATION % "nothing", expect=404, by="python"),
     Case("validation, a role without the permission", VALIDATION % "list_fixed", who="nobody", expect=403),
 ]
+
+# What other modules hear of.
+TABLES[:0] = [P + "stock_movement", P + "gr", P + "po_line", P + "po"]
+POS, STOCK = ROOT + "pos/", ROOT + "stock/"
+DELIVERY = "oe_integrations_delivery"
+MESSAGE = {"INSERT oe_notifications_notification": 1}
+_ruled_seed = seed
+
+
+async def seed_events(world: World) -> None:
+    """Vendors, orders and stock to move, and one record of each kind that nothing holds."""
+    await _ruled_seed(world)
+    for key, status in (("free", "active"), ("paused", "suspended"), ("barred", "blacklisted"), ("ordered", "active")):
+        world.objects[f"vendor_{key}"] = await world.add(
+            P + "vendor", code=f"Z-{key}", name=f"Händler {key}", status=status, currency="EUR", payment_terms_days=30
+        )
+    for key in ("free", "stocked", "ordered"):
+        world.objects[f"item_{key}"] = await world.add(
+            P + "catalog_item",
+            sku=f"Z-{key}",
+            name=f"Artikel {key} ü",
+            unit_of_measure="pcs",
+            reorder_point=Decimal("0"),
+            active=True,
+        )
+    for key, place in (("free", "shared"), ("loose", None), ("far", "foreign"), ("house", "shared"), ("got", "shared")):
+        world.objects[f"warehouse_{key}"] = await world.add(
+            P + "warehouse",
+            code=f"Z-{key}",
+            name=f"Lager {key}",
+            status="active",
+            project_id=world.projects[place] if place else None,
+        )
+    for key, batch, cost, currency in (
+        ("house", "", "3.5000", "EUR"),
+        ("house", "L-1", None, None),
+        ("far", "", None, None),
+    ):
+        await world.add(
+            P + "stock_balance",
+            warehouse_id=world.objects[f"warehouse_{key}"],
+            catalog_item_id=world.objects["item_stocked"],
+            batch_lot=batch,
+            quantity_on_hand=Decimal("10.0000"),
+            quantity_reserved=Decimal("4.0000"),
+            unit_cost_avg=cost and Decimal(cost),
+            currency=currency,
+            cost_state="single" if cost else "unknown",
+        )
+    # Emptied stock does not hold an item or a warehouse.
+    await world.add(
+        P + "stock_balance",
+        warehouse_id=world.objects["warehouse_free"],
+        catalog_item_id=world.objects["item_free"],
+        batch_lot="",
+        quantity_on_hand=Decimal("0"),
+        quantity_reserved=Decimal("0"),
+        cost_state="unknown",
+    )
+    places = [(status, "shared") for status in ("draft", "sent", "acknowledged", "received", "closed", "cancelled")]
+    for number, (status, place) in enumerate([*places, ("far", "foreign")]):
+        found = world.objects[f"po_{status}"] = await world.add(
+            P + "po",
+            number=f"PO-Z-{number}",
+            vendor_id=world.objects["vendor_ordered"],
+            project_id=world.projects[place],
+            status="draft" if status == "far" else status,
+            order_date="2026-01-02",
+            currency="EUR",
+            subtotal=Decimal("25.00"),
+            tax=Decimal("4.75"),
+            total=Decimal("29.75"),
+            terms="30 Tage netto",
+        )
+        for line in range(2):
+            await world.add(
+                P + "po_line",
+                po_id=found,
+                catalog_item_id=None if line else world.objects["item_ordered"],
+                description=f"Bolzen {line} ü",
+                ordered_qty=Decimal("2.5000"),
+                unit_of_measure="pcs",
+                unit_price=Decimal("5.0000"),
+                line_total=Decimal("12.50"),
+                received_qty=Decimal("0"),
+                invoiced_qty=Decimal("0"),
+                discount_pct=None if line else Decimal("12.5000"),
+            )
+    await world.add(
+        P + "gr",
+        number="GR-Z-1",
+        po_id=world.objects["po_received"],
+        warehouse_id=world.objects["warehouse_got"],
+        status="posted",
+        scan_method="manual",
+        photos_json="[]",
+    )
+
+
+seed = seed_events
+
+
+def heard(events: int) -> dict[str, int]:
+    """The deliveries of the webhook that the events of a change leave."""
+    return {f"INSERT {DELIVERY}": events, f"UPDATE {DELIVERY}": events}
+
+
+def changed(table: str, events: int = 1, kind: str = "UPDATE") -> dict[str, int]:
+    return {f"{kind} {P}{table}": 1} | heard(events)
+
+
+def has(**wanted: Any):  # noqa: ANN201
+    return lambda body: all(body[name] == value for name, value in wanted.items())
+
+
+def denied(method: str, name: str, path: str, expect: int, body: object = None, **how: Any) -> list[Case]:
+    """A refusal that Rust words itself, in both languages."""
+    german = {"headers": {"Accept-Language": "de"}}
+    return [
+        write(method, name, path, body, expect, **({"leaves": {}} | how)),
+        write(method, f"{name}, German", path, body, expect, **({"leaves": {}} | german | how)),
+    ]
+
+
+def vendor_moves() -> list[Case]:
+    cases = []
+    for verb, status, told in (("suspend", "suspended", heard(1)), ("blacklist", "blacklisted", heard(2) | MESSAGE)):
+        free, left = VENDORS + "/{vendor_free}/" + verb, {f"UPDATE {P}vendor": 1} | told
+        same = VENDORS + ("/{vendor_paused}/" if verb == "suspend" else "/{vendor_barred}/") + verb
+        odd = "?reason=zahlt%20nicht%2C%20%C3%BC%20%F0%9F%91%B7"
+        cases += [
+            write("PATCH", f"{verb} a vendor", free, check=has(status=status), leaves=left),
+            write("PATCH", f"{verb} a vendor for a reason", free + odd, check=has(status=status), leaves=left),
+            write("PATCH", f"{verb} a vendor, manager", free, who="manager"),
+            write("PATCH", f"{verb} a vendor twice", free, again=400),
+            write("PATCH", f"{verb} a vendor at once", free, together=3, statuses=(200, 400), python_repeats=True),
+            *denied("PATCH", f"{verb}: is so already", same, 400),
+            *denied("PATCH", f"{verb}: from an odd state", VENDORS + "/{vendor_off}/" + verb, 400),
+            refused("PATCH", f"{verb} no vendor", VENDORS + "/{nothing}/" + verb, None, 404),
+            write("PATCH", f"{verb} as editor", free, expect=403, who="ann", leaves={}),
+        ]
+    return [
+        *cases,
+        *denied("PATCH", "suspend: a blacklisted one", VENDORS + "/{vendor_barred}/suspend", 400),
+        write("PATCH", "blacklist: a suspended one", VENDORS + "/{vendor_paused}/blacklist"),
+    ]
+
+
+def removals() -> list[Case]:
+    cases = []
+    for what, path, table, free, holders, who in (
+        ("vendor", VENDORS, "vendor", "vendor_free", ("vendor_ordered", "vendor_plain", "vendor_fixed"), "ann"),
+        ("item", ITEMS, "catalog_item", "item_free", ("item_bolt", "item_ordered", "item_stocked"), "viewer"),
+        ("warehouse", WAREHOUSES, "warehouse", "warehouse_free", ("warehouse_house", "warehouse_got"), "ann"),
+    ):
+        one = f"{path}/{{{free}}}"
+        left = changed(table, kind="DELETE") | ({} if what == "vendor" else {f"DELETE {P}stock_balance": 1})
+        cases += [
+            write("DELETE", f"remove a {what}", one, expect=204, leaves=left),
+            write("DELETE", f"remove a {what}, manager", one, expect=204, who="manager"),
+            write("DELETE", f"remove a {what} twice", one, expect=204, again=404),
+            write("DELETE", f"remove a {what} as {who}", one, expect=403, who=who, leaves={}),
+            *(refused("DELETE", f"remove a {what} in use: {key}", f"{path}/{{{key}}}", None, 409) for key in holders),
+        ]
+    far = WAREHOUSES + "/{warehouse_far}"
+    return [
+        *cases,
+        refused("DELETE", "remove no vendor", VENDORS + "/{nothing}", None, 404),
+        refused("DELETE", "remove no item", ITEMS + "/{nothing}", None, 404),
+        *denied("DELETE", "remove no warehouse", WAREHOUSES + "/{nothing}", 404),
+        *denied("DELETE", "remove a foreign warehouse", far, 404, who="manager"),
+        write("DELETE", "remove a warehouse of no project", WAREHOUSES + "/{warehouse_loose}", expect=204),
+    ]
+
+
+def order_moves() -> list[Case]:
+    cases = []
+    states = ("draft", "sent", "acknowledged", "received", "closed", "cancelled")
+    for verb, status, allowed, told in (
+        ("send", "sent", ("draft",), heard(2) | MESSAGE),
+        ("acknowledge", "acknowledged", ("sent",), heard(1)),
+        ("close", "closed", ("draft", "sent", "acknowledged", "received"), heard(1)),
+    ):
+        first, left = f"{POS}{{po_{allowed[0]}}}/{verb}", {f"UPDATE {P}po": 1} | told
+        ended = POS + "{po_closed}/" + verb
+        cases += [
+            *(
+                write(
+                    "POST",
+                    f"{verb} one that is {state}",
+                    f"{POS}{{po_{state}}}/{verb}",
+                    check=has(status=status),
+                    leaves=left,
+                )
+                if state in allowed
+                else write("POST", f"{verb} one that is {state}", f"{POS}{{po_{state}}}/{verb}", expect=400, leaves={})
+                for state in states
+            ),
+            write("POST", f"{verb}, manager", first, who="manager"),
+            write("POST", f"{verb} twice", first, again=400),
+            write("POST", f"{verb} at once", first, together=3, statuses=(200, 400), python_repeats=True),
+            write("POST", f"{verb} too late, German", ended, expect=400, headers={"Accept-Language": "de"}, leaves={}),
+            refused("POST", f"{verb} no order", POS + "{nothing}/" + verb, None, 404),
+            *denied("POST", f"{verb} a foreign order", POS + "{po_far}/" + verb, 404, who="manager"),
+            write("POST", f"{verb} as editor", first, expect=403, who="ann", leaves={}),
+        ]
+    return cases
+
+
+def stock_moves() -> list[Case]:
+    cases = []
+    base = {"catalog_item_id": "{item_stocked}", "warehouse_id": "{warehouse_house}"}
+    left = changed("stock_balance") | {f"INSERT {P}stock_movement": 1}
+    for verb, project, most in (("reserve", "project_id", "6"), ("issue", "to_project_id", "10")):
+        path = STOCK + verb
+        more = {project: "{shared}", "batch_lot": ""} | ({"notes": "für Haus 2 👷"} if verb == "issue" else {})
+        cases += [
+            write("POST", f"{verb} stock", path, base | {"quantity": "2.5"}, leaves=left, check=has(quantity="2.5000")),
+            write("POST", f"{verb} stock, every field", path, base | more | {"quantity": 2}, leaves=left),
+            write("POST", f"{verb} stock of a batch", path, base | {"quantity": 1, "batch_lot": "L-1"}, leaves=left),
+            write("POST", f"{verb} stock with nulls", path, base | {"quantity": 1, project: None, "batch_lot": None}),
+            write("POST", f"{verb} all there is", path, base | {"quantity": most}, leaves=left),
+            write("POST", f"{verb} stock, finer than stored", path, base | {"quantity": "1.23455"}),
+            write("POST", f"{verb} stock, editor", path, base | {"quantity": 1}, who="ann"),
+            write("POST", f"{verb} stock twice", path, base | {"quantity": 1}, again=200),
+            write("POST", f"{verb} all twice", path, base | {"quantity": most}, again=400),
+            *denied("POST", f"{verb} a little too much", path, 400, base | {"quantity": f"{most}.0001"}),
+            *denied(
+                "POST", f"{verb} out of no warehouse", path, 404, base | {"quantity": 1, "warehouse_id": "{nothing}"}
+            ),
+            *denied(
+                "POST",
+                f"{verb} out of a foreign warehouse",
+                path,
+                404,
+                base | {"quantity": 1, "warehouse_id": "{warehouse_far}"},
+                who="ann",
+            ),
+            *denied(
+                "POST",
+                f"{verb} for a foreign project",
+                path,
+                404,
+                base | {"quantity": 1, project: "{foreign}"},
+                who="ann",
+            ),
+            refused("POST", f"{verb} no item", path, base | {"quantity": 1, "catalog_item_id": "{nothing}"}, 404),
+            refused("POST", f"{verb} nothing", path, base | {"quantity": 0}, 422),
+            refused("POST", f"{verb} next to nothing", path, base | {"quantity": "0.00004"}, 422),
+            refused("POST", f"{verb} without a quantity", path, base, 422),
+            write("POST", f"{verb} as viewer", path, base | {"quantity": 1}, 403, who="viewer", leaves={}),
+        ]
+    absent = base | {"quantity": 1, "batch_lot": "L-9"}
+    return [
+        *cases,
+        refused("POST", "reserve of a batch that is not there", STOCK + "reserve", absent, 400),
+        *denied("POST", "issue of a batch that is not there", STOCK + "issue", 400, absent),
+        refused(
+            "POST", "issue with too long a note", STOCK + "issue", base | {"quantity": 1, "notes": "x" * 1001}, 422
+        ),
+    ]
+
+
+BODY |= {
+    f"POST {STOCK}{verb}": {"catalog_item_id": "{item_stocked}", "warehouse_id": "{warehouse_house}", "quantity": 1}
+    for verb in ("reserve", "issue")
+}
+CASES += [*vendor_moves(), *removals(), *order_moves(), *stock_moves()]

@@ -18,6 +18,7 @@ use sqlx::{FromRow, postgres::PgRow};
 use time::{Date, OffsetDateTime};
 
 mod checks;
+mod events;
 mod generated;
 mod records;
 mod write;
@@ -88,7 +89,7 @@ pub fn module() -> Module {
             State::On,
             list_warehouse_balances,
         );
-    write_more::routes(write::routes(module))
+    events::routes(write_more::routes(write::routes(module)))
 }
 
 /// The projects the user may open, archived ones included. `$1` is the user and `$2` whether they
