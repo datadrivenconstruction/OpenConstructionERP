@@ -20,7 +20,7 @@ use time::Date;
 
 use crate::{Period, Unit, periods, units};
 
-const UNIT_TYPES: [&str; 5] = ["pit", "bench", "block", "stope", "drive"];
+pub(crate) const UNIT_TYPES: [&str; 5] = ["pit", "bench", "block", "stope", "drive"];
 const MATERIALS: [&str; 4] = ["ore", "waste", "low_grade", "other"];
 
 pub(crate) fn routes(module: Module) -> Module {
@@ -91,17 +91,17 @@ pub(crate) fn routes(module: Module) -> Module {
         )
 }
 
-fn done(change: Change, reply: Reply) -> Result<Written, Stop> {
+pub(crate) fn done(change: Change, reply: Reply) -> Result<Written, Stop> {
     let history = History::Silent("the mine survey keeps no history of this");
     Ok(change.done(reply, history, Events::Silent("nor does it publish an event")))
 }
 
-fn refuse(status: StatusCode, detail: &str) -> Stop {
+pub(crate) fn refuse(status: StatusCode, detail: &str) -> Stop {
     Refusal::new(status, detail).into()
 }
 
 /// The project of the row `sql` finds by the id in the path, which locks it, if the user may open it.
-async fn owned(
+pub(crate) async fn owned(
     ctx: &Ctx,
     user: &Principal,
     change: &mut Change,
@@ -123,7 +123,7 @@ async fn unit_of(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<(St
 }
 
 /// A `float` with its bounds; `positive` for `gt=0`, else `ge=0`.
-fn float(most: f64, positive: bool) -> impl Fn(&Value) -> Option<f64> {
+pub(crate) fn float(most: f64, positive: bool) -> impl Fn(&Value) -> Option<f64> {
     move |value| {
         let number = value.as_f64().filter(|number| *number <= most && plain(*number))?;
         (number > 0.0 || !positive && number == 0.0).then_some(number)
@@ -136,7 +136,7 @@ fn quantized(value: f64, places: u32) -> Result<Num, Stop> {
 }
 
 /// The text a numeric column is written with.
-fn column(value: Option<f64>, places: u32) -> Result<Option<String>, Stop> {
+pub(crate) fn column(value: Option<f64>, places: u32) -> Result<Option<String>, Stop> {
     value.map(|value| quantized(value, places).map(|number| number.to_string())).transpose()
 }
 

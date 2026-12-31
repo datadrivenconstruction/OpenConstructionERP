@@ -1,6 +1,8 @@
 //! The mine units and survey periods of a project with their entry counts, and the plain records of
 //! a unit. Computing, confirming, imports of files and claims stay with Python.
 
+mod period;
+mod rules;
 mod write;
 
 use oe_core::{
@@ -15,7 +17,7 @@ pub fn module() -> Module {
     let module = Module::new("mine_survey")
         .get("list_units", "/api/v1/mine-survey/projects/{project_id}/units", read, State::On, list_units)
         .get("list_periods", "/api/v1/mine-survey/projects/{project_id}/periods", read, State::On, list_periods);
-    write::routes(module)
+    period::declare(write::routes(module))
 }
 
 #[derive(Serialize)]
