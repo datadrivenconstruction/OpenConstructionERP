@@ -391,3 +391,145 @@ CASES += [
     ),
     _write("owe, viewer", "POST", _OWED, {"deliverable_type": "model"}, 403, who="viewer", leaves={}),
 ]
+
+
+# -- single requirements: add, delete, change, link ----------------------------------------------
+
+W_BILL, W_PLACE, W_CHILD = ID.format(860), ID.format(861), ID.format(862)
+_written_seed = seed
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    await _written_seed(world)
+    await world.fill("oe_boq_boq", id=W_BILL, project_id=world.projects["mine"], metadata="{}")
+    await world.fill(
+        "oe_boq_position", id=W_PLACE, boq_id=W_BILL, classification="{}", cad_element_ids="[]", metadata="{}"
+    )
+    await world.fill(
+        ITEMS, id=W_CHILD, requirement_set_id=W_SET, parent_requirement_id=W_ITEM, metadata="{}"
+    )
+
+
+ADD_ONE = API + "{set_id}/requirements/"
+ADD_MANY = ADD_ONE + "bulk/"
+DOOM = ADD_ONE + "bulk-delete/"
+ONE_ITEM = ADD_ONE + "{req_id}"
+BIM = ONE_ITEM + "/bim-links/"
+LINK = ONE_ITEM + "/link/{position_id}"
+ATTACH = ONE_ITEM + "/positions/"
+DETACH = ATTACH + "{position_id}"
+_W = f"{API}{W_SET}/requirements/"
+_F = f"{API}{F_SET}/requirements/"
+_ROW = {"entity": "wall", "attribute": "rating"}
+_WHOLE_ROW = {
+    **_ROW, "constraint_type": "min", "constraint_value": " 90 ", "unit": "min", "category": "fire",
+    "priority": "may", "confidence": 0.85, "source_ref": "p.3", "rationale": "«Ü»", "originator": "Owner",
+    "originator_role": "client", "phase": "design", "verification_method": "test",
+    "parent_requirement_id": W_ITEM, "notes": " n ", "metadata": {"z": 1, "a": 2},
+}  # fmt: skip
+BASE = {
+    **BASE,
+    "POST " + ADD_ONE: _W,
+    "POST " + ADD_MANY: _W + "bulk/",
+    "POST " + DOOM: _W + "bulk-delete/",
+    "PATCH " + ONE_ITEM: _W + W_ITEM,
+    "DELETE " + ONE_ITEM: _W + W_ITEM,
+    "PATCH " + BIM: _W + W_ITEM + "/bim-links/",
+    "POST " + LINK: _W + W_ITEM + "/link/" + W_PLACE,
+    "POST " + ATTACH: _W + W_ITEM + "/positions/",
+    "DELETE " + DETACH: _W + W_ITEM + "/positions/" + W_PLACE,
+}
+BODY = {
+    **BODY,
+    "POST " + ADD_ONE: _ROW,
+    "POST " + ADD_MANY: [_ROW],
+    "POST " + DOOM: {"requirement_ids": [W_ITEM]},
+    "PATCH " + ONE_ITEM: {"notes": "after"},
+    "PATCH " + BIM: {"bim_element_ids": [ID.format(870)]},
+    "POST " + ATTACH: {"position_id": W_PLACE},
+}
+
+_MINE, _ABROAD = SET + "/requirements/", FOREIGN_SET + "/requirements/"
+_HELD = API + _MINE + FULL
+# leaves=None: what the subscribers of the events write is Python's.
+CASES += [
+    _write("add one", "POST", API + _MINE, _ROW, 201, leaves=None),
+    _write("add one with everything", "POST", _W, _WHOLE_ROW, 201, who="manager", leaves=None),
+    _write("add one with a whole share", "POST", _W, {**_ROW, "confidence": 1}, 201, who="manager", leaves=None),
+    _write("add one without an entity", "POST", _W, {"attribute": "a"}, 422, who="manager", by="python"),
+    _write("add one, wrong priority", "POST", _W, {**_ROW, "priority": "x"}, 422, who="manager", by="python"),
+    _write("add one, share above one", "POST", _W, {**_ROW, "confidence": 1.5}, 422, who="manager", by="python"),
+    _write("add to no set", "POST", API + UNKNOWN + "/requirements/", _ROW, 404, by="python", leaves={}),
+    _write("add to a foreign set", "POST", _F, _ROW, 404, who="lead", leaves={}),
+    _write("add, viewer", "POST", API + _MINE, _ROW, 403, who="viewer", leaves={}),
+    _write("add two", "POST", _W + "bulk/", [_WHOLE_ROW, _ROW], 201, who="manager", leaves=None),
+    _write("add none", "POST", _W + "bulk/", [], 201, who="manager", leaves={}),
+    _write("add many to a foreign set", "POST", _F + "bulk/", [_ROW], 404, who="lead", leaves={}),
+    _write(
+        "delete several",
+        "POST",
+        _W + "bulk-delete/",
+        {"requirement_ids": [W_ITEM, W_ITEM, F_ITEM, UNKNOWN]},
+        who="manager",
+        leaves=None,
+    ),
+    _write("delete from a foreign set", "POST", _F + "bulk-delete/", {"requirement_ids": [F_ITEM]}, 404, who="lead",
+           leaves={}),
+    _write("delete no list", "POST", _W + "bulk-delete/", {"requirement_ids": []}, 422, who="manager", by="python"),
+    write("a parent deleted", "DELETE", _W + W_ITEM, 204, leaves=None),
+    write("a requirement of another set deleted", "DELETE", _W + F_ITEM, 400, by="python"),
+    write("a foreign requirement deleted", "DELETE", _F + F_ITEM, 404, "lead"),
+    write("a requirement deleted twice", "DELETE", _W + W_ITEM, 204, again=404, leaves=None),
+    write("a requirement deleted at once", "DELETE", _W + W_ITEM, 0, together=4, statuses=(204, 404), leaves=None),
+    _write(
+        "change every field",
+        "PATCH",
+        _HELD,
+        {**_WHOLE_ROW, "status": "verified", "parent_requirement_id": None, "confidence": None},
+        leaves=None,
+    ),
+    _write("change nothing of one", "PATCH", _HELD, {}, leaves={}),
+    _write("change one to the same", "PATCH", _HELD, {"status": "open"}, leaves=None),
+    _write("change one with a null", "PATCH", _HELD, {"entity": None}, 0, by="python", statuses=(409, 422, 500)),
+    _write("change one to no status", "PATCH", _HELD, {"status": "met"}, 422, by="python"),
+    _write("change no requirement", "PATCH", API + _MINE + UNKNOWN, {"notes": "x"}, 404, by="python", leaves={}),
+    _write("change a foreign one", "PATCH", API + _ABROAD + ABROAD, {"notes": "x"}, 404, who="stranger", leaves={}),
+    _write(
+        "pin elements",
+        "PATCH",
+        _HELD + "/bim-links/",
+        {"bim_element_ids": [ID.format(871), ID.format(871).replace("-", ""), "no-id"]},
+        leaves=None,
+    ),
+    _write("replace elements", "PATCH", _HELD + "/bim-links/", {"bim_element_ids": [], "replace": True}, leaves=None),
+    _write("pin through another set", "PATCH", _W + FULL + "/bim-links/", {"bim_element_ids": []}, 400, by="python"),
+    write("link a position", "POST", _W + W_ITEM + "/link/" + W_PLACE, 200, leaves=None),
+    write("link twice", "POST", _W + W_ITEM + "/link/" + W_PLACE, 200, again=200, leaves=None),
+    write("link somebody else's position", "POST", _W + W_ITEM + "/link/" + POSITION, 404, by="python"),
+    _write("attach", "POST", API + _MINE + LEGACY + "/positions/", {"position_id": POSITION}, 201, leaves=None),
+    _write(
+        "attach a suggestion",
+        "POST",
+        _W + W_ITEM + "/positions/",
+        {"position_id": W_PLACE, "link_source": "ai", "notes": " Ü "},
+        201,
+        who="manager",
+        leaves=None,
+    ),
+    _write("attach again", "POST", _HELD + "/positions/", {"position_id": SECOND}, 201, leaves={}),
+    _write(
+        "attach somebody else's position",
+        "POST",
+        _W + W_ITEM + "/positions/",
+        {"position_id": POSITION},
+        404,
+        who="manager",
+        by="python",
+        leaves={},
+    ),
+    Case("detach", _HELD + f"/positions/{SECOND}", method="DELETE", expect=204, leaves=None),
+    Case("detach the single column", API + _MINE + LEGACY + f"/positions/{SECOND}", method="DELETE", expect=204,
+         leaves=None),
+    Case("detach what is not attached", API + _MINE + LEGACY + f"/positions/{POSITION}", method="DELETE", expect=404,
+         by="python", leaves={}),
+]

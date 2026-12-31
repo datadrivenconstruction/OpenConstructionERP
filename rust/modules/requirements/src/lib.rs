@@ -1,7 +1,7 @@
 //! Requirement registers: the sets, their requirements, gate results, priced positions and the
 //! deliverables owed for them.
 //!
-//! Sets and deliverables are added here too, and a set is changed.
+//! Sets and deliverables are added here too, a set is changed, and single requirements are written.
 //! One whole set, the exports and the similarity search stay in Python.
 
 mod vocabulary;
@@ -26,7 +26,7 @@ pub fn module() -> Module {
     let permission = Some("requirements.read");
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_id = Access::NoProject { permission, reason: "the handler checks the project of the row" };
-    write_more::routes(Module::new("requirements"))
+    items::routes(write_more::routes(Module::new("requirements")))
         .get(
             "get_cycle_vocabulary",
             "/api/v1/requirements/vocabulary/",
@@ -693,4 +693,5 @@ async fn stats(ctx: Ctx, _: Principal) -> Outcome {
 }
 
 // Last, so that the macros above are in scope.
+mod items;
 mod write;
