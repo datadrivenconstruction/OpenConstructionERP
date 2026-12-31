@@ -41,11 +41,11 @@ pub(crate) fn finite(value: &Value) -> Option<Num> {
 }
 
 /// `Field(max_digits=18, decimal_places=2)`, which refuses more places and keeps what was sent.
-fn money(value: &Value) -> Option<Num> {
+pub(crate) fn money(value: &Value) -> Option<Num> {
     amount(value).filter(|number| number.places() <= 2).filter(|_| decimal(18, 2)(value).is_some())
 }
 
-fn order(value: &Value) -> Option<i32> {
+pub(crate) fn order(value: &Value) -> Option<i32> {
     whole(i64::from(i32::MIN), i64::from(i32::MAX))(value).and_then(|order| i32::try_from(order).ok())
 }
 
@@ -111,7 +111,7 @@ impl Input for LineChange {
     }
 }
 
-async fn line(change: &mut Change, id: &str) -> Result<LineRow, Stop> {
+pub(crate) async fn line(change: &mut Change, id: &str) -> Result<LineRow, Stop> {
     sqlx::query_as(concat!(
         "SELECT l.id, l.project_id, l.control_account_id, l.code, l.description, l.unit, l.source, ",
         "l.boq_position_id, l.boq_id, l.estimate_quantity AS quantity, l.estimate_unit_rate AS unit_rate, ",
@@ -239,7 +239,7 @@ impl Input for AccountChange {
     }
 }
 
-async fn account(change: &mut Change, id: &str) -> Result<AccountRow, Stop> {
+pub(crate) async fn account(change: &mut Change, id: &str) -> Result<AccountRow, Stop> {
     sqlx::query_as(concat!(
         "SELECT a.id, a.project_id, a.parent_id, a.company_account_id, a.code, a.name, a.title, a.level, ",
         "a.own_amount::text AS own, a.is_leaf_postable, a.classification_standard, a.status, a.sort_order, ",

@@ -2,6 +2,7 @@
 //! and the plain changes of them.
 
 mod budget;
+mod making;
 mod order;
 mod reads;
 mod signals;
@@ -86,6 +87,46 @@ fn writes(module: Module) -> Module {
             of_row,
             State::On,
             signals::delete_budget_line,
+        )
+        .write_body(
+            "create_snapshot",
+            Method::POST,
+            "/api/v1/costmodel/projects/{project_id}/5d/snapshots/",
+            own,
+            State::On,
+            making::create_snapshot,
+        )
+        .write(
+            "generate_cash_flow",
+            Method::POST,
+            "/api/v1/costmodel/projects/{project_id}/5d/generate-cash-flow/",
+            own,
+            State::On,
+            making::generate_cash_flow,
+        )
+        .write_body(
+            "create_control_account",
+            Method::POST,
+            "/api/v1/costmodel/projects/{project_id}/spine/accounts/",
+            own,
+            State::On,
+            making::create_account,
+        )
+        .write_body(
+            "create_cost_line",
+            Method::POST,
+            "/api/v1/costmodel/projects/{project_id}/spine/lines/",
+            own,
+            State::On,
+            making::create_line,
+        )
+        .write(
+            "use_company_account",
+            Method::POST,
+            "/api/v1/costmodel/projects/{project_id}/spine/accounts/from-company/{account_id}/",
+            own,
+            State::On,
+            making::use_company_account,
         )
         .write_body(
             "create_budget_line",

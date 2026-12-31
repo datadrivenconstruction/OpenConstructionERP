@@ -30,7 +30,7 @@ impl<'a> Periods<'a> {
 }
 
 #[derive(FromRow)]
-struct Kept {
+pub(crate) struct Kept {
     id: Id,
     project_id: Id,
     period: String,
@@ -47,7 +47,7 @@ struct Kept {
 }
 
 #[derive(Serialize)]
-struct Snapshot {
+pub(crate) struct Snapshot {
     id: Id,
     project_id: Id,
     period: String,
@@ -69,8 +69,27 @@ fn float(text: &str) -> Result<f64, Stop> {
 }
 
 /// A stored amount, sent through a float and written as a decimal text.
-fn through_float(text: &str) -> Result<String, Stop> {
+pub(crate) fn through_float(text: &str) -> Result<String, Stop> {
     Ok(format!("{:?}", float(text)?))
+}
+
+/// A stored snapshot as the answer shows it.
+pub(crate) fn shown(row: Kept) -> Result<Snapshot, Stop> {
+    Ok(Snapshot {
+        planned_cost: through_float(&row.planned_cost)?,
+        earned_value: through_float(&row.earned_value)?,
+        actual_cost: through_float(&row.actual_cost)?,
+        forecast_eac: float(&row.forecast_eac)?,
+        spi: float(&row.spi)?,
+        cpi: float(&row.cpi)?,
+        id: row.id,
+        project_id: row.project_id,
+        period: row.period,
+        notes: row.notes,
+        metadata_: row.metadata_,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+    })
 }
 
 const SNAPSHOTS: &str = concat!(
@@ -95,24 +114,7 @@ pub async fn snapshots(ctx: Ctx, _: Principal) -> Outcome {
         .fetch_all(&ctx.pool)
         .await
         .map_err(failed)?;
-    let answer = |row: Kept| {
-        Ok::<_, Stop>(Snapshot {
-            planned_cost: through_float(&row.planned_cost)?,
-            earned_value: through_float(&row.earned_value)?,
-            actual_cost: through_float(&row.actual_cost)?,
-            forecast_eac: float(&row.forecast_eac)?,
-            spi: float(&row.spi)?,
-            cpi: float(&row.cpi)?,
-            id: row.id,
-            project_id: row.project_id,
-            period: row.period,
-            notes: row.notes,
-            metadata_: row.metadata_,
-            created_at: row.created_at,
-            updated_at: row.updated_at,
-        })
-    };
-    Reply::json(&rows.into_iter().map(answer).collect::<Result<Vec<_>, _>>()?)
+    Reply::json(&rows.into_iter().map(shown).collect::<Result<Vec<_>, _>>()?)
 }
 
 const METHODS: [&str; 4] = ["best_available", "maximum", "evm_cpi", "manual"];
@@ -313,6 +315,6 @@ pub async fn forecasts(ctx: Ctx, _: Principal) -> Outcome {
             threshold_pct,
         })
     };
-    let items = rows.into_iter().map(answer).collect::<Result<_, _>>()?;
+    let items = rows.into_iter().map(shown).collect::<Result<_, _>>()?;
     Reply::json(&SummaryPage { items, total, offset: asked.offset, limit: asked.limit })
 }

@@ -532,3 +532,67 @@ BASE |= {
     "PATCH /api/v1/costmodel/5d/budget-lines/{line_id}": _HAND,
     "PATCH /api/v1/costmodel/5d/budget-lines/{line_id}/overrun-alert-threshold": _ARM + "?threshold=5",
 }
+
+
+_P = "/api/v1/costmodel/projects/{shared}/"
+_FOREIGN_P = "/api/v1/costmodel/projects/{foreign}/"
+_SNAP, _FLOW = "5d/snapshots/", "5d/generate-cash-flow/"
+_SPINE_A, _SPINE_L = "spine/accounts/", "spine/lines/"
+_USE = _SPINE_A + "from-company/" + ID.format(1) + "/"
+
+
+def made(name: str, path: str, body: Any, table: str = "", expect: int = 201, **how: Any) -> Case:
+    if table:
+        how.setdefault("leaves", {f"INSERT oe_costmodel_{table}": 1} if expect < 300 else {})
+    return Case(name, _P + path, method="POST", body=body, expect=expect, **how)
+
+
+_MONTH = {
+    "period": "2031-01", "planned_cost": "1000.50", "earned_value": "333.3", "actual_cost": "700",
+    "forecast_eac": 1100.5, "spi": 0.95, "cpi": 1.05, "notes": " n ", "metadata": {"z": 1, "a": 2},
+}  # fmt: skip
+CASES += [
+    made("a snapshot, every field", _SNAP, _MONTH, "snapshot"),
+    made("a snapshot, indices worked out", _SNAP, {"period": "2031-02", "planned_cost": 3, "earned_value": 1, "actual_cost": 7}, "snapshot"),
+    made("a snapshot, defaults", _SNAP, {"period": "2031-03"}, "snapshot"),
+    made("a snapshot of a period that is taken", _SNAP, {"period": "2031-04"}, "snapshot", again=409),
+    made("a snapshot with a period of words", _SNAP, {"period": "January"}, "snapshot", 422, by="python"),
+    Case(
+        "a snapshot in a foreign project", _FOREIGN_P + _SNAP, method="POST", body={"period": "2031-01"}, expect=404, leaves={}
+    ),
+    made("a snapshot by a viewer", _SNAP, {"period": "2031-01"}, "snapshot", 403, who="viewer"),
+    made("cash flow from the budget", _FLOW, None),
+    made("cash flow by a viewer", _FLOW, None, expect=403, who="viewer", leaves={}),
+    Case("cash flow without a budget", "/api/v1/costmodel/projects/{own}/" + _FLOW, method="POST", expect=404, leaves={}),
+    Case("cash flow of a foreign project", _FOREIGN_P + _FLOW, method="POST", expect=404, leaves={}),
+    made("a control account, every field", _SPINE_A, {
+        "code": " Z-9 ", "title": "Rohbau", "classification_standard": "din276", "status": "closed",
+        "sort_order": 4, "own_amount": "12.5", "is_leaf_postable": False, "metadata": {"z": 1, "a": 2},
+    }, "control_account"),
+    made("a control account, the code as name", _SPINE_A, {"code": "Z-10"}, "control_account"),
+    made("a control account twice", _SPINE_A, {"code": "Z-11"}, "control_account", again=409),
+    made("a control account under an unknown one", _SPINE_A, {"code": "Z-12", "parent_id": ID.format(999)}, "control_account", 400, by="python"),
+    made("a control account with three places", _SPINE_A, {"code": "Z-13", "own_amount": "1.005"}, "control_account", 422, by="python"),
+    made("a control account by a viewer", _SPINE_A, {"code": "Z-14"}, "control_account", 403, who="viewer"),
+    made("a cost line, every field", _SPINE_L, {
+        "code": "L-9", "description": " d ", "unit": "m2", "source": "boq", "estimate_quantity": "2.50",
+        "estimate_unit_rate": "10", "estimate_amount": "25.000", "currency": "CHF", "status": "closed",
+        "metadata": {"z": 1, "a": 2},
+    }, "cost_line"),
+    made("a cost line, the currency of the project", _SPINE_L, {"code": "L-10"}, "cost_line"),
+    made("a cost line twice", _SPINE_L, {"code": "L-11"}, "cost_line", again=409),
+    made("a cost line on an unknown account", _SPINE_L, {"code": "L-12", "control_account_id": ID.format(999)}, "cost_line", 400, by="python"),
+    made("a cost line by a viewer", _SPINE_L, {"code": "L-13"}, "cost_line", 403, who="viewer"),
+    Case("a company account taken into a project", _P + _USE, method="POST", again=200,
+         leaves={"INSERT oe_costmodel_control_account": 1}),
+    Case("a company account that is retired", _P + _USE.replace(ID.format(1), ID.format(3)), method="POST", expect=409, by="python", leaves={}),
+    Case("an unknown company account", _P + _USE.replace(ID.format(1), ID.format(999)), method="POST", expect=404, by="python", leaves={}),
+    Case("a company account by a viewer", _P + _USE, method="POST", expect=403, who="viewer", leaves={}),
+]  # fmt: skip
+
+BODY |= {
+    "POST /api/v1/costmodel/projects/{project_id}/5d/snapshots/": {"period": "2031-09"},
+    "POST /api/v1/costmodel/projects/{project_id}/spine/accounts/": {"code": "Z-1"},
+    "POST /api/v1/costmodel/projects/{project_id}/spine/lines/": {"code": "L-1"},
+}
+BASE |= {"POST /api/v1/costmodel/projects/{project_id}/spine/accounts/from-company/{account_id}/": _P + _USE}
