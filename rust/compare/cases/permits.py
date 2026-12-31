@@ -3,6 +3,7 @@
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
+import catalogues
 from kit import Case, World
 
 TABLES = [
@@ -13,7 +14,11 @@ TABLES = [
     "oe_permits_application",
     "oe_permits_requirement",
     "oe_permits_roadmap",
+    *catalogues.TABLES,
 ]
+CHANGES = "/api/v1/permits/catalogues/{}/diff"
+OWN = "9e4a0000-0000-4000-8099-00000000000{}"
+BASE = {"/api/v1/permits/catalogues/{catalogue_id}/diff": CHANGES.format(OWN.format(1)) + "?from=1&to=2"}
 API = "/api/v1/permits/projects/"
 SHARED = API + "{shared}/"
 MINE = API + "{mine}/"
@@ -54,6 +59,7 @@ def at(minute: int) -> datetime:
 
 async def seed(world: World) -> None:
     ann, ben, manager = world.people["ann"], world.people["ben"], world.people["manager"]
+    await catalogues.seed(world, "permit_type", OWN)
     count = 0
 
     async def add(table: str, project: str, **values: Any) -> str:
@@ -289,4 +295,9 @@ CASES = [
     Case("a condition of another project", SHARED + "conditions/{condition_id_own}", expect=404, by="python"),
     Case("no condition", SHARED + "conditions/" + NOBODY, expect=404, by="python"),
     Case("one condition, stranger", SHARED + "conditions/{condition_id_shared}", who="stranger", expect=404),
+]
+CASES += [
+    *catalogues.changed(CHANGES, OWN, "permit_types", "condition_kinds"),
+    catalogues.another_kind(CHANGES, OWN),
+    Case("changes without the permission", CHANGES.format(OWN.format(1)) + "?from=1&to=2", who="nobody", expect=403),
 ]

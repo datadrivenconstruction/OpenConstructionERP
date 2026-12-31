@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use guards::Caller;
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, ask,
+    catalogues::{self, Named},
     stored::{Id, Stored, failed},
     text::is_id,
 };
@@ -39,6 +40,21 @@ pub fn module() -> Module {
             State::On,
             condition,
         )
+        .get(
+            "diff_catalogue",
+            "/api/v1/permits/catalogues/{catalogue_id}/diff",
+            Access::NoProject {
+                permission: Some(READ),
+                reason: "a catalogue belongs to the user who wrote it, and only that user finds it",
+            },
+            State::On,
+            diff_catalogue,
+        )
+}
+
+async fn diff_catalogue(ctx: Ctx, user: Principal) -> Outcome {
+    let named = Named { module: "permits", prefix: "permits.errors" };
+    catalogues::changes(&ctx, &user, Some("permit_type"), named).await
 }
 
 fn caller(ctx: &Ctx, user: &Principal) -> Result<Caller, Stop> {
