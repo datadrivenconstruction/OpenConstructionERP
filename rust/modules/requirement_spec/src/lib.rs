@@ -6,6 +6,7 @@ use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, json, moment,
     stored::{Id, alike, failed},
 };
+mod reads;
 mod write;
 
 use serde::Serialize;
@@ -18,7 +19,7 @@ mod write_more;
 pub fn module() -> Module {
     let read = Access::Project { permission: Some("requirement_spec.read"), rule: Rule::Shared };
     let edit = Access::Project { permission: Some("requirement_spec.edit"), rule: Rule::Shared };
-    write_more::routes(Module::new("requirement_spec"))
+    reads::routes(write_more::routes(Module::new("requirement_spec")))
         .write_body(
             "set_profile_active",
             Method::PATCH,

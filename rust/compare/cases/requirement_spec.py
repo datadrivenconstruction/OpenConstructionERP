@@ -372,3 +372,37 @@ CASES += [
     link_case("new link on a foreign article", LINK, 404, path=API + "articles/{article_id_foreign}/targets"),
     link_case("new link as viewer", LINK, 403, who="viewer"),
 ]
+
+# ── Bill items, the change feed and the resolution queue ─────────────────────
+
+_MINE = API.replace("{shared}", "{mine}")
+_RESOLVE = _MINE + "requirements/{linkable_mine}/resolution"
+CASES += [
+    Case("bill items", API + "boq-items"),
+    Case("bill items by a word", API + "boq-items?q=%20a%20"),
+    Case("bill items, a percent sign", API + "boq-items?q=%25", check=lambda body: body["truncated"] is False),
+    Case("changes", API + "changes"),
+    Case("changes, one at a time", API + "changes?limit=1"),
+    Case(
+        "changes after a moment",
+        API + "changes?cursor=2026-05-06T07%3A09%3A09.001000%2B00%3A00%7C00000000-0000-4000-8000-000000000000",
+    ),
+    Case("changes of one kind", API + "changes?kind=release"),
+    Case("changes of no kind known", API + "changes?kind=other", check=lambda body: body["items"] == []),
+    Case("changes with a bad cursor", API + "changes?cursor=x", expect=422, by="python"),
+    Case("resolution queue", API + "resolution"),
+    Case("resolution queue, another project", API.replace("{shared}", "{foreign}") + "resolution", expect=404),
+    Case("set aside", _RESOLVE, method="POST", body={"action": "not_applicable", "note": "Ü"}, expect=200),
+    Case("reopen with nothing to undo", _RESOLVE, method="POST", body={"action": "reopen"}, expect=200),
+    Case("confirm without targets", _RESOLVE, method="POST", body={"action": "confirm"}, expect=422, by="python"),
+    Case("decide nothing known", _RESOLVE, method="POST", body={"action": "forget"}, expect=422, by="python"),
+    Case(
+        "decide as a viewer",
+        _RESOLVE,
+        method="POST",
+        body={"action": "reopen"},
+        expect=403,
+        who="viewer",
+        by="python",
+    ),
+]
