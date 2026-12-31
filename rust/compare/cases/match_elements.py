@@ -16,6 +16,7 @@ PROMPTS = [MADE.format(at) for at in range(3)]
 
 
 async def seed(world: World) -> None:
+    await _system_prompts(world)
     for at, owner in enumerate(("ann", "ann", "ben")):
         await world.add(
             "oe_costs_item",
@@ -275,4 +276,27 @@ CASES += [
     touch("touch: unknown, German", UNKNOWN, 404, headers=GERMAN),
     touch("touch: of a foreign project", SESSIONS[3], 404, who="stranger"),
     touch("touch: by someone outside", SESSIONS[0], 404, who="stranger"),
+]
+
+# ── The list of prompts ──────────────────────────────────────────────────────
+
+_LIST = ROOT + "prompt-templates"
+_SYSTEM = (
+    ("schema.header_aggregation", "Header aggregation (sum / mean / first)"),
+    ("filter.building_classifier", "Building vs non-building filter"),
+    ("group.key_picker", "Group-by key picker"),
+    ("match.cost_agent", "AI cost agent"),
+)
+
+
+async def _system_prompts(world: World) -> None:
+    for at, (key, name) in enumerate(_SYSTEM):
+        await world.add(
+            PROMPT, id=MADE.format(90 + at), key=key, name=name, system_prompt="s", user_template="t", is_system=True
+        )
+
+
+CASES += [
+    Case("prompts", _LIST),
+    Case("prompts of one stage", _LIST + "?key=prompt-1"),
 ]

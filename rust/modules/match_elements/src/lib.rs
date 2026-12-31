@@ -2,7 +2,7 @@
 
 use http::Method;
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, projects,
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, projects,
     stored::{Fraction, Id, Record, Stored},
     text::py_strip,
 };
@@ -34,6 +34,13 @@ pub fn module() -> Module {
             State::On,
             list_project_bim_models,
         );
+    let reads = reads.get(
+        "list_prompt_templates",
+        "/api/v1/match-elements/prompt-templates",
+        Access::SignedIn,
+        State::On,
+        list_prompt_templates,
+    );
     writes(reads)
 }
 
@@ -170,6 +177,27 @@ async fn get_prompt_template(ctx: Ctx, user: Principal) -> Outcome {
         sqlx::query_as(PROMPT_SEEN).bind(ctx.id("template_id")?).bind(&user.id).fetch_optional(&ctx.pool).await?;
     // Python refuses in the language of the request.
     Reply::json(&row.ok_or(Stop::Forward("no such prompt for this user"))?)
+}
+
+const PROMPTS: &str = prompt_rows!(
+    "(t.is_system OR t.created_by = $1) AND ($2::text IS NULL OR t.key = $2) \
+     ORDER BY t.key, t.is_system DESC, t.version DESC"
+);
+
+/// The rows `pipeline.SYSTEM_PROMPT_SEEDS` writes on the first listing: how many are there.
+const SEEDED: &str = "SELECT count(DISTINCT t.key) FROM oe_match_elements_prompt_template t WHERE t.created_by IS NULL \
+     AND (t.key, t.name) IN (('schema.header_aggregation', 'Header aggregation (sum / mean / first)'), \
+     ('filter.building_classifier', 'Building vs non-building filter'), \
+     ('group.key_picker', 'Group-by key picker'), ('match.cost_agent', 'AI cost agent'))";
+
+async fn list_prompt_templates(ctx: Ctx, user: Principal) -> Outcome {
+    let key = ask::text(&ctx, "key", 0, 64)?.filter(|key| !key.is_empty());
+    let seeded: i64 = sqlx::query_scalar(SEEDED).fetch_one(&ctx.pool).await?;
+    if seeded < 4 {
+        return Err(Stop::Forward("Python writes the system prompts first"));
+    }
+    let rows: Vec<Prompt> = sqlx::query_as(PROMPTS).bind(&user.id).bind(&key).fetch_all(&ctx.pool).await?;
+    Reply::json(&rows)
 }
 
 #[derive(Debug, Serialize, FromRow)]
