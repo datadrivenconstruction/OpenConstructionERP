@@ -19,10 +19,16 @@ pub fn module() -> Module {
         permission: Some("ai_estimator.read"),
         reason: "the handler checks the project the run belongs to",
     };
+    let listed = Access::NoProject {
+        permission: Some("ai_estimator.read"),
+        reason: "the handler checks the project asked for, or lists only those of the user",
+    };
     Module::new("ai_estimator")
         .shipped("get_meta", "/api/v1/ai-estimator/meta", Access::Permission("ai_estimator.read"))
         .shipped("list_catalogues", "/api/v1/ai-estimator/catalogues", Access::Permission("ai_estimator.read"))
         .shipped("list_project_types", "/api/v1/ai-estimator/project-types", Access::Permission("ai_estimator.read"))
+        .get("list_runs", "/api/v1/ai-estimator/runs", listed, State::On, list_runs)
+        .reading(|ctx| runs_asked(ctx).map(drop))
         .get("get_run", "/api/v1/ai-estimator/runs/{run_id}", read, State::On, get_run)
         .get("list_groups", "/api/v1/ai-estimator/runs/{run_id}/groups", read, State::On, list_groups)
         .get("get_group", "/api/v1/ai-estimator/runs/{run_id}/groups/{group_id}", read, State::On, get_group)
@@ -136,6 +142,104 @@ async fn get_run(ctx: Ctx, user: Principal) -> Outcome {
         return Err(UNSURE);
     }
     Reply::json(&run)
+}
+
+// ── The list of runs ─────────────────────────────────────────────────────────
+
+/// The statuses that count as decided by a person.
+const RUN_COUNTS: &str = "SELECT count(*) AS groups, \
+     count(*) FILTER (WHERE g.status IN ('confirmed', 'overridden', 'applied')) AS confirmed, \
+     count(*) FILTER (WHERE g.status = 'applied') AS applied \
+     FROM oe_ai_estimator_group g WHERE g.run_id = r.id";
+
+const SOURCES: [&str; 10] = ["text", "excel", "gaeb", "bim", "dwg", "pdf", "photo", "documents", "takeoff", "boq"];
+
+/// The project asked for, or without one the projects the user owns, or is in by team or company.
+const IN_SCOPE: &str = "CASE WHEN $1::text IS NOT NULL THEN r.project_id = $1 ELSE r.project_id IN ( \
+     SELECT j.id FROM oe_projects_project j WHERE j.owner_id = $2 \
+     OR j.id IN (SELECT t.project_id FROM oe_teams_membership m JOIN oe_teams_team t ON t.id = m.team_id \
+                  WHERE m.user_id = $2) \
+     OR COALESCE(j.legal_entity_id, (SELECT id FROM oe_legal_entities_entity WHERE is_default LIMIT 1)) \
+        IN (SELECT legal_entity_id FROM oe_legal_entities_member WHERE user_id = $2)) END";
+
+#[derive(Serialize, FromRow)]
+struct Listed {
+    id: Id,
+    project_id: Id,
+    name: Option<String>,
+    #[sqlx(skip)]
+    source: Option<String>,
+    #[serde(skip)]
+    source_inputs: Stored<Record>,
+    status: String,
+    current_stage: String,
+    #[serde(rename = "group_count")]
+    groups: i64,
+    #[serde(rename = "confirmed_count")]
+    confirmed: i64,
+    #[serde(rename = "applied_count")]
+    applied: i64,
+    model_used: Option<String>,
+    grand_total: Option<String>,
+    currency: Option<String>,
+    boq_id: Option<Id>,
+    created_at: String,
+    updated_at: String,
+}
+
+fn runs_asked<'a>(ctx: &'a Ctx) -> Result<(Option<&'a str>, i64, i64), Stop> {
+    let project = ask::id(ctx, "project_id")?;
+    let limit = ask::whole(ctx, "limit", 1, 1000)?.unwrap_or(50);
+    let offset = ask::whole(ctx, "offset", 0, i64::MAX)?.unwrap_or(0);
+    Ok((project, limit, offset))
+}
+
+#[derive(Serialize)]
+struct Runs {
+    total: i64,
+    runs: Vec<Listed>,
+}
+
+async fn list_runs(ctx: Ctx, user: Principal) -> Outcome {
+    let (project, limit, offset) = runs_asked(&ctx)?;
+    if let Some(project) = project {
+        projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
+    }
+    let total: i64 =
+        sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT count(*) FROM oe_ai_estimator_run r WHERE {IN_SCOPE}")))
+            .bind(project)
+            .bind(&user.id)
+            .fetch_one(&ctx.pool)
+            .await
+            .map_err(failed)?;
+    let page = format!(
+        "SELECT r.id, r.project_id, r.name, {} r.status, r.current_stage, c.groups, c.confirmed, c.applied, \
+         r.model_used, NULLIF(r.grand_total, '') AS grand_total, r.currency, r.boq_id, {} AS created_at, \
+         {} AS updated_at FROM oe_ai_estimator_run r CROSS JOIN LATERAL ({RUN_COUNTS}) c \
+         WHERE {IN_SCOPE} ORDER BY r.created_at DESC LIMIT $3 OFFSET $4",
+        or_empty!("source_inputs", "{}"),
+        moment!("r.created_at"),
+        moment!("r.updated_at"),
+    );
+    let mut runs: Vec<Listed> = sqlx::query_as(sqlx::AssertSqlSafe(page))
+        .bind(project)
+        .bind(&user.id)
+        .bind(limit)
+        .bind(offset)
+        .fetch_all(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    for run in &mut runs {
+        run.source = match run.source_inputs.0.get("source") {
+            None | Some(Value::Null) => None,
+            Some(Value::String(source)) if SOURCES.contains(&source.as_str()) => Some(source.clone()),
+            Some(_) => return Err(UNSURE),
+        };
+        if !run.grand_total.as_deref().is_none_or(plain_decimal) {
+            return Err(UNSURE);
+        }
+    }
+    Reply::json(&Runs { total, runs })
 }
 
 #[derive(FromRow)]

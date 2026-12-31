@@ -14,3 +14,6 @@ oe-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sqlx.workspace = true
+
+[package.metadata.python]
+reads = ["backend/app/modules/legal_entities/access.py", "backend/app/modules/teams/access.py"]

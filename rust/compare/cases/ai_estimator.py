@@ -160,6 +160,9 @@ async def seed(world: World) -> None:
         await world.fill(STEP, id=ID.format(20 + at), created_at=START + timedelta(seconds=at), **row)
 
 
+LISTED = "/api/v1/ai-estimator/runs"
+IN_SHARED = LISTED + "?project_id={shared}"
+
 EMPTY: list[Case] = []
 
 CASES = [
@@ -188,6 +191,23 @@ CASES = [
     Case("steps, none", run(BARE) + "/steps", check=lambda b: b == []),
     Case("steps, too many", run(RUN) + "/steps?limit=2001", expect=422, by="python"),
     Case("steps of a run of others", run(FOREIGN) + "/steps", who="stranger", expect=404),
+]
+CASES += [
+    Case("runs of a project", IN_SHARED, check=lambda body: body["total"] == 2 and body["runs"][0]["id"] == BARE),
+    Case("runs, a page", IN_SHARED + "&limit=1&offset=1", check=lambda body: body["runs"][0]["group_count"] == 3),
+    Case("runs past the end", IN_SHARED + "&offset=9", check=lambda body: body["runs"] == [] and body["total"] == 2),
+    Case("runs of a foreign project", LISTED + "?project_id={foreign}", who="stranger", expect=404),
+    Case("runs of a company one is not of", LISTED + "?project_id={foreign}", who="lead", expect=404),
+    Case("runs of the default company", LISTED + "?project_id={foreign}", who="clerk", check=lambda b: b["total"] == 1),
+    Case("every run of a member", LISTED, check=lambda body: body["total"] == 2),
+    Case("every run of the owner", LISTED, who="ben", check=lambda body: body["total"] == 3),
+    Case("every run of the default company", LISTED, who="clerk", check=lambda body: body["total"] >= 1),
+    Case("every run of an outsider", LISTED, who="stranger", check=lambda body: body["total"] == 0),
+    Case("every run, an administrator by team like anybody", LISTED, who="admin", check=lambda b: b["total"] == 2),
+    Case("runs for a role without the permission", LISTED, who="nobody", expect=403),
+    Case("runs without sign-in", LISTED, who=None, expect=401),
+    Case("runs, too many", LISTED + "?limit=1001", expect=422, by="python"),
+    Case("runs of a project that is none", LISTED + "?project_id=x", expect=422, by="python"),
 ]
 CASES += shipped.cases(
     "/api/v1/ai-estimator/meta",
