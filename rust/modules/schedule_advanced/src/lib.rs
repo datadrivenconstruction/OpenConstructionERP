@@ -2,6 +2,7 @@
 //!
 //! Lists end their order in the id: equal dates or times would else change places between reads.
 
+mod critical;
 mod dashboard;
 mod delay;
 mod delay_write;
@@ -81,6 +82,41 @@ pub fn module() -> Module {
             State::On,
             lps::board,
         )
+        .write_body(
+            "run_cpm",
+            Method::POST,
+            "/api/v1/schedule-advanced/cpm",
+            Access::Permission(READ),
+            State::On,
+            critical::run,
+        )
+        .write(
+            "compute_cpm_for_schedule",
+            Method::POST,
+            "/api/v1/schedule-advanced/{schedule_id}/compute-cpm",
+            Access::NoProject {
+                permission: Some("schedule_advanced.update"),
+                reason: "the handler checks the project of the schedule",
+            },
+            State::On,
+            critical::compute,
+        )
+        .write_rows(
+            "baseline_delta",
+            Method::POST,
+            "/api/v1/schedule-advanced/baselines/{bid}/delta",
+            records,
+            State::On,
+            critical::baseline_delta,
+        )
+        .get(
+            "preview_delay_windows",
+            "/api/v1/schedule-advanced/delay-analyses/{analysis_id}/windows/preview",
+            records,
+            State::On,
+            critical::preview_windows,
+        )
+        .reading(|ctx| critical::mode(ctx).map(drop))
         .get(
             "look_ahead_readiness",
             "/api/v1/schedule-advanced/look-aheads/{la_id}/readiness",

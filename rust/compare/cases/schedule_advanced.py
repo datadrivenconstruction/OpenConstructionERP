@@ -28,6 +28,8 @@ TABLES = [
         "master_schedule",
     )
 ] + [
+    "oe_schedule_advanced_baseline_delta",
+    "oe_schedule_relationship",
     "oe_schedule_activity",
     "oe_schedule_schedule",
     "oe_schedule_advanced_weekly_commitment",
@@ -370,6 +372,7 @@ async def seed(world: World) -> None:
     for table, key in (("takt_schedule", FOREIGN_TAKT), ("baseline", FOREIGN_KEPT)):
         await world.add(PREFIX + table, id=key, master_schedule_id=MASTER, name="foreign", **PLAIN[table])
     await writes_rows(world, like)
+    await path_rows(world)
 
     async def calendar(key: str | None, project: str, name: str, **values: Any) -> None:
         row = {
@@ -451,6 +454,36 @@ MASTERS, PHASES, AHEADS = f"{API}/master-schedules/", f"{API}/phase-plans/", f"{
 HOLDS, WEEKS, PROMISES = f"{API}/constraints/", f"{API}/weekly-work-plans/", f"{API}/commitments/"
 REASONS, CALENDARS, TAKTS = f"{API}/rncs/", f"{API}/calendars/", f"{API}/takt-schedules/"
 DAYS = {"planned_start": "2026-03-02", "planned_finish": "2026-03-27"}
+
+
+#: The programme under the board, with its first three tasks.
+W_SCHEDULE, W_DIG, W_POUR, W_CURE = (ID.format(i) for i in (41, 50, 51, 52))
+W_MOVED, W_CUT = W.format(94), W.format(95)
+
+
+async def path_rows(world: World) -> None:
+    """Links in the board's programme, a baseline with tasks and an analysis to cut."""
+    old = datetime(2019, 1, 7, tzinfo=UTC)
+    shared = world.projects["shared"]
+    for before, after, kind, lag in ((W_DIG, W_POUR, "SS", 2), (W_DIG, W_CURE, "FS", 0)):
+        await world.add(
+            "oe_schedule_relationship", schedule_id=W_SCHEDULE, predecessor_id=before, successor_id=after,
+            relationship_type=kind, lag_days=lag, metadata="{}",
+        )  # fmt: skip
+    rows = [
+        {"task_ref": W_DIG, "planned_start": "2019-01-07", "planned_finish": "2019-01-10"},
+        {"id": W_POUR, "planned_finish": "2019-01-20T00:00:00"},
+        {"task_ref": "not an id", "planned_finish": "2019-01-20"},
+        {"task_ref": W_CURE},
+    ]
+    await world.add(
+        PREFIX + "baseline", id=W_MOVED, master_schedule_id=W_MASTER, name="moved", captured_at=None,
+        snapshot=json.dumps({"tasks": rows}), notes="", status="active", created_at=old,
+    )  # fmt: skip
+    await world.add(
+        PREFIX + "delay_analysis", id=W_CUT, project_id=shared, schedule_id=W_SCHEDULE, method="windows",
+        name="cut", status="draft", total_entitlement_days=0, data_date="2026-12-01", created_at=old,
+    )  # fmt: skip
 
 
 async def writes_rows(world: World, like: Any) -> None:
@@ -1356,7 +1389,73 @@ DELAYS = [
 ]
 
 
+CHAIN = [
+    {"id": "A", "duration": 3},
+    {"id": "B", "duration": 5, "predecessors": ["A"], "name": "Rohbau"},
+    {"id": "C", "duration": 2, "predecessors": ["A"]},
+]
+PATH, MOVE = f"{API}/cpm", f"{API}/{W_SCHEDULE}/compute-cpm"
+DELTA = f"{API}/baselines/{W_MOVED}/delta"
+SENT = [
+    {"task_ref": W_DIG, "planned_start": "2019-01-08", "planned_finish": "2019-01-15"},
+    {"id": W_POUR, "planned_finish": "2019-01-18"},
+    {"name": "no key"},
+]
+CUT = f"{API}/delay-analyses/{W_CUT}/windows/preview"
+ACTIVITIES = "UPDATE oe_schedule_activity"
+DELTAS = f"INSERT {PREFIX}baseline_delta"
+
+PATHS_CASES = [
+    post("path: by predecessors", PATH, {"activities": CHAIN}, 200, check=lambda b: b["project_finish_workday"] == 8),
+    post(
+        "path: by dependencies",
+        PATH,
+        {
+            "activities": CHAIN,
+            "dependencies": [{"predecessor": "B", "successor": "C"}, {"predecessor": "X", "successor": "A"}],
+        },
+        200,
+    ),
+    post(
+        "path: a circle",
+        PATH,
+        {"activities": [{"id": "A", "duration": 1, "predecessors": ["B"]}, {"id": "B", "predecessors": ["A"]}]},
+        200,
+    ),
+    post("path: nothing", PATH, {"activities": []}, 200),
+    post("path: days under nothing", PATH, {"activities": [{"id": "A", "duration": -1}]}, 422, by="python"),
+    post("path: no permission", PATH, {"activities": []}, 403, who="nobody"),
+    post(
+        "computed",
+        MOVE,
+        None,
+        200,
+        {ACTIVITIES: 9},
+        check=lambda b: b["num_activities"] == 9 and b["project_duration_days"] == 10,
+    ),
+    post("computed, twice", MOVE, None, 200, {ACTIVITIES: 9}, again=200),
+    post("computed: unknown", f"{API}/{UNKNOWN}/compute-cpm", None, 404),
+    post("computed: foreign", f"{API}/{FOREIGN_PLAN}/compute-cpm", None, 404),
+    post("computed: by a viewer", MOVE, None, 403, who="viewer"),
+    post("moved", DELTA, SENT, 200, {DELTAS: 3}, check=lambda b: b["delayed_tasks"] == 1 and b["total_tasks"] == 3),
+    post("moved: nothing sent", DELTA, [], 200, {DELTAS: 3}),
+    post("moved, twice", DELTA, SENT, 200, {DELTAS: 3}, again=200),
+    post("moved: unknown baseline", f"{API}/baselines/{UNKNOWN}/delta", [], 404),
+    post("moved: foreign baseline", f"{API}/baselines/{FOREIGN_KEPT}/delta", [], 404),
+    *(
+        Case(f"cut by {mode}", f"{CUT}?mode={mode}", check=lambda body: len(body["windows"]) > 0)
+        for mode in ("snapshot", "month", "quarter")
+    ),
+    Case("cut, no mode", CUT, check=lambda body: body["mode"] == "snapshot"),
+    Case("cut by nothing", f"{CUT}?mode=year", expect=422, by="python"),
+    Case("cut: no schedule", f"{API}/delay-analyses/{BARE}/windows/preview", expect=422),
+    Case("cut: someone else's", f"{API}/delay-analyses/{FOREIGN_ANALYSIS}/windows/preview", expect=404),
+    Case("cut: unknown", f"{API}/delay-analyses/{UNKNOWN}/windows/preview", expect=404),
+]
+
+
 CASES = [
+    *PATHS_CASES,
     *map(as_answered, WRITTEN),
     *(
         Case(f"{who}: {path}", f"{API}/{path.format(key)}", who=who, expect=expect)
