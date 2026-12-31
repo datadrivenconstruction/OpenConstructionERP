@@ -2496,3 +2496,75 @@ CASES += [
     remove("remove a contract of someone else", R_BARE, 404, who="stranger"),
     remove("remove without the right", R_BARE, 403, who="viewer"),
 ]
+
+async def sign_up(world: World) -> None:
+    await world.add(
+        "oe_signing_session",
+        project_id=world.projects["shared"],
+        document_ref=f"contract:{WC['shared']}",
+        document_content_hash="x",
+        title="Vertrag",
+    )
+
+
+CASES += [
+    post("a party of a contract to be signed", _NEW_PARTIES, {"contract_id": _WC}, "party", by="python", before=sign_up),
+]
+
+# -- changing a line --------------------------------------------------------------------------------------------------
+
+_LINE_ONE = f"{CONTRACTS}/lines/{{line_id_shared}}"
+_LINE = {
+    "parent_line_id": None,
+    "code": "  01.02 ",
+    "description": "Mauerwerk",
+    "scope_section": "Rohbau",
+    "line_type": "material",
+    "unit": "m2",
+    "quantity": "12.34567",
+    "unit_rate": "7.891",
+    "order_index": 3,
+}
+RECORDS |= {f"PATCH {CONTRACTS}/lines/{{line_id}}": True}
+BASE |= {f"PATCH {CONTRACTS}/lines/{{line_id}}": _LINE_ONE}
+BODY |= {f"PATCH {CONTRACTS}/lines/{{line_id}}": {"description": "neu"}}
+
+
+async def put_in_force(world: World) -> None:
+    await world.db.execute("UPDATE oe_contracts_contract SET status = 'active' WHERE id = $1", WC["shared"])
+
+async def link_line(world: World) -> None:
+    await world.db.execute(
+        "UPDATE oe_contracts_contract_line SET metadata = $2::text::json, cost_line_id = NULL WHERE id = $1",
+        world.objects["line_id_shared"],
+        f'{{"boq_position_id": "{UNKNOWN}"}}',
+    )
+
+
+CASES += [
+    patch("line: every field", _LINE_ONE, _LINE, "contract_line"),
+    patch("line: the quantity alone", _LINE_ONE, {"quantity": -2}, "contract_line"),
+    patch("line: the same twice", _LINE_ONE, _LINE, "contract_line", again=200, leaves={"UPDATE oe_contracts_contract_line": 2}),
+    patch("line: at once", _LINE_ONE, _LINE, "contract_line", together=3),
+    patch("line: nothing sent", _LINE_ONE, {}, "contract_line", 0, by="python", leaves=None),
+    patch("line: a code of null", _LINE_ONE, {"code": None}, "contract_line", 0, by="python", leaves={}),
+    patch("line: metadata", _LINE_ONE, {"metadata": {"a": 1}}, "contract_line", 0, by="python", leaves=None),
+    patch("line: an unknown kind", _LINE_ONE, {"line_type": "x"}, "contract_line", 422, by="python"),
+    patch("line: too much", _LINE_ONE, {"quantity": "1e16"}, "contract_line", 422, by="python"),
+    patch("line: unknown", f"{CONTRACTS}/lines/{UNKNOWN}", _LINE, "contract_line", 404, by="python"),
+    patch("line: of someone else", _LINE_ONE, _LINE, "contract_line", 404, who="stranger"),
+    patch("line: by a viewer", _LINE_ONE, _LINE, "contract_line", 403, who="viewer", by="python"),
+    patch("line: of a contract in force", _LINE_ONE, _LINE, "contract_line", 409, by="python", before=put_in_force),
+    patch("line: linked and without a cost line", _LINE_ONE, _LINE, "contract_line", by="python", leaves=None, before=link_line),
+]
+
+
+# -- what was billed on the schedule of values ------------------------------------------------------------------------
+
+CASES += [
+    Case("sov status", ONE + "/sov-status"),
+    Case("sov status of a bare contract", f"{CONTRACTS}/{BARE}/sov-status", check=lambda body: body["by_line"] == {}),
+    Case("sov status of a draft", f"{_NESTED}/sov-status"),
+    Case("sov status of an unknown contract", f"{CONTRACTS}/{UNKNOWN}/sov-status", expect=404, by="python"),
+    Case("sov status of someone else", f"{CONTRACTS}/{FOREIGN}/sov-status", who="stranger", expect=404),
+]

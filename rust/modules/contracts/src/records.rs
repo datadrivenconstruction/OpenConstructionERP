@@ -93,14 +93,18 @@ pub(crate) struct Line {
 }
 
 /// Whether a claim bills the line is asked in the same query.
-pub(crate) const LINES: &str = rows!(
-    "t.id, t.contract_id, t.parent_line_id, t.code, t.description, t.scope_section, t.line_type, t.unit, \
-     t.quantity, t.unit_rate, t.total_value, t.order_index, t.cost_line_id, t.metadata::text AS metadata, \
-     EXISTS (SELECT 1 FROM oe_contracts_progress_claim_line l JOIN oe_contracts_progress_claim c \
-       ON c.id = l.progress_claim_id WHERE l.contract_line_id = t.id) AS billed",
-    "oe_contracts_contract_line",
-    "t.contract_id = $1 ORDER BY t.order_index, t.code"
-);
+macro_rules! line_columns {
+    () => {
+        "t.id, t.contract_id, t.parent_line_id, t.code, t.description, t.scope_section, t.line_type, t.unit, \
+         t.quantity, t.unit_rate, t.total_value, t.order_index, t.cost_line_id, t.metadata::text AS metadata, \
+         EXISTS (SELECT 1 FROM oe_contracts_progress_claim_line l JOIN oe_contracts_progress_claim c \
+           ON c.id = l.progress_claim_id WHERE l.contract_line_id = t.id) AS billed"
+    };
+}
+
+pub(crate) const LINES: &str =
+    rows!(line_columns!(), "oe_contracts_contract_line", "t.contract_id = $1 ORDER BY t.order_index, t.code");
+pub(crate) const ONE_LINE: &str = rows!(line_columns!(), "oe_contracts_contract_line", "t.id = $1");
 
 macro_rules! claim_columns {
     () => {
