@@ -53,11 +53,32 @@ async def seed(world: World) -> None:
                 created_at=start + timedelta(minutes=i, seconds=j),
             )
 
+    for i, (name, status, level) in enumerate(
+        [("reviewed", "reviewed", "medium"), ("risky", "reviewed", "high"), ("accepted", "accepted", "low")]
+    ):
+        world.objects[name] = await world.add(
+            "oe_moc_entry",
+            project_id=world.projects["shared"],
+            code=f"MOC-{60 + i:03}",
+            title=name,
+            description="",
+            change_category="design",
+            risk_level=level,
+            review_notes="",
+            decision_notes="",
+            cost_impact=Decimal("10.00"),
+            schedule_delta_days=9999,
+            currency="",
+            status=status,
+            metadata="{}",
+            created_at=start - timedelta(minutes=3 - i),
+        )
+
 
 EMPTY = [Case("no entries", LIST, check=lambda body: body == [])]
 CASES = [
     Case("entries", LIST, check=lambda body: len(body) == 50),
-    Case("entries, a page", LIST + "&offset=55&limit=200", check=lambda body: len(body) == 5),
+    Case("entries, a page", LIST + "&offset=55&limit=200", check=lambda body: len(body) == 8),
     Case("entries of a status", LIST + "&status=approved&limit=7", check=lambda body: len(body) == 7),
     Case("entries of no status", LIST + "&status=nope", check=lambda body: body == []),
     Case("an entry", ONE, check=lambda body: len(body["impacts"]) == 3 and body["cost_impact"] == "1234.50"),
@@ -98,4 +119,57 @@ CASES += [
     refused("delete an impact as viewer", IMPACT, 403, who="viewer"),
     refused("delete an impact from outside", IMPACT, 404, who="stranger"),
     refused("delete no impact", FULL + "/impacts/{nothing}", 404, who="ann"),
+]
+
+BODY = {"POST /api/v1/moc/": {"project_id": "{project_id}", "title": "Neue Stütze"}}
+
+REVIEWED = ROOT + "{reviewed}"
+RISKY = ROOT + "{risky}"
+ACCEPTED = ROOT + "{accepted}"
+NEW = {"project_id": "{shared}"}
+EVERY = NEW | {
+    "title": "Stütze verschieben",
+    "description": "Achse B",
+    "change_category": "design",
+    "risk_level": "high",
+    "cost_impact": "1500.555",
+    "schedule_delta_days": -4,
+    "currency": "eur",
+    "variation_request_id": ENTRY,
+    "variation_order_id": None,
+    "change_order_id": BARE,
+    "metadata": {"z": 1, "a": "Ü"},
+}
+
+
+def post(name: str, path: str, body: dict, expect: int = 200, **how) -> Case:
+    # leaves=None: the rows of the subscribers
+    return write("POST", name, path, expect, **({"body": body, "leaves": None} | how))
+
+
+CASES += [
+    post("a new entry, every field", ROOT, EVERY, 201),
+    post("a new entry, defaults", ROOT, NEW, 201, who="ann"),
+    post("a new entry, cost without a currency", ROOT, NEW | {"cost_impact": 12}, 201),
+    post("a new entry, null cost", ROOT, NEW | {"cost_impact": None}, 201),
+    post("a new entry, a delta of ten years and more", ROOT, NEW | {"schedule_delta_days": 3651}, 422),
+    post("a new entry as viewer", ROOT, NEW, 403, who="viewer", by="python"),
+    post("a new entry from outside", ROOT, NEW, 404, who="stranger", by="python"),
+    post("a new entry, a title of null", ROOT, NEW | {"title": None}, 422, by="python"),
+    post("review", FULL + "/review", {"notes": "geprüft"}, again=409),
+    post("review without notes", ROOT + BARE + "/review", {}),
+    post("review twice", REVIEWED + "/review", {}, 409, by="python"),
+    post("review as editor", FULL + "/review", {}, 403, who="ann", by="python"),
+    post("review from outside", FULL + "/review", {}, 404, who="stranger", by="python"),
+    post("review no entry", ROOT + "{nothing}/review", {}, 404, by="python"),
+    post("accept", REVIEWED + "/accept", {"notes": "ok"}),
+    post("accept a high risk without mitigation", RISKY + "/accept", {}, 422),
+    post("accept a proposed entry", FULL + "/accept", {}, 409, by="python"),
+    post("decline", RISKY + "/decline", {"notes": "zu teuer"}),
+    post("decline without a reason", RISKY + "/decline", {}, 422),
+    post("decline with a blank reason", RISKY + "/decline", {"notes": "  "}, 422),
+    post("decline as editor", RISKY + "/decline", {"notes": "x"}, 403, who="ann", by="python"),
+    post("implement", ACCEPTED + "/implement", {"notes": "done"}, who="ann", again=409),
+    post("implement a reviewed entry", REVIEWED + "/implement", {}, 409, who="ann", by="python"),
+    post("implement as viewer", ACCEPTED + "/implement", {}, 403, who="viewer", by="python"),
 ]

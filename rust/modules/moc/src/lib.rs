@@ -1,10 +1,12 @@
 //! Management of change: the entries of a project and their impacts.
 
+mod rules;
 mod write;
 
 use http::Method;
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, ask, projects,
+    rules::Finding,
     stored::{Id, Record, Stored, failed},
 };
 use serde::Serialize;
@@ -19,7 +21,45 @@ pub fn module() -> Module {
         Access::NoProject { permission: Some("moc.delete"), reason: "the handler checks the project of the entry" };
     let update =
         Access::NoProject { permission: Some("moc.update"), reason: "the handler checks the project of the entry" };
+    let step = |permission| Access::NoProject {
+        permission: Some(permission),
+        reason: "the handler checks the project of the entry",
+    };
+    let new = Access::ProjectInBody { permission: Some("moc.create"), rule: Rule::Shared };
     Module::new("moc")
+        .write_body("create_moc_entry", Method::POST, "/api/v1/moc/", new, State::On, write::create_moc_entry)
+        .write_body(
+            "review_moc_entry",
+            Method::POST,
+            "/api/v1/moc/{entry_id}/review",
+            step("moc.review"),
+            State::On,
+            write::review_moc_entry,
+        )
+        .write_body(
+            "accept_moc_entry",
+            Method::POST,
+            "/api/v1/moc/{entry_id}/accept",
+            step("moc.approve"),
+            State::On,
+            write::accept_moc_entry,
+        )
+        .write_body(
+            "decline_moc_entry",
+            Method::POST,
+            "/api/v1/moc/{entry_id}/decline",
+            step("moc.approve"),
+            State::On,
+            write::decline_moc_entry,
+        )
+        .write_body(
+            "implement_moc_entry",
+            Method::POST,
+            "/api/v1/moc/{entry_id}/implement",
+            step("moc.implement"),
+            State::On,
+            write::implement_moc_entry,
+        )
         .write("delete_moc_entry", Method::DELETE, "/api/v1/moc/{entry_id}", delete, State::On, write::delete_moc_entry)
         .write(
             "delete_moc_impact",
@@ -82,7 +122,7 @@ struct Entry {
     #[sqlx(skip)]
     impacts: Vec<Impact>,
     #[sqlx(skip)]
-    validation_warnings: [(); 0],
+    validation_warnings: Vec<Finding>,
 }
 
 macro_rules! entries {
