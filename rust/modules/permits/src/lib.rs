@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 
 use guards::Caller;
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, ask,
     catalogues::{self, Named},
@@ -15,6 +16,7 @@ use sqlx::FromRow;
 use time::{Date, OffsetDateTime};
 
 mod guards;
+mod write;
 
 const READ: &str = "permits.read";
 const VIEWS: [&str; 5] = ["before_start", "before_occupation", "ongoing_hse", "overdue", "mine"];
@@ -49,6 +51,14 @@ pub fn module() -> Module {
             },
             State::On,
             diff_catalogue,
+        )
+        .write_body(
+            "transition_permit",
+            Method::POST,
+            "/api/v1/permits/projects/{project_id}/permits/{permit_id}/transition",
+            Access::Project { permission: Some("permits.manage"), rule: Rule::Shared },
+            State::On,
+            write::transition,
         )
 }
 

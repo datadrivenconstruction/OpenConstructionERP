@@ -1,6 +1,7 @@
 """Applications to the authorities and the register of conditions, with what each caller may do."""
 
 from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
 import catalogues
@@ -233,6 +234,15 @@ async def seed(world: World) -> None:
     await evidence("mine", titled, kind="link", ref_id=known, added_by=ann)
     kept["titled"] = titled
     world.objects |= {f"condition_id_{name}": row for name, row in kept.items()}
+    standing = {"shared": first, "closed": second}
+    for project in ("own", "mine", "company", "archived", "foreign"):
+        standing[project] = await world.db.fetchval(
+            "SELECT id FROM oe_permits_permit WHERE project_id = $1 ORDER BY created_at LIMIT 1",
+            world.projects[project],
+        )
+    standing["halted"] = await permit("shared", building, status="suspended", security_amount=Decimal("1500.5"))
+    standing["lapsed"] = await permit("shared", building, status="lapsed", valid_until=date(2026, 9, 1))
+    world.objects |= {f"permit_id_{name}": row for name, row in standing.items()}
 
 
 DAY = "conditions?today=2026-06-01"
@@ -300,4 +310,33 @@ CASES += [
     *catalogues.changed(CHANGES, OWN, "permit_types", "condition_kinds"),
     catalogues.another_kind(CHANGES, OWN),
     Case("changes without the permission", CHANGES.format(OWN.format(1)) + "?from=1&to=2", who="nobody", expect=403),
+]
+
+PERMITS = SHARED + "permits/"
+BODY = {"POST " + API + "{project_id}/permits/{permit_id}/transition": {"target": "suspended"}}
+
+
+def move(name: str, permit: str, target: str, expect: int = 200, **more: Any) -> Case:
+    body = {"target": target} | more.pop("body", {})
+    return Case(name, PERMITS + permit + "/transition", "manager", method="POST", body=body, expect=expect, **more)
+
+
+ONCE = {"UPDATE oe_permits_permit": 1}
+CASES += [
+    move("suspend with a reason", "{permit_id_shared}", "suspended", body={"reason": " Baustopp „Nord“ "}),
+    move("suspend without a reason", "{permit_id_shared}", "suspended", body={"reason": "  "}),
+    move("revoke", "{permit_id_shared}", "revoked"),
+    move("expire", "{permit_id_shared}", "expired"),
+    move("lapse", "{permit_id_shared}", "lapsed"),
+    move("lift a suspension", "{permit_id_halted}", "in_force"),
+    move("revoke a suspended one", "{permit_id_halted}", "revoked"),
+    move("a lapsed one back without a decision", "{permit_id_lapsed}", "in_force", 422, by="python"),
+    move("a superseded one", "{permit_id_closed}", "suspended", 409, by="python"),
+    move("to where it is", "{permit_id_shared}", "in_force", 409, by="python"),
+    move("to a status that is none", "{permit_id_shared}", "superseded", 422, by="python"),
+    move("with a field too many", "{permit_id_shared}", "revoked", 422, body={"note": "x"}, by="python"),
+    move("a permit of another project", "{permit_id_own}", "revoked", 404, by="python"),
+    move("no permit", NOBODY, "revoked", 404, by="python"),
+    move("suspend twice", "{permit_id_shared}", "suspended", again=409),
+    move("suspend four at once", "{permit_id_shared}", "suspended", together=4, statuses=(200, 409)),
 ]
