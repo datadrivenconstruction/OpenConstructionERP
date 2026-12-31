@@ -255,6 +255,8 @@ _RULES: tuple[ValidationRule, ...] = (
     TenantIdentifierRule(),
     BrokerLicenceRule(),
 )
+#: The classes, for the front server, which runs the same checks.
+RULE_CLASSES: tuple[type[ValidationRule], ...] = tuple(type(rule) for rule in _RULES)
 
 
 def register_leasing_validation_rules() -> None:

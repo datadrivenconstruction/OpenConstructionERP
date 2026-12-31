@@ -51,6 +51,7 @@ const OVERLAPS: &str = "SELECT o.code FROM oe_leasing_lease s JOIN oe_leasing_le
      AND o.end_date >= s.start_date AND o.id <> s.id WHERE s.id = $1";
 
 pub(crate) async fn validate(ctx: Ctx, user: Principal) -> Outcome {
+    ctx.state.runs_as_shipped("leasing")?;
     let lease = one(&ctx, &user).await?;
     let around: Around = sqlx::query_as(AROUND).bind(&lease.id.0).fetch_one(&ctx.pool).await.map_err(failed)?;
     if !around.complete || !is_id(&lease.tenant_contact_id) {

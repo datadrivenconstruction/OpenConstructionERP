@@ -5,7 +5,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from kit import Case, World
+from kit import Case, World, changed_rules
 
 LEASE = "oe_leasing_lease"
 LINK = "oe_leasing_lease_document"
@@ -241,3 +241,5 @@ CASES += [
     remove("removed twice", BARE, again=404),
     remove("removed at once", BARE, 0, together=4, statuses=(204, 404), leaves={f"DELETE {LEASE}": 1}),
 ]
+
+CASES += changed_rules("leasing", f"{ROOT}{ID.format(1)}/validate")
