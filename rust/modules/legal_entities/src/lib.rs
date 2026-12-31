@@ -1,6 +1,7 @@
-//! The company picker state, the members of a company and its sites. Answers that word validation
-//! findings stay in Python.
+//! The companies, their sites and members, and the company picker state. A change that a validation
+//! rule refuses is worded by Python.
 
+mod read;
 mod write;
 
 use std::sync::LazyLock;
@@ -27,6 +28,31 @@ pub fn module() -> Module {
     let permission = Some("legal_entities.manage");
     let manage = Access::NoProject { permission, reason: "a company belongs to no project" };
     Module::new("legal_entities")
+        .get("list_entities", "/api/v1/legal-entities/entities/", Access::SignedIn, State::On, read::list)
+        .get(
+            "get_default_entity",
+            "/api/v1/legal-entities/entities/default",
+            Access::SignedIn,
+            State::On,
+            read::default_entity,
+        )
+        .get("get_entity", "/api/v1/legal-entities/entities/{entity_id}", company, State::On, read::get)
+        .write_body(
+            "create_entity",
+            Method::POST,
+            "/api/v1/legal-entities/entities/",
+            Access::Permission("legal_entities.manage"),
+            State::On,
+            write::create_entity,
+        )
+        .write_body(
+            "update_entity",
+            Method::PATCH,
+            "/api/v1/legal-entities/entities/{entity_id}",
+            manage,
+            State::On,
+            write::update_entity,
+        )
         .get("ui_state", "/api/v1/legal-entities/ui-state", Access::SignedIn, State::On, ui_state)
         .get("list_members", "/api/v1/legal-entities/entities/{entity_id}/members/", company, State::On, list_members)
         .get("tax_schemes", "/api/v1/legal-entities/tax-schemes/{country_code}", country, State::On, tax_schemes)
@@ -172,4 +198,16 @@ async fn tax_schemes(ctx: Ctx, _: Principal) -> Outcome {
         })
         .collect();
     Reply::json(&Schemes { country_code: &code, schemes })
+}
+
+/// Python's truth of a JSON value.
+fn truthy(value: &Value) -> bool {
+    match value {
+        Value::Null => false,
+        Value::Bool(flag) => *flag,
+        Value::Number(number) => number.as_f64() != Some(0.0),
+        Value::String(text) => !text.is_empty(),
+        Value::Array(items) => !items.is_empty(),
+        Value::Object(fields) => !fields.is_empty(),
+    }
 }

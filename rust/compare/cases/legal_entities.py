@@ -181,3 +181,70 @@ CASES += [
     drop("company: with a live project, German", f"{API}/entities/" + "{corp_other}", 409, headers=GERMAN),
     drop("company: by a manager", MINE, 403, who="manager"),
 ]
+
+# ── Companies ──────────────────────────────────────────────────────────────
+
+ENTITIES = f"{API}/entities/"
+FRESH = {"code": "zz-new", "name": " New Co ", "country_code": "at", "functional_currency": "eur"}
+ENTERED = {"INSERT oe_legal_entities_entity": 1}
+EDITED = {"UPDATE oe_legal_entities_entity": 1}
+BASE |= {ENTITY: MINE}
+
+
+def entered(what: str, body: dict, expect: int = 201, **how: object) -> Case:
+    how.setdefault("leaves", ENTERED if expect == 201 else {})
+    return Case(f"company: {what}", ENTITIES, who="admin", method="POST", body=FRESH | body, expect=expect, **how)
+
+
+def edited(what: str, body: dict, expect: int = 200, path: str = MINE, **how: object) -> Case:
+    how.setdefault("leaves", EDITED if expect == 200 else {})
+    return Case(f"company changed: {what}", path, who="admin", method="PATCH", body=body, expect=expect, **how)
+
+
+CASES += [
+    Case("companies", ENTITIES, who="viewer"),
+    Case("companies with the closed ones", ENTITIES + "?include_inactive=yes", who="viewer"),
+    Case("companies, an empty flag", ENTITIES + "?include_inactive=", who="viewer"),
+    Case("companies, no sign-in", ENTITIES, who=None, expect=401),
+    Case("the default company", ENTITIES + "default", who="viewer"),
+    Case("one company with its sites", MINE, who="viewer", check=lambda body: len(body["branches"]) == 2),
+    Case("a company by a member of another", f"{API}/entities/{MORE}", who="ben"),
+    Case("an unknown company", f"{API}/entities/{NOBODY}", expect=404),
+    Case("an unknown company, German", f"{API}/entities/{NOBODY}", expect=404, headers=GERMAN),
+    entered("entered", {}, check=lambda body: body["name"] == "New Co" and body["functional_currency"] == "EUR"),
+    entered(
+        "with everything",
+        {
+            "subdivision_code": "AT-9",
+            "address": FULL,
+            "bank": {"iban": "at61 1904 3002 3457 3201", "holder": " us "},
+            "tax_ids": [{"scheme": " VAT ", "value": " atu 12345678 "}, {"scheme": "vat", "value": "second"}, {"scheme": "x"}],
+            "legal_name": " New Co GmbH ",
+            "registration_number": "FN 1",
+            "metadata": {"a": [1]},
+            "logo_data_url": "",
+            "is_default": True,
+        },
+        leaves={**ENTERED, **EDITED},
+    ),
+    entered("with a tax id of another shape", {"tax_ids": [{"scheme": "vat", "value": "nonsense"}]}),
+    entered("with a logo", {"logo_data_url": "data:image/png;base64,AAAA"}, 422, by="python"),
+    entered("with a taken code", {"code": "zz-cases"}, 409, by="python"),
+    entered("with a code with a blank", {"code": "a b"}, 422, by="python"),
+    Case(
+        "company: entered by a manager", ENTITIES, who="manager", method="POST", body=FRESH, expect=403, leaves={}
+    ),
+    entered("entered at once", {}, 0, together=3, statuses=(201, 409), leaves=ENTERED),
+    edited("name and code", {"name": "Renamed", "code": "zz-renamed"}),
+    edited("closed", {"is_active": False, "address": None, "tax_ids": [{"scheme": "vat", "value": "ATU12345678"}]}),
+    edited("the same values", {"name": "zz-gone", "code": "zz-gone"}, leaves={}),
+    edited("nothing sent", {}, leaves={}),
+    edited("nulls that are ignored", {"code": None, "name": None, "tax_ids": None, "metadata": None}, leaves={}),
+    edited("made the default", {"is_default": True}, leaves={"UPDATE oe_legal_entities_entity": 2}),
+    edited("a taken code", {"code": "zz-cases"}, 409, by="python"),
+    edited("a currency of two letters", {"functional_currency": "EU"}, 422, by="python"),
+    edited("an unknown one", {"name": "x"}, 404, path=f"{API}/entities/{NOBODY}"),
+    edited("twice", {"name": "Twice"}, again=200),
+    edited("at once", {"name": "Together"}, together=3, python_repeats=True),
+    Case("company changed: by a manager", MINE, who="manager", method="PATCH", body={"name": "x"}, expect=403, leaves={}),
+]
