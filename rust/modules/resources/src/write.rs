@@ -1225,7 +1225,7 @@ async fn cancel_assignment(ctx: Ctx, user: Principal, mut change: Change) -> Res
         let notes = if reason.is_empty() {
             held.notes
         } else {
-            py_strip(&format!("{}\nCANCELLED: {reason}", held.notes)).to_owned()
+            oe_core::text::py_strip(&format!("{}\nCANCELLED: {reason}", held.notes)).to_owned()
         };
         let mut update = Update::new("oe_resources_assignment");
         update.put("status", "cancelled", "");
