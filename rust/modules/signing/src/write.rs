@@ -86,9 +86,9 @@ async fn status(change: &mut Change, id: &str) -> Result<(), Stop> {
         "UPDATE oe_signing_session s SET delivered_capability = 'simple_electronic', status = CASE \
             WHEN s.status = 'declined' OR EXISTS (SELECT 1 FROM oe_signing_signature g \
                   WHERE g.session_id = s.id AND g.status = 'declined') THEN 'declined' \
-            WHEN EXISTS (SELECT 1 FROM json_array_elements(s.signatory_map) e \
+            WHEN EXISTS (SELECT 1 FROM json_array_elements(s.signatory_map::json) e \
                   WHERE coalesce(e->>'role', '') <> '' AND coalesce(e->>'required', 'true') <> 'false') \
-             AND NOT EXISTS (SELECT 1 FROM json_array_elements(s.signatory_map) e \
+             AND NOT EXISTS (SELECT 1 FROM json_array_elements(s.signatory_map::json) e \
                   WHERE coalesce(e->>'role', '') <> '' AND coalesce(e->>'required', 'true') <> 'false' \
                     AND NOT EXISTS (SELECT 1 FROM oe_signing_signature g WHERE g.session_id = s.id \
                           AND g.status = 'signed' AND g.signatory_role = e->>'role' \

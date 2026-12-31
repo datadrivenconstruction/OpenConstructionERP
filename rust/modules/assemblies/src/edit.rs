@@ -505,7 +505,7 @@ async fn clone_assembly(ctx: Ctx, user: Principal, new: Copied, mut change: Chan
          SELECT u.copy, t, t, $1, c.cost_item_id, c.catalog_resource_id, c.description, c.resource_type, c.factor, \
          c.quantity, c.quantity_formula, c.tax_code, c.tax_rate, c.tax_status, c.price_includes_tax, \
          c.input_tax_treatment, c.unit, c.unit_cost, c.total, c.sort_order, \
-         CASE WHEN json_typeof(c.metadata) = 'null' THEN '{}'::json ELSE c.metadata END \
+         CASE WHEN json_typeof(c.metadata::json) = 'null' THEN '{}'::json ELSE c.metadata::json END \
          FROM unnest($2::text[], $3::text[]) u(part, copy) JOIN oe_assemblies_component c ON c.id = u.part, \
          clock_timestamp() t",
     )

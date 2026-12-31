@@ -26,7 +26,7 @@ struct Head {
 }
 
 const HEAD: &str = "SELECT COALESCE(application_number, '') AS application_number, status, \
-     COALESCE(currency, '') AS currency, json_typeof(metadata -> 'valuation_note') AS note_kind, \
+     COALESCE(currency, '') AS currency, json_typeof(metadata::json -> 'valuation_note') AS note_kind, \
      COALESCE(metadata ->> 'valuation_note', '') AS note \
      FROM oe_subcontractors_payment_application WHERE id = $1";
 

@@ -60,7 +60,7 @@ macro_rules! connection {
              c.is_sandbox, c.client_id, COALESCE(c.client_secret_enc, '') <> '' AS has_client_secret, \
              COALESCE(c.tokens_enc, '') <> '' OR c.provider = 'intacct' AS is_authorised, c.external_tenant_id, \
              left(c.lock_date::text, 10) AS lock_date, c.project_ids::text AS project_ids, \
-             (SELECT COALESCE(json_object_agg(s.key, s.value), '{}'::json) FROM json_each(c.settings) s \
+             (SELECT COALESCE(json_object_agg(s.key, s.value), '{}'::json) FROM json_each(c.settings::json) s \
               WHERE s.key !~ 'secret|token')::text AS settings, c.last_sync_at, c.last_sync_status, ",
             moment!("c.created_at"),
             " AS created_at FROM oe_acctsync_connection c ",
