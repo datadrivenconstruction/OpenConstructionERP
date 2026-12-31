@@ -45,7 +45,7 @@ pub(crate) fn declare(module: Module) -> Module {
 #[derive(Deserialize)]
 pub(crate) struct Merged {
     pub(crate) body: Record,
-    resolved_thresholds: Record,
+    pub(crate) resolved_thresholds: Record,
 }
 
 /// The catalogue the logistics concept pins, before there is one that of the country.

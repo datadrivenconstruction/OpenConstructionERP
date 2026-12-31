@@ -9,11 +9,16 @@ use oe_core::{
 };
 use serde_json::{Map, Value, json};
 
+mod areas;
 mod bill;
+mod documents;
+mod media;
 mod plan;
 mod reads;
 mod registers;
 mod remove;
+mod stages;
+mod values;
 mod write;
 
 const NAME: &str = "site_logistics";
@@ -120,7 +125,7 @@ pub fn module() -> Module {
             State::On,
             remove::coordination,
         );
-    module.write(
+    records(module).write(
         "delete_area",
         Method::DELETE,
         "/api/v1/site-logistics/projects/{project_id}/areas/{area_id}",
@@ -128,6 +133,94 @@ pub fn module() -> Module {
         State::Off,
         delete_area,
     )
+}
+
+/// Writing areas, connections, demands, stages and the checklist of a customs case.
+fn records(module: Module) -> Module {
+    let write = Access::Project { rule: Rule::Shared, permission: Some("site_logistics.write") };
+    macro_rules! path {
+        ($tail:literal) => {
+            concat!("/api/v1/site-logistics/projects/{project_id}/", $tail)
+        };
+    }
+    module
+        .write_body("plan_create_stage", Method::POST, path!("stages"), write, State::On, stages::create_stage)
+        .write_body(
+            "plan_update_stage",
+            Method::PATCH,
+            path!("stages/{stage_id}"),
+            write,
+            State::On,
+            stages::update_stage,
+        )
+        .write_body(
+            "plan_transition_stage",
+            Method::POST,
+            path!("stages/{stage_id}/transition"),
+            write,
+            State::On,
+            stages::transition_stage,
+        )
+        .write_body("plan_create_area", Method::POST, path!("areas"), write, State::On, areas::create_area)
+        .write_body("plan_update_area", Method::PATCH, path!("areas/{area_id}"), write, State::On, areas::update_area)
+        .write_body(
+            "plan_put_allocations",
+            Method::PUT,
+            path!("areas/{area_id}/allocations"),
+            write,
+            State::On,
+            areas::put_allocations,
+        )
+        .write_body("plan_create_media", Method::POST, path!("media"), write, State::On, media::create_media)
+        .write_body(
+            "plan_update_media",
+            Method::PATCH,
+            path!("media/{media_id}"),
+            write,
+            State::On,
+            media::update_media,
+        )
+        .write_body(
+            "plan_transition_media",
+            Method::POST,
+            path!("media/{media_id}/transition"),
+            write,
+            State::On,
+            media::transition_media,
+        )
+        .write("plan_delete_media", Method::DELETE, path!("media/{media_id}"), write, State::On, media::delete_media)
+        .write_body(
+            "plan_create_demand",
+            Method::POST,
+            path!("media/{media_id}/demands"),
+            write,
+            State::On,
+            media::create_demand,
+        )
+        .write_body(
+            "plan_update_demand",
+            Method::PATCH,
+            path!("demands/{demand_id}"),
+            write,
+            State::On,
+            media::update_demand,
+        )
+        .write_body(
+            "plan_add_document",
+            Method::POST,
+            path!("customs/{case_id}/documents"),
+            write,
+            State::On,
+            documents::add_document,
+        )
+        .write_body(
+            "plan_update_document",
+            Method::PATCH,
+            path!("customs-documents/{document_id}"),
+            write,
+            State::On,
+            documents::update_document,
+        )
 }
 
 static ERRORS: LazyLock<Value> =

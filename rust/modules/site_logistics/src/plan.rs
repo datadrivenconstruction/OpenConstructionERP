@@ -39,27 +39,27 @@ pub(crate) fn declare(module: Module) -> Module {
 
 /// Whether one move exists for the record now, whether it would pass, and why not.
 #[derive(Debug, Clone, Copy, Serialize)]
-struct Flag {
+pub(crate) struct Flag {
     allowed: bool,
     applies: bool,
     reason: Option<&'static str>,
 }
 
-fn flag(permitted: bool, reason: Option<&'static str>, applies: bool) -> Flag {
+pub(crate) fn flag(permitted: bool, reason: Option<&'static str>, applies: bool) -> Flag {
     if !permitted {
         return Flag { allowed: false, applies, reason: Some("permission_denied") };
     }
     Flag { allowed: applies && reason.is_none(), applies, reason }
 }
 
-fn may(permitted: bool) -> Flag {
+pub(crate) fn may(permitted: bool) -> Flag {
     flag(permitted, None, true)
 }
 
 /// The states of a record and the steps each one allows.
-type Machine = &'static [(&'static str, &'static [&'static str])];
+pub(crate) type Machine = &'static [(&'static str, &'static [&'static str])];
 
-const MEDIA: Machine = &[
+pub(crate) const MEDIA: Machine = &[
     ("identified", &["requested"]),
     ("requested", &["offered", "identified"]),
     ("offered", &["contracted", "requested"]),
@@ -76,7 +76,7 @@ const COMPLAINT: Machine = &[
 ];
 
 /// One flag per other state, in the order of the machine.
-struct Moves(Vec<(&'static str, Flag)>);
+pub(crate) struct Moves(Vec<(&'static str, Flag)>);
 
 impl Serialize for Moves {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
@@ -88,7 +88,12 @@ impl Serialize for Moves {
     }
 }
 
-fn moves(machine: Machine, state: &str, permitted: bool, guard: impl Fn(&str) -> Option<&'static str>) -> Moves {
+pub(crate) fn moves(
+    machine: Machine,
+    state: &str,
+    permitted: bool,
+    guard: impl Fn(&str) -> Option<&'static str>,
+) -> Moves {
     let next = machine.iter().find(|(from, _)| *from == state).map_or(&[][..], |(_, to)| *to);
     let flags = machine.iter().filter(|(target, _)| *target != state).map(|(target, _)| {
         if next.contains(target) {
@@ -130,7 +135,7 @@ pub(crate) struct Changes {
 }
 
 #[derive(Serialize, FromRow)]
-struct Allocation {
+pub(crate) struct Allocation {
     id: Id,
     site_area_id: Id,
     stage_id: Id,
@@ -140,7 +145,7 @@ struct Allocation {
 }
 
 #[derive(Serialize, FromRow)]
-struct Area {
+pub(crate) struct Area {
     id: Id,
     code: String,
     name: String,

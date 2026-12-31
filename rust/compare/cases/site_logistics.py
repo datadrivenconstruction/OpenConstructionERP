@@ -321,6 +321,7 @@ async def seed(world: World) -> None:
     await records(world)
     await record_of_each(world)
     await plan_writes(world)
+    await edited(world)
 
 
 async def plan_writes(world: World) -> None:
@@ -391,6 +392,30 @@ async def record_of_each(world: World) -> None:
             objects[f"{param}_id_{name}"] = await world.fill(f"oe_site_logistics_{table}", **of, **values)
 
 
+async def edited(world: World) -> None:
+    """The records the plan writes change, one of each kind for the standard cases."""
+    objects = world.objects
+    for name in ("shared", "own", "foreign", "company", "archived"):
+        of = {"project_id": world.projects[name]}
+        if name == "shared":
+            stage, case = objects["stage"], objects["customs_open"]
+        else:
+            stage = await world.fill("oe_site_logistics_stage", code="S8", state="planned", **of)
+            case = await world.fill("oe_site_logistics_customs_case", incoterm="DAP", state="open", **of)
+        objects[f"stage_id_{name}"] = stage
+        # An area without a polygon, which Rust can change.
+        bare = await world.fill("oe_site_logistics_area", code="B1", area_kind="storage", frame="local", **of)
+        objects[f"area_bare_{name}"] = bare
+        if name != "shared":
+            objects[f"area_id_{name}"] = bare
+        objects[f"media_id_{name}"] = await world.fill(
+            "oe_site_logistics_media", media_kind="district_heat", state="requested", **of
+        )
+        objects[f"document_id_{name}"] = await world.fill(
+            "oe_site_logistics_customs_document", customs_case_id=case, kind="cmr", state="missing", **of
+        )
+
+
 def delete(name: str, area: str, expect: int, who: str = "manager", **how: Any) -> Case:
     return Case(name, AREA + area, who=who, expect=expect, method="DELETE", **how)
 
@@ -408,12 +433,40 @@ PLAN_DELETES = {
     "stages/{stage_id}": "stage",
 }
 PLAN_PATH = "/api/v1/site-logistics/projects/{project_id}/"
+SHARED_PATH = "/api/v1/site-logistics/projects/{shared}/"
+#: method, path, record of the shared project that the path names, body.
+PLAN_EDITS = [
+    ("POST", "stages", "", {"code": "Z1"}),
+    ("PATCH", "stages/{stage_id}", "stage", {"title": "Neu"}),
+    ("POST", "stages/{stage_id}/transition", "stage", {"target": "active"}),
+    ("POST", "areas", "", {"code": "Z1", "area_kind": "storage"}),
+    ("PATCH", "areas/{area_id}", "area_bare_shared", {"name": "Neu"}),
+    ("PUT", "areas/{area_id}/allocations", "area_bare_shared", {"items": [{"stage_id": "{stage_id}"}]}),
+    ("POST", "media", "", {"media_kind": "water"}),
+    ("PATCH", "media/{media_id}", "media_id_shared", {"provider_name": "Netz"}),
+    ("POST", "media/{media_id}/transition", "media_id_shared", {"target": "offered"}),
+    ("DELETE", "media/{media_id}", "media_id_shared", None),
+    ("POST", "media/{media_id}/demands", "media_id_shared", {"stage_id": "{stage_id}"}),
+    ("PATCH", "demands/{demand_id}", "demand", {"consumer": "Kran"}),
+    ("POST", "customs/{case_id}/documents", "customs_open", {"kind": "packing_list"}),
+    ("PATCH", "customs-documents/{document_id}", "document_id_shared", {"document_ref": "D-1"}),
+    ("POST", "coordination", "", {"topic": "Zufahrt"}),
+    ("PATCH", "coordination/{entry_id}", "entry", {"topic": "Zufahrt"}),
+    ("PATCH", "neighbour-issues/{issue_id}", "issue_new", {"response": "Morgen"}),
+    ("POST", "neighbour-issues/{issue_id}/transition", "issue_new", {"target": "acknowledged"}),
+]
+
+
+def shared_path(tail: str, key: str) -> str:
+    """The path of the shared project, the record in braces replaced by the key of the seeded one."""
+    return SHARED_PATH + "/".join(f"{{{key}}}" if part.startswith("{") else part for part in tail.split("/"))
 RECORDS = {
     "PATCH " + GATE: True,
     "DELETE " + GATE: True,
     "DELETE " + ZONE: True,
     "PATCH " + ZONE: True,
     **{f"DELETE {PLAN_PATH}{tail}": True for tail in PLAN_DELETES},
+    **{f"{method} {PLAN_PATH}{tail}": True for method, tail, key, _ in PLAN_EDITS if key},
 }
 BASE = {
     "PATCH " + GATE: GATES + "{gate_shared}",
@@ -424,12 +477,14 @@ BASE = {
         f"DELETE {PLAN_PATH}{tail}": "/api/v1/site-logistics/projects/{shared}/" + tail.split("/")[0] + f"/{{{key}}}"
         for tail, key in PLAN_DELETES.items()
     },
+    **{f"{method} {PLAN_PATH}{tail}": shared_path(tail, key) for method, tail, key, _ in PLAN_EDITS if key},
 }
 BODY = {
     "POST " + GATES: {"project_id": "{project_id}", "name": "North", "max_gross_t": "40"},
     "PATCH " + GATE: {"name": "Renamed"},
     "POST " + ZONES: {"project_id": "{project_id}", "name": "Yard"},
     "PATCH " + ZONE: {"name": "Renamed"},
+    **{f"{method} {PLAN_PATH}{tail}": body for method, tail, _, body in PLAN_EDITS if body is not None},
 }
 LISTS = [ROOT + tail for tail in ("gates/", "gates", "laydown-zones/", "laydown-zones", "can/", "stats/", "stats")]
 ONE = {"gates": "gate", "laydown-zones": "zone"}
@@ -845,13 +900,18 @@ CASES += [
     log("every field", ENTRY),
     log("the date alone", {"entry_date": "2026-05-04"}),
     log("empty fields", {"entry_date": "2026-05-04", "topic": "", "next_action_due": None, "correspondence_id": None}),
-    log("no date", {"body": "police"}, by="python"),
+    log("no date is today on the site", {"body": "police"}),
     log("a body outside the list", {"entry_date": "2026-05-04", "body": "bank"}, 422, by="python"),
     log("an unknown field", {"entry_date": "2026-05-04", "colour": "red"}, 422, by="python"),
     log("a date that is none", {"entry_date": "2026-02-30"}, 422, by="python"),
     log("the letter of another project", {**ENTRY, "correspondence_id": "{letter_foreign}"}, 404),
     log("unknown letter, German", {**ENTRY, "correspondence_id": "{nowhere}"}, 404, headers=GERMAN),
-    log("the first write of a plan", ENTRY, by="python", before=None),
+    log(
+        "the first write of a plan",
+        {"body": "police"},
+        before=None,
+        leaves={**LOGGED, "INSERT oe_site_logistics_concept": 1},
+    ),
     log("by a viewer", ENTRY, 403, who="viewer"),
     log("a foreign project", ENTRY, 404, who="stranger"),
     log("together", ENTRY, together=3, leaves={"INSERT oe_site_logistics_coordination": 3, "INSERT oe_activity_log": 3}),
@@ -916,4 +976,110 @@ CASES += [
         again=404,
         leaves={"DELETE oe_site_logistics_delivery": 1},
     ),
+]
+
+
+def plan(name: str, method: str, tail: str, body: Any = None, expect: int = 200, **how: Any) -> Case:
+    """A write of the plan in the shared project, which has its concept."""
+    how.setdefault("before", started)
+    if expect >= 300:
+        how.setdefault("leaves", {})
+    return Case(f"plan: {name}", SHARED_PATH + tail, method=method, body=body, expect=expect, **how)
+
+
+def refused(name: str, method: str, tail: str, body: Any, expect: int) -> Case:
+    """A refusal whose answer only Python writes."""
+    return plan(name, method, tail, body, expect, by="python")
+
+
+STAGE_BODY = {
+    "code": "z_2",
+    "title": " Ausbau ",
+    "ordinal": 3,
+    "from_date": "2026-05-04",
+    "to_date": None,
+    "plan_metres_per_pixel": None,
+}
+MEDIUM_BODY = {
+    "media_kind": "power",
+    "phase": "both",
+    "provider_name": " Netz ",
+    "connection_point": "Nord",
+    "available_capacity": "40",
+    "contracted_capacity": 12.5,
+    "applied_on": "2026-02-01",
+    "document_ref": None,
+}
+DEMAND_BODY = {"stage_id": "{stage}", "consumer": "Kran", "peak_demand": "90.5", "simultaneity_factor": "0.75"}
+STAGES, AREAS, MEDIA = "stages", "areas", "media"
+ONE_STAGE = "stages/{stage}"
+ONE_BARE = "areas/{area_bare_shared}"
+ONE_MEDIUM = "media/{media_id_shared}"
+SHARES = ONE_BARE + "/allocations"
+NEEDS = ONE_MEDIUM + "/demands"
+NEED = "demands/{demand}"
+PAPERS = "customs/{customs_open}/documents"
+PAPER = "customs-documents/{document_id_shared}"
+
+CASES += [
+    plan("stage, every field", "POST", STAGES, STAGE_BODY, 201),
+    plan("stage, the code alone, first write", "POST", STAGES, {"code": "z3"}, 201, before=None),
+    plan("stage, a code in use", "POST", STAGES, {"code": "S1"}, 409),
+    plan("stage, a code in use, German", "POST", STAGES, {"code": "S1"}, 409, headers=GERMAN),
+    refused("stage, no code", "POST", STAGES, {"title": "x"}, 422),
+    plan("stage, an unknown activity", "POST", STAGES, {"code": "z4", "from_activity_id": "{nowhere}"}, 404),
+    plan("stage, a scale without a drawing", "POST", STAGES, {"code": "z5", "plan_metres_per_pixel": "0.5"}, 422),
+    plan("stage edit, every field", "PATCH", ONE_STAGE, {**STAGE_BODY, "plan_origin_px": None}, by="python"),
+    plan("stage edit, fields", "PATCH", ONE_STAGE, STAGE_BODY),
+    plan("stage edit, the same", "PATCH", ONE_STAGE, {"code": "S9"}),
+    plan("stage edit, a code in use", "PATCH", ONE_STAGE, {"code": "S1"}, 409),
+    plan("stage edit, unknown", "PATCH", "stages/{nowhere}", {"title": "x"}, 404),
+    plan("stage, active", "POST", ONE_STAGE + "/transition", {"target": "active"}),
+    plan("stage, closed", "POST", "stages/{stage_active}/transition", {"target": "closed"}),
+    refused("stage, a step that is none", "POST", ONE_STAGE + "/transition", {"target": "closed"}, 409),
+    plan("area, every field", "POST", AREAS, {
+        "code": " B2 ", "name": "Hof", "area_kind": "laydown", "frame": "wgs84",
+        "area_m2_declared": "120.5", "owner_party": "GU",
+    }, 201),
+    plan("area, a code in use", "POST", AREAS, {"code": "A1", "area_kind": "storage"}, 409),
+    refused("area, an unknown kind", "POST", AREAS, {"code": "B3", "area_kind": "moat"}, 422),
+    refused("area, too many decimals", "POST", AREAS, {"code": "B3", "area_kind": "laydown",
+                                                      "area_m2_declared": "1.005"}, 422),
+    plan("area edit", "PATCH", ONE_BARE, {"name": " Lager ", "area_m2_declared": 80, "frame": "local"}),
+    plan("area edit, nothing", "PATCH", ONE_BARE, {}),
+    plan("area edit, unknown, German", "PATCH", "areas/{nowhere}", {"name": "x"}, 404, headers=GERMAN),
+    refused("area edit, smaller than allocated", "PATCH", "areas/{area_id_shared}", {"area_m2_declared": 1}, 422),
+    plan("shares, two stages", "PUT", SHARES, {"items": [
+        {"stage_id": "{stage}", "allocated_m2": "12.5", "use_note": " Kran "},
+        {"stage_id": "{stage_active}", "area_kind": "laydown", "allocated_m2": None},
+    ]}),
+    plan("shares, none", "PUT", SHARES, {}),
+    plan("shares, one stage twice", "PUT", SHARES, {"items": [{"stage_id": "{stage}"}, {"stage_id": "{stage}"}]}, 422),
+    plan("shares, unknown stage", "PUT", SHARES, {"items": [{"stage_id": "{nowhere}"}]}, 404),
+    plan("connection, every field", "POST", MEDIA, MEDIUM_BODY, 201),
+    plan("connection, the kind alone", "POST", MEDIA, {"media_kind": "sewage"}, 201),
+    plan("connection, unknown vendor", "POST", MEDIA, {"media_kind": "gas", "provider_vendor_id": "{nowhere}"}, 404),
+    refused("connection, unknown kind", "POST", MEDIA, {"media_kind": "steam"}, 422),
+    plan("connection edit", "PATCH", ONE_MEDIUM, {k: v for k, v in MEDIUM_BODY.items() if k != "media_kind"}),
+    plan("connection edit, nothing", "PATCH", ONE_MEDIUM, {}),
+    plan("connection edit, unknown", "PATCH", "media/{nowhere}", {"provider_name": "x"}, 404),
+    plan("connection, offered", "POST", ONE_MEDIUM + "/transition", {"target": "offered"}),
+    refused("connection, a step that is none", "POST", ONE_MEDIUM + "/transition", {"target": "connected"}, 409),
+    plan("connection gone", "DELETE", ONE_MEDIUM, expect=204),
+    plan("connection gone, unknown", "DELETE", "media/{nowhere}", expect=404),
+    plan("demand, every field", "POST", NEEDS, DEMAND_BODY, 201),
+    plan("demand, the stage alone", "POST", NEEDS, {"stage_id": "{stage}"}, 201),
+    plan("demand, unknown stage", "POST", NEEDS, {"stage_id": "{nowhere}"}, 404),
+    plan("demand, unknown connection", "POST", "media/{nowhere}/demands", DEMAND_BODY, 404),
+    plan("demand edit, short of supply", "PATCH", NEED, {"peak_demand": "500", "simultaneity_factor": "1"}),
+    plan("demand edit, another connection", "PATCH", NEED, {"media_connection_id": "{media_id_shared}"}),
+    plan("demand edit, unknown", "PATCH", "demands/{nowhere}", {"consumer": "x"}, 404),
+    plan("paper added", "POST", PAPERS, {"kind": "packing_list"}, 201),
+    plan("paper added twice", "POST", PAPERS, {"kind": "cmr"}, 409),
+    plan("paper, unknown case", "POST", "customs/{nowhere}/documents", {"kind": "cmr"}, 404),
+    plan("paper, declared case", "POST", "customs/{customs_declared}/documents", {"kind": "cmr"}, 409),
+    plan("paper received", "PATCH", PAPER, {"state": "received", "document_ref": " D-7 "}),
+    plan("paper, received without a file", "PATCH", PAPER, {"state": "received"}, 422),
+    plan("paper, a step that is none", "PATCH", PAPER, {"state": "verified", "document_ref": "D"}, 409),
+    plan("paper, unknown", "PATCH", "customs-documents/{nowhere}", {"document_ref": "D"}, 404),
 ]

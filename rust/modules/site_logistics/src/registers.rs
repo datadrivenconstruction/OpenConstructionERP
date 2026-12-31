@@ -1,5 +1,5 @@
 //! Writing the coordination log and the complaints of the neighbours, and what a link field can name.
-//! A date or an owner that Python works out itself, and the rows of a first write, stay with Python.
+//! An owner that Python checks stays with Python.
 
 use std::{collections::HashMap, sync::Arc};
 
@@ -63,17 +63,22 @@ pub(crate) fn declare(module: Module) -> Module {
 }
 
 /// A null where the column or Python takes none.
-fn some<T>(value: Option<T>) -> Result<T, Stop> {
+pub(crate) fn some<T>(value: Option<T>) -> Result<T, Stop> {
     value.ok_or(Stop::Forward("a null Python refuses"))
 }
 
 /// A `date` as sent. Any other form is left to Python.
-fn date(value: &Value) -> Option<String> {
+pub(crate) fn date(value: &Value) -> Option<String> {
     day(value)?;
     value.as_str().map(str::to_owned)
 }
 
-fn audit(entity_type: &'static str, entity_id: &str, action: &'static str, metadata: Map<String, Value>) -> History {
+pub(crate) fn audit(
+    entity_type: &'static str,
+    entity_id: &str,
+    action: &'static str,
+    metadata: Map<String, Value>,
+) -> History {
     History::Rows(vec![Activity { entity_type, entity_id: entity_id.to_owned(), action, module: Some(NAME), metadata }])
 }
 
@@ -82,7 +87,7 @@ fn done(change: Change, reply: Reply, history: History) -> Written {
 }
 
 /// `_soft`: a link has to name a row of the same project.
-async fn linked(
+pub(crate) async fn linked(
     ctx: &Ctx,
     change: &mut Change,
     find: &'static str,
@@ -128,19 +133,14 @@ impl Input for EntryFields {
 
 async fn create_coordination(ctx: Ctx, _: Principal, fields: EntryFields, mut change: Change) -> Result<Written, Stop> {
     let project = ctx.project()?;
-    let started: bool = sqlx::query_scalar(
-        "SELECT EXISTS (SELECT 1 FROM oe_site_logistics_concept WHERE project_id = $1) \
-            AND EXISTS (SELECT 1 FROM oe_site_logistics_stage WHERE project_id = $1)",
-    )
-    .bind(project)
-    .fetch_one(change.db())
-    .await?;
-    if !started {
-        return Err(Stop::Forward("the first write of a plan"));
-    }
+    crate::values::start(&ctx, &mut change).await?;
+    let entry_date = match fields.entry_date {
+        None => crate::values::site_today(&mut change, project).await?,
+        Some(sent) => some(sent)?,
+    };
     let row = Coordination {
         id: Id(new_id()),
-        entry_date: fields.entry_date.flatten().ok_or(Stop::Forward("the date on the site clock"))?,
+        entry_date,
         body: fields.body.map_or(Ok("municipality".to_owned()), some)?,
         topic: fields.topic.map_or(Ok(String::new()), some)?,
         outcome: fields.outcome.map_or(Ok(String::new()), some)?,
@@ -252,7 +252,7 @@ pub struct ComplaintFields {
 }
 
 /// `pattern` of a catalogue code.
-fn code(value: &Value) -> Option<String> {
+pub(crate) fn code(value: &Value) -> Option<String> {
     let text = stripped(1, 40)(value)?;
     let plain = text.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
     (plain && !text.starts_with('_')).then_some(text)
@@ -287,8 +287,8 @@ impl Input for ComplaintFields {
     }
 }
 
-/// `_need`: the kind has to be one of the pinned catalogue.
-async fn known_kind(ctx: &Ctx, kind: &str) -> Result<(), Stop> {
+/// The catalogue the plan of the project is pinned to, or the one a new plan would pin.
+pub(crate) async fn catalogue(ctx: &Ctx) -> Result<Value, Stop> {
     let pin = match catalogues::pin(ctx, "oe_site_logistics_concept").await? {
         Some(pin) => pin,
         None => catalogues::default_pin(ctx, KIND).await?,
@@ -296,9 +296,19 @@ async fn known_kind(ctx: &Ctx, kind: &str) -> Result<(), Stop> {
     catalogues::pinned(ctx, KIND, &pin, NAMED)?;
     let merged: Arc<HashMap<String, Merged>> = ctx.registry("tables/site_logistics_catalogues.json")?;
     let found = merged.get(&pin.catalogue_id).ok_or(Stop::Forward("a catalogue that was not exported"))?;
-    let kinds = found.body.get("neighbour_issue_kinds").and_then(Value::as_array);
-    let known = kinds.is_some_and(|kinds| kinds.iter().any(|entry| entry.get("code") == Some(&json!(kind))));
-    known.then_some(()).ok_or(Stop::Forward("Python says that the catalogue has no such kind"))
+    let mut body = found.body.clone();
+    body.insert("resolved_thresholds".to_owned(), Value::Object(found.resolved_thresholds.clone()));
+    Ok(Value::Object(body))
+}
+
+/// `entry(group, code)` of the catalogue.
+pub(crate) fn entry<'a>(body: &'a Value, group: &str, code: &str) -> Option<&'a Value> {
+    body.get(group)?.as_array()?.iter().find(|entry| entry.get("code").and_then(Value::as_str) == Some(code))
+}
+
+/// `_need`: the code has to be one of the pinned catalogue.
+pub(crate) fn needed<'a>(body: &'a Value, group: &str, code: &str) -> Result<&'a Value, Stop> {
+    entry(body, group, code).ok_or(Stop::Forward("Python says that the catalogue has no such kind"))
 }
 
 async fn update_complaint(
@@ -313,7 +323,7 @@ async fn update_complaint(
     }
     if let Some(kind) = &fields.kind {
         let kind = some(kind.as_deref())?;
-        known_kind(&ctx, kind).await?;
+        needed(&catalogue(&ctx).await?, "neighbour_issue_kinds", kind)?;
     }
     let link = fields.transport_id.as_ref().and_then(Option::as_ref);
     linked(&ctx, &mut change, TRANSPORT, "transport_not_found", link).await?;
