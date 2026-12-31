@@ -134,7 +134,6 @@ struct Held {
     caption: Option<String>,
     category: String,
     tags: String,
-    taken_at: Option<String>,
     metadata: String,
     gps_lat: Option<f64>,
     gps_lon: Option<f64>,

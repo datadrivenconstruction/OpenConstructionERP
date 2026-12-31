@@ -21,7 +21,7 @@ pub struct Problem {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
-struct Centre {
+pub(crate) struct Centre {
     x: f64,
     y: f64,
     z: f64,

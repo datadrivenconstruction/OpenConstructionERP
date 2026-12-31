@@ -1,7 +1,7 @@
 //! The counts of a project's tasks.
 
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop,
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State,
     json::{list, one_decimal, truthy},
 };
 use serde::Serialize;

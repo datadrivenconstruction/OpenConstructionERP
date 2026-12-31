@@ -4,7 +4,7 @@
 use oe_core::{
     Change, Ctx, Events, Field, Fields, History, Input, Principal, Reply, Stop, Update, Written,
     body::{self, Moment, list, text},
-    json as python_json, moment, new_id,
+    json as python_json, new_id,
 };
 use serde_json::{Value, json};
 

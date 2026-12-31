@@ -23,6 +23,8 @@ pub struct Subject {
     pub lines: Vec<Line>,
 }
 
+/// The whole of what the order stores; no rule reads more than the amount.
+#[allow(dead_code)]
 #[derive(Debug, Clone)]
 pub struct Allocation {
     pub kind: String,
