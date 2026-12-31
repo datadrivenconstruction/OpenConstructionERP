@@ -7,9 +7,9 @@ use http::Method;
 use oe_core::{
     Access, Change, Ctx, Events, Field, Fields, History, Input, Module, Outcome, Principal, Reply, Rule, State, Stop,
     Update, Written, ask,
-    body::stripped,
+    body::{id, stripped},
     json::truthy,
-    moment,
+    moment, new_id,
     num::{Num, Plain, sure},
     projects,
     stored::{Id, Record, Stored, failed},
@@ -19,7 +19,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use sqlx::FromRow;
 
-use crate::{Config, MISSING, SyncLog, guard, named};
+use crate::{Config, MISSING, SyncLog, budget_sync, guard, named};
 
 const READ: &str = "finance.read";
 
@@ -38,6 +38,14 @@ pub(crate) fn routes(module: Module) -> Module {
             by("finance.update"),
             State::On,
             update_budget,
+        )
+        .write_body(
+            "create_budget",
+            Method::POST,
+            "/api/v1/finance/budgets/",
+            Access::ProjectInBody { permission: Some("finance.create"), rule: Rule::Shared },
+            State::On,
+            create_budget,
         )
         .get("get_invoice", "/api/v1/finance/{invoice_id}", by(READ), State::On, invoice)
         .get(
@@ -228,6 +236,72 @@ impl Input for BudgetChange {
             amounts,
         })
     }
+}
+
+struct NewBudget {
+    project: String,
+    wbs_id: Option<String>,
+    category: Option<String>,
+    currency_code: String,
+    amounts: [String; 5],
+}
+
+impl Input for NewBudget {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        // A sent map loses the drawdown keys, which Python does.
+        if fields.get("metadata", |value| Some(value.clone()))?.sent().is_some() {
+            return Err(Stop::Forward("metadata is cleaned by Python"));
+        }
+        let mut amounts = [const { String::new() }; 5];
+        for (slot, name) in amounts.iter_mut().zip(AMOUNTS) {
+            *slot = fields.get(name, money)?.or("0".to_owned())?;
+        }
+        Ok(Self {
+            project: fields.get("project_id", id)?.required()?,
+            wbs_id: fields.get("wbs_id", stripped(0, 36))?.optional(),
+            category: fields.get("category", stripped(0, 100))?.optional(),
+            currency_code: fields.get("currency_code", stripped(0, 3))?.or(String::new())?,
+            amounts,
+        })
+    }
+}
+
+async fn create_budget(_: Ctx, _: Principal, sent: NewBudget, mut change: Change) -> Result<Written, Stop> {
+    let [original, mut revised, committed, actual, forecast] = sent.amounts;
+    if number(&revised)?.is_zero() && !number(&original)?.is_zero() {
+        revised.clone_from(&original);
+    }
+    let budget = new_id();
+    let written = sqlx::query(
+        "INSERT INTO oe_finance_budget (id, project_id, wbs_id, category, currency_code, original_budget, \
+         revised_budget, committed, actual, forecast_final, metadata) \
+         VALUES ($1, $2, $3, $4, COALESCE(NULLIF($5, ''), \
+         (SELECT currency FROM oe_projects_project WHERE id = $2), ''), $6::numeric, $7::numeric, $8::numeric, \
+         $9::numeric, $10::numeric, '{\"budget_sync\": \"1\"}'::json) ON CONFLICT DO NOTHING",
+    )
+    .bind(&budget)
+    .bind(&sent.project)
+    .bind(&sent.wbs_id)
+    .bind(&sent.category)
+    .bind(&sent.currency_code)
+    .bind(&original)
+    .bind(&revised)
+    .bind(&committed)
+    .bind(&actual)
+    .bind(&forecast)
+    .execute(change.db())
+    .await?;
+    if written.rows_affected() == 0 {
+        return Err(Stop::Forward("a budget line of this place exists"));
+    }
+    budget_sync::sync(change.db(), &sent.project).await?;
+    let mut line: Budget = sqlx::query_as(BUDGET).bind(&budget).fetch_one(change.db()).await?;
+    derive(&mut line)?;
+    change.done(
+        Reply::json(&line)?.created(),
+        History::Silent("Python keeps none for a new budget line"),
+        Events::Silent("Python publishes none"),
+    )
 }
 
 async fn update_budget(ctx: Ctx, user: Principal, sent: BudgetChange, mut change: Change) -> Result<Written, Stop> {

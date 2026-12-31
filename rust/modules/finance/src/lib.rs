@@ -5,6 +5,7 @@
 mod aged;
 mod write_more;
 mod books;
+mod budget_sync;
 mod committed;
 mod dashboard;
 mod ledger;

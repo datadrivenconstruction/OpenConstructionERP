@@ -265,7 +265,8 @@ async fn dashboard(ctx: Ctx, user: Principal) -> Outcome {
     let mut budgets = budgets(&ctx, &projects).await?;
     baselines(&ctx, &projects, &mut budgets).await?;
     let (payments, received, paid_out) = cash(&ctx, &projects).await?;
-    let position = position::load(&ctx, &projects).await?;
+    let mut db = ctx.pool.acquire().await.map_err(failed)?;
+    let position = position::load(&mut db, &projects).await?;
 
     let (mut base, mut rates) = (String::new(), HashMap::new());
     if let Some(project) = project {

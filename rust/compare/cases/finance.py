@@ -1775,3 +1775,38 @@ CASES += [
         by="python",
     ),
 ]
+
+
+async def no_budget(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_finance_budget WHERE project_id = $1", APART)
+
+
+def new_line(name: str, sent: dict[str, Any], rows: int = 1, **how: Any) -> Case:
+    how.setdefault("before", no_budget)
+    how.setdefault("expect", 201)
+    leaves = {"INSERT oe_finance_budget": rows} if rows else {}
+    body = {"project_id": "{shared}", **sent}
+    return Case(
+        f"budget line: {name}", BUDGETS, method="POST", body=body, leaves=leaves, **how
+    )
+
+
+CASES += [
+    new_line(
+        "the revised figure follows the original",
+        {"original_budget": "1000.50", "category": "labor"},
+    ),
+    new_line(
+        "in another currency",
+        {"currency_code": "USD", "original_budget": "10", "revised_budget": "20.05"},
+    ),
+    new_line(
+        "in a currency with no records",
+        {"currency_code": "XAU", "wbs_id": "01", "actual": "3.25"},
+    ),
+    new_line("nothing but the project", {}),
+    new_line("three places", {"original_budget": "1.005"}, by="python"),
+    new_line("negative", {"committed": "-1"}, 0, expect=422, by="python"),
+    new_line("with metadata", {"metadata": {"note": "x"}}, by="python"),
+    new_line("somebody outside", {}, 0, who="stranger", expect=404, by="python"),
+]

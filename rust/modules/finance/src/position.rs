@@ -1,10 +1,11 @@
-//! The payable cost position of a set of projects per currency, `cost_position.py`: what is committed,
-//! invoiced, incurred and paid. The per-source lines of Python are not kept, only their sums.
+//! The payable cost position of a set of projects, `cost_position.py`: what is committed, invoiced,
+//! incurred and paid per currency, and the sources the budget rows are kept from.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use oe_core::{Ctx, Stop, num::Num, stored::failed};
+use oe_core::{Stop, num::Num};
 use serde_json::Value;
+use sqlx::PgConnection;
 
 use crate::committed::{dec, id_of, json_of};
 
@@ -18,7 +19,21 @@ pub(crate) struct Position {
     pub(crate) paid: Sums,
     paid_net: Sums,
     pub(crate) over_commitment: Sums,
+    pub(crate) sources: Vec<Source>,
 }
+
+/// What one order, agreement, claim or invoice line commits and has incurred.
+pub(crate) struct Source {
+    pub(crate) kind: &'static str,
+    pub(crate) id: String,
+    pub(crate) currency: String,
+    pub(crate) wbs: Option<String>,
+    pub(crate) category: Option<String>,
+    pub(crate) committed: Num,
+    pub(crate) actual: Num,
+}
+
+const SUBCONTRACT_CATEGORY: &str = "subcontractor";
 
 impl Position {
     pub(crate) fn currencies(&self) -> impl Iterator<Item = &String> {
@@ -29,18 +44,28 @@ impl Position {
     }
 
     /// One source's share: committed what is not yet incurred.
-    fn emit(&mut self, currency: &str, full: Num, act: Num) -> Result<(), Stop> {
+    fn emit(&mut self, mut source: Source, full: Num) -> Result<(), Stop> {
+        let act = source.actual;
         let open = full.minus(act)?;
-        let committed = if open.is_negative() { Num::ZERO } else { open }.round_even(2)?;
-        let actual = act.round_even(2)?;
-        if committed.is_zero() && actual.is_zero() {
+        source.committed = if open.is_negative() { Num::ZERO } else { open }.round_even(2)?;
+        source.actual = act.round_even(2)?;
+        if source.committed.is_zero() && source.actual.is_zero() {
             return Ok(());
         }
         if act.compare(full)?.is_gt() {
-            add(&mut self.over_commitment, currency, act.minus(full)?.round_even(2)?)?;
+            add(&mut self.over_commitment, &source.currency, act.minus(full)?.round_even(2)?)?;
         }
-        add(&mut self.committed, currency, committed)?;
-        add(&mut self.actual, currency, actual)
+        add(&mut self.committed, &source.currency, source.committed)?;
+        add(&mut self.actual, &source.currency, source.actual)?;
+        self.sources.push(source);
+        Ok(())
+    }
+}
+
+impl Source {
+    fn new(kind: &'static str, id: &str, currency: &str, actual: Num) -> Self {
+        let (id, currency) = (id.to_owned(), currency.to_owned());
+        Self { kind, id, currency, wbs: None, category: None, committed: Num::ZERO, actual }
     }
 }
 
@@ -139,16 +164,15 @@ fn meta_id(metadata: &Value, keys: &[&str]) -> Result<Option<String>, Stop> {
 type InvoiceRow =
     (String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>);
 
-async fn invoices(ctx: &Ctx, projects: &[String]) -> Result<Vec<Invoice>, Stop> {
+async fn invoices(db: &mut PgConnection, projects: &[String]) -> Result<Vec<Invoice>, Stop> {
     let rows: Vec<InvoiceRow> = sqlx::query_as(
         "SELECT id, status, currency_code, amount_subtotal::text, amount_total::text, purchase_order_id, \
          metadata::text FROM oe_finance_invoice WHERE invoice_direction = 'payable' AND project_id = ANY($1) \
          ORDER BY id",
     )
     .bind(projects)
-    .fetch_all(&ctx.pool)
-    .await
-    .map_err(failed)?;
+    .fetch_all(&mut *db)
+    .await?;
     let mut found = Vec::new();
     for (id, status, currency, net, gross, order, metadata) in rows {
         let metadata = json_of(metadata.as_deref())?;
@@ -170,16 +194,15 @@ async fn invoices(ctx: &Ctx, projects: &[String]) -> Result<Vec<Invoice>, Stop> 
     Ok(found)
 }
 
-async fn payments(ctx: &Ctx, projects: &[String]) -> Result<Vec<Payment>, Stop> {
+async fn payments(db: &mut PgConnection, projects: &[String]) -> Result<Vec<Payment>, Stop> {
     let rows: Vec<(String, Option<String>, Option<String>, Option<bool>, Option<String>)> = sqlx::query_as(
         "SELECT p.invoice_id, p.currency_code, p.amount::text, p.is_refund, p.withholding_amount::text \
          FROM oe_finance_payment p JOIN oe_finance_invoice i ON i.id = p.invoice_id \
          WHERE i.invoice_direction = 'payable' AND i.project_id = ANY($1) ORDER BY p.id",
     )
     .bind(projects)
-    .fetch_all(&ctx.pool)
-    .await
-    .map_err(failed)?;
+    .fetch_all(&mut *db)
+    .await?;
     rows.into_iter()
         .map(|(invoice, currency, amount, refund, withheld)| {
             Ok(Payment {
@@ -193,34 +216,61 @@ async fn payments(ctx: &Ctx, projects: &[String]) -> Result<Vec<Payment>, Stop> 
         .collect()
 }
 
-/// The amounts of each invoice's lines, in their order.
-async fn lines(ctx: &Ctx, projects: &[String]) -> Result<HashMap<String, Vec<Num>>, Stop> {
-    let rows: Vec<(String, Option<String>)> = sqlx::query_as(
-        "SELECT l.invoice_id, l.amount::text FROM oe_finance_invoice_item l \
+struct Line {
+    wbs: Option<String>,
+    category: Option<String>,
+    amount: Num,
+}
+
+fn filled(text: Option<String>) -> Option<String> {
+    text.map(|text| text.trim().to_owned()).filter(|text| !text.is_empty())
+}
+
+/// The lines of each invoice, in their order.
+async fn lines(db: &mut PgConnection, projects: &[String]) -> Result<HashMap<String, Vec<Line>>, Stop> {
+    let rows: Vec<(String, Option<String>, Option<String>, Option<String>)> = sqlx::query_as(
+        "SELECT l.invoice_id, l.wbs_id, l.cost_category, l.amount::text FROM oe_finance_invoice_item l \
          JOIN oe_finance_invoice i ON i.id = l.invoice_id \
          WHERE i.invoice_direction = 'payable' AND i.project_id = ANY($1) ORDER BY l.sort_order, l.id",
     )
     .bind(projects)
-    .fetch_all(&ctx.pool)
-    .await
-    .map_err(failed)?;
-    let mut found: HashMap<String, Vec<Num>> = HashMap::new();
-    for (invoice, amount) in rows {
-        found.entry(invoice).or_default().push(dec(amount.as_deref())?);
+    .fetch_all(&mut *db)
+    .await?;
+    let mut found: HashMap<String, Vec<Line>> = HashMap::new();
+    for (invoice, wbs, category, amount) in rows {
+        let line = Line { wbs: filled(wbs), category: filled(category), amount: dec(amount.as_deref())? };
+        found.entry(invoice).or_default().push(line);
     }
     Ok(found)
 }
 
-async fn orders(ctx: &Ctx, projects: &[String]) -> Result<Vec<Order>, Stop> {
+/// The first WBS element named on each order.
+async fn order_wbs(db: &mut PgConnection, orders: &[&str]) -> Result<HashMap<String, String>, Stop> {
+    let rows: Vec<(String, String)> = sqlx::query_as(
+        "SELECT po_id, wbs_id FROM oe_procurement_po_item WHERE po_id = ANY($1) AND wbs_id IS NOT NULL \
+         ORDER BY sort_order, id",
+    )
+    .bind(orders)
+    .fetch_all(db)
+    .await?;
+    let mut found = HashMap::new();
+    for (order, wbs) in rows {
+        if let Some(wbs) = filled(Some(wbs)) {
+            found.entry(order).or_insert(wbs);
+        }
+    }
+    Ok(found)
+}
+
+async fn orders(db: &mut PgConnection, projects: &[String]) -> Result<Vec<Order>, Stop> {
     let rows: Vec<(String, Option<String>, Option<String>, Option<String>, Option<String>)> = sqlx::query_as(
         "SELECT id, status, currency_code, amount_subtotal::text, metadata::text FROM oe_procurement_po \
          WHERE project_id = ANY($1) AND status IN ('approved', 'issued', 'partially_received', 'completed') \
          ORDER BY id",
     )
     .bind(projects)
-    .fetch_all(&ctx.pool)
-    .await
-    .map_err(failed)?;
+    .fetch_all(&mut *db)
+    .await?;
     rows.into_iter()
         .map(|(id, _, currency, net, metadata)| {
             Ok(Order {
@@ -234,7 +284,7 @@ async fn orders(ctx: &Ctx, projects: &[String]) -> Result<Vec<Order>, Stop> {
 }
 
 /// `received_net_by_po`: accepted quantity times the rate of the order line.
-async fn received(ctx: &Ctx, orders: &[&str]) -> Result<HashMap<String, Num>, Stop> {
+async fn received(db: &mut PgConnection, orders: &[&str]) -> Result<HashMap<String, Num>, Stop> {
     let rows: Vec<(String, Option<String>, Option<String>, Option<String>)> = sqlx::query_as(
         "SELECT r.po_id, l.quantity_received, l.quantity_rejected, o.unit_rate::text \
          FROM oe_procurement_goods_receipt r JOIN oe_procurement_gr_item l ON l.receipt_id = r.id \
@@ -242,9 +292,8 @@ async fn received(ctx: &Ctx, orders: &[&str]) -> Result<HashMap<String, Num>, St
          WHERE r.po_id = ANY($1) AND r.status = 'confirmed' ORDER BY l.id",
     )
     .bind(orders)
-    .fetch_all(&ctx.pool)
-    .await
-    .map_err(failed)?;
+    .fetch_all(&mut *db)
+    .await?;
     let mut found = HashMap::new();
     for (order, arrived, rejected, rate) in rows {
         let accepted = dec(arrived.as_deref())?.minus(dec(rejected.as_deref())?)?;
@@ -255,15 +304,17 @@ async fn received(ctx: &Ctx, orders: &[&str]) -> Result<HashMap<String, Num>, St
 }
 
 /// Subcontract agreements, then the contracts signed with subcontractors.
-async fn agreements(ctx: &Ctx, projects: &[String]) -> Result<(Vec<Agreement>, Vec<(String, String)>), Stop> {
+async fn agreements(
+    db: &mut PgConnection,
+    projects: &[String],
+) -> Result<(Vec<Agreement>, Vec<(String, String)>), Stop> {
     let rows: Vec<(String, Option<String>, Option<String>, Option<String>, Option<String>)> = sqlx::query_as(
         "SELECT id, status, currency, total_value::text, contract_id FROM oe_subcontractors_agreement \
          WHERE project_id = ANY($1) ORDER BY id",
     )
     .bind(projects)
-    .fetch_all(&ctx.pool)
-    .await
-    .map_err(failed)?;
+    .fetch_all(&mut *db)
+    .await?;
     let mut found = Vec::new();
     let mut links = Vec::new();
     for (id, status, currency, value, contract) in rows {
@@ -283,9 +334,8 @@ async fn agreements(ctx: &Ctx, projects: &[String]) -> Result<(Vec<Agreement>, V
          WHERE counterparty_type = 'subcontractor' AND project_id = ANY($1) ORDER BY id",
     )
     .bind(projects)
-    .fetch_all(&ctx.pool)
-    .await
-    .map_err(failed)?;
+    .fetch_all(&mut *db)
+    .await?;
     for (id, status, currency, value, metadata) in contracts {
         found.push(Agreement {
             id,
@@ -298,7 +348,7 @@ async fn agreements(ctx: &Ctx, projects: &[String]) -> Result<(Vec<Agreement>, V
     Ok((found, links))
 }
 
-async fn pay_apps(ctx: &Ctx, projects: &[String]) -> Result<Vec<PayApp>, Stop> {
+async fn pay_apps(db: &mut PgConnection, projects: &[String]) -> Result<Vec<PayApp>, Stop> {
     let rows: Vec<(String, String, Option<String>, Option<String>, Option<String>, Option<String>)> = sqlx::query_as(
         "SELECT p.id, p.agreement_id, p.status, p.currency, \
              COALESCE(p.approved_gross_amount, p.gross_amount)::text, \
@@ -308,9 +358,8 @@ async fn pay_apps(ctx: &Ctx, projects: &[String]) -> Result<Vec<PayApp>, Stop> {
              WHERE a.project_id = ANY($1) AND p.status IN ('finance_approved', 'paid') ORDER BY p.id",
     )
     .bind(projects)
-    .fetch_all(&ctx.pool)
-    .await
-    .map_err(failed)?;
+    .fetch_all(&mut *db)
+    .await?;
     rows.into_iter()
         .map(|(id, agreement, status, currency, gross, cash)| {
             Ok(PayApp {
@@ -340,38 +389,42 @@ fn settled(invoice: &Invoice, gross_settled: &HashMap<String, Num>) -> Result<Nu
 }
 
 /// An invoice with no live order or agreement, spread over its lines.
-fn unlinked(out: &mut Position, invoice: &Invoice, settled: Num, lines: &[Num]) -> Result<(), Stop> {
+fn unlinked(out: &mut Position, invoice: &Invoice, settled: Num, lines: &[Line]) -> Result<(), Stop> {
     let mut total = Num::ZERO;
-    for amount in lines {
-        total = total.plus(*amount)?;
+    for line in lines {
+        total = total.plus(line.amount)?;
     }
     if lines.is_empty() || !total.is_positive() {
-        return out.emit(&invoice.currency, invoice.net, settled);
+        return out.emit(Source::new("invoice", &invoice.id, &invoice.currency, settled), invoice.net);
     }
     let (mut full_left, mut act_left) = (invoice.net, settled);
-    for (at, amount) in lines.iter().enumerate() {
+    for (at, line) in lines.iter().enumerate() {
         let (mut full, mut act) = (full_left, act_left);
         if at + 1 < lines.len() {
-            full = invoice.net.times(*amount)?.over(total)?.round_even(2)?;
-            act = settled.times(*amount)?.over(total)?.round_even(2)?;
+            full = invoice.net.times(line.amount)?.over(total)?.round_even(2)?;
+            act = settled.times(line.amount)?.over(total)?.round_even(2)?;
             full_left = full_left.minus(full)?;
             act_left = act_left.minus(act)?;
         }
-        out.emit(&invoice.currency, full, act)?;
+        let mut source = Source::new("invoice", &invoice.id, &invoice.currency, act);
+        source.wbs.clone_from(&line.wbs);
+        source.category.clone_from(&line.category);
+        out.emit(source, full)?;
     }
     Ok(())
 }
 
 /// `load_cost_position` and `build_cost_position`.
-pub(crate) async fn load(ctx: &Ctx, projects: &[String]) -> Result<Position, Stop> {
-    let invoices = invoices(ctx, projects).await?;
-    let payments = payments(ctx, projects).await?;
-    let invoice_lines = lines(ctx, projects).await?;
-    let orders = orders(ctx, projects).await?;
+pub(crate) async fn load(db: &mut PgConnection, projects: &[String]) -> Result<Position, Stop> {
+    let invoices = invoices(db, projects).await?;
+    let payments = payments(db, projects).await?;
+    let invoice_lines = lines(db, projects).await?;
+    let orders = orders(db, projects).await?;
     let order_ids: Vec<&str> = orders.iter().map(|order| order.id.as_str()).collect();
-    let received = received(ctx, &order_ids).await?;
-    let (rows, links) = agreements(ctx, projects).await?;
-    let pay_apps = pay_apps(ctx, projects).await?;
+    let received = received(db, &order_ids).await?;
+    let order_wbs = order_wbs(db, &order_ids).await?;
+    let (rows, links) = agreements(db, projects).await?;
+    let pay_apps = pay_apps(db, projects).await?;
 
     // An agreement and the contract that records it are one commitment: one stands for the other.
     let by_id: HashMap<&str, &Agreement> = rows.iter().map(|row| (row.id.as_str(), row)).collect();
@@ -465,19 +518,27 @@ pub(crate) async fn load(ctx: &Ctx, projects: &[String]) -> Result<Position, Sto
                 bump(&mut settled_under, &agreement.id, app.gross)?;
             }
         } else {
-            out.emit(&app.currency, app.gross, if app.paid { app.gross } else { Num::ZERO })?;
+            let paid = if app.paid { app.gross } else { Num::ZERO };
+            let mut source = Source::new("pay_app", &app.id, &app.currency, paid);
+            source.category = Some(SUBCONTRACT_CATEGORY.to_owned());
+            out.emit(source, app.gross)?;
         }
     }
 
     for order in &orders {
         let full = larger(larger(order.net, get(&floor, &order.id))?, get(&invoiced_on, &order.id))?;
         let incurred = larger(get(&received, &order.id), get(&settled_on, &order.id))?;
-        out.emit(&order.currency, full, incurred)?;
+        let mut source = Source::new("po", &order.id, &order.currency, incurred);
+        source.wbs = order_wbs.get(&order.id).cloned();
+        out.emit(source, full)?;
     }
     for agreement in &live {
         let approved = get(&approved_on, &agreement.id);
         let full = if agreement.live { larger(agreement.value, approved)? } else { approved };
-        out.emit(&agreement.currency, full, get(&settled_under, &agreement.id))?;
+        let paid = get(&settled_under, &agreement.id);
+        let mut source = Source::new("subcontract", &agreement.id, &agreement.currency, paid);
+        source.category = Some(SUBCONTRACT_CATEGORY.to_owned());
+        out.emit(source, full)?;
     }
 
     let mut net_share = HashMap::new();
