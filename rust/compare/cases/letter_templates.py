@@ -131,3 +131,33 @@ CASES += [
     Case("reset what is not there", RESET + "?language=es", method="DELETE", expect=204, by="python"),
     Case("reset without a language", RESET, method="DELETE", expect=422, by="python"),
 ]
+
+
+GOOD = {"subject": "Zuschlag {project_name}", "heading": "", "body": "Text", "closing": "MfG"}
+
+
+def saved(name: str, expect: int = 200, by: str = "rust", who: str = "manager", path: str = RESET, **more: Any) -> Case:
+    body = {**GOOD, "language": "de-AT", **more}
+    kept = None if by == "rust" else {}
+    again = 200 if by == "rust" else 0
+    return Case(name, path, method="PUT", body=body, who=who, expect=expect, by=by, leaves=kept, again=again)
+
+
+def checked(name: str, expect: int = 200, by: str = "rust", path: str = RESET, **more: Any) -> Case:
+    return Case(name, path + "/validate", method="POST", body={**GOOD, **more}, expect=expect, by=by, leaves={})
+
+
+CASES += [
+    saved("a company letter saved"),
+    saved("a project letter saved", project_id="{shared}"),
+    saved("a letter with errors", 422, "python", body="{no_such}"),
+    saved("an empty letter", 422, "python", body=" "),
+    saved("a language the letter has not", 422, "python", language="xx"),
+    saved("a letter of somebody else's project", 404, "python", who="stranger", project_id="{shared}"),
+    saved("an unknown letter saved", 404, "python", path=LIST + "tendering.nothing"),
+    saved("too long a subject", 422, "python", subject="x" * 501),
+    checked("a good text"),
+    checked("a text with findings", body="", subject="{no_such} {no_such}"),
+    checked("nothing sent but the defaults", subject="", closing=""),
+    checked("an unknown letter checked", 404, "python", path=LIST + "tendering.nothing"),
+]
