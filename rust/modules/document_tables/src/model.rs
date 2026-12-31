@@ -42,7 +42,7 @@ pub struct Wanted {
 }
 
 impl Input for Wanted {
-    fn read(fields: &Fields) -> Result<Self, Stop> {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
         fields.only_known(&["project_id", "model_id", "categories"])?;
         Ok(Self {
             project: fields.get("project_id", id)?.required()?,
