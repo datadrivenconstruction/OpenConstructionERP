@@ -199,6 +199,7 @@ async def seed(world: World) -> None:
             note=note,
             verified_at=at(minute, minute * 1000),
         )
+    world.objects["requirement_id"] = requirement
     for name in ("shared", "own", "mine", "foreign", "company", "archived"):
         world.objects[f"release_id_{name}"] = await world.add(
             "oe_reqspec_release",
@@ -208,7 +209,9 @@ async def seed(world: World) -> None:
             status="current",
             snapshot_hash="ab" * 32,
             line_count=1,
-            snapshot=json.dumps({"lines": [{"attribute": "width", "value": "1,01", "n": 3}], "note": "Tür"}),
+            snapshot=json.dumps(
+                {"lines": [{"attribute": "width", "value": "1,01", "n": 3, "requirement_id": requirement}], "note": "Tür"}
+            ),
             released_at=at(40, 5000 if name == "shared" else 0),
             note="Freigabe",
         )
@@ -405,4 +408,27 @@ CASES += [
         who="viewer",
         by="python",
     ),
+]
+
+PROVE = API + "articles/{article_id_shared}/verifications"
+PROOF = {"requirement_id": "{requirement_id}", "method": "test", "outcome": "pass"}
+
+
+def proved(name: str, body: dict, expect: int = 201, path: str = PROVE, **how) -> Case:
+    # leaves=None: subscribers.
+    how.setdefault("leaves", None if expect < 300 else {})
+    return write("POST", "verification" + name, path, body, expect, **how)
+
+
+CASES += [
+    proved("", PROOF | {"actual_value": "ü" * 501, "evidence_ref": "Foto 1", "note": " ok "}),
+    proved(": least", PROOF),
+    proved(": at once", PROOF, together=2),
+    proved(": an unknown method", PROOF | {"method": "guess"}, 422, by="python"),
+    proved(": an unknown outcome", PROOF | {"outcome": "passed"}, 422, by="python"),
+    proved(": outside the release", PROOF | {"requirement_id": UNKNOWN}, 404, by="python"),
+    proved(": no article", PROOF, 404, path=API + "articles/" + UNKNOWN + "/verifications", by="python"),
+    proved(": no requirement", {"method": "test", "outcome": "pass"}, 422, by="python"),
+    proved(": as viewer", PROOF, 403, who="viewer", by="python"),
+    proved(": foreign project", PROOF, 404, path=foreign(PROVE), by="python"),
 ]

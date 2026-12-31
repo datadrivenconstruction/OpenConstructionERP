@@ -1,10 +1,10 @@
 //! A new source profile and a requirement linked to an article by hand or by proposal.
 //!
-//! Every refusal is translated by Python and is left to it. No event is published.
+//! Every refusal is translated by Python and is left to it.
 
 use http::Method;
 use oe_core::{
-    Access, Activity, Change, Ctx, Events, Fields, History, Input, Module, Principal, Reply, Rule, State, Stop,
+    Access, Activity, Change, Ctx, Event, Events, Fields, History, Input, Module, Principal, Reply, Rule, State, Stop,
     Written,
     body::{id, one_of, text},
     json, new_id,
@@ -35,6 +35,14 @@ const SOURCE_FIELDS: &[&str] = &[
 pub(crate) fn routes(module: Module) -> Module {
     let edit = Access::Project { permission: Some("requirement_spec.edit"), rule: Rule::Shared };
     module
+        .write_body(
+            "record_verification",
+            Method::POST,
+            "/api/v1/requirement-spec/projects/{project_id}/articles/{article_id}/verifications",
+            edit,
+            State::On,
+            record_verification,
+        )
         .write_body(
             "create_profile",
             Method::POST,
@@ -197,4 +205,112 @@ async fn link_target(ctx: Ctx, user: Principal, new: NewTarget, mut change: Chan
     }))?
     .created();
     Ok(created(change, reply, "requirement_spec_target", target))
+}
+
+// ── Verification records ───────────────────────────────────────────────────
+
+/// `requirements.lifecycle.VERIFICATION_METHODS`.
+const METHODS: [&str; 6] = ["inspection", "analysis", "demonstration", "test", "document_review", "model_check"];
+const OUTCOMES: [&str; 4] = ["pass", "fail", "waived", "pending"];
+
+pub struct NewVerification {
+    requirement: String,
+    method: String,
+    outcome: String,
+    actual: String,
+    evidence: String,
+    note: String,
+}
+
+impl Input for NewVerification {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self {
+            requirement: fields.get("requirement_id", id)?.required()?,
+            method: fields.get("method", one_of(&METHODS))?.required()?,
+            outcome: fields.get("outcome", one_of(&OUTCOMES))?.required()?,
+            actual: fields.get("actual_value", text(0, usize::MAX))?.or(String::new())?,
+            evidence: fields.get("evidence_ref", text(0, usize::MAX))?.or(String::new())?,
+            note: fields.get("note", text(0, usize::MAX))?.or(String::new())?,
+        })
+    }
+}
+
+/// Proof for a requirement of the article's current release.
+async fn record_verification(
+    ctx: Ctx,
+    user: Principal,
+    new: NewVerification,
+    mut change: Change,
+) -> Result<Written, Stop> {
+    let (project, article) = (ctx.project()?, ctx.id("article_id")?);
+    // No article, no current release and a requirement outside it are all worded by Python.
+    let release: Option<(String, bool)> = sqlx::query_as(
+        "SELECT r.id, EXISTS (SELECT 1 FROM json_array_elements(r.snapshot::json -> 'lines') line \
+         WHERE line ->> 'requirement_id' = $3) FROM oe_reqspec_article a \
+         JOIN oe_reqspec_release r ON r.article_id = a.id AND r.status = 'current' \
+         WHERE a.id = $1 AND a.project_id = $2 ORDER BY r.version_no DESC LIMIT 1",
+    )
+    .bind(article)
+    .bind(project)
+    .bind(&new.requirement)
+    .fetch_optional(change.db())
+    .await?;
+    let Some((release, true)) = release else {
+        return Err(Stop::Forward("Python words this refusal"));
+    };
+    let verification = new_id();
+    let actual: String = new.actual.chars().take(500).collect();
+    let evidence: String = new.evidence.chars().take(500).collect();
+    let verified_at: String = sqlx::query_scalar(
+        "INSERT INTO oe_reqspec_verification (id, created_at, updated_at, project_id, article_id, release_id, \
+         requirement_id, method, outcome, actual_value, evidence_ref, note, verified_by, verified_at) \
+         SELECT $1, t, t, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, t FROM clock_timestamp() t \
+         RETURNING to_char(verified_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"+00:00\"')",
+    )
+    .bind(&verification)
+    .bind(project)
+    .bind(article)
+    .bind(&release)
+    .bind(&new.requirement)
+    .bind(&new.method)
+    .bind(&new.outcome)
+    .bind(&actual)
+    .bind(&evidence)
+    .bind(&new.note)
+    .bind(&user.id)
+    .fetch_one(change.db())
+    .await?;
+    let data = json!({
+        "project_id": project,
+        "article_id": article,
+        "requirement_id": new.requirement,
+        "outcome": new.outcome,
+    });
+    let reply = Reply::json(&json!({
+        "id": verification,
+        "article_id": article,
+        "release_id": release,
+        "requirement_id": new.requirement,
+        "method": new.method,
+        "outcome": new.outcome,
+        "actual_value": actual,
+        "evidence_ref": evidence,
+        "note": new.note,
+        "verified_at": verified_at,
+    }))?
+    .created();
+    let row = Activity {
+        entity_type: "requirement_spec_verification",
+        entity_id: verification,
+        action: "create",
+        module: Some("requirement_spec"),
+        metadata: Map::new(),
+    };
+    let event = Event {
+        name: "requirement_spec.verification.recorded",
+        source_module: "requirement_spec",
+        object: format!("article:{article}"),
+        data,
+    };
+    Ok(change.done(reply, History::Rows(vec![row]), Events::Send(vec![event])))
 }
