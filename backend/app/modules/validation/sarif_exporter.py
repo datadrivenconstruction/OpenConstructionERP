@@ -25,7 +25,6 @@ are intentionally omitted - see the report at the bottom of the task.
 
 from __future__ import annotations
 
-import logging
 from datetime import UTC, datetime
 from typing import Any
 
@@ -36,8 +35,6 @@ from app.core.validation.engine import (
 from app.core.validation.engine import (
     ValidationReport as EngineReport,
 )
-
-logger = logging.getLogger(__name__)
 
 SARIF_VERSION = "2.1.0"
 SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
@@ -65,29 +62,10 @@ def _level_for(severity: str | Severity) -> str:
 
 
 def _get_tool_version() -> str:
-    """Read the package version from pyproject - fall back to '0.0.0'."""
-    try:
-        from importlib.metadata import PackageNotFoundError, version
+    """The release that runs, as ``/api/health`` tells it."""
+    from app.config import get_settings
 
-        try:
-            return version("openconstructionerp")
-        except PackageNotFoundError:
-            pass
-    except Exception:  # noqa: BLE001
-        pass
-    # Fallback: try to read pyproject.toml directly.
-    try:
-        from pathlib import Path
-
-        pyproject = Path(__file__).resolve().parents[3] / "pyproject.toml"
-        if pyproject.is_file():
-            for line in pyproject.read_text(encoding="utf-8").splitlines():
-                stripped = line.strip()
-                if stripped.startswith("version") and "=" in stripped:
-                    return stripped.split("=", 1)[1].strip().strip('"').strip("'")
-    except Exception:  # noqa: BLE001
-        pass
-    return "0.0.0"
+    return get_settings().app_version
 
 
 # ── Coercion helpers - accept both dataclass + ORM reports ─────────────────

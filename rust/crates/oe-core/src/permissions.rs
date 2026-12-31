@@ -99,6 +99,8 @@ fn at_least(role: &str, needed: Role, name: &str, language: &str) -> Result<(), 
 #[derive(Deserialize)]
 struct File {
     version: u32,
+    #[serde(default)]
+    app_version: String,
     fingerprint: String,
     overrides_mtime_ns: Option<u128>,
     permissions: HashMap<String, String>,
@@ -124,6 +126,8 @@ pub struct Stated {
 
 /// The content of a file that describes the running server.
 pub struct Export {
+    /// The release that runs. Empty when it is not told.
+    pub app_version: String,
     fingerprint: String,
     overrides: Option<u128>,
     minimum: HashMap<String, Role>,
@@ -160,6 +164,7 @@ impl Export {
         let minimum = minimum.collect::<Option<_>>()?;
         let known = file.version == VERSION;
         known.then_some(Self {
+            app_version: file.app_version,
             fingerprint: file.fingerprint,
             overrides: file.overrides_mtime_ns,
             minimum,
@@ -175,6 +180,7 @@ impl Export {
     #[cfg(test)]
     pub(crate) fn stating(registries: HashMap<String, String>) -> Self {
         Self {
+            app_version: String::new(),
             fingerprint: String::new(),
             overrides: None,
             minimum: HashMap::new(),

@@ -1,4 +1,6 @@
-//! Stored validation reports of a project.
+//! Stored validation reports of a project, one of them also as SARIF.
+
+mod sarif;
 
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, moment, projects,
@@ -18,7 +20,14 @@ pub fn module() -> Module {
         Access::NoProject { permission: Some(READ), reason: "the handler checks the project the record belongs to" };
     let module = Module::new("validation")
         .get("list_reports", "/api/v1/validation/reports/", of_project, State::On, reports)
-        .get("get_report", "/api/v1/validation/reports/{report_id}", by_id, State::On, report);
+        .get("get_report", "/api/v1/validation/reports/{report_id}", by_id, State::On, report)
+        .get(
+            "export_report_sarif",
+            "/api/v1/validation/reports/{report_id}/sarif",
+            by_id,
+            State::On,
+            sarif::export_report_sarif,
+        );
     write::routes(module)
 }
 
@@ -71,10 +80,15 @@ async fn reports(ctx: Ctx, _: Principal) -> Outcome {
     Reply::json(&rows)
 }
 
-async fn report(ctx: Ctx, user: Principal) -> Outcome {
+/// The report of the path. Its project is still to be checked.
+async fn one(ctx: &Ctx) -> Result<Report, Stop> {
     let row: Option<Report> =
         sqlx::query_as(REPORT).bind(ctx.id("report_id")?).fetch_optional(&ctx.pool).await.map_err(failed)?;
-    let row = row.ok_or(Stop::Forward("Python words this refusal"))?;
+    row.ok_or(Stop::Forward("Python words this refusal"))
+}
+
+async fn report(ctx: Ctx, user: Principal) -> Outcome {
+    let row = one(&ctx).await?;
     projects::check(&ctx.pool, &row.project_id.0, &user, Rule::Shared).await?;
     Reply::json(&row)
 }
