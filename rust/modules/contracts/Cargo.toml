@@ -20,6 +20,8 @@ reads = [
     "backend/app/modules/i18n_foundation/models.py",
     "backend/app/modules/i18n_foundation/tax_rules.py",
     "backend/app/modules/projects/models.py",
+    "backend/app/modules/schedule/milestone_events.py",
+    "backend/app/modules/schedule/models.py",
     "backend/app/modules/subcontractors/models.py",
     "backend/app/modules/us_pack/billing_forms.py",
     "backend/app/modules/users/models.py",

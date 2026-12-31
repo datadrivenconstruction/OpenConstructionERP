@@ -5,7 +5,7 @@ use oe_core::{
     body::{flag, id, stripped, whole},
     json, new_id,
     num::Num,
-    stored::{Record, Stored, failed},
+    stored::{Id, Record, Stored, failed},
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -351,6 +351,18 @@ impl Activity {
     }
 }
 
+/// The milestone of the schedule is complete: the instalment is reached on the day it was.
+async fn reach(change: &mut Change, id: &str, row: &Activity) -> Result<(), Stop> {
+    let finished = row.finished_on()?;
+    let stamp = if day_of(finished.as_deref())?.is_some() { finished } else { None };
+    let sql = format!(
+        "UPDATE oe_contracts_milestone SET status = 'reached', reached_at = COALESCE($2, {NOW}), \
+         reached_by = 'schedule', updated_at = clock_timestamp() WHERE id = $1"
+    );
+    sqlx::query(sqlx::AssertSqlSafe(sql)).bind(id).bind(stamp).execute(change.db()).await?;
+    Ok(())
+}
+
 pub async fn link_contract_milestone_activity(
     ctx: Ctx,
     user: Principal,
@@ -404,15 +416,38 @@ pub async fn link_contract_milestone_activity(
         && contract_status == "active"
         && row.done()?
     {
-        let finished = row.finished_on()?;
-        let stamp = if day_of(finished.as_deref())?.is_some() { finished } else { None };
-        let sql = format!(
-            "UPDATE oe_contracts_milestone SET status = 'reached', reached_at = COALESCE($2, {NOW}), \
-             reached_by = 'schedule', updated_at = clock_timestamp() WHERE id = $1"
-        );
-        sqlx::query(sqlx::AssertSqlSafe(sql)).bind(&id).bind(stamp).execute(change.db()).await?;
+        reach(&mut change, &id, row).await?;
     }
     forecast(&mut change, &id).await?;
     let reply = Reply::json(&Linked { milestone: instalment(&mut change, &id).await?, warnings })?;
     Ok(done(change, reply))
+}
+
+/// `catch_up_reached_milestones`: what the schedule announced before the contract came into force.
+pub(crate) async fn catch_up(change: &mut Change, contract: &str) -> Result<(), Stop> {
+    let pending: Vec<Id> = sqlx::query_scalar(
+        "SELECT m.id FROM oe_contracts_milestone m JOIN oe_schedule_activity a ON a.id = m.activity_id \
+         JOIN oe_schedule_schedule s ON s.id = a.schedule_id \
+         WHERE m.contract_id = $1 AND m.trigger = 'completion' AND m.status = 'pending' ORDER BY m.id FOR UPDATE OF m",
+    )
+    .bind(contract)
+    .fetch_all(change.db())
+    .await
+    .map_err(failed)?;
+    for Id(milestone) in pending {
+        let row: Activity = sqlx::query_as(
+            "SELECT a.schedule_id, a.end_date, a.activity_type, a.status, a.progress_pct::text AS progress_pct, \
+             a.metadata::text AS metadata FROM oe_schedule_activity a \
+             JOIN oe_contracts_milestone m ON m.activity_id = a.id WHERE m.id = $1",
+        )
+        .bind(&milestone)
+        .fetch_one(change.db())
+        .await
+        .map_err(failed)?;
+        if row.done()? {
+            reach(change, &milestone, &row).await?;
+            forecast(change, &milestone).await?;
+        }
+    }
+    Ok(())
 }

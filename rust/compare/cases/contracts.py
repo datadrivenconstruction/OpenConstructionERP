@@ -31,6 +31,9 @@ TABLES = [
     "oe_contacts_contact",
     "oe_schedule_schedule",
     "oe_schedule_activity",
+    "oe_contracts_sov_allocation",
+    "oe_contracts_template",
+    "oe_contracts_template_clause",
 ]
 ROOT = "/api/v1/contracts"
 CONTRACTS = ROOT + "/contracts"
@@ -817,6 +820,128 @@ BREAKDOWN_CASES = [
     preview("a basis that is none", {"rows": [share(L_HALF, P_FREE, "half")]}, 422, by="python"),
     preview("a preview for a stranger", {}, 404, who="stranger"),
 ]
+# States a contract moves through, one to copy from, and clause templates.
+SUSPENDED, RUNNING, ENDED, WHOLE, WHOLE_LINE, PART_LINE, SHARED_LINE = (ID.format(i) for i in range(72, 79))
+TAKEN_OVER, WRITTEN, PUBLISHED, RETIRED = (ID.format(i) for i in range(79, 83))
+
+
+async def to_move(world: World) -> None:
+    await contract(world, SUSPENDED, "own", "W-suspended", 130, status="suspended")
+    await contract(world, RUNNING, "shared", "W-running", 131, status="active", total_value=Decimal("1000.5"))
+    await contract(world, ENDED, "shared", "W-ended", 132, status="terminated")
+    for key, activity in (("a", "done"), ("b", "full"), ("c", "open")):
+        await world.fill(
+            "oe_contracts_milestone",
+            contract_id=SUSPENDED,
+            code=key,
+            name=key,
+            trigger="completion",
+            status="pending",
+            activity_id=world.objects[f"activity_{activity}"],
+            lag_days=3,
+            reached_at=None,
+        )
+    await world.fill(
+        "oe_contracts_progress_claim",
+        contract_id=RUNNING,
+        claim_number="R-1",
+        status="paid",
+        net_due=Decimal("400.25"),
+    )
+    await contract(
+        world,
+        WHOLE,
+        "shared",
+        "W-whole",
+        133,
+        title="Rohbau",
+        counterparty_id=COMPANY,
+        start_date="2026-01-01",
+        total_value=Decimal("300"),
+        retention_percent=Decimal("5"),
+        retention_release_event="handover",
+        pay_when_paid=True,
+        status="active",
+        signed_at="2026-01-02T00:00:00+00:00",
+        terms='{"z": 1, "a": {"n": 0.10}}',
+        tax_components='[{"code": "VAT", "rate": "19"}]',
+        template_code="VOB",
+        template_version=2,
+        metadata='{"lien_waivers": [1], "note": "Ü", "retention_releases": []}',
+    )
+    whole = {"contract_id": WHOLE}
+    for id, parent, code, worth in (
+        (WHOLE_LINE, None, "01", "100"),
+        (PART_LINE, WHOLE_LINE, "02", "120.5"),
+        (SHARED_LINE, None, "03", "79.5"),
+    ):
+        await world.fill(
+            "oe_contracts_contract_line",
+            id=id,
+            parent_line_id=parent,
+            code=code,
+            description=f"Putz {code}",
+            quantity=Decimal("2"),
+            total_value=Decimal(worth),
+            order_index=1,
+            cost_line_id=None,
+            metadata='{"k": "Ü"}',
+            **whole,
+        )
+    for line, position, share in ((WHOLE_LINE, 90, "100"), (PART_LINE, 91, "60"), (SHARED_LINE, 91, "40")):
+        await world.fill(
+            "oe_contracts_sov_allocation",
+            contract_line_id=line,
+            boq_position_id=ID.format(position),
+            basis="percent",
+            share_percent=Decimal(share),
+            amount=Decimal(share),
+            source_total=Decimal("100"),
+            source_ordinal=f"0{position}",
+            **whole,
+        )
+    await world.fill(
+        "oe_contracts_retention_schedule", accrual_rule='{"tiers": []}', release_rule='{"a": 1.0}', **whole
+    )
+    await world.fill("oe_contracts_fee_structure", sliding_scale='[{"upto": 10}]', fee_type="fixed", **whole)
+    await world.fill("oe_contracts_gainshare_configuration", overrun_responsibility="shared", **whole)
+    for _ in range(2):
+        await world.fill("oe_contracts_ld_clause", currency="EUR", enforcement_status="active", **whole)
+    for id, code, version, status in (
+        (RETIRED, "eigen", 1, "archived"),
+        (PUBLISHED, "eigen", 2, "published"),
+        (WRITTEN, "entwurf", 1, "draft"),
+        (TAKEN_OVER, "leer", 1, "draft"),
+    ):
+        await world.fill(
+            "oe_contracts_template",
+            id=id,
+            code=code,
+            version=version,
+            lineage_id=RETIRED if code == "eigen" else id,
+            name=f"Vertrag {code}",
+            family="vob",
+            description="Süd",
+            retention_release_event="handover" if status == "draft" else "final_completion",
+            status=status,
+            published_at="2026-05-01T08:09:10.120000+00:00" if status == "published" else None,
+            published_by=None,
+            derived_from_builtin=None,
+            metadata='{"n": 1}',
+        )
+    for of in (PUBLISHED, WRITTEN):
+        for at, number in ((2, "1.10"), (1, "7"), (2, "1.2")):
+            await world.fill(
+                "oe_contracts_template_clause",
+                template_id=of,
+                number=number,
+                title=f"§ {number}",
+                body="Text",
+                sort_order=at,
+                risk_level="high",
+                risk_note="",
+                is_optional=at == 1,
+            )
 
 
 async def seed(world: World) -> None:
@@ -825,6 +950,7 @@ async def seed(world: World) -> None:
     await to_plan(world)
     await to_value(world)
     await to_certify(world)
+    await to_move(world)
     await people(world)
     many = min(world.scale, 5000)
     await world.db.execute(_MANY, START, world.projects["shared"], many)
@@ -1926,3 +2052,266 @@ CASES += [
     move("certify for a stranger", "certify", CERT_BARE, 404, body={}, who="stranger"),
     move("certify on an unknown basis", "certify", CERT_BARE, 422, body={"valuation_basis": "all"}, by="python"),
 ]
+
+# ── Moves, copies and clause templates ───────────────────────────────────
+
+_T = f"{ROOT}/contract-templates"
+_VERSION = f"{_T}/{{template_code}}/versions/{{version}}"
+_DRAFT = f"{_T}/entwurf/versions/1"
+_AT = f"{CONTRACTS}/{{contract_id}}"
+BASE |= {
+    f"POST {_E}/{{eot_id}}/submit": f"{_E}/{{eot_id_shared}}/submit",
+    f"POST {_E}/{{eot_id}}/review": f"{_E}/{SUBMITTED}/review",
+    f"POST {_E}/{{eot_id}}/withdraw": f"{_E}/{SUBMITTED}/withdraw",
+    f"POST {_AT}/suspend": f"{CONTRACTS}/{RUNNING}/suspend",
+    f"POST {_AT}/resume": f"{CONTRACTS}/{SUSPENDED}/resume",
+    f"POST {_AT}/terminate": f"{CONTRACTS}/{RUNNING}/terminate",
+    f"POST {_AT}/close": f"{CONTRACTS}/{AGREED_IN}/close",
+    f"POST {_AT}/clone": f"{CONTRACTS}/{WHOLE}/clone",
+    f"POST {_AT}/split": f"{CONTRACTS}/{WHOLE}/split",
+    f"POST {_T}/{{template_code}}/fork": f"{_T}/nec4_ecc_option_a/fork",
+    f"POST {_T}/{{template_code}}/versions": f"{_T}/eigen/versions",
+    f"PATCH {_VERSION}": _DRAFT,
+    f"PUT {_VERSION}/clauses": f"{_DRAFT}/clauses",
+    f"POST {_VERSION}/publish": f"{_DRAFT}/publish",
+    f"POST {_VERSION}/archive": f"{_DRAFT}/archive",
+}
+_PART = {"new_code": "TV-1", "line_ids": [WHOLE_LINE]}
+_NEW_TEMPLATE = {"code": "haus-1", "name": "Hausvertrag"}
+BODY |= {
+    f"POST {_AT}/close": {"contract_id": AGREED_IN, "status": "agreed"},
+    f"POST {_AT}/clone": {"new_code": "K-1"},
+    f"POST {_AT}/split": _PART,
+    f"POST {_T}/": _NEW_TEMPLATE,
+    f"POST {_T}/{{template_code}}/fork": {"new_code": "haus-2"},
+    f"PATCH {_VERSION}": {"family": "eigen"},
+    f"PUT {_VERSION}/clauses": {"clauses": [{"number": "1"}]},
+}
+
+
+def step(name: str, path: str, table: str, expect: int = 200, rows: int = 1, **how: Any) -> Case:
+    leaves = {f"UPDATE oe_contracts_{table}": rows} if expect == 200 else {}
+    how = {"who": "manager", "leaves": leaves, **how}
+    return Case(name, path, method="POST", expect=expect, **how)
+
+
+def close(name: str, within: str, body: dict[str, Any], leaves: dict[str, int], expect: int = 200, **how: Any) -> Case:
+    sent = {"contract_id": within, **body}
+    how = {"who": "manager", "leaves": leaves, **how}
+    return Case(name, f"{CONTRACTS}/{within}/close", method="POST", body=sent, expect=expect, **how)
+
+
+def copy(name: str, what: str, body: dict[str, Any], leaves: dict[str, int] | None, **how: Any) -> Case:
+    how = {"who": "manager", "expect": 201, "leaves": leaves, **how}
+    return Case(name, f"{CONTRACTS}/{WHOLE}/{what}", method="POST", body=body, **how)
+
+
+def paper(name: str, method: str, path: str, body: Any, leaves: dict[str, int], expect: int = 200, **how: Any) -> Case:
+    how = {"who": "manager", "leaves": leaves, **how}
+    if body is not None:
+        how["body"] = body
+    return Case(name, path, method=method, expect=expect, **how)
+
+
+_ACCOUNTED = {"retention_held": "50", "retention_released": 0}
+_MADE = {"INSERT oe_contracts_final_account": 1, **_TOLD}
+_RESTATED = {"UPDATE oe_contracts_final_account": 1, **_TOLD}
+_COMPLETED = {"UPDATE oe_contracts_contract": 1}
+_NEW = {"INSERT oe_contracts_contract": 1, **_TOLD}
+_SETTINGS = {
+    "INSERT oe_contracts_retention_schedule": 1,
+    "INSERT oe_contracts_fee_structure": 1,
+    "INSERT oe_contracts_gainshare_configuration": 1,
+    "INSERT oe_contracts_ld_clause": 2,
+}
+_COPIED = {"INSERT oe_contracts_contract_line": 3}
+#: The parent of one line and the plain link of another.
+_COVERED = {"INSERT oe_contracts_sov_allocation": 3, "UPDATE oe_contracts_contract_line": 2}
+_SECTION = "INSERT oe_contracts_template_clause"
+_HEAD = "INSERT oe_contracts_template"
+_CLAUSES_SENT = [
+    {"number": " 2.1 ", "title": "Vergütung ", "body": "Text", "sort_order": 5, "risk_level": "high"},
+    {"number": "2", "risk_note": "prüfen", "is_optional": True},
+    {"number": "1.9", "sort_order": 1},
+]
+_NEVER = {"clauses": [{"number": "1"}, {"number": " 1 "}]}
+
+MOVES = [
+    # Claims for more time.
+    step(
+        "submitted", f"{_E}/{{eot_id_shared}}/submit", "eot_claim", leaves={"UPDATE oe_contracts_eot_claim": 1, **_TOLD}
+    ),
+    step("submitted twice", f"{_E}/{{eot_id_shared}}/submit", "eot_claim", again=400, leaves=None),
+    step("reviewed", f"{_E}/{SUBMITTED}/review", "eot_claim"),
+    step("a draft withdrawn", f"{_E}/{{eot_id_shared}}/withdraw", "eot_claim"),
+    step("withdrawn under review", f"{_E}/{EOT_REVIEW}/withdraw", "eot_claim"),
+    step("of someone else", f"{_E}/{{eot_id_shared}}/withdraw", "eot_claim", 404, who="stranger"),
+    *refused("a draft reviewed", "POST", f"{_E}/{{eot_id_shared}}/review", 400),
+    *refused("a granted claim withdrawn", "POST", f"{_E}/{GRANTED}/withdraw", 400),
+    *refused("an unknown claim", "POST", f"{_E}/{UNKNOWN}/submit", 404),
+    # The state of a contract.
+    step("suspended", f"{CONTRACTS}/{RUNNING}/suspend", "contract"),
+    step("terminated", f"{CONTRACTS}/{RUNNING}/terminate", "contract"),
+    step("a draft terminated", f"{_NESTED}/terminate", "contract"),
+    step("terminated twice", f"{CONTRACTS}/{RUNNING}/terminate", "contract", again=400),
+    step(
+        "resumed with what the schedule reached",
+        f"{CONTRACTS}/{SUSPENDED}/resume",
+        "contract",
+        leaves={"UPDATE oe_contracts_contract": 1, "UPDATE oe_contracts_milestone": 4},
+    ),
+    step("suspended by a stranger", f"{CONTRACTS}/{RUNNING}/suspend", "contract", 404, who="stranger"),
+    step("suspended by a viewer", f"{CONTRACTS}/{RUNNING}/suspend", "contract", 403, who="viewer", by="python"),
+    *refused("a draft suspended", "POST", f"{_NESTED}/suspend", 400),
+    *refused("an ended contract resumed", "POST", f"{CONTRACTS}/{ENDED}/resume", 400),
+    Case("a draft resumed", f"{_NESTED}/resume", method="POST", expect=0, who="manager", by="python", leaves=None),
+    # The final account.
+    close(
+        "figures from the claims", RUNNING, _ACCOUNTED, {**_MADE, **_COMPLETED}, check=shows(final_balance="600.2500")
+    ),
+    close(
+        "every figure stated",
+        RUNNING,
+        {
+            "final_contract_value": "1000",
+            "total_paid": "900.123456",
+            "retention_held": 5,
+            "retention_released": "1.5",
+            "final_balance": "-0.5",
+            "sign_off_date": "2026-12-01",
+            "sign_off_by": " M. Weber ",
+            "status": "agreed",
+            "notes": " geprüft ",
+        },
+        {**_MADE, **_COMPLETED},
+    ),
+    close("closed twice", RUNNING, _ACCOUNTED, None, again=200),
+    close("retention from the ledger", RUNNING, {}, None, by="python"),
+    close("a draft contract stays a draft", FRAMEWORK, _ACCOUNTED, _MADE),
+    close("agreed as it stands", AGREED_IN, {"status": "agreed", "total_paid": "10.5000"}, _RESTATED),
+    close("agreed, now closed with a note", AGREED_IN, {"status": "closed", "notes": "Ende"}, _RESTATED),
+    close("closed, agreed again", CLOSED_IN, {"status": "agreed"}, _RESTATED),
+    close("disputed with new figures", DISPUTED_IN, {"status": "agreed", "total_paid": "9"}, _RESTATED),
+    close("of someone else", RUNNING, _ACCOUNTED, {}, 404, who="stranger"),
+    *refused(
+        "agreed, another figure",
+        "POST",
+        f"{CONTRACTS}/{AGREED_IN}/close",
+        409,
+        {"contract_id": AGREED_IN, "status": "agreed", "total_paid": "11"},
+    ),
+    *refused("closed, a draft", "POST", f"{CONTRACTS}/{CLOSED_IN}/close", 409, {"contract_id": CLOSED_IN}),
+    *refused(
+        "a new account closed",
+        "POST",
+        f"{CONTRACTS}/{RUNNING}/close",
+        409,
+        {"contract_id": RUNNING, "status": "closed", **_ACCOUNTED},
+    ),
+    *refused("another contract in the body", "POST", f"{CONTRACTS}/{RUNNING}/close", 400, {"contract_id": _WC}),
+    # Copies.
+    copy(
+        "a copy in the project",
+        "clone",
+        {"new_code": " K-1 "},
+        {**_NEW, **_SETTINGS, **_COPIED, **_COVERED},
+        check=shows(status="draft", title="Rohbau (clone)", signed_at=None, pay_when_paid=False),
+    ),
+    copy(
+        "a copy in another project",
+        "clone",
+        {"new_code": "K-2", "new_title": "Süd", "target_project_id": "{own}"},
+        {**_NEW, **_SETTINGS, **_COPIED, "UPDATE oe_contracts_contract_line": 1},
+    ),
+    copy("the head alone", "clone", {"new_code": "K-3", "include_lines": False, "copy_subconfigs": False}, _NEW),
+    copy("a code used twice", "clone", {"new_code": "K-4"}, None, again=409),
+    copy("the same code at once", "clone", {"new_code": "K-5"}, None, together=2, statuses=(201, 409)),
+    copy("to a project of someone else", "clone", {"new_code": "K-6", "target_project_id": "{foreign}"}, {}, expect=0),
+    copy("without a code", "clone", {"new_code": " "}, {}, expect=422, by="python"),
+    *refused("a code in use", "POST", f"{CONTRACTS}/{WHOLE}/clone", 409, {"new_code": "W-running"}),
+    copy(
+        "one line",
+        "split",
+        {**_PART, "counterparty_id": TRADE},
+        {
+            **_NEW,
+            "INSERT oe_contracts_contract_line": 1,
+            "INSERT oe_contracts_sov_allocation": 1,
+            "UPDATE oe_contracts_contract_line": 1,
+        },
+        check=shows(total_value="100.0000", counterparty_type="subcontractor", title="Rohbau (subcontract)"),
+    ),
+    copy(
+        "every line, one of them twice",
+        "split",
+        {"new_code": "TV-2", "line_ids": [SHARED_LINE, PART_LINE, WHOLE_LINE, PART_LINE]},
+        {**_NEW, **_COPIED, **_COVERED},
+    ),
+    copy("a line that shares its position", "split", {"new_code": "TV-3", "line_ids": [PART_LINE]}, None, by="python"),
+    copy("no lines", "split", {"new_code": "TV-4", "line_ids": []}, {}, expect=422, by="python"),
+    copy("split by a stranger", "split", _PART, {}, expect=404, who="stranger"),
+    *refused(
+        "a line of another contract", "POST", f"{CONTRACTS}/{WHOLE}/split", 400, {**_PART, "line_ids": [BILLED_LINE]}
+    ),
+    *refused("an ended contract split", "POST", f"{CONTRACTS}/{ENDED}/split", 409, _PART),
+    *refused("a subcontract split", "POST", f"{CONTRACTS}/{BARE}/split", 409, _PART),
+    # Clause templates.
+    paper("the least", "POST", f"{_T}/", _NEW_TEMPLATE, {_HEAD: 1}, 201),
+    paper(
+        "every field",
+        "POST",
+        f"{_T}/",
+        {
+            "code": " haus-3 ",
+            "name": " Hausvertrag Süd ",
+            "family": "eigen",
+            "description": "Für Umbauten",
+            "retention_release_event": "taking_over",
+            "clauses": _CLAUSES_SENT,
+        },
+        {_HEAD: 1, _SECTION: 3},
+        201,
+        check=shows(retention_release_event="substantial_completion", clause_count=3),
+    ),
+    paper("a code twice", "POST", f"{_T}/", _NEW_TEMPLATE, {_HEAD: 1}, 201, again=409),
+    paper("by a viewer", "POST", f"{_T}/", _NEW_TEMPLATE, {}, 403, who="viewer", by="python"),
+    *refused("the code of a standard form", "POST", f"{_T}/", 409, {**_NEW_TEMPLATE, "code": "nec4_ecc_option_a"}),
+    *refused("a number twice", "POST", f"{_T}/", 400, {**_NEW_TEMPLATE, **_NEVER}),
+    *refused("no such risk", "POST", f"{_T}/", 422, {**_NEW_TEMPLATE, "clauses": [{"number": "1", "risk_level": "x"}]}),
+    paper("a fork", "POST", f"{_T}/nec4_ecc_option_a/fork", {"new_code": "haus-4"}, None, 201),
+    paper("a named fork", "POST", f"{_T}/aia_a201_2017/fork", {"new_code": "h", "new_name": "Haus"}, None, 201),
+    *refused("a fork of no form", "POST", f"{_T}/eigen/fork", 404, {"new_code": "haus-5"}),
+    *refused("a fork to a code in use", "POST", f"{_T}/nec4_ecc_option_a/fork", 409, {"new_code": "eigen"}),
+    paper(
+        "the next version", "POST", f"{_T}/eigen/versions", None, {_HEAD: 1, _SECTION: 3}, 201, check=shows(version=3)
+    ),
+    paper("the next version twice", "POST", f"{_T}/eigen/versions", None, {_HEAD: 1, _SECTION: 3}, 201, again=409),
+    *refused("a draft is open", "POST", f"{_T}/entwurf/versions", 409),
+    *refused("no such template", "POST", f"{_T}/nichts/versions", 404),
+    paper(
+        "the head changed",
+        "PATCH",
+        _DRAFT,
+        {"name": " Neu ", "description": "", "retention_release_event": "final_account"},
+        {"UPDATE oe_contracts_template": 1},
+    ),
+    paper("nothing changed", "PATCH", _DRAFT, {"name": None}, {}),
+    paper("an empty name", "PATCH", _DRAFT, {"name": " "}, {}, 422, by="python"),
+    *refused("a published head changed", "PATCH", f"{_T}/eigen/versions/2", 409, {"name": "x"}),
+    *refused("a version that is not there", "PATCH", f"{_T}/eigen/versions/9", 404, {"name": "x"}),
+    paper(
+        "other clauses",
+        "PUT",
+        f"{_DRAFT}/clauses",
+        {"clauses": _CLAUSES_SENT},
+        {"DELETE oe_contracts_template_clause": 3, _SECTION: 3},
+    ),
+    paper("no clauses", "PUT", f"{_DRAFT}/clauses", {}, {"DELETE oe_contracts_template_clause": 3}),
+    *refused("clauses with a number twice", "PUT", f"{_DRAFT}/clauses", 400, _NEVER),
+    paper("published", "POST", f"{_DRAFT}/publish", None, {"UPDATE oe_contracts_template": 1}),
+    paper("published twice", "POST", f"{_DRAFT}/publish", None, {"UPDATE oe_contracts_template": 1}, again=409),
+    *refused("published without clauses", "POST", f"{_T}/leer/versions/1/publish", 400),
+    paper("archived", "POST", f"{_T}/eigen/versions/2/archive", None, {"UPDATE oe_contracts_template": 1}),
+    paper("archived twice", "POST", f"{_DRAFT}/archive", None, {"UPDATE oe_contracts_template": 2}, again=200),
+]
+CASES += MOVES

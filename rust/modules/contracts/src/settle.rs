@@ -25,7 +25,7 @@ const SCHEDULES: &str = "oe_contracts_retention_schedule";
 const ACCOUNTS: &str = "oe_contracts_final_account";
 const EXTENSIONS: &str = "oe_contracts_eot_claim";
 
-const ACCOUNT_STATUSES: [&str; 4] = ["draft", "agreed", "disputed", "closed"];
+pub(crate) const ACCOUNT_STATUSES: [&str; 4] = ["draft", "agreed", "disputed", "closed"];
 const DECISIONS: [&str; 3] = ["granted", "partially_granted", "rejected"];
 const WAIVERS: [&str; 4] = ["conditional_partial", "unconditional_partial", "conditional_final", "unconditional_final"];
 /// Securities the guarantees register writes.
@@ -279,7 +279,7 @@ pub struct AccountChange {
     notes: Option<String>,
 }
 
-const AMOUNTS: [&str; 5] =
+pub(crate) const AMOUNTS: [&str; 5] =
     ["final_contract_value", "total_paid", "retention_held", "retention_released", "final_balance"];
 
 impl Input for AccountChange {
@@ -299,7 +299,7 @@ impl Input for AccountChange {
 }
 
 /// `_FINAL_ACCOUNT_TRANSITIONS`, and a move to where it already is.
-fn may_move(from: &str, to: &str) -> bool {
+pub(crate) fn may_move(from: &str, to: &str) -> bool {
     from == to
         || matches!(
             (from, to),
@@ -308,7 +308,7 @@ fn may_move(from: &str, to: &str) -> bool {
 }
 
 /// Signed off by somebody, so the figures stand.
-fn settled(status: &str) -> bool {
+pub(crate) fn settled(status: &str) -> bool {
     matches!(status, "agreed" | "closed")
 }
 
