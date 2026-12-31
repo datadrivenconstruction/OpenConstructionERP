@@ -55,6 +55,17 @@ pub fn module() -> Module {
             State::On,
             deductions::remove,
         )
+        .write_body(
+            "add_deduction",
+            Method::POST,
+            "/api/v1/payroll/batches/{batch_id}/entries/{entry_id}/deductions/",
+            Access::NoProject {
+                permission: Some("payroll.manage"),
+                reason: "the handler checks the project of the batch",
+            },
+            State::On,
+            deductions::add,
+        )
         .shipped("rule_profiles", "/api/v1/payroll/rule-profiles/", Access::Permission(READ))
 }
 

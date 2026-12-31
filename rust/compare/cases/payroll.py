@@ -335,6 +335,37 @@ CASES += [
     without("of a foreign batch", off(FOREIGN_DRAFT, ID.format(181), 80), 404),
     without("taken off twice", off(DRAFT, PAID, 60), again=404),
 ]
+
+
+def on(batch: str, payslip: str) -> str:
+    return f"{BATCH}{batch}/entries/{payslip}/deductions/"
+
+
+def add(name: str, path: str, body: dict[str, Any], expect: int = 201, **how: Any) -> Case:
+    if expect != 201:
+        how = {"leaves": {}, **how}
+    return Case(f"deduction {name}", path, method="POST", body=body, expect=expect, **{"who": "manager", **how})
+
+
+LINE = {"label": " Pension ", "value": "10"}
+CASES += [
+    add("on, fixed", on(DRAFT, PAID), LINE),
+    add("on, a percentage of the gross", on(DRAFT, PAID), LINE | {"mode": "percentage", "value": "2.5"}),
+    add("on, a percentage of a base", on(DRAFT, PAID), LINE | {"mode": "percentage", "base_amount": "33.335"}),
+    add("on, over a hundred per cent", on(DRAFT, PAID), LINE | {"mode": "percentage", "value": "150"}),
+    add("on, more than the pay", on(DRAFT, PAID), LINE | {"value": "100000.005", "deduction_type": "tax"}),
+    add("on with nothing but a label", on(DRAFT, PAID), {"label": "x"}),
+    add("on an approved batch", on(APPROVED, ELSEWHERE), LINE, 400),
+    add("on an approved batch, German", on(APPROVED, ELSEWHERE), LINE, 400, headers=GERMAN),
+    add("on a payslip of another batch", on(DRAFT, ELSEWHERE), LINE, 404),
+    add("on no batch", on(UNKNOWN, PAID), LINE, 404, by="python"),
+    add("without a label", on(DRAFT, PAID), {}, 422, by="python"),
+    add("of less than nothing", on(DRAFT, PAID), LINE | {"value": "-1"}, 422, by="python"),
+    add("put on without the right", on(DRAFT, PAID), LINE, 403, who="ann"),
+    add("put on from outside the project", on(DRAFT, PAID), LINE, 404, who="stranger"),
+    add("put on twice", on(DRAFT, PAID), LINE, again=201),
+    add("put on four times at once", on(DRAFT, PAID), LINE, together=4),
+]
 CASES += shipped.cases("/api/v1/payroll/rule-profiles/", who="manager")
 
 # The record of the first case is in a project only the lead may open.
