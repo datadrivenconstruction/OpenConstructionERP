@@ -14,10 +14,14 @@ mod takt;
 mod write;
 
 use http::Method;
-use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, projects, stored::failed};
+use oe_core::{
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, projects,
+    stored::{Id, failed},
+};
 use records::Calendar;
 use serde::Serialize;
 use sqlx::{FromRow, postgres::PgRow};
+use std::collections::HashSet;
 
 use generated::{
     CommitmentResponse, ConstraintResponse, ListCommitments, ListConstraints, ListLookAheads, ListMasterSchedules,
@@ -76,6 +80,20 @@ pub fn module() -> Module {
             by_record,
             State::On,
             lps::board,
+        )
+        .get(
+            "look_ahead_readiness",
+            "/api/v1/schedule-advanced/look-aheads/{la_id}/readiness",
+            by_record,
+            State::On,
+            look_ahead_readiness,
+        )
+        .get(
+            "master_schedule_dashboard",
+            "/api/v1/schedule-advanced/master-schedules/{master_id}/dashboard",
+            by_record,
+            State::On,
+            master_dashboard,
         )
         .get(
             "project_dashboard",
@@ -464,6 +482,58 @@ async fn current_look_ahead(ctx: Ctx, user: Principal) -> Outcome {
         .await
         .map_err(failed)?;
     Reply::json(&row)
+}
+
+async fn master_dashboard(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ctx.id("master_id")?;
+    let project: Option<String> =
+        sqlx::query_scalar(OF_MASTER).bind(id).fetch_optional(&ctx.pool).await.map_err(failed)?;
+    let project = project.ok_or(Stop::Forward("no such programme, which Python says"))?;
+    projects::check(&ctx.pool, &project, &user, Rule::Shared).await?;
+    dashboard::of_project(&ctx.pool, &project).await
+}
+
+#[derive(Serialize)]
+struct Blocker<'a> {
+    id: &'a Id,
+    #[serde(rename = "type")]
+    kind: &'a str,
+    description: &'a str,
+    owner_user_id: Option<&'a Id>,
+    target_clear_date: Option<&'a str>,
+}
+
+#[derive(Serialize)]
+struct Readiness<'a> {
+    task_ref: &'a str,
+    is_ready: bool,
+    open_count: usize,
+    blockers: Vec<Blocker<'a>>,
+}
+
+/// One summary for each task the window holds a constraint of, in the order of the newest.
+async fn look_ahead_readiness(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ctx.id("la_id")?;
+    opened(&ctx, &user, OF_LOOK_AHEAD, id).await?;
+    let held: Vec<ConstraintResponse> =
+        sqlx::query_as(CONSTRAINTS).bind(id).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let mut seen = HashSet::new();
+    let tasks = held.iter().map(|one| one.task_ref.0.as_str()).filter(|task| seen.insert(*task));
+    let summaries = tasks.map(|task| {
+        let blockers: Vec<_> = held
+            .iter()
+            .filter(|one| one.task_ref.0 == task && !["cleared", "cannot_clear"].contains(&one.status.as_str()))
+            .map(|one| Blocker {
+                id: &one.id,
+                kind: &one.constraint_type,
+                description: &one.description,
+                owner_user_id: one.owner_user_id.as_ref(),
+                target_clear_date: one.target_clear_date.as_deref(),
+            })
+            .collect();
+        Readiness { task_ref: task, is_ready: blockers.is_empty(), open_count: blockers.len(), blockers }
+    });
+    Reply::json(&summaries.collect::<Vec<_>>())
 }
 
 async fn list_constraints(ctx: Ctx, user: Principal) -> Outcome {

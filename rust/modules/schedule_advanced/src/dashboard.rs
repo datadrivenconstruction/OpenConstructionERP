@@ -102,21 +102,25 @@ const HELD: &str = "SELECT k.constraint_type FROM oe_schedule_advanced_constrain
     WHERE m.project_id = $1 AND k.status IN ('open', 'in_progress', 'escalated')";
 
 pub async fn project_dashboard(ctx: Ctx, _: Principal) -> Outcome {
-    let project = ctx.project()?;
-    let held: Vec<String> = sqlx::query_scalar(HELD).bind(project).fetch_all(&ctx.pool).await.map_err(failed)?;
+    of_project(&ctx.pool, ctx.project()?).await
+}
+
+/// The dashboard of a project the caller may open.
+pub async fn of_project(pool: &Db, project: &str) -> Outcome {
+    let held: Vec<String> = sqlx::query_scalar(HELD).bind(project).fetch_all(pool).await.map_err(failed)?;
     let mut by_type = Map::new();
     for kind in &held {
         let count = by_type.get(kind).and_then(Value::as_i64).unwrap_or(0) + 1;
         by_type.insert(kind.clone(), count.into());
     }
     let (masters, baselines, this_week): (i64, i64, i64) =
-        sqlx::query_as(COUNTS).bind(project).fetch_one(&ctx.pool).await.map_err(failed)?;
+        sqlx::query_as(COUNTS).bind(project).fetch_one(pool).await.map_err(failed)?;
     Reply::json(&Dashboard {
         project_id: project,
-        ppc_trend: trend(&ctx.pool, project, 12).await?,
+        ppc_trend: trend(pool, project, 12).await?,
         open_constraints: held.len(),
         constraints_by_type: by_type,
-        rnc_pareto: by_category(reasons(&ctx.pool, project, None, None).await?),
+        rnc_pareto: by_category(reasons(pool, project, None, None).await?),
         active_master_schedules: masters,
         active_baselines: baselines,
         current_week_commitments: this_week,
