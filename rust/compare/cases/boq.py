@@ -2,7 +2,7 @@
 
 import json
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import shipped
@@ -297,6 +297,8 @@ async def seed(world: World) -> None:
     await rows_to_write(add)
     await change_flags(add)
     await kept_versions(add)
+    await odd_numbers(add)
+    await cards_in_force(add)
     await world.db.execute("ANALYZE oe_boq_position")
 
 
@@ -373,6 +375,61 @@ async def kept_versions(add: Seed) -> None:
             summary='{"errors": 1}',
             items='[{"severity": "error"}]',
             created_at=START + timedelta(minutes=later, seconds=name == "report b"),
+        )
+
+
+async def odd_numbers(add: Seed) -> None:
+    """Numbers two servers could spell differently: trailing zeros, exponents, blanks, halves."""
+    await add.bill("spelled", "mine")
+    numbers = (
+        ("10", "10.0", "100"),
+        ("2.5000", "10.000", "25.00000"),
+        ("0", "0.00", "0"),
+        ("", "", ""),
+        ("1E1", "+10", " 100 "),
+        ("-0", "-0.0", "-0"),
+        ("0.1", "0.000015", "0.0000015"),
+        ("2.675", "2.675", "2.675"),
+        ("x", "NaN", "Infinity"),
+    )
+    for at, (quantity, rate, total) in enumerate(numbers):
+        meta = {"note": "n", "alternate": None, "custom_fields": {"a": 0}, "resources": [], "other": 1}
+        await add.line(
+            f"spelled.{at}", "spelled", quantity=quantity, unit_rate=rate, total=total, sort_order=at, metadata=meta
+        )
+    # Twelve lines of one classification with one far out, beside a neighbour that jumps.
+    for at in range(12):
+        rate = "1000000" if at == 6 else "10.005"
+        await add.line(
+            f"spread.{at}",
+            "spelled",
+            quantity="1",
+            unit_rate=rate,
+            total=rate,
+            sort_order=100 + at,
+            classification={"din276": "330" if at % 2 else 330, "nrm": "2.1"},
+        )
+
+
+async def cards_in_force(add: Seed) -> None:
+    """Two reviewed versions of one card with rates, the later one ending."""
+    bands = '[{"up_to": "100000", "percentage": "2.5"}, {"up_to": null, "percentage": "0"}]'
+    for version, start, end in ((1, START.date(), None), (2, date(2026, 6, 1), date(2026, 6, 30))):
+        await add.world.fill(
+            "oe_boq_rate_card",
+            id=fixed(f"dated card {version}"),
+            family_id=fixed("dated card"),
+            version=version,
+            name="a dated card",
+            currency="EUR",
+            status="reviewed",
+            source="tariff",
+            bands=bands,
+            rounding_step="",
+            minimum_amount="50.00",
+            valid_from=start,
+            valid_to=end,
+            reviewed_at=START,
         )
 
 
@@ -842,4 +899,83 @@ CASES += [
     Case("one exchange report", REPORTS + fixed("report a") + "/"),
     Case("no such exchange report", REPORTS + fixed("report none") + "/", expect=404, by="python"),
     Case("exchange report of a stranger", REPORTS + fixed("report a") + "/", who="stranger", expect=404, by="python"),
+]
+
+VIEWED = bill("spelled", "/client-view/")
+LINES = f"{ROOT}/line-items/?project_id={{mine}}"
+ODD = f"{ROOT}/anomalies/?project_id="
+
+
+def in_force_on(*versions: int):  # noqa: ANN201
+    wanted = [fixed(f"dated card {version}") for version in versions]
+    return lambda body: [card["id"] for card in body["items"] if card["in_force"] and card["name"] == "a dated card"] == wanted
+
+
+def card_write(name: str, of: str, action: str, expect: int, leaves: dict[str, int], **how: Any) -> Case:
+    how.setdefault("method", "POST")
+    return Case(name, CARDS + fixed(of) + action, expect=expect, leaves=leaves, **how)
+
+
+VERSIONS = "/versions/"
+WITHDRAW = "/withdraw/"
+NEXT = {"valid_from": "2027-01-01"}
+ADDED = {"INSERT oe_boq_rate_card": 1}
+CARD_CHANGED = {"UPDATE oe_boq_rate_card": 1}
+DRAFT = {
+    "name": " Bond ",
+    "currency": "eur",
+    "valid_from": "2026-02-01",
+    "bands": [{"up_to": "01000.500", "percentage": "2.500"}, {"percentage": 0}],
+    "rounding_step": "0.10",
+    "minimum_amount": None,
+}
+
+CASES += [
+    Case("client view of odd numbers", VIEWED, check=lambda body: len(body["positions"]) == 21),
+    Case("client view", bill("base", "/client-view/"), who="lead"),
+    Case("client view of a stranger", VIEWED, who="stranger", expect=404, by="python"),
+    Case("largest lines", LINES),
+    Case("largest lines, all", LINES + "&top_n=200"),
+    Case("largest lines of the shared project", f"{ROOT}/line-items/?project_id={{shared}}", who="lead"),
+    Case("largest lines, one", LINES + "&top_n=1", check=lambda body: len(body) == 1),
+    Case("largest lines, none wanted", LINES + "&top_n=0", expect=422, by="python"),
+    Case("largest lines, other grouping", LINES + "&group=trade", expect=422, by="python"),
+    Case("largest lines of a stranger", LINES, who="stranger", expect=404, by="python"),
+    Case("odd lines", ODD + "{mine}"),
+    Case("odd lines of the shared project", ODD + "{shared}", who="lead"),
+    Case("odd lines of a stranger", ODD + "{mine}", who="stranger", expect=404, by="python"),
+    Case("cards today", CARDS, check=in_force_on(1)),
+    Case("cards on the first day", CARDS + "?on_date=2026-06-01", check=in_force_on(2)),
+    Case("cards on the last day", CARDS + "?on_date=2026-06-30", check=in_force_on(2)),
+    Case("cards after the last day", CARDS + "?on_date=2026-07-01", check=in_force_on()),
+    Case("cards before any", CARDS + "?on_date=2020-01-01", check=in_force_on()),
+    Case("cards as a viewer", CARDS, who="viewer"),
+    Case("cards as a manager", CARDS, who="lead"),
+    Case("cards as an administrator", CARDS, who="admin"),
+    Case("cards on no day", CARDS + "?on_date=soon", expect=422, by="python"),
+    card_write("draft changed", "draft card", "", 200, CARD_CHANGED, method="PUT", body=DRAFT),
+    card_write("draft changed twice", "draft card", "", 200, CARD_CHANGED, method="PUT", body=DRAFT, again=200),
+    card_write("draft changed at once", "draft card", "", 200, CARD_CHANGED, method="PUT", body=DRAFT, together=3),
+    card_write("reviewed card changed", "reviewed card", "", 409, {}, method="PUT", body=DRAFT, by="python"),
+    card_write("card of nothing changed", "no card", "", 404, {}, method="PUT", body=DRAFT, by="python"),
+    card_write("card changed by a viewer", "draft card", "", 403, {}, method="PUT", body=DRAFT, who="viewer", by="python"),
+    card_write("card changed to no tiers", "draft card", "", 422, {}, method="PUT", body={**DRAFT, "bands": []}, by="python"),
+    card_write("new version", "dated card 1", VERSIONS, 201, ADDED, body=NEXT),
+    card_write("new version that ends", "dated card 1", VERSIONS, 201, ADDED, body={**NEXT, "valid_to": "2027-01-01"}),
+    card_write("new version twice", "dated card 2", VERSIONS, 201, {"INSERT oe_boq_rate_card": 2}, body=NEXT, again=201),
+    card_write(
+        "new versions at once", "dated card 2", VERSIONS, 201, {"INSERT oe_boq_rate_card": 3}, body=NEXT, together=3,
+        statuses=(201,),
+    ),
+    card_write(
+        "new version ends before it starts", "dated card 1", VERSIONS, 422, {},
+        body={**NEXT, "valid_to": "2026-12-31"}, by="python",
+    ),
+    card_write("new version of nothing", "no card", VERSIONS, 404, {}, body=NEXT, by="python"),
+    card_write("new version by a viewer", "dated card 1", VERSIONS, 403, {}, body=NEXT, who="viewer", by="python"),
+    card_write("card withdrawn", "dated card 1", WITHDRAW, 200, CARD_CHANGED, who="lead"),
+    card_write("card withdrawn twice", "dated card 1", WITHDRAW, 200, CARD_CHANGED, who="lead", again=409),
+    card_write("draft withdrawn", "draft card", WITHDRAW, 409, {}, who="lead", by="python"),
+    card_write("card of nothing withdrawn", "no card", WITHDRAW, 404, {}, who="lead", by="python"),
+    card_write("card withdrawn by a viewer", "dated card 1", WITHDRAW, 403, {}, who="viewer", by="python"),
 ]

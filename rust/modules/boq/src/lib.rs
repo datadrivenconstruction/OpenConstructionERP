@@ -3,6 +3,7 @@
 
 mod access;
 mod bills;
+mod cards;
 mod columns;
 mod composition;
 mod edit;
@@ -22,6 +23,7 @@ mod state;
 mod stored;
 mod totals;
 mod versions;
+mod widgets;
 mod write;
 
 use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State};
@@ -31,6 +33,8 @@ const READ: Access = Access::Permission("boq.read");
 /// The project is found through the bill or the line in the path, and checked in `access`.
 const BILL: Access =
     Access::NoProject { permission: Some("boq.read"), reason: "the handler checks the project of the bill" };
+/// The check of `dependencies.verify_project_access`.
+const PROJECT_SHARED: Access = Access::Project { permission: Some("boq.read"), rule: Rule::Shared };
 const PROJECT: Access = Access::Project { permission: Some("boq.read"), rule: Rule::Live };
 
 #[must_use]
@@ -63,7 +67,17 @@ pub fn module() -> Module {
         .get("list_snapshots", "/api/v1/boq/boqs/{boq_id}/snapshots/", BILL, State::On, versions::list)
         .get("get_snapshot", "/api/v1/boq/boqs/{boq_id}/snapshots/{snapshot_id}", BILL, State::On, versions::one)
         .get("list_exchange_reports", "/api/v1/boq/boqs/{boq_id}/exchange-reports/", BILL, State::On, versions::reports)
-        .get("get_exchange_report", "/api/v1/boq/boqs/{boq_id}/exchange-reports/{report_id}/", BILL, State::On, versions::report)
+        .get(
+            "get_exchange_report",
+            "/api/v1/boq/boqs/{boq_id}/exchange-reports/{report_id}/",
+            BILL,
+            State::On,
+            versions::report,
+        )
+        .get("list_rate_cards", "/api/v1/boq/rate-cards/", READ, State::On, cards::list)
+        .get("client_view", "/api/v1/boq/boqs/{boq_id}/client-view/", BILL, State::On, widgets::client_view)
+        .get("get_line_items", "/api/v1/boq/line-items/", PROJECT_SHARED, State::On, widgets::line_items)
+        .get("get_anomalies", "/api/v1/boq/anomalies/", PROJECT_SHARED, State::On, widgets::anomalies)
         .get("change_flags", "/api/v1/boq/boqs/{boq_id}/change-flags/", BILL, State::On, flags::list)
         .get("change_flag_summary", "/api/v1/boq/boqs/{boq_id}/change-flags/summary/", BILL, State::On, flags::summary)
         .get("columns", "/api/v1/boq/boqs/{boq_id}/columns/", BILL, State::On, bills::columns)

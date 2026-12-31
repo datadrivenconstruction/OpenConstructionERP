@@ -281,17 +281,17 @@ fn rising(bands: &[Band]) -> bool {
 }
 
 pub(crate) struct Card {
-    name: String,
-    issuer: String,
-    source: String,
-    category: String,
-    currency: String,
-    valid_from: Date,
-    valid_to: Option<Date>,
-    bands: Vec<Band>,
-    rounding_step: String,
-    minimum_amount: String,
-    notes: String,
+    pub(crate) name: String,
+    pub(crate) issuer: String,
+    pub(crate) source: String,
+    pub(crate) category: String,
+    pub(crate) currency: String,
+    pub(crate) valid_from: Date,
+    pub(crate) valid_to: Option<Date>,
+    pub(crate) bands: Vec<Band>,
+    pub(crate) rounding_step: String,
+    pub(crate) minimum_amount: String,
+    pub(crate) notes: String,
 }
 
 impl Input for Card {

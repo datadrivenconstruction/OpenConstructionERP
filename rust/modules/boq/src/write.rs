@@ -5,7 +5,7 @@
 use http::Method;
 use oe_core::{Access, Change, Events, History, Module, Reply, Rule, State, Stop, Written};
 
-use crate::{columns, edit, flags, remove, state};
+use crate::{cards, columns, edit, flags, remove, state};
 
 /// The project is found through the row in the path, and checked by the handler.
 const fn by_row(permission: &'static str) -> Access {
@@ -19,6 +19,30 @@ pub(crate) fn declare(module: Module) -> Module {
     let update = by_row("boq.update");
     let of_project = Access::Project { permission: Some("boq.update"), rule: Rule::Shared };
     module
+        .write_body(
+            "update_rate_card",
+            Method::PUT,
+            "/api/v1/boq/rate-cards/{card_id}",
+            by_row("boq.rate_card_edit"),
+            State::On,
+            cards::update,
+        )
+        .write_body(
+            "create_rate_card_version",
+            Method::POST,
+            "/api/v1/boq/rate-cards/{card_id}/versions/",
+            by_row("boq.rate_card_edit"),
+            State::On,
+            cards::version,
+        )
+        .write(
+            "withdraw_rate_card",
+            Method::POST,
+            "/api/v1/boq/rate-cards/{card_id}/withdraw/",
+            by_row("boq.rate_card_review"),
+            State::On,
+            cards::withdraw,
+        )
         .write_body(
             "review_change_flags",
             Method::POST,
