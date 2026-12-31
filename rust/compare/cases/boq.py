@@ -1237,7 +1237,7 @@ CASES += [
     change("a bill removed at once", bill("authored"), 204, "DELETE", together=3, statuses=(204, 404)),
     change("a bill removed with the right", PRICED, 204, "DELETE", by="python"),
     change("a locked bill removed", bill("base"), 409, "DELETE", who="admin"),
-    change("another's bill removed by a viewer", PRICED, 403, "DELETE", who="viewer"),
+    change("another's bill removed by a viewer", bill("empty"), 403, "DELETE", who="viewer"),
     change("a bill removed by a stranger", bill("authored"), 404, "DELETE", who="stranger"),
     change("no such bill removed", f"{NEW_BILL}{NOTHING}", 404, "DELETE", who="admin"),
     change(
