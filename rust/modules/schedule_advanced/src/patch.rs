@@ -98,29 +98,34 @@ impl Sets {
 /// The states a record may move to, by the machine and the state it is in.
 type Machines = HashMap<String, HashMap<String, Vec<String>>>;
 
-fn may_move(ctx: &Ctx, machine: &str, from: &str, to: &str) -> Result<bool, Stop> {
+pub(crate) fn may_move(ctx: &Ctx, machine: &str, from: &str, to: &str) -> Result<bool, Stop> {
     let machines = ctx.registry::<Machines>("tables/lps_transitions.json")?;
     let states = machines.get(machine).ok_or(Stop::Forward("a state machine the export does not have"))?;
     Ok(states.get(from).is_some_and(|next| next.iter().any(|state| state == to)))
 }
 
-fn refused(detail: String) -> Stop {
+pub(crate) fn refused(detail: String) -> Stop {
     Refusal::new(StatusCode::BAD_REQUEST, detail).into()
 }
 
 /// The state of the record, which stays locked until the change is committed.
-async fn locked(change: &mut Change, sql: &'static str, id: &str, absent: &'static str) -> Result<String, Stop> {
+pub(crate) async fn locked(
+    change: &mut Change,
+    sql: &'static str,
+    id: &str,
+    absent: &'static str,
+) -> Result<String, Stop> {
     let found: Option<String> = sqlx::query_scalar(sql).bind(id).fetch_optional(change.db()).await.map_err(failed)?;
     found.ok_or_else(|| missing(absent))
 }
 
 /// What one `PATCH` works on.
-struct Target {
-    param: &'static str,
-    of_project: &'static str,
-    absent: &'static str,
-    table: &'static str,
-    lock: &'static str,
+pub(crate) struct Target {
+    pub(crate) param: &'static str,
+    pub(crate) of_project: &'static str,
+    pub(crate) absent: &'static str,
+    pub(crate) table: &'static str,
+    pub(crate) lock: &'static str,
 }
 
 /// The machine of a record, the column that holds its state and the word of the refusal.
@@ -128,7 +133,7 @@ type Machine = Option<(&'static str, &'static str, &'static str)>;
 
 macro_rules! target {
     ($name:ident, $param:literal, $of:ident, $absent:literal, $table:literal, $state:literal) => {
-        const $name: Target = Target {
+        pub(crate) const $name: Target = Target {
             param: $param,
             of_project: $of,
             absent: $absent,
@@ -170,7 +175,7 @@ async fn apply(
     Ok(id)
 }
 
-async fn answer<T>(mut change: Change, sql: &'static str, id: &str) -> Result<Written, Stop>
+pub(crate) async fn answer<T>(mut change: Change, sql: &'static str, id: &str) -> Result<Written, Stop>
 where
     T: for<'r> sqlx::FromRow<'r, sqlx::postgres::PgRow> + serde::Serialize + Send + Unpin,
 {

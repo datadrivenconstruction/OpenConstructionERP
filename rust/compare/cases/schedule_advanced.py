@@ -488,6 +488,42 @@ async def path_rows(world: World) -> None:
         PREFIX + "delay_analysis", id=W_CUT, project_id=shared, schedule_id=W_SCHEDULE, method="windows",
         name="cut", status="draft", total_entitlement_days=0, data_date="2026-12-01", created_at=old,
     )  # fmt: skip
+(S_MASTER, S_AHEAD, S_WEEK, S_CLOSING, S_DRAFT, S_CLOSED, S_OPEN, S_CLEARED, S_STUCK, S_PLANNED, S_BLOCKED,
+ S_RUNNING, S_AIMED, S_KEPT, S_LOST, S_HELD_TASK) = (W.format(i) for i in range(60, 76))  # fmt: skip
+
+
+async def signal_rows(world: World, like: Any) -> None:
+    """A chain of its own for the writes that announce an event."""
+    old = datetime(2019, 3, 4, tzinfo=UTC)
+    shared = world.projects["shared"]
+    await like("master_schedule", id=S_MASTER, project_id=shared, name="signals", status="active", created_at=old)
+    await like(
+        "look_ahead", id=S_AHEAD, master_schedule_id=S_MASTER, period_start=date(2019, 3, 4),
+        period_end=date(2019, 3, 31),
+    )  # fmt: skip
+    for key, task, state in ((S_OPEN, S_HELD_TASK, "open"), (S_CLEARED, W.format(90), "cleared"),
+                             (S_STUCK, W.format(91), "cannot_clear")):  # fmt: skip
+        await like("constraint", id=key, look_ahead_id=S_AHEAD, task_ref=task, status=state, linked_type=None,
+                   linked_id=None)  # fmt: skip
+    weeks = ((S_WEEK, "committed", 4), (S_CLOSING, "in_progress", 11), (S_DRAFT, "draft", 18), (S_CLOSED, "closed", 25))
+    for key, state, day in weeks:
+        await like(
+            "weekly_plan", id=key, master_schedule_id=S_MASTER, week_start_date=date(2019, 3, day),
+            week_end_date=date(2019, 3, day + 6), status=state,
+        )  # fmt: skip
+    promises = ((S_PLANNED, "planned", None), (S_BLOCKED, "planned", None), (S_RUNNING, "committed", None),
+                (S_AIMED, "committed", Decimal("50")), (S_KEPT, "completed", None), (S_LOST, "missed", None))  # fmt: skip
+    for i, (key, state, target) in enumerate(promises):
+        task = S_HELD_TASK if key == S_BLOCKED else W.format(92)
+        await like(
+            "commitment", id=key, week_plan_id=S_WEEK, task_ref=task, status=state, target_progress_pct=target,
+            created_at=old + timedelta(minutes=i),
+        )  # fmt: skip
+    for i, state in enumerate(("completed", "missed", "planned", "committed", "missed")):
+        await like(
+            "commitment", id=W.format(93 + i), week_plan_id=S_CLOSING, task_ref=W.format(92), status=state,
+            created_at=old + timedelta(minutes=i),
+        )  # fmt: skip
 
 
 async def writes_rows(world: World, like: Any) -> None:
@@ -558,6 +594,7 @@ async def writes_rows(world: World, like: Any) -> None:
     archived = world.projects["archived"]
     await like("master_schedule", id=OLD_MASTER, project_id=archived, name="archived", created_at=old)
     await like("phase_plan", id=OLD_PHASE, master_schedule_id=OLD_MASTER, pulled_status="pulled")
+    await signal_rows(world, like)
 
 
 GOOD: dict[str, dict[str, Any]] = {
@@ -1578,6 +1615,65 @@ QUALITIES = [
     quality("someone else's", f"{API}/{FOREIGN_PLAN}/schedule-quality", 404),
     quality("a circle of links", expect=422, before=quality_circle),
 ]
+def signal(name: str, path: str, expect: int = 200, leaves: dict[str, int] | None = None, **how: Any) -> Case:
+    how.setdefault("who", "manager")
+    how.setdefault("by", "rust" if expect in (200, 201) else "python")
+    return Case(name, f"{API}/{path}", method="POST", expect=expect, leaves=leaves or {}, **how)
+
+
+PULLED = {f"UPDATE {PREFIX}phase_plan": 1}
+CLEARED = {f"UPDATE {PREFIX}constraint": 1}
+MOVED = {f"UPDATE {PREFIX}commitment": 1}
+MISSED = MOVED | {f"INSERT {PREFIX}rnc": 1}
+SHUT = {f"UPDATE {PREFIX}weekly_plan": 1}
+KEPT_AS = {f"INSERT {PREFIX}baseline": 1}
+WHY = {"commitment_id": UNKNOWN, "category": "material", "description": "  Beton fehlt  "}
+SHOT = {"master_schedule_id": S_MASTER, "name": "Stand März"}
+GERMAN = {"Accept-Language": "de"}
+
+SIGNALS = [
+    signal("pull a phase", f"phase-plans/{W_PLANNING}/pull", leaves=PULLED),
+    signal("pull a pulled phase", f"phase-plans/{W_PULLED}/pull"),
+    signal("pull a completed phase", f"phase-plans/{W_DONE}/pull", 400),
+    signal("pull an unknown phase", f"phase-plans/{UNKNOWN}/pull", 404),
+    signal("pull a foreign phase", f"phase-plans/{PHASE}/pull", 404),
+    signal("pull a phase by a viewer", f"phase-plans/{W_PLANNING}/pull", 403, who="viewer"),
+    signal("pull a phase at once", f"phase-plans/{W_PLANNING}/pull", leaves=PULLED, together=3),
+    signal("clear a constraint", f"constraints/{S_OPEN}/clear", leaves=CLEARED, again=200),
+    signal("clear a cleared constraint", f"constraints/{S_CLEARED}/clear"),
+    signal("clear a stuck constraint", f"constraints/{S_STUCK}/clear", 400),
+    signal("clear a stuck constraint, German", f"constraints/{S_STUCK}/clear", 400, headers=GERMAN),
+    signal("clear a foreign constraint", f"constraints/{HELD}/clear", 404),
+    signal("commit a promise", f"commitments/{S_PLANNED}/commit", leaves=MOVED, again=200),
+    signal("commit a committed promise", f"commitments/{S_RUNNING}/commit"),
+    signal("commit a blocked promise", f"commitments/{S_BLOCKED}/commit", 409),
+    signal("commit a kept promise", f"commitments/{S_KEPT}/commit", 400),
+    signal("commit a foreign promise", f"commitments/{PROMISE}/commit", 404),
+    signal("complete a promise", f"commitments/{S_RUNNING}/complete", leaves=MOVED, body={"actual_qty": "12.5"}),
+    signal("complete a promise, no quantity", f"commitments/{S_RUNNING}/complete", leaves=MOVED, body={}),
+    signal("complete a promise with a word", f"commitments/{S_RUNNING}/complete", leaves=MOVED, by="python",
+           body={"actual_qty": "viel"}),  # fmt: skip
+    signal("complete a promise with an aim", f"commitments/{S_AIMED}/complete", leaves=None, by="python",
+           expect=0, body={}),  # fmt: skip
+    signal("complete a planned promise", f"commitments/{S_PLANNED}/complete", 400, body={}),
+    signal("miss a promise", f"commitments/{S_RUNNING}/miss", leaves=MISSED, body=WHY, again=200),
+    signal("miss a missed promise without a reason", f"commitments/{S_LOST}/miss", leaves={f"INSERT {PREFIX}rnc": 1},
+           body=WHY),  # fmt: skip
+    signal("miss a kept promise", f"commitments/{S_KEPT}/miss", 400, body=WHY),
+    signal("miss a promise for no reason", f"commitments/{S_RUNNING}/miss", 422, body={"commitment_id": UNKNOWN}),
+    signal("close a week", f"weekly-work-plans/{S_CLOSING}/close", leaves=SHUT, again=200),
+    signal("close a committed week", f"weekly-work-plans/{S_WEEK}/close", leaves=SHUT),
+    signal("close a closed week", f"weekly-work-plans/{S_CLOSED}/close"),
+    signal("close a draft week", f"weekly-work-plans/{S_DRAFT}/close", 400),
+    signal("close a week by a viewer", f"weekly-work-plans/{S_CLOSING}/close", 403, who="viewer"),
+    signal("keep a baseline", "baselines/", 201, KEPT_AS, body=SHOT),
+    signal("capture a baseline", "baselines/capture", 201, KEPT_AS, body=SHOT | {"snapshot": [{"task": "a", "n": 1.5}]}),
+    signal("capture a baseline by name", "baselines/capture", 201, KEPT_AS, body=SHOT | {"snapshot": {"a": None}}),
+    signal("a baseline of an unknown programme", "baselines/", 404, body=SHOT | {"master_schedule_id": UNKNOWN}),
+    signal("a baseline of a foreign programme", "baselines/", 404, body=SHOT | {"master_schedule_id": MASTER}),
+    signal("a baseline without a name", "baselines/", 422, body=SHOT | {"name": "   "}),
+    signal("a baseline by a viewer", "baselines/", 403, who="viewer", body=SHOT),
+]
 
 
 CASES = [
@@ -1669,4 +1765,5 @@ CASES = [
     *DELAYS,
     *CHECKS,
     *QUALITIES,
+    *SIGNALS,
 ]

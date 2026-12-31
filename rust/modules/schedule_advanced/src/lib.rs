@@ -14,6 +14,7 @@ mod quality;
 #[macro_use]
 mod records;
 mod patch;
+mod signals;
 mod takt;
 mod write;
 
@@ -242,6 +243,7 @@ fn writes(module: Module) -> Module {
     let of_record = "the handler checks the project of the record";
     let change = Access::NoProject { permission: Some("schedule_advanced.update"), reason: of_record };
     let remove = Access::NoProject { permission: Some("schedule_advanced.delete"), reason: of_record };
+    let lean = |permission| Access::NoProject { permission: Some(permission), reason: of_record };
     module
         .write_body(
             "create_master_schedule",
@@ -282,6 +284,70 @@ fn writes(module: Module) -> Module {
             remove,
             State::On,
             write::delete_phase,
+        )
+        .write(
+            "pull_phase",
+            Method::POST,
+            "/api/v1/schedule-advanced/phase-plans/{phase_id}/pull",
+            lean("schedule_advanced.pull_phase"),
+            State::On,
+            signals::pull_phase,
+        )
+        .write(
+            "clear_constraint_endpoint",
+            Method::POST,
+            "/api/v1/schedule-advanced/constraints/{cid}/clear",
+            lean("schedule_advanced.clear_constraint"),
+            State::On,
+            signals::clear_constraint,
+        )
+        .write(
+            "commit_commitment_endpoint",
+            Method::POST,
+            "/api/v1/schedule-advanced/commitments/{cid}/commit",
+            lean("schedule_advanced.commit"),
+            State::On,
+            signals::commit_commitment,
+        )
+        .write_body(
+            "complete_commitment_endpoint",
+            Method::POST,
+            "/api/v1/schedule-advanced/commitments/{cid}/complete",
+            lean("schedule_advanced.update"),
+            State::On,
+            signals::complete_commitment,
+        )
+        .write_body(
+            "miss_commitment_endpoint",
+            Method::POST,
+            "/api/v1/schedule-advanced/commitments/{cid}/miss",
+            lean("schedule_advanced.update"),
+            State::On,
+            signals::miss_commitment,
+        )
+        .write(
+            "close_weekly_plan_endpoint",
+            Method::POST,
+            "/api/v1/schedule-advanced/weekly-work-plans/{wp_id}/close",
+            lean("schedule_advanced.close_weekly"),
+            State::On,
+            signals::close_week,
+        )
+        .write_body(
+            "create_baseline",
+            Method::POST,
+            "/api/v1/schedule-advanced/baselines/",
+            lean("schedule_advanced.capture_baseline"),
+            State::On,
+            signals::capture_baseline,
+        )
+        .write_body(
+            "capture_baseline_endpoint",
+            Method::POST,
+            "/api/v1/schedule-advanced/baselines/capture",
+            lean("schedule_advanced.capture_baseline"),
+            State::On,
+            signals::capture_baseline,
         )
         .write(
             "start_phase",
