@@ -47,7 +47,7 @@ struct Step {
 }
 
 #[derive(Serialize)]
-struct Maturity {
+pub(crate) struct Maturity {
     device_id: String,
     mix_id: Option<String>,
     method: String,
@@ -56,7 +56,7 @@ struct Maturity {
     activation_energy_kj_mol: Option<f64>,
     reference_temp_c: Option<f64>,
     maturity_c_h: f64,
-    strength_mpa: Option<f64>,
+    pub(crate) strength_mpa: Option<f64>,
     strength_status: Option<&'static str>,
     calibrated_min: Option<f64>,
     calibrated_max: Option<f64>,
@@ -70,7 +70,7 @@ struct Maturity {
 }
 
 /// A float both sides write alike.
-fn written(number: f64) -> Result<f64, Stop> {
+pub(crate) fn written(number: f64) -> Result<f64, Stop> {
     if number == 0.0 || plain(number.abs()) {
         Ok(number)
     } else {
@@ -150,8 +150,13 @@ fn hours_to(temps: &[Temperature], values: &[f64], target: f64) -> (Option<f64>,
 
 pub(crate) async fn read(ctx: Ctx, user: Principal) -> Outcome {
     let id = device(&ctx, &user).await?;
+    Reply::json(&estimate(&ctx, &id).await?)
+}
+
+/// `SiteSensorsService.maturity`, without a moment to stop at.
+pub(crate) async fn estimate(ctx: &Ctx, id: &str) -> Result<Maturity, Stop> {
     let row: Device = sqlx::query_as("SELECT mix_id FROM oe_site_sensors_device WHERE id = $1")
-        .bind(&id)
+        .bind(id)
         .fetch_one(&ctx.pool)
         .await
         .map_err(failed)?;
@@ -174,7 +179,7 @@ pub(crate) async fn read(ctx: Ctx, user: Principal) -> Outcome {
          JOIN oe_site_sensors_device d ON d.id = x.device_id \
          WHERE x.device_id = $1 AND (d.cast_at IS NULL OR x.at >= d.cast_at) ORDER BY x.at, x.temp"
     );
-    let temps: Vec<Temperature> = sqlx::query_as(sql).bind(&id).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let temps: Vec<Temperature> = sqlx::query_as(sql).bind(id).fetch_all(&ctx.pool).await.map_err(failed)?;
     let values = series(&temps, mix.as_ref());
     let now = values.last().copied().unwrap_or(0.0);
     let method = mix.as_ref().map(|mix| mix.method.clone()).filter(|method| !method.is_empty());
@@ -190,7 +195,7 @@ pub(crate) async fn read(ctx: Ctx, user: Principal) -> Outcome {
         .collect::<Result<Vec<_>, Stop>>()?;
     let optional = |number: Option<f64>| number.map(written).transpose();
     let mut out = Maturity {
-        device_id: id.clone(),
+        device_id: id.to_owned(),
         mix_id: mix.as_ref().map(|mix| mix.id.clone()),
         index_unit: if method == "equivalent_age" { "h" } else { "c_h" },
         method,
@@ -209,7 +214,7 @@ pub(crate) async fn read(ctx: Ctx, user: Principal) -> Outcome {
         series: steps,
         target_maturity_c_h: None,
     };
-    let Some(mix) = mix else { return Reply::json(&out) };
+    let Some(mix) = mix else { return Ok(out) };
     let (low, high) = (mix.calibrated_min, mix.calibrated_max);
     if now <= 1.0 || low.is_some_and(|low| now < low) {
         out.strength_status = Some("below_range");
@@ -225,7 +230,7 @@ pub(crate) async fn read(ctx: Ctx, user: Principal) -> Outcome {
     let pending: Option<f64> = sqlx::query_scalar(
         "SELECT min(target_strength_mpa)::float8 FROM oe_site_sensors_strip WHERE device_id = $1 AND status <> 'struck'",
     )
-    .bind(&id)
+    .bind(id)
     .fetch_one(&ctx.pool)
     .await
     .map_err(failed)?;
@@ -241,5 +246,5 @@ pub(crate) async fn read(ctx: Ctx, user: Principal) -> Outcome {
                 range.map(|(fast, slow)| Ok::<_, Stop>([round(fast, 1)?, round(slow, 1)?])).transpose()?;
         }
     }
-    Reply::json(&out)
+    Ok(out)
 }

@@ -1,7 +1,9 @@
 //! Site sensors: the concrete mixes, their calibration points and the formwork strips as stored,
-//! the readings of a device and the maturity of a pour. Devices, and the lists and the summary that
-//! sweep for alerts as they read, stay in Python. The writes are in `write.rs`.
+//! the devices with their limits, the readings of a device and the maturity of a pour. Alerts, and
+//! the summary that sweeps for them as it reads, stay in Python. The writes are in `write.rs`.
 
+mod devices;
+mod limits;
 mod maturity;
 mod readings;
 
@@ -22,6 +24,8 @@ pub fn module() -> Module {
     let by_device =
         Access::NoProject { permission: Some(read), reason: "the handler checks the project of the device" };
     let module = Module::new("site_sensors")
+        .get("list_devices", "/api/v1/site-sensors/devices/", of_project, State::On, devices::list)
+        .get("sensor_context", "/api/v1/site-sensors/context/", of_project, State::On, devices::context)
         .get("list_mixes", "/api/v1/site-sensors/mixes/", of_project, State::On, mixes)
         .get("get_calibration", "/api/v1/site-sensors/mixes/{mix_id}/calibration", by_record, State::On, calibration)
         .get("list_strips", "/api/v1/site-sensors/strips/", of_project, State::On, strips)

@@ -2,6 +2,8 @@
 
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal as D
+from typing import Any
+from uuid import NAMESPACE_URL, uuid5
 
 from kit import UNKNOWN, Case, World
 
@@ -21,6 +23,8 @@ MATURITY = API + "devices/{device_id}/maturity"
 READINGS = API + "devices/{device_id}/readings"
 AUDIT = READINGS + "/audit"
 STRUCK = API + "strips/bim-status/"
+CONTEXT = API + "context/"
+GERMAN = str(uuid5(NAMESPACE_URL, "site_sensors_case"))
 #: The route of one mix takes the roles and the rest of the standard cases from the list.
 BASE = dict.fromkeys((CALIBRATION, MATURITY, READINGS, AUDIT), API + "mixes/" + OF_SHARED)
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
@@ -144,6 +148,7 @@ async def for_writes(world: World, project: str) -> None:
     await readings(world, hand, [(at(30, 250000), 22.5)], source="import", entered_by=ann)
     await readings(world, hand, [(at(0), 19.0)])
     await readings(world, far, [(at(10), 20.5)], source="manual", entered_by=ann)
+    await german(world)
 
 
 async def readings(world: World, device: str, rows: list[tuple[datetime, float]], **values) -> None:
@@ -207,6 +212,46 @@ async def pours(world: World, project: str, first: str) -> None:
         await readings(world, world.objects[name], temps)
     many = [(cast + timedelta(minutes=10 * i), 20.0 + (i % 7) * 0.3) for i in range(230)]
     await readings(world, world.objects["ss_long"], many)
+
+
+async def german(world: World) -> None:
+    """A project of these cases in a country with limits, and a device on each way to a limit."""
+    await world.db.execute(
+        "INSERT INTO oe_projects_project SELECT (json_populate_record(p, json_build_object('id', $1::text, "
+        "'name', 'site_sensors_case', 'country_code', 'DE', 'metadata', json_build_object('unit_system', 'imperial')"
+        "))).* FROM oe_projects_project p WHERE p.id = $2",
+        GERMAN,
+        world.projects["mine"],
+    )
+    ways: list[dict[str, Any]] = [
+        {"kind": "noise"},
+        {"kind": "noise", "noise_zone": "a"},
+        {"kind": "noise", "noise_zone": "x"},
+        {"kind": "noise", "limit_value": D("62.5"), "limit_note": "Auflage", "last_value": 58.4, "last_seen_at": at(3)},
+        {"kind": "noise", "limit_value": D("62"), "record_only": True},
+        {"kind": "noise", "country_code": "US"},
+        {"kind": "noise", "country_code": "FR"},
+        {"kind": "vibration"},
+        {"kind": "vibration", "building_class": "3", "frequency_band": "10_50"},
+        {"kind": "vibration", "building_class": "7", "frequency_band": "gt100"},
+        {"kind": "vibration", "country_code": "GB", "lower_limit": D("0.5"), "rolling_mean_hours": 0.5},
+        {"kind": "dust_pm10", "lat": 49.0123, "lng": -8.5, "bim_model_id": GERMAN, "bim_element_id": GERMAN},
+        {"kind": "custom", "limit_value": D("3")},
+        {"kind": "water_level", "active": False},
+    ]
+    for number, values in enumerate(ways):
+        await world.add(
+            "oe_site_sensors_device", project_id=GERMAN, code=f"D-{number:02}", name="", unit="", **values,
+        )  # fmt: skip
+    # Ready to strike: with a strength, without a mix, and no longer once it is struck.
+    for minute, (device, status, struck) in enumerate(
+        (("ss_nurse", "released", None), ("ss_plain", "released", None), ("ss_nurse", "released", at(9)),
+         ("ss_nurse", "planned", None))
+    ):  # fmt: skip
+        await world.add(
+            "oe_site_sensors_strip", project_id=GERMAN, device_id=world.objects[device], element=f"Wand {minute}",
+            target_strength_mpa=D("20.5"), status=status, struck_at=struck, created_at=at(minute),
+        )  # fmt: skip
 
 
 def of_device(path: str) -> list[Case]:
@@ -402,6 +447,15 @@ QUERY = {"DELETE " + API + "devices/{device_id}/readings/manual": MOMENT}
 
 EMPTY = [Case("no strips", API + "strips/" + OF_SHARED), Case("no mixes", API + "mixes/" + OF_SHARED)]
 CASES = [
+    *of_list("devices/"),
+    Case("devices, every limit", f"{API}devices/?project_id={GERMAN}", check=lambda body: body["total"] == 14),
+    Case("devices of a kind", f"{API}devices/?project_id={GERMAN}&kind=vibration", check=lambda b: b["total"] == 4),
+    Case("devices of an empty kind", f"{API}devices/?project_id={GERMAN}&kind=&limit=1&offset=3"),
+    Case("devices, foreign project", API + "devices/?project_id={foreign}", expect=404),
+    Case("context", CONTEXT + OF_SHARED),
+    Case("context, limits and strips", f"{CONTEXT}?project_id={GERMAN}", check=lambda b: len(b["strike_ready"]) == 2),
+    Case("context, foreign project", CONTEXT + "?project_id={foreign}", expect=404),
+    Case("context, a role that is none", CONTEXT + OF_SHARED, who="nobody", expect=403),
     *of_list("mixes/"),
     *of_list("strips/"),
     Case("mixes/, no project", API + "mixes/", by="python"),
