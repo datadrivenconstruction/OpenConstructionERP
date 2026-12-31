@@ -130,7 +130,8 @@ async fn shown(db: &mut PgConnection, row: Entity) -> Result<Record, Stop> {
     let mut body: Record = serde_json::from_str(&row.body).map_err(|_| ODD)?;
     let id = body.get("id").and_then(Value::as_str).ok_or(ODD)?.to_owned();
     let sql = format!("{BRANCHES} WHERE legal_entity_id = $1 ORDER BY code");
-    let branches: Vec<Branch> = sqlx::query_as(sqlx::AssertSqlSafe(sql)).bind(&id).fetch_all(&mut *db).await.map_err(failed)?;
+    let branches: Vec<Branch> =
+        sqlx::query_as(sqlx::AssertSqlSafe(sql)).bind(&id).fetch_all(&mut *db).await.map_err(failed)?;
     body.insert("branches".to_owned(), serde_json::to_value(branches).map_err(|_| ODD)?);
     if body.get("tax_ids").is_none_or(|ids| !crate::truthy(ids)) {
         body.insert("tax_ids".to_owned(), json!([]));
@@ -149,7 +150,8 @@ async fn shown(db: &mut PgConnection, row: Entity) -> Result<Record, Stop> {
 
 pub(crate) async fn one(db: &mut PgConnection, id: &str) -> Result<Option<Record>, Stop> {
     let sql = format!("{ENTITY} WHERE e.id = $1");
-    let row: Option<Entity> = sqlx::query_as(sqlx::AssertSqlSafe(sql)).bind(id).fetch_optional(&mut *db).await.map_err(failed)?;
+    let row: Option<Entity> =
+        sqlx::query_as(sqlx::AssertSqlSafe(sql)).bind(id).fetch_optional(&mut *db).await.map_err(failed)?;
     match row {
         Some(row) => shown(db, row).await.map(Some),
         None => Ok(None),
@@ -167,7 +169,8 @@ pub(crate) async fn list(ctx: Ctx, _: Principal) -> Outcome {
     let all = matches!(py_strip(asked).to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on" | "t" | "y");
     let mut db = ctx.pool.acquire().await.map_err(failed)?;
     let sql = format!("{ENTITY} WHERE $1 OR e.is_active ORDER BY e.code");
-    let rows: Vec<Entity> = sqlx::query_as(sqlx::AssertSqlSafe(sql)).bind(all).fetch_all(&mut *db).await.map_err(failed)?;
+    let rows: Vec<Entity> =
+        sqlx::query_as(sqlx::AssertSqlSafe(sql)).bind(all).fetch_all(&mut *db).await.map_err(failed)?;
     let mut items = Vec::with_capacity(rows.len());
     for row in rows {
         items.push(shown(&mut db, row).await?);

@@ -2,7 +2,13 @@
 
 use std::collections::{HashMap, HashSet};
 
-use oe_core::{Stop, num::Num, registry::Currencies, stored::{Record, Stored}, text::py_strip};
+use oe_core::{
+    Stop,
+    num::Num,
+    registry::Currencies,
+    stored::{Record, Stored},
+    text::py_strip,
+};
 use serde_json::Value;
 
 /// Every column the arithmetic reads and the answer of one version, without `state`, `issues` and

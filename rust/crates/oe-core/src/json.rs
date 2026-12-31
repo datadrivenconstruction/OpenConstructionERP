@@ -299,7 +299,7 @@ mod tests {
 
     #[test]
     fn a_change_of_metadata_merges_one_level() {
-        let sent = record(r#"{"b": {"d": 1}, "e": 2.0}"#).unwrap();
+        let sent: Map<String, Value> = serde_json::from_str(r#"{"b": {"d": 1}, "e": 2.0}"#).unwrap();
         let both = merged(r#"{"a": 1, "b": {"c": 0}}"#, sent.clone()).unwrap();
         assert_eq!(both, r#"{"a": 1, "b": {"d": 1}, "e": 2.0}"#);
         assert_eq!(merged("null", sent).unwrap(), r#"{"b": {"d": 1}, "e": 2.0}"#);

@@ -12,7 +12,10 @@ use time::OffsetDateTime;
 use crate::{TaxCode, Template, codes, usable};
 
 pub(crate) fn declare(module: Module) -> Module {
-    let read = || Access::Permission("accounting_sync.read");
+    let read = || Access::NoProject {
+        permission: Some("accounting_sync.read"),
+        reason: "a connection belongs to the installation",
+    };
     module
         .get("sync_status", "/api/v1/accounting-sync/status", read(), State::On, status)
         .get("list_connections", "/api/v1/accounting-sync/connections", read(), State::On, connections)

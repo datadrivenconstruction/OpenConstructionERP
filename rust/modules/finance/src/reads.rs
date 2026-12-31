@@ -553,15 +553,14 @@ type Text = Option<String>;
 
 /// `_fetch_counterparty_names`: the company, else the person, else the legal name, else the address.
 pub(crate) async fn contact_names(ctx: &Ctx, ids: &[String]) -> Result<HashMap<String, String>, Stop> {
-    let rows: Vec<(String, Text, Text, Text, Text, Text)> =
-        sqlx::query_as(
-            "SELECT id, company_name, legal_name, first_name, last_name, primary_email \
+    let rows: Vec<(String, Text, Text, Text, Text, Text)> = sqlx::query_as(
+        "SELECT id, company_name, legal_name, first_name, last_name, primary_email \
              FROM oe_contacts_contact WHERE id = ANY($1)",
-        )
-        .bind(ids)
-        .fetch_all(&ctx.pool)
-        .await
-        .map_err(failed)?;
+    )
+    .bind(ids)
+    .fetch_all(&ctx.pool)
+    .await
+    .map_err(failed)?;
     let named = rows.into_iter().map(|(id, company, legal, first, last, email)| {
         let text = |part: &Option<String>| part.as_deref().unwrap_or_default().trim().to_owned();
         let person = [text(&first), text(&last)].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>();

@@ -27,7 +27,8 @@ pub(crate) fn rules_of(rows: Vec<Row>) -> Result<Vec<Rule>, Stop> {
 
 async fn rules(ctx: &Ctx, country: Option<&str>) -> Result<Vec<Rule>, Stop> {
     let sql = format!("{RULES} WHERE $1::text IS NULL OR country = $1{BY_CHAIN}");
-    let rows: Vec<Row> = sqlx::query_as(sqlx::AssertSqlSafe(sql)).bind(country).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let rows: Vec<Row> =
+        sqlx::query_as(sqlx::AssertSqlSafe(sql)).bind(country).fetch_all(&ctx.pool).await.map_err(failed)?;
     rules_of(rows)
 }
 

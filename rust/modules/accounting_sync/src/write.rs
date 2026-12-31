@@ -15,7 +15,10 @@ use time::OffsetDateTime;
 use crate::{CHARTS, TaxCode, Template, codes, usable};
 
 pub fn routes(module: Module) -> Module {
-    let admin = || Access::Permission("accounting_sync.admin");
+    let admin = || Access::NoProject {
+        permission: Some("accounting_sync.admin"),
+        reason: "a connection belongs to the installation",
+    };
     module
         .write_body(
             "put_mappings",

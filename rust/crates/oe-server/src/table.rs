@@ -184,7 +184,14 @@ mod tests {
 
     #[test]
     fn the_shipped_modules_are_consistent() {
-        let table = Table::new(oe_modules::all(), &Switches::default()).unwrap();
+        let modules = oe_modules::all();
+        let wrong: Vec<_> = modules
+            .iter()
+            .flat_map(|module| &module.routes)
+            .filter_map(|route| route.check().err().map(|why| format!("{} {}: {why}", route.method, route.path)))
+            .collect();
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+        let table = Table::new(modules, &Switches::default()).unwrap();
         assert!(table.entries.iter().all(|entry| entry.route.path.starts_with("/api/")));
         assert!(table.to_json().contains("\"path\""));
     }
