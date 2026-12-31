@@ -37,6 +37,7 @@ SETS: dict[str, tuple[str, str]] = {
     "price_index": ("app.modules.price_index.validators", "PRICE_INDEX_RULES"),
     "stockpiles": ("app.modules.stockpiles.validators", "STOCKPILE_RULES"),
     "mine_survey": ("app.modules.mine_survey.validators", "MINE_RULES"),
+    "surfaces_volumes": ("app.modules.surfaces_volumes.validators", "VOLUME_RULES"),
     "temporary_works": ("app.modules.temporary_works.validators", "TEMPORARY_WORKS_RULES"),
     "transmittals": ("app.modules.transmittals.validators", "TRANSMITTALS_RULES"),
 }

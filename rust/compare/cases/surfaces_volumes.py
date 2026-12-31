@@ -22,20 +22,60 @@ async def seed(world: World) -> None:
     project, ann = world.projects["mine"], world.people["ann"]
     surfaces = []
     for code, values in (
-        ("SV-S2", {"breaklines": json.dumps([[[0, 0, 0], [1, 1, 1]]]), "area_m2": D("1234.567"), "epsg": 25832}),
-        ("SV-S1", {"z_min": D("-1.2500"), "z_max": D("101.5"), "note": "Baugrube Süd", "accuracy_tier": "fine"}),
-        ("SV-S3", {"breaklines": "null", "source": "landxml", "source_filename": "Gelände.xml", "point_count": 9}),
+        (
+            "SV-S2",
+            {
+                "breaklines": json.dumps([[[0, 0, 0], [1, 1, 1]]]),
+                "area_m2": D("1234.567"),
+                "epsg": 25832,
+            },
+        ),
+        (
+            "SV-S1",
+            {
+                "z_min": D("-1.2500"),
+                "z_max": D("101.5"),
+                "note": "Baugrube Süd",
+                "accuracy_tier": "fine",
+            },
+        ),
+        (
+            "SV-S3",
+            {
+                "breaklines": "null",
+                "source": "landxml",
+                "source_filename": "Gelände.xml",
+                "point_count": 9,
+            },
+        ),
     ):
         surfaces.append(
             await world.add(
-                "oe_survey_surface", project_id=project, code=code, name=code, vertices="[]", faces="[]", **values
+                "oe_survey_surface",
+                project_id=project,
+                code=code,
+                name=code,
+                vertices="[]",
+                faces="[]",
+                **values,
             )
         )
     volumes = []
     for code, status, cut, fill, area, covered, pct, tier, reason in (
         ("SV-V1", "confirmed", "100.105", "0.1", "200", "150.5", "75.25", "coarse", ""),
-        ("SV-V2", "sent", "0.2", "33.333", "10.005", "10.005", "100", "LOA10", "Sichtprüfung"),
+        (
+            "SV-V2",
+            "sent",
+            "0.2",
+            "33.333",
+            "10.005",
+            "10.005",
+            "100",
+            "LOA10",
+            "Sichtprüfung",
+        ),
         ("SV-V3", "draft", "7", "3", "50", "0.2", "0.4", None, ""),
+        ("SV-V4", "draft", "12.345", "1", "100", "80", "80", None, ""),
     ):
         volumes.append(
             await world.add(
@@ -79,7 +119,11 @@ async def seed(world: World) -> None:
         is_locked=False,
         metadata="{}",
     )
-    for order, unit, description in ((2, "m3", "Aushub Baugrube"), (1, "M³", "Verfüllung"), (3, "m2", "Planum")):
+    for order, unit, description in (
+        (2, "m3", "Aushub Baugrube"),
+        (1, "M³", "Verfüllung"),
+        (3, "m2", "Planum"),
+    ):
         await world.add(
             "oe_boq_position",
             boq_id=bill,
@@ -106,6 +150,9 @@ async def seed(world: World) -> None:
         user_name="",
     )
     world.objects.update(sv_volume=volumes[0], sv_bare=volumes[1], sv_draft=volumes[2])
+    world.objects.update(
+        sv_volume=volumes[0], sv_bare=volumes[1], sv_bad=volumes[2], sv_draft=volumes[3]
+    )
 
 
 def of_project(path: str, *queries: str) -> list[Case]:
@@ -123,7 +170,12 @@ def of_project(path: str, *queries: str) -> list[Case]:
 
 
 def history(label: str, volume: str, query: str = "", expect: int = 200, **how) -> Case:
-    return Case(f"history, {label}", HISTORY.replace("{volume_id}", volume) + query, expect=expect, **how)
+    return Case(
+        f"history, {label}",
+        HISTORY.replace("{volume_id}", volume) + query,
+        expect=expect,
+        **how,
+    )
 
 
 PAGES = ("?limit=1&offset=1", "?offset=99")
@@ -131,8 +183,21 @@ EMPTY = [Case("no surfaces", OF + "surfaces"), Case("no figures", OF + "summary"
 CASES = [
     *of_project("surfaces", *PAGES),
     *of_project("summary"),
-    *of_project("boq-positions", *PAGES, "?q=aus", "?q=%20verf%20", "?unit=", "?unit=m2", "?unit=M3&q=0"),
-    Case("boq-positions, long unit", OF + "boq-positions?unit=abcdefghijk", expect=422, by="python"),
+    *of_project(
+        "boq-positions",
+        *PAGES,
+        "?q=aus",
+        "?q=%20verf%20",
+        "?unit=",
+        "?unit=m2",
+        "?unit=M3&q=0",
+    ),
+    Case(
+        "boq-positions, long unit",
+        OF + "boq-positions?unit=abcdefghijk",
+        expect=422,
+        by="python",
+    ),
     Case("surfaces, limit zero", OF + "surfaces?limit=0", expect=422, by="python"),
     history("normal", "{sv_volume}"),
     history("page", "{sv_volume}", "?limit=1&offset=1"),
@@ -195,4 +260,45 @@ CASES += [
     removed("remove a calculation, someone else", "{sv_draft}", 404, who="stranger"),
     removed("remove a calculation, viewer", "{sv_draft}", 403, who="viewer"),
     removed("remove an unknown calculation", UNKNOWN, 404),
+]
+VOLUMES = API + "volumes/"
+DRAFT = VOLUMES + "{sv_draft}"
+ACK = {"acknowledge": ["VOL-002"]}
+
+
+def confirm(name: str, volume: str, body, expect: int = 200, **how) -> Case:  # noqa: ANN001, ANN003
+    return Case(
+        name,
+        VOLUMES + volume + "/confirm",
+        method="POST",
+        body=body,
+        expect=expect,
+        **how,
+    )
+
+
+CASES += [
+    Case("volumes", OF + "volumes"),
+    Case("volumes, a page in German", OF + "volumes?limit=2&offset=1&locale=de"),
+    Case("a volume", VOLUMES + "{sv_volume}"),
+    Case("a draft volume, in French", DRAFT + "?locale=fr"),
+    Case("a volume, an outsider", DRAFT, expect=404, who="stranger"),
+    Case("a volume that is not", VOLUMES + UNKNOWN, expect=404, by="python"),
+    confirm(
+        "confirm",
+        "{sv_draft}",
+        ACK,
+        leaves={
+            "INSERT oe_survey_volume_event": 1,
+            "INSERT oe_core_audit_log": 1,
+            "INSERT oe_activity_log": 1,
+            "UPDATE oe_survey_volume": 1,
+        },
+    ),
+    confirm("confirm twice", "{sv_draft}", ACK, again=409),
+    confirm("confirm without acknowledging", "{sv_draft}", {}, 409, leaves={}),
+    confirm("confirm a result with an error", "{sv_bad}", ACK, 409, leaves={}),
+    confirm("confirm what is confirmed", "{sv_volume}", ACK, 409, leaves={}),
+    confirm("confirm, a viewer", "{sv_draft}", ACK, 403, who="viewer", by="python"),
+    confirm("confirm, an outsider", "{sv_draft}", ACK, 404, who="stranger", leaves={}),
 ]

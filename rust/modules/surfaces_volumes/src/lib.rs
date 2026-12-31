@@ -2,6 +2,9 @@
 //! project and the bill positions a quantity can go to. A calculation itself carries translated
 //! findings and the plan view needs geodesy, so both stay in Python.
 
+mod rules;
+mod volumes;
+
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, moment,
     page::PageQuery,
@@ -38,7 +41,7 @@ pub fn module() -> Module {
             positions,
         )
         .get("history", "/api/v1/surfaces-volumes/volumes/{volume_id}/history", by_record, State::On, history);
-    write::routes(module)
+    write::routes(volumes::declare(module))
 }
 
 #[derive(Serialize)]
