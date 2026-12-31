@@ -558,6 +558,11 @@ async def billing(world: World, today: date, at: datetime) -> None:
             status="planned",
             planned_value=Decimal("800.10"),
         )
+    world.objects["line_wfar"] = await world.fill(
+        "oe_subcontractors_payment_application_line",
+        payment_application_id=world.objects["taken_foreign"],
+        work_package_id=world.objects["wp_bills"],
+    )
     locked = await world.fill(
         "oe_contracts_progress_claim",
         contract_id=world.objects["contract_prime"],
@@ -584,6 +589,15 @@ async def billing(world: World, today: date, at: datetime) -> None:
             submitted_at=at + timedelta(hours=i),
             progress_claim_id=claim,
             metadata=json.dumps({"payable_invoice_id": payable} if payable else {}),
+        )
+    for name, application in (("sent", "bill_sent"), ("done", "bill_done")):
+        world.objects[f"measured_{name}"] = await world.fill(
+            "oe_subcontractors_payment_application_line",
+            payment_application_id=world.objects[application],
+            work_package_id=world.objects["wp_bills"],
+            claimed_qty=Decimal("10"),
+            assessed_qty=Decimal("8"),
+            certified_qty=Decimal("0"),
         )
     for agreement, application in (("bills", "bill_sent"), ("waits", None)):
         await world.add(
@@ -2272,6 +2286,7 @@ SENT = PAYMENTS + "{bill_sent}"
 APPROVE, REJECT = SENT + "/approve-foreman", SENT + "/reject"
 SCORES = {"quality_score": "80", "hse_score": "90.5", "schedule_score": 70, "cost_score": "60.25"}
 RATING = {"subcontractor_id": "{firm_bills}", "period": "2026-05"}
+MEASURED = ROOT + "payment-application-lines/{measured_sent}/quantities"
 COMPUTE = SUBS + "{firm_bills}/ratings/compute"
 FREED = {"agreement_id": "{ag_bills}", "amount": "10", "reason": " Handover "}
 CLAIMED = {"agreement_id": "{ag_bills}", "gross_amount": "100.1"}
@@ -2289,6 +2304,7 @@ FULL_CLAIM = CLAIMED | {
 BODY |= {
     "POST " + RELEASE: FREED,
     "POST " + PAYMENTS: CLAIMED,
+    "PATCH " + MEASURED: {"certified_qty": "8"},
     "PATCH " + SENT: {"gross_amount": "150"},
     "POST " + RATINGS: {"data": RATING},
 }
@@ -2301,6 +2317,10 @@ def claim(name: str, body: Any, expect: int = 201, **how: Any) -> Case:
 
 def edit(name: str, body: Any, expect: int = 200, **how: Any) -> Case:
     return own("PATCH", f"edit a claim, {name}", SENT, body, expect, **how)
+
+
+def measure(name: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    return own("PATCH", f"measure {name}", MEASURED, body, expect, **how)
 
 
 def free(name: str, body: Any, expect: int = 201, **how: Any) -> Case:
@@ -2369,6 +2389,30 @@ CASES += [
     own("PATCH", "edit an unknown application", PAYMENTS + UNKNOWN, {"currency": "USD"}, 404, leaves={}),
     own("PATCH", "edit a foreign application", PAYMENTS + "{taken_foreign}", {"currency": "USD"}, 404, leaves={}),
     edit("without the right", {"currency": "USD"}, 403, who="viewer", leaves={}),
+    # The quantities of a line.
+    measure(
+        "all three",
+        {"certified_qty": 7, "claimed_qty": "12.5", "assessed_qty": 7.25},
+        check=is_(claimed_qty="12.5", certified_qty="7", findings=[]),
+        leaves=one("UPDATE", "payment_application_line") | {"INSERT oe_activity_log": 1},
+    ),
+    measure("to the last decimal", {"certified_qty": "7.00005"}),
+    measure("nothing", {}, leaves={}),
+    measure("with a null", {"claimed_qty": None}, leaves={}),
+    measure("above what was claimed", {"assessed_qty": "10.0001"}, by="python"),
+    measure("above what was assessed", {"certified_qty": "9"}, by="python"),
+    measure("below nothing", {"certified_qty": -1}, 422, by="python"),
+    measure("twice", {"certified_qty": "8"}, again=200),
+    measure("at once", {"certified_qty": "8"}, together=3, statuses=(200,)),
+    measure("without the right", {"certified_qty": "8"}, 403, who="viewer", leaves={}),
+    *(
+        own("PATCH", f"measure {what}", f"{ROOT}payment-application-lines/{line}/quantities", {}, expect, leaves={})
+        for what, line, expect in (
+            ("an approved line", "{measured_done}", 409),
+            ("an unknown line", UNKNOWN, 404),
+            ("a foreign line", "{line_wfar}", 404),
+        )
+    ),
     # The approval on site.
     own("POST", "approve an application", APPROVE, check=is_(status="foreman_approved"), leaves=EDIT_LEFT),
     own("POST", "approve an application twice", APPROVE, again=400),

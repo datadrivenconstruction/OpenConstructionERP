@@ -3,8 +3,8 @@
 
 use http::{Method, StatusCode};
 use oe_core::{
-    Access, Change, Ctx, Event, Events, Fields, History, Input, Module, Principal, Refusal, Reply, State, Stop, Update,
-    Written, ask,
+    Access, Activity, Change, Ctx, Event, Events, Fields, History, Input, Module, Principal, Refusal, Reply, State,
+    Stop, Update, Written, ask,
     body::{decimal, id, list, stripped},
     json, new_id,
     num::Num,
@@ -13,12 +13,13 @@ use oe_core::{
 use serde_json::{Value, json};
 
 use crate::{
-    eligibility, of_agreement,
-    records::{PaymentApplication, payment_application},
+    eligibility, of_agreement, of_payment,
+    records::{Line, PaymentApplication, line, payment_application},
     write::{date, done, filled, missing, money},
 };
 
 const APPLICATION: &str = "oe_subcontractors_payment_application";
+const LINE: &str = "oe_subcontractors_payment_application_line";
 const ZERO: Num = Num::ZERO;
 const NO_AGREEMENT: Stop = Stop::Forward("Python translates that there is no such agreement");
 
@@ -43,6 +44,14 @@ pub(crate) fn routes(module: Module) -> Module {
             of("subcontractors.update"),
             State::On,
             update,
+        )
+        .write_body(
+            "update_payment_application_line_quantities",
+            Method::PATCH,
+            "/api/v1/subcontractors/payment-application-lines/{line_id}/quantities",
+            of("subcontractors.update"),
+            State::On,
+            measure,
         )
         .write(
             "approve_payment_foreman",
@@ -460,6 +469,77 @@ async fn update(ctx: Ctx, user: Principal, new: Sets, mut change: Change) -> Res
     }
     let row = application(&mut change, &row.id.0).await?;
     done(change, Reply::json(&row)?)
+}
+
+/// Claimed, assessed and certified.
+const MEASURED: [&str; 3] = ["claimed_qty", "assessed_qty", "certified_qty"];
+
+pub struct Measured([Option<Num>; 3]);
+
+impl Input for Measured {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let mut sent = [None; 3];
+        for (quantity, name) in sent.iter_mut().zip(MEASURED) {
+            let read = |value: &Value| decimal(18, 4)(value).filter(|number| !number.is_negative());
+            *quantity = fields.get(name, read)?.optional();
+        }
+        Ok(Self(sent))
+    }
+}
+
+async fn measure(ctx: Ctx, user: Principal, Measured(sent): Measured, mut change: Change) -> Result<Written, Stop> {
+    let id = ctx.id("line_id")?;
+    let row: Option<Line> = sqlx::query_as(concat!(
+        "SELECT ",
+        line!(),
+        "FROM oe_subcontractors_payment_application_line t WHERE t.id = $1 FOR UPDATE"
+    ))
+    .bind(id)
+    .fetch_optional(change.db())
+    .await
+    .map_err(failed)?;
+    let row = row.ok_or_else(|| missing("Payment application line not found"))?;
+    of_payment(&ctx, &user, &row.payment_application_id.0).await?;
+    let status: Option<String> =
+        sqlx::query_scalar("SELECT status FROM oe_subcontractors_payment_application WHERE id = $1 FOR SHARE")
+            .bind(&row.payment_application_id.0)
+            .fetch_optional(change.db())
+            .await?;
+    if let Some(status) = status.filter(|status| !matches!(status.as_str(), "submitted" | "foreman_approved")) {
+        let message = format!("The pay application is {}; its quantities can no longer change.", quoted(&status)?);
+        return Err(conflict(json!({"code": "quantities_locked", "message": message, "pay_app_status": status})));
+    }
+    let mut answer = serde_json::to_value(&row).map_err(|_| Stop::Forward("an answer that is no JSON"))?;
+    let (mut update, mut moved, mut now) = (Update::new(LINE), Record::new(), [ZERO; 3]);
+    for ((quantity, name), now) in sent.into_iter().zip(MEASURED).zip(&mut now) {
+        let before = answer[name].as_str().ok_or(Stop::Forward("a quantity that is no text"))?.to_owned();
+        *now = read(&before)?;
+        if let Some(quantity) = quantity {
+            *now = quantity;
+            update.put(name, quantity.to_string(), "::text::numeric");
+            moved.insert(name.into(), json!({"from": before, "to": quantity.to_string()}));
+            // Python answers with the quantity as it was sent.
+            answer[name] = quantity.to_string().into();
+        }
+    }
+    let [claimed, assessed, certified] = now;
+    if assessed.compare(claimed)?.is_gt() || certified.compare(assessed)?.is_gt() {
+        return Err(Stop::Forward("Python words that a quantity is above the one before it"));
+    }
+    let nothing = Events::Silent("Python publishes no event of a quantity");
+    if !update.changes() {
+        let history = History::Silent("nothing was changed");
+        return Ok(change.done(Reply::json(&answer)?, history, nothing));
+    }
+    update.run(id, change.db()).await?;
+    let history = History::Rows(vec![Activity {
+        entity_type: "subcontract_payment_line",
+        entity_id: id.to_owned(),
+        action: "quantities_updated",
+        module: Some("subcontractors"),
+        metadata: moved,
+    }]);
+    Ok(change.done(Reply::json(&answer)?, history, nothing))
 }
 
 async fn approve(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
