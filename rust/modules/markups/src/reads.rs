@@ -13,7 +13,7 @@ use sqlx::FromRow;
 const UNSURE: Stop = Stop::Forward("Python words or reads this");
 
 #[derive(Serialize, FromRow)]
-struct Markup {
+pub(crate) struct Markup {
     id: Id,
     project_id: Id,
     document_id: Option<String>,
@@ -31,7 +31,7 @@ struct Markup {
     assignee_id: Option<Id>,
     status: String,
     label: Option<String>,
-    measurement_value: Option<String>,
+    pub(crate) measurement_value: Option<String>,
     measurement_unit: Option<String>,
     stamp_template_id: Option<Id>,
     linked_boq_position_id: Option<String>,
@@ -62,6 +62,8 @@ macro_rules! markups {
     };
 }
 
+pub(crate) use markups;
+
 pub fn routes(module: Module) -> Module {
     let by_query = Access::NoProject { permission: None, reason: "the handler checks the project asked for" };
     let by_markup =
@@ -75,7 +77,7 @@ pub fn routes(module: Module) -> Module {
 }
 
 /// Names the person each markup is attributed to: `created_by`, else `author_id`.
-async fn attributed(ctx: &Ctx, rows: &mut [Markup]) -> Result<(), Stop> {
+pub(crate) async fn attributed(ctx: &Ctx, rows: &mut [Markup]) -> Result<(), Stop> {
     let holder = |row: &Markup| {
         [&row.created_by, &row.author_id].into_iter().map(|v| py_strip(v)).find(|v| !v.is_empty()).map(str::to_owned)
     };

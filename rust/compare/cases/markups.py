@@ -218,3 +218,53 @@ CASES[:0] = [
 CASES += [
     as_sent(CASES, "a new stamp", "metadata"),
 ]
+# Entering and changing markups.
+
+BULK = LIST + "bulk/"
+EXPORT = LIST + "export/?project_id={shared}"
+NEW = {"project_id": "{shared}", "type": "text", "text": " Riss – Wand ", "geometry": {"points": [{"x": 1.5, "y": 2}]}}
+MEASURED = {**NEW, "type": "distance", "measurement_value": 3, "measurement_unit": "m"}
+ADDED = {f"INSERT {MARKUPS}": 1}
+CHANGED = {f"UPDATE {MARKUPS}": 1, "INSERT oe_activity_log": 1}
+OPEN = LIST + "{markup}"
+
+
+def entered(name: str, body, expect: int = 201, path: str = LIST, **how) -> Case:  # noqa: ANN001, ANN003
+    how = {"leaves": ADDED if expect == 201 else {}} | how
+    return Case(name, path, method="POST", body=body, expect=expect, **how)
+
+
+def altered(name: str, body, expect: int = 200, path: str = OPEN, **how) -> Case:  # noqa: ANN001, ANN003
+    how = {"leaves": CHANGED if expect == 200 else {}} | how
+    return Case(name, path, method="PATCH", body=body, expect=expect, **how)
+
+
+BODY |= {f"POST {LIST}": NEW, f"POST {BULK}": {"markups": [NEW]}, f"PATCH {ONE}": {"label": "l"}}
+
+CASES += [
+    entered("a new markup", NEW),
+    entered("a measurement", MEASURED),
+    entered("a distance in square metres", {**MEASURED, "measurement_unit": "m2"}, 422, by="python"),
+    entered("a point far away", {**NEW, "geometry": {"x": 2e9}}, 400, by="python"),
+    entered("a markup of no kind", {**NEW, "type": "note"}, 422, by="python"),
+    entered("a markup, a viewer", NEW, 403, who="viewer"),
+    entered("a markup, an outsider", NEW, 404, who="stranger"),
+    entered("a markup entered twice", NEW, again=201),
+    entered("two markups", {"markups": [NEW, MEASURED]}, path=BULK, leaves={f"INSERT {MARKUPS}": 2}),
+    entered("no markups", {"markups": []}, 422, path=BULK, by="python"),
+    entered("markups, one of a foreign project", {"markups": [NEW, {**NEW, "project_id": "{foreign}"}]}, 404, path=BULK),
+    entered("markups, a viewer", {"markups": [NEW]}, 403, path=BULK, who="viewer"),
+    altered("a new label", {"label": " Neu ", "text": None}),
+    altered("a new state", {"status": "resolved", "metadata": {"a": 1}}),
+    altered("a new measurement", {"type": "area", "measurement_value": 2.5, "measurement_unit": "m2"}),
+    altered("a negative measurement", {"type": "area", "measurement_value": -1}, 422, by="python"),
+    altered("nothing of a markup", {}, leaves={}),
+    altered("a markup, an unknown one", {"label": "x"}, 404, path=LIST + NOWHERE, by="python"),
+    altered("a markup of a foreign project", {"label": "x"}, 404, path=LIST + "{markup_far}", who="stranger"),
+    altered("a markup, a viewer", {"label": "x"}, 403, who="viewer"),
+    altered("a markup changed at once", {"label": "x"}, together=3, leaves={f"UPDATE {MARKUPS}": 1, "INSERT oe_activity_log": 3}),
+    Case("the list as a file", EXPORT, check=None),
+    Case("the list as a file, filtered", EXPORT + "&type=note&status=active"),
+    Case("the list as a file, another form", EXPORT + "&format=xlsx", expect=422, by="python"),
+    Case("the list as a file, an outsider", EXPORT, who="stranger", expect=404),
+]
