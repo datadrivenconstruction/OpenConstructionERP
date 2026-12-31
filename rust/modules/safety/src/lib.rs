@@ -29,6 +29,22 @@ pub fn module() -> Module {
             State::On,
             write::put_sensor_exceedance_setting,
         )
+        .write_body(
+            "create_incident",
+            Method::POST,
+            "/api/v1/safety/incidents/",
+            Access::ProjectInBody { permission: Some("safety.create"), rule: Rule::Shared },
+            State::On,
+            create::create_incident,
+        )
+        .write_body(
+            "create_observation",
+            Method::POST,
+            "/api/v1/safety/observations/",
+            Access::ProjectInBody { permission: Some("safety.create"), rule: Rule::Shared },
+            State::On,
+            create::create_observation,
+        )
         .write(
             "delete_incident",
             Method::DELETE,
@@ -194,6 +210,7 @@ const OBSERVATIONS: &str = observation_rows!(concat!(of_type!("observation_type"
 const OBSERVATION: &str = observation_rows!("s.id = $1");
 const SETTINGS: &str = "SELECT metadata::text FROM oe_projects_project WHERE id = $1";
 
+mod create;
 mod write;
 
 struct Filter<'a> {

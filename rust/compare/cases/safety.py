@@ -453,3 +453,51 @@ CASES += [
     amend("by a stranger", {"title": "x"}, 404, who="stranger"),
     amend("twice at once", {"status": "closed", "severity": "minor"}, together=2, leaves={f"UPDATE {INCIDENT}": 1}),
 ]
+
+
+# -- Filing --
+
+FILE_INCIDENT, FILE_SEEN = "/api/v1/safety/incidents/", "/api/v1/safety/observations/"
+FILED_INCIDENT = {
+    "project_id": "{shared}", "incident_date": "2026-05-06", "incident_type": "injury", "description": " Sturz Ü ",
+}  # fmt: skip
+FILED_SEEN = {"project_id": "{shared}", "observation_type": "unsafe_act", "description": "Ohne Helm"}
+BODY["POST " + FILE_INCIDENT] = FILED_INCIDENT
+BODY["POST " + FILE_SEEN] = FILED_SEEN
+EVERY_FIELD = {
+    "title": "Gerüst", "location": "Achse 1", "severity": "severe", "injured_person_details": {"z": 1, "a": 2},
+    "treatment_type": "hospital", "days_lost": 3, "root_cause": "ü", "reported_to_regulator": True,
+    "status": "closed", "metadata": {"z": 1, "a": 2},
+}  # fmt: skip
+
+
+def filed_as(path: str, base: dict, name: str, body: dict, expect: int = 201, **how) -> Case:
+    # The project owner is told, so the rows of the subscribers are compared without a count.
+    how.setdefault("leaves", None if expect == 201 else {})
+    return Case(f"filed: {name}", path, method="POST", body=base | body, expect=expect, **how)
+
+
+def incident_filed(name: str, body: dict, expect: int = 201, **how) -> Case:
+    return filed_as(FILE_INCIDENT, FILED_INCIDENT, name, body, expect, **how)
+
+
+def seen(name: str, body: dict, expect: int = 201, **how) -> Case:
+    return filed_as(FILE_SEEN, FILED_SEEN, name, body, expect, **how)
+
+
+CASES += [
+    incident_filed("an incident", {}),
+    incident_filed("an incident with every field", EVERY_FIELD),
+    incident_filed("an incident twice", {}, again=201),
+    incident_filed("an incident to come", {"incident_date": "2099-01-01"}, 422, by="python"),
+    incident_filed("a death called minor", {"treatment_type": "fatality"}, 422, by="python"),
+    incident_filed("lost days of a near miss", {"incident_type": "near_miss", "days_lost": 1}, 422, by="python"),
+    incident_filed("no such day", {"incident_date": "2026-02-30"}, 422, by="python"),
+    incident_filed("by a viewer", {}, 403, who="viewer"),
+    incident_filed("in a foreign project", {"project_id": "{foreign}"}, 404, who="stranger"),
+    seen("an observation", {}, leaves={"INSERT oe_safety_observation": 1}),
+    seen("an observation of high risk", {"severity": 5, "likelihood": 4, "metadata": {"z": 1, "a": 2}}),
+    seen("no description", {"description": " "}, 422, by="python"),
+    seen("a risk out of range", {"severity": 6}, 422, by="python"),
+    seen("by a viewer", {}, 403, who="viewer"),
+]
