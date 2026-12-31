@@ -1,8 +1,15 @@
 """The chart templates and tax codes of an accounting export. Data files only, no tables."""
 
+from datetime import UTC, datetime
+
 from kit import Case, World
 
-TABLES: list[str] = ["oe_acctsync_account_map", "oe_acctsync_tax_map", "oe_acctsync_connection"]
+TABLES: list[str] = [
+    "oe_acctsync_log",
+    "oe_acctsync_account_map",
+    "oe_acctsync_tax_map",
+    "oe_acctsync_connection",
+]
 PATH = "/api/v1/accounting-sync/templates"
 
 
@@ -15,6 +22,18 @@ async def seed(world: World) -> None:
             provider="journal",
             country_code=country,
             chart_template=chart,
+        )
+    for number, status, resolved in ((1, "success", False), (2, "failed", False), (3, "failed", True)):
+        await world.add(
+            "oe_acctsync_log",
+            id=f"acc71000-0000-4000-8000-{number:012d}",
+            connection_id="acc70000-0000-4000-8000-000000000001",
+            action="push",
+            record_type="invoice",
+            status=status,
+            resolved=resolved,
+            amount="10.50",
+            created_at=datetime(2026, 3, number, tzinfo=UTC),
         )
 
 
@@ -73,4 +92,21 @@ CASES += [
         method="POST",
     ),
     _send("fill, not an admin", CHART, {"chart_template": "generic"}, 403, method="POST", who="ann", leaves={}),
+]
+
+_BASE = "/api/v1/accounting-sync/"
+_ONE = _BASE + "connections/" + CONNECTION
+_NONE = _BASE + "connections/" + CONNECTION[:-1] + "9"
+CASES += [
+    Case("status", _BASE + "status", who="lead", check=lambda body: body["open_failures"] == 1),
+    Case("connections", _BASE + "connections", who="lead", check=lambda body: body["total"] == 2),
+    Case("connections, a page", _BASE + "connections?offset=1&limit=1", who="lead"),
+    Case("connections, too many", _BASE + "connections?limit=201", who="lead", expect=422, by="python"),
+    Case("one connection", _ONE, who="lead"),
+    Case("no such connection", _NONE, who="lead", expect=404, by="python"),
+    Case("its mappings", _ONE + "/mappings", who="lead"),
+    Case("its log", _ONE + "/log", who="lead", check=lambda body: body["total"] == 3),
+    Case("its failures", _ONE + "/log?status=failed&limit=1", who="lead", check=lambda body: body["total"] == 2),
+    Case("log of no connection", _NONE + "/log", who="lead", expect=404, by="python"),
+    Case("connections, no sign-in", _BASE + "connections", who=None, expect=401),
 ]

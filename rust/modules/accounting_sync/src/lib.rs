@@ -1,5 +1,5 @@
 //! The chart templates and tax codes an accounting export is mapped with. Both come from data files
-//! the Python server ships; connections, mappings and exports stay with Python.
+//! the Python server ships; exports and the calls to the accounting services stay with Python.
 
 use std::sync::LazyLock;
 
@@ -30,6 +30,7 @@ const JOURNAL_COLUMNS: [&str; 17] = [
 ];
 const EXPORT_KINDS: [&str; 5] = ["datev_postings", "datev_master", "journal_csv", "journal_xlsx", "saft"];
 
+mod reads;
 mod write;
 
 static CHARTS: LazyLock<Value> = LazyLock::new(|| {
@@ -44,7 +45,7 @@ static TAXES: LazyLock<Vec<Value>> = LazyLock::new(|| {
 
 #[must_use]
 pub fn module() -> Module {
-    write::routes(Module::new("accounting_sync"))
+    reads::declare(write::routes(Module::new("accounting_sync")))
         .get(
             "list_templates",
             "/api/v1/accounting-sync/templates",
