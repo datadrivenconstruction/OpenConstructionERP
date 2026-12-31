@@ -9,6 +9,8 @@ use oe_core::{
     num::{Num, Plain, float_of, sure},
 };
 use serde::Serialize;
+
+pub use oe_core::bill::{Charge, Step, cascade};
 use serde_json::Value;
 
 use crate::{
@@ -165,28 +167,6 @@ pub async fn list(ctx: Ctx, user: Principal) -> Outcome {
     Reply::json(&List { markups: &shown, items: &shown, total: shown.len() })
 }
 
-/// What a line charges.
-#[derive(Debug)]
-pub enum Charge {
-    Nothing,
-    Percentage(Num),
-    Fixed(Num),
-    /// Ceilings and rates, the one without a ceiling last.
-    Banded(Vec<(Option<Num>, Num)>),
-}
-
-#[derive(Debug)]
-pub struct Step {
-    pub charge: Charge,
-    /// On the direct cost with the lines before it, else on the direct cost alone.
-    pub on_running_sum: bool,
-    pub is_tax: bool,
-    /// Whether the lines after it are charged on this one, too.
-    pub compounds: bool,
-    /// Nothing is charged unless the base is above this value.
-    pub threshold: Option<Num>,
-}
-
 /// `Decimal(str(value))` of a stored value, `None` when it is no number.
 fn number(value: &Value) -> Result<Option<Num>, Stop> {
     let text = match value {
@@ -240,59 +220,6 @@ fn bands(metadata: &Fields) -> Result<Vec<(Option<Num>, Num)>, Stop> {
         }
     }
     Ok(capped.into_iter().map(|(ceiling, rate)| (Some(ceiling), rate)).chain(open).collect())
-}
-
-fn percent(base: Num, rate: Num) -> Result<Num, Stop> {
-    base.times(rate)?.over(Num::HUNDRED)
-}
-
-/// Each part of the base at the rate of its own band.
-fn banded(base: Num, bands: &[(Option<Num>, Num)]) -> Result<Num, Stop> {
-    let (mut total, mut lower) = (Num::ZERO, Num::ZERO);
-    for (ceiling, rate) in bands {
-        let top = match ceiling {
-            Some(ceiling) if ceiling.compare(base)? == Ordering::Less => *ceiling,
-            _ => base,
-        };
-        if top.compare(lower)? != Ordering::Greater {
-            continue;
-        }
-        total = total.plus(percent(top.minus(lower)?, *rate)?)?;
-        lower = top;
-        if lower.compare(base)? != Ordering::Less {
-            break;
-        }
-    }
-    Ok(total)
-}
-
-/// The amount of every line, not rounded. `tax_inclusive` is the part of the direct cost that
-/// already has its tax in it, so a tax line is not charged on it.
-pub fn cascade(direct_cost: Num, tax_inclusive: Num, steps: &[Step]) -> Result<Vec<Num>, Stop> {
-    let mut running = Num::ZERO;
-    let mut amounts = Vec::with_capacity(steps.len());
-    for step in steps {
-        let mut base = if step.on_running_sum { direct_cost.plus(running)? } else { direct_cost };
-        if step.is_tax && !tax_inclusive.is_zero() {
-            base = base.minus(tax_inclusive)?;
-        }
-        let mut amount = match &step.charge {
-            Charge::Nothing => Num::ZERO,
-            Charge::Percentage(rate) => percent(base, *rate)?,
-            Charge::Fixed(amount) => *amount,
-            Charge::Banded(bands) => banded(base, bands)?,
-        };
-        if let Some(threshold) = step.threshold
-            && base.compare(threshold)? != Ordering::Greater
-        {
-            amount = Num::ZERO;
-        }
-        if step.compounds {
-            running = running.plus(amount)?;
-        }
-        amounts.push(amount);
-    }
-    Ok(amounts)
 }
 
 #[cfg(test)]

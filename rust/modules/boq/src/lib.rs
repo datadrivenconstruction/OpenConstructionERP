@@ -28,6 +28,7 @@ mod versions;
 mod widgets;
 mod write;
 
+use oe_core::bill as money;
 use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State};
 use serde::Serialize;
 

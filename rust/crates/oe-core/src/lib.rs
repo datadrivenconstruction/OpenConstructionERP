@@ -7,6 +7,7 @@ pub mod amounts;
 pub mod answer;
 pub mod ask;
 pub mod auth;
+pub mod bill;
 pub mod body;
 pub mod cache;
 pub mod catalogues;

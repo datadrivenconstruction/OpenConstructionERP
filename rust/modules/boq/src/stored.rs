@@ -1,17 +1,12 @@
 //! Stored JSON and text, read and written as Python does.
 
-use std::borrow::Cow;
-
-use oe_core::{
-    Stop,
-    json::truthy,
-    num::{Num, float_of, sure},
-    stored::alike,
-};
+use oe_core::{Stop, json::truthy, num::float_of, stored::alike};
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
 pub type Fields = Map<String, Value>;
+
+pub use oe_core::bill::{finite_amount_of, shown, text_of};
 
 const ODD: Stop = Stop::Forward("a stored record of another shape");
 
@@ -63,41 +58,6 @@ pub fn objects(value: &Value) -> Result<&Value, Stop> {
     if list && alike(value) { Ok(value) } else { Err(ODD) }
 }
 
-/// `str(value)` in Python, where that is certain.
-pub fn shown(value: &Value) -> Result<Cow<'_, str>, Stop> {
-    match value {
-        Value::String(text) => Ok(text.into()),
-        Value::Bool(true) => Ok("True".into()),
-        Value::Bool(false) => Ok("False".into()),
-        Value::Null => Ok("None".into()),
-        Value::Number(number) => match number.as_f64().filter(|_| number.is_f64()) {
-            Some(value) => Ok(format!("{:?}", sure(value)?).into()),
-            None => Ok(number.to_string().into()),
-        },
-        Value::Array(_) | Value::Object(_) => Err(Stop::Forward("a stored list or record in the place of a text")),
-    }
-}
-
-/// `str(fields.get(name) or "")`.
-pub fn text_of<'a>(fields: &'a Fields, name: &str) -> Result<Cow<'a, str>, Stop> {
-    match fields.get(name) {
-        Some(value) if truthy(value) => shown(value),
-        _ => Ok("".into()),
-    }
-}
-
-/// The amount in a stored value; what is no number counts as zero.
-pub fn amount_of(value: Option<&Value>) -> Result<Num, Stop> {
-    match value {
-        Some(Value::Number(number)) => match number.as_f64().filter(|_| number.is_f64()) {
-            Some(value) => Num::of_float(value),
-            None => Ok(Num::read(&number.to_string())?.unwrap_or(Num::ZERO)),
-        },
-        Some(Value::String(text)) => Ok(Num::read(text)?.unwrap_or(Num::ZERO)),
-        _ => Ok(Num::ZERO),
-    }
-}
-
 /// `float(value)`; what is no finite number counts as zero.
 pub fn float_or_zero(value: Option<&Value>) -> Result<f64, Stop> {
     match value {
@@ -106,17 +66,6 @@ pub fn float_or_zero(value: Option<&Value>) -> Result<f64, Stop> {
         Some(Value::Bool(true)) => Ok(1.0),
         _ => Ok(0.0),
     }
-}
-
-/// The same for a place where Python also calculates with `NaN` and `Infinity`.
-pub fn finite_amount_of(value: Option<&Value>) -> Result<Num, Stop> {
-    if let Some(Value::String(text)) = value {
-        let text = text.to_lowercase();
-        if text.contains("nan") || text.contains("inf") {
-            return Err(Stop::Forward("a stored number without an end"));
-        }
-    }
-    amount_of(value)
 }
 
 /// `uuid.UUID(str(value))` of a stored reference; `None` when it is no id.
@@ -142,6 +91,8 @@ pub fn reference(value: Option<&Value>) -> Result<Option<String>, Stop> {
 #[cfg(test)]
 mod tests {
     use serde_json::json;
+
+    use oe_core::bill::amount_of;
 
     use super::*;
 

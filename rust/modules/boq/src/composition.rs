@@ -8,7 +8,7 @@ use serde_json::Value;
 
 use crate::{
     access,
-    money::{Fx, minor_units, rows_total},
+    money::{Fx, derived_rate, fx_missing},
     stored::{Fields, finite_amount_of, object, text_of},
 };
 
@@ -77,38 +77,6 @@ fn component(index: usize, row: &Fields) -> Result<Component, Stop> {
     Ok(Component { index, name, unit, quantity, unit_rate, issues })
 }
 
-/// The rate the rows give, rounded as the editor stores it.
-fn derived(rows: &[&Fields], metadata: &Fields, quantity: Num, fx: &Fx) -> Result<Num, Stop> {
-    let whole = metadata.get("resource_quantity_basis").is_some_and(|basis| basis == "per_position");
-    let rate = if whole && quantity.is_positive() {
-        // The quantities were entered for the whole line; a row without one keeps its norm.
-        let entered = |row: &Fields| {
-            let read = match row.get("quantity_for_position") {
-                Some(Value::String(text)) => Num::read(text)?,
-                Some(value @ Value::Number(_)) => Some(finite_amount_of(Some(value))?),
-                _ => None,
-            };
-            read.map_or_else(|| finite_amount_of(row.get("quantity")), Ok)
-        };
-        rows_total(rows.iter().copied(), fx, entered)?.over(quantity)?
-    } else {
-        rows_total(rows.iter().copied(), fx, |row| finite_amount_of(row.get("quantity")))?
-    };
-    rate.round(minor_units(&fx.base))?.round_even(4)
-}
-
-/// The currencies of the rows that the project has no rate for.
-fn missing(rows: &[&Fields], fx: &Fx) -> Result<Vec<String>, Stop> {
-    let mut missing = Vec::new();
-    for code in rows.iter().filter_map(|row| row.get("currency")).filter_map(Value::as_str) {
-        let code = py_strip(code).to_uppercase();
-        if fx.factor(&code)?.is_none() && !missing.contains(&code) {
-            missing.push(code);
-        }
-    }
-    Ok(missing)
-}
-
 fn compose(unit_rate: &str, quantity: &str, metadata: &Fields, fx: &Fx) -> Result<Composition, Stop> {
     let rows: Vec<&Fields> = match metadata.get("resources") {
         Some(Value::Array(rows)) => rows.iter().filter_map(Value::as_object).collect(),
@@ -118,7 +86,7 @@ fn compose(unit_rate: &str, quantity: &str, metadata: &Fields, fx: &Fx) -> Resul
     let stored = finite_amount_of(Some(&Value::String(unit_rate.to_owned())))?;
     let derived = match rows.as_slice() {
         [] => stored,
-        rows => derived(rows, metadata, Num::read(quantity)?.unwrap_or(Num::ZERO), fx)?,
+        rows => derived_rate(rows, metadata, Num::read(quantity)?.unwrap_or(Num::ZERO), fx)?,
     };
     let delta = stored.minus(derived)?;
     Ok(Composition {
@@ -126,7 +94,7 @@ fn compose(unit_rate: &str, quantity: &str, metadata: &Fields, fx: &Fx) -> Resul
         derived_unit_rate: derived,
         delta,
         coherent: delta.abs().compare(TOLERANCE)? != Ordering::Greater,
-        fx_missing: missing(&rows, fx)?,
+        fx_missing: fx_missing(&rows, fx)?,
         components: rows.iter().enumerate().map(|(at, row)| component(at, row)).collect::<Result<_, _>>()?,
     })
 }
