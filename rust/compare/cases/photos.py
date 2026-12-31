@@ -380,6 +380,7 @@ BODY |= {
     "POST " + ONE_WALK + "repeat/": {"walk_date": "2026-04-01"},
     "POST " + POINTS: NEW_POINT,
     "POST " + POINTS + "reorder/": {"point_ids": [SECOND_POINT, FIRST_POINT]},
+    "PATCH " + POINTS + SECOND_POINT + "/": {"note": "Neu"},
 }
 
 
@@ -456,6 +457,29 @@ CASES += [
     walk("a new order", POINTS + "reorder/", body={"point_ids": [SECOND_POINT, FIRST_POINT]}),
     walk("half an order", POINTS + "reorder/", body={"point_ids": [SECOND_POINT]}, expect=422, by="python"),
     walk("delete a point", POINTS + SECOND_POINT + "/", "DELETE", expect=204),
+    walk(
+        "a point changed in every field",
+        POINTS + SECOND_POINT + "/",
+        "PATCH",
+        body={
+            "x": 0.25,
+            "y": 0.75,
+            "station": "B.2",
+            "heading_deg": -90,
+            "captured_at": "2026-04-02T09:30:00Z",
+            "note": "Ü",
+            "zone": "Nord",
+            "wbs_ref": "01.02",
+            "bim_storey": "",
+        },
+        leaves={f"UPDATE {POINT}": 1},
+    ),
+    walk("a point cleared", POINTS + SECOND_POINT + "/", "PATCH", body={"photo_id": None, "note": None}, leaves=None),
+    walk("a point, nothing changes", POINTS + SECOND_POINT + "/", "PATCH", body={"x": None, "station": None}, leaves={}),
+    walk("a point given a photo", POINTS + SECOND_POINT + "/", "PATCH", body={"photo_id": "{second}"}, by="python"),
+    walk("a point takes a station", POINTS + SECOND_POINT + "/", "PATCH", body={"station": "P1"}, expect=409, by="python"),
+    walk("change no point", f"{POINTS}{UNKNOWN}/", "PATCH", body={"note": "x"}, expect=404, by="python"),
+    walk("change a point, a viewer", POINTS + SECOND_POINT + "/", "PATCH", body={"note": "x"}, expect=403, who="viewer"),
     walk("delete no point", f"{POINTS}{UNKNOWN}/", "DELETE", expect=404, by="python"),
     walk("a new point, a viewer", POINTS, body=NEW_POINT, expect=403, who="viewer"),
 ]

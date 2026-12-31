@@ -72,6 +72,14 @@ pub(crate) fn declare(module: Module) -> Module {
             State::On,
             reorder_points,
         )
+        .write_body(
+            "patch_point",
+            Method::PATCH,
+            "/api/v1/photos/walks/{walk_id}/points/{point_id}/",
+            record(edit),
+            State::On,
+            patch_point,
+        )
         .write(
             "delete_point",
             Method::DELETE,
@@ -922,6 +930,97 @@ async fn add_point(ctx: Ctx, user: Principal, sent: NewPoint, mut change: Change
     let out = points_out(change.db(), &all).await?;
     let at = all.iter().position(|point| point.id == id).ok_or(ABSENT)?;
     done(change, Reply::json(&out[at])?.created(), told(events))
+}
+
+/// `PointPatch`: what was sent, a null clearing the column.
+struct Patch {
+    x: Option<f64>,
+    y: Option<f64>,
+    station: Option<String>,
+    heading: Option<Option<f64>>,
+    captured_at: Option<Option<String>>,
+    /// Only ever a null here: attaching a photo moves the walk along, which Python does.
+    drop_photo: bool,
+    note: Option<Option<String>>,
+    zone: Option<Option<String>>,
+    wbs_ref: Option<Option<String>>,
+    bim_storey: Option<Option<String>>,
+}
+
+impl Input for Patch {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let photo = fields.get("photo_id", id)?.sent();
+        if matches!(photo, Some(Some(_))) {
+            return Err(ODD);
+        }
+        Ok(Self {
+            x: fields.get("x", number)?.optional(),
+            y: fields.get("y", number)?.optional(),
+            station: fields.get("station", station)?.optional(),
+            heading: fields.get("heading_deg", number)?.sent(),
+            captured_at: fields.get("captured_at", instant)?.sent(),
+            drop_photo: photo.is_some(),
+            note: fields.get("note", text(0, 2000))?.sent(),
+            zone: fields.get("zone", text(0, 128))?.sent(),
+            wbs_ref: fields.get("wbs_ref", text(0, 64))?.sent(),
+            bim_storey: fields.get("bim_storey", text(0, 128))?.sent(),
+        })
+    }
+}
+
+/// What the columns become: a flag per column says whether it was sent.
+const PATCH: &str = "WITH new AS (SELECT p.id, coalesce($2, p.x) AS x, coalesce($3, p.y) AS y, \
+     coalesce($4, p.station) AS station, CASE WHEN $5 THEN $6 ELSE p.heading_deg END AS heading_deg, \
+     CASE WHEN $7 THEN $8::text::timestamptz ELSE p.captured_at END AS captured_at, \
+     CASE WHEN $9 THEN NULL ELSE p.photo_id END AS photo_id, CASE WHEN $10 THEN $11 ELSE p.note END AS note, \
+     CASE WHEN $12 THEN $13 ELSE p.zone END AS zone, CASE WHEN $14 THEN $15 ELSE p.wbs_ref END AS wbs_ref, \
+     CASE WHEN $16 THEN $17 ELSE p.bim_storey END AS bim_storey \
+     FROM oe_photos_site_walk_point p WHERE p.id = $1) \
+     UPDATE oe_photos_site_walk_point p SET x = n.x, y = n.y, station = n.station, heading_deg = n.heading_deg, \
+     captured_at = n.captured_at, photo_id = n.photo_id, note = n.note, zone = n.zone, wbs_ref = n.wbs_ref, \
+     bim_storey = n.bim_storey, updated_at = clock_timestamp() FROM new n WHERE p.id = n.id AND \
+     (p.x, p.y, p.station, p.heading_deg, p.captured_at, p.photo_id, p.note, p.zone, p.wbs_ref, p.bim_storey) \
+     IS DISTINCT FROM (n.x, n.y, n.station, n.heading_deg, n.captured_at, n.photo_id, n.note, n.zone, \
+     n.wbs_ref, n.bim_storey)";
+
+async fn patch_point(ctx: Ctx, user: Principal, sent: Patch, mut change: Change) -> Result<Written, Stop> {
+    let walk = locked(&ctx, &user, &mut change).await?;
+    let id = ctx.id("point_id")?;
+    let held = points_of(change.db(), &walk.id).await?;
+    if !held.iter().any(|point| point.id == id) {
+        return Err(ABSENT);
+    }
+    // A code another point holds is refused in the reader's language, which Python does.
+    if let Some(code) = &sent.station
+        && held.iter().any(|point| point.id != id && &point.station == code)
+    {
+        return Err(ABSENT);
+    }
+    let heading = sent.heading.map(|heading| heading.map(|heading| heading.rem_euclid(360.0) + 0.0));
+    sqlx::query(PATCH)
+        .bind(id)
+        .bind(sent.x)
+        .bind(sent.y)
+        .bind(&sent.station)
+        .bind(heading.is_some())
+        .bind(heading.flatten())
+        .bind(sent.captured_at.is_some())
+        .bind(sent.captured_at.flatten())
+        .bind(sent.drop_photo)
+        .bind(sent.note.is_some())
+        .bind(sent.note.flatten())
+        .bind(sent.zone.is_some())
+        .bind(sent.zone.flatten())
+        .bind(sent.wbs_ref.is_some())
+        .bind(sent.wbs_ref.flatten())
+        .bind(sent.bim_storey.is_some())
+        .bind(sent.bim_storey.flatten())
+        .execute(change.db())
+        .await?;
+    let all = points_of(change.db(), &walk.id).await?;
+    let out = points_out(change.db(), &all).await?;
+    let at = all.iter().position(|point| point.id == id).ok_or(ABSENT)?;
+    done(change, Reply::json(&out[at])?, Events::Silent("Python publishes none for a point without a new photo"))
 }
 
 struct Order {
