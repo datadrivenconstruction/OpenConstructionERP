@@ -17,6 +17,7 @@ use serde_json::{Value, json};
 use sqlx::{FromRow, postgres::PgRow};
 use time::{Date, Duration, OffsetDateTime};
 
+mod chain;
 mod changes;
 mod eligibility;
 mod events;
@@ -191,7 +192,7 @@ pub fn module() -> Module {
             State::On,
             terms::get_sov_summary,
         );
-    write::routes(read)
+    chain::routes(write::routes(read))
 }
 
 async fn list_subcontractors(ctx: Ctx, _: Principal) -> Outcome {

@@ -95,20 +95,71 @@ def policy_cases() -> list[Case]:
     mine = POLICY + "?project_id={mine}"
     signed = [{"role": "insurance", "signed": True}, {"role": "own_1"}]
     return [
-        Case("document policy, the default", POLICY, check=lambda b: b["is_default"] and b["presets"] == []),
+        Case(
+            "document policy, the default",
+            POLICY,
+            check=lambda b: b["is_default"] and b["presets"] == [],
+        ),
         Case("document policy, team member", POLICY + "?project_id={shared}"),
-        Case("document policy, stranger", POLICY + "?project_id={foreign}", who="stranger", expect=404),
-        Case("document policy, no project id", POLICY + "?project_id=x", expect=422, by="python"),
+        Case(
+            "document policy, stranger",
+            POLICY + "?project_id={foreign}",
+            who="stranger",
+            expect=404,
+        ),
+        Case(
+            "document policy, no project id",
+            POLICY + "?project_id=x",
+            expect=422,
+            by="python",
+        ),
         Case("document policy, no permission", POLICY, who="nobody", expect=403),
-        Case("document presets of a country", mine, before=in_country("us"), check=presets(3)),
-        Case("document presets, a country first", mine, before=in_country("DE", "US"), check=presets(0)),
-        Case("document presets of a region", mine, before=in_country(None, "us"), check=presets(3)),
+        Case(
+            "document presets of a country",
+            mine,
+            before=in_country("us"),
+            check=presets(3),
+        ),
+        Case(
+            "document presets, a country first",
+            mine,
+            before=in_country("DE", "US"),
+            check=presets(0),
+        ),
+        Case(
+            "document presets of a region",
+            mine,
+            before=in_country(None, "us"),
+            check=presets(3),
+        ),
         Case("document presets of a market", mine, before=in_country("", "DACH")),
         Case(
             "document policy of the company",
             POLICY,
             before=policy(signed),
-            check=lambda b: not b["is_default"] and b["enforcement"] == "block" and not b["required"][1]["signed"],
+            check=lambda b: (
+                not b["is_default"]
+                and b["enforcement"] == "block"
+                and not b["required"][1]["signed"]
+            ),
+        ),
+        Case(
+            "document policy without documents",
+            mine,
+            before=policy([], ""),
+            check=lambda b: b["required"] == [],
+        ),
+        Case(
+            "document policy, null",
+            POLICY,
+            before=policy(None, "warn"),
+            check=lambda b: b["required"] == [],
+        ),
+        Case(
+            "document policy, a name with spaces",
+            POLICY,
+            before=policy([{"role": " insurance "}]),
+            by="python",
         ),
         Case("document policy without documents", mine, before=policy([], ""), check=lambda b: b["required"] == []),
         Case("document policy, null", POLICY, before=policy(None, "warn"), check=lambda b: b["required"] == []),
@@ -142,7 +193,11 @@ async def seed(world: World) -> None:
             valid_until=today + timedelta(days=days),
             coverage_amount=Decimal("0.00") if i == 0 else Decimal("1234567.89"),
             coverage_currency="EUR",
-            metadata=("{}", '{"review": {"verified_at": "2026-01-02", "verified_by": "x"}}', '{"review": null}')[i % 3],
+            metadata=(
+                "{}",
+                '{"review": {"verified_at": "2026-01-02", "verified_by": "x"}}',
+                '{"review": null}',
+            )[i % 3],
         )
     await world.add(
         "oe_subcontractors_certificate",
@@ -159,10 +214,14 @@ async def seed(world: World) -> None:
             period=period,
             quality_score=Decimal("0"),
             overall_score=Decimal("87.50"),
-            basis='{"ncr_count": 2, "sources": {"ncr": {"direct": 1}}, "note": "ü"}' if i else "{}",
+            basis='{"ncr_count": 2, "sources": {"ncr": {"direct": 1}}, "note": "ü"}'
+            if i
+            else "{}",
         )
     for i, name in enumerate(("shared", "mine", "foreign", "tr", "preset", "linked")):
-        project = {"shared": "shared", "mine": "mine", "foreign": "foreign"}.get(name, "shared")
+        project = {"shared": "shared", "mine": "mine", "foreign": "foreign"}.get(
+            name, "shared"
+        )
         extra: dict[str, object] = {}
         if name == "preset":
             extra["metadata"] = '{"hakedis": {"preset": "tr"}}'
@@ -206,10 +265,14 @@ async def seed(world: World) -> None:
                 completion_percent=Decimal(done),
                 created_at=at + timedelta(minutes=i),
             )
-            for i, (value, done) in enumerate((("1000.00", "12.50"), ("0", "0"), ("50.00", "100")))
+            for i, (value, done) in enumerate(
+                (("1000.00", "12.50"), ("0", "0"), ("50.00", "100"))
+            )
         ]
         applications = []
-        for i, (status, net) in enumerate((("submitted", "950.00"), ("paid", "0"), ("foreman_approved", "10.01"))):
+        for i, (status, net) in enumerate(
+            (("submitted", "950.00"), ("paid", "0"), ("foreman_approved", "10.01"))
+        ):
             applications.append(
                 await world.add(
                     "oe_subcontractors_payment_application",
@@ -246,7 +309,11 @@ async def seed(world: World) -> None:
                 created_at=at + timedelta(minutes=i),
             )
         for i, (kind, amount) in enumerate(
-            (("unconditional_final", "950.00"), ("w9", "99999.00"), ("conditional_partial", "10.00"))
+            (
+                ("unconditional_final", "950.00"),
+                ("w9", "99999.00"),
+                ("conditional_partial", "10.00"),
+            )
         ):
             invoice = await world.add(
                 "oe_finance_invoice",
@@ -265,7 +332,9 @@ async def seed(world: World) -> None:
             world.objects[f"waiver_{name}_{i}"] = await world.add(
                 "oe_subcontractors_lien_waiver",
                 subcontractor_id=FIRM,
-                payment_application_id=None if i == 1 else applications[0 if i == 0 else 2],
+                payment_application_id=None
+                if i == 1
+                else applications[0 if i == 0 else 2],
                 invoice_id=invoice,
                 waiver_type=kind,
                 document_url="/files/waiver.pdf",
@@ -277,9 +346,13 @@ async def seed(world: World) -> None:
                 created_at=at + timedelta(minutes=i, seconds=name == "foreign"),
             )
         for i, (status, applied, billed) in enumerate(
-            (("approved", "100.00", "{}"), ("approved", "-5.00", '{"billed_in": "x"}'), ("draft", None, "{}"))
+            (
+                ("approved", "100.00", "{}"),
+                ("approved", "-5.00", '{"billed_in": "x"}'),
+                ("draft", None, "{}"),
+            )
         ):
-            await world.add(
+            world.objects[f"sc_{name}_{i}"] = await world.add(
                 "oe_subcontractors_change",
                 agreement_id=agreement,
                 project_id=world.projects[name],
@@ -321,11 +394,14 @@ async def seed(world: World) -> None:
     await world.add(
         "oe_subcontractors_subcontract_terms",
         contract_id=await world.db.fetchval(
-            "SELECT contract_id FROM oe_subcontractors_agreement WHERE id = $1", world.objects["ag_linked"]
+            "SELECT contract_id FROM oe_subcontractors_agreement WHERE id = $1",
+            world.objects["ag_linked"],
         ),
     )
     for trade in ("roofing", "concrete"):
-        await world.add("oe_subcontractors_favourite", subcontractor_id=FIRM, trade=trade)
+        await world.add(
+            "oe_subcontractors_favourite", subcontractor_id=FIRM, trade=trade
+        )
     # What only the writes ask for.
     world.objects["wp_free"] = await world.add(
         "oe_subcontractors_work_package",
@@ -469,11 +545,19 @@ async def firm(world: World, name: str, **values: object) -> str:
     """A firm of the eligibility and dashboard cases, filed under its name."""
     values.setdefault("legal_name", f"{name} firm")
     values.setdefault("is_active", True)
-    world.objects[f"firm_{name}"] = await world.fill("oe_subcontractors_subcontractor", **values)
+    world.objects[f"firm_{name}"] = await world.fill(
+        "oe_subcontractors_subcontractor", **values
+    )
     return world.objects[f"firm_{name}"]
 
 
-async def paper(world: World, firm_id: str, cert_type: str, valid_until: date | None, **values: object) -> None:
+async def paper(
+    world: World,
+    firm_id: str,
+    cert_type: str,
+    valid_until: date | None,
+    **values: object,
+) -> None:
     await world.fill(
         "oe_subcontractors_certificate",
         subcontractor_id=firm_id,
@@ -484,8 +568,14 @@ async def paper(world: World, firm_id: str, cert_type: str, valid_until: date | 
 
 
 async def awards(world: World, today: date) -> None:
-    late, soon, far = today - timedelta(days=3), today + timedelta(days=14), today + timedelta(days=400)
-    world.objects["contact_known"] = await world.fill("oe_contacts_contact", company_name="Known Vendor GmbH")
+    late, soon, far = (
+        today - timedelta(days=3),
+        today + timedelta(days=14),
+        today + timedelta(days=400),
+    )
+    world.objects["contact_known"] = await world.fill(
+        "oe_contacts_contact", company_name="Known Vendor GmbH"
+    )
     ready = await firm(
         world,
         "ready",
@@ -514,23 +604,43 @@ async def awards(world: World, today: date) -> None:
     await paper(world, barred, "license", late, is_mandatory=True)
     await paper(world, barred, "license", today - timedelta(days=40))
     await paper(world, barred, "bond", far, is_mandatory=True, revoked=True)
-    portal = await firm(world, "portal", prequalification_status="suspended", insurance_expiry_date=late)
+    portal = await firm(
+        world, "portal", prequalification_status="suspended", insurance_expiry_date=late
+    )
     await paper(world, portal, "insurance", far, metadata='{"source": "bid_portal"}')
     await paper(world, portal, "license", soon, revoked=True)
     await paper(
-        world, portal, "iso", soon, metadata='{"source": "bid_portal", "review": {"verified_at": "2026-02-01"}}'
+        world,
+        portal,
+        "iso",
+        soon,
+        metadata='{"source": "bid_portal", "review": {"verified_at": "2026-02-01"}}',
     )
     waiting = await firm(world, "waiting", insurance_expiry_date=far)
-    await paper(world, waiting, "insurance", far, metadata='{"source": "bid_portal", "review": null}')
+    await paper(
+        world,
+        waiting,
+        "insurance",
+        far,
+        metadata='{"source": "bid_portal", "review": null}',
+    )
     await paper(world, waiting, "license", far)
-    await firm(world, "bare", prequal_questionnaire='{"q1": "yes", "q2": "no", "q3": true, "q4": 5, "q5": "a"}')
+    await firm(
+        world,
+        "bare",
+        prequal_questionnaire='{"q1": "yes", "q2": "no", "q3": true, "q4": 5, "q5": "a"}',
+    )
     await firm(world, "blank", prequal_questionnaire="{}")
 
 
 async def money(world: World, at: datetime) -> None:
     """Retention in two currencies, one of them on a project the team cannot open."""
     holder = await firm(world, "money", rating_score=Decimal("0"))
-    rows = (("mine", "EUR", "active"), ("own", "CHF", "active"), ("foreign", "USD", "active"))
+    rows = (
+        ("mine", "EUR", "active"),
+        ("own", "CHF", "active"),
+        ("foreign", "USD", "active"),
+    )
     for i, (project, currency, status) in enumerate(rows):
         agreement = await world.fill(
             "oe_subcontractors_agreement",
@@ -541,7 +651,10 @@ async def money(world: World, at: datetime) -> None:
             currency=currency,
             created_at=at + timedelta(hours=1, minutes=i),
         )
-        for accrued, released in (("120.10", "0"), ("0.00", "120.10" if i else "20.05")):
+        for accrued, released in (
+            ("120.10", "0"),
+            ("0.00", "120.10" if i else "20.05"),
+        ):
             await world.add(
                 "oe_subcontractors_retention_ledger",
                 agreement_id=agreement,
@@ -552,8 +665,12 @@ async def money(world: World, at: datetime) -> None:
 
 async def twins(world: World, at: datetime) -> None:
     """Agreements and subcontracts of one project that do or do not look alike."""
-    contact = await world.fill("oe_contacts_contact", company_name="Suhi Zid d.o.o.", legal_name="Suhi Zid")
-    named = await firm(world, "twin", legal_name="SUHI ZID", trade_name="Zid & Co.", contact_id=contact)
+    contact = await world.fill(
+        "oe_contacts_contact", company_name="Suhi Zid d.o.o.", legal_name="Suhi Zid"
+    )
+    named = await firm(
+        world, "twin", legal_name="SUHI ZID", trade_name="Zid & Co.", contact_id=contact
+    )
     other = await firm(world, "other", legal_name="Müller Straßenbau GmbH")
     for i, (party, value, currency, status, extra) in enumerate(
         (
@@ -576,12 +693,33 @@ async def twins(world: World, at: datetime) -> None:
         )
     contracts = (
         ("T-1", named, "1009.99", "EUR", "active", "{}"),
-        ("T-2", None, "1020.00", "EUR", "draft", '{"counterparty_name": "suhi zid DOO"}'),
+        (
+            "T-2",
+            None,
+            "1020.00",
+            "EUR",
+            "draft",
+            '{"counterparty_name": "suhi zid DOO"}',
+        ),
         ("T-3", contact, "0", "EUR", "active", "{}"),
-        ("T-4", None, "505.00", "EUR", "active", '{"counterparty_name": "MÜLLER STRASSENBAU"}'),
+        (
+            "T-4",
+            None,
+            "505.00",
+            "EUR",
+            "active",
+            '{"counterparty_name": "MÜLLER STRASSENBAU"}',
+        ),
         ("T-5", named, "1000.00", "USD", "active", "{}"),
         ("T-6", named, "1000.00", "EUR", "cancelled", "{}"),
-        ("T-7", None, "1000.00", "EUR", "active", f'{{"counterparty_contact_id": "{contact}"}}'),
+        (
+            "T-7",
+            None,
+            "1000.00",
+            "EUR",
+            "active",
+            f'{{"counterparty_contact_id": "{contact}"}}',
+        ),
     )
     for i, (code, party, value, currency, status, metadata) in enumerate(contracts):
         await world.fill(
@@ -609,7 +747,11 @@ def items(expected: int, total: int) -> object:
 
 EMPTY = [
     Case("nothing expiring", EXPIRING, check=lambda body: body == []),
-    Case("no favourites", FAVOURITES, check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 1}),
+    Case(
+        "no favourites",
+        FAVOURITES,
+        check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 1},
+    ),
 ]
 
 
@@ -622,7 +764,12 @@ def guarded(name: str, path: str, *, missing: int = 200) -> list[Case]:
         Case(f"{name}: foreign project", of("foreign"), who="stranger", expect=404),
         Case(f"{name}: default company", of("foreign"), who="clerk"),
         Case(f"{name}: administrator", of("foreign"), who="admin"),
-        Case(f"{name}: not on file", of("none"), expect=missing, by="rust" if missing == 200 else "python"),
+        Case(
+            f"{name}: not on file",
+            of("none"),
+            expect=missing,
+            by="rust" if missing == 200 else "python",
+        ),
     ]
 
 
@@ -633,7 +780,12 @@ def paid(name: str, path: str, *, missing: int = 200) -> list[Case]:
         Case(f"{name}: second application", of("shared_2")),
         Case(f"{name}: foreign project", of("foreign"), who="stranger", expect=404),
         Case(f"{name}: administrator", of("foreign"), who="admin"),
-        Case(f"{name}: not on file", of("none"), expect=missing, by="rust" if missing == 200 else "python"),
+        Case(
+            f"{name}: not on file",
+            of("none"),
+            expect=missing,
+            by="rust" if missing == 200 else "python",
+        ),
     ]
 
 
@@ -641,9 +793,21 @@ def paid(name: str, path: str, *, missing: int = 200) -> list[Case]:
 NOBODY = "list_subcontractor_contacts: an unknown id"
 CASES = [
     *(case for case in WRITTEN if case.name != NOBODY),
-    Case("contacts of an unknown firm", ROOT + "subcontractors/{unknown}/contacts", check=lambda body: body == []),
-    Case("certificates of a firm", CERTIFICATES + f"?subcontractor_id={FIRM}", check=lambda b: len(b) >= 10),
-    Case("certificates of nobody", CERTIFICATES + "?subcontractor_id={none}", check=count(0)),
+    Case(
+        "contacts of an unknown firm",
+        ROOT + "subcontractors/{unknown}/contacts",
+        check=lambda body: body == [],
+    ),
+    Case(
+        "certificates of a firm",
+        CERTIFICATES + f"?subcontractor_id={FIRM}",
+        check=lambda b: len(b) >= 10,
+    ),
+    Case(
+        "certificates of nobody",
+        CERTIFICATES + "?subcontractor_id={none}",
+        check=count(0),
+    ),
     Case("certificates, no firm", CERTIFICATES, expect=422, by="python"),
     Case("expiring in 60 days", EXPIRING),
     Case("expiring in 1 day", EXPIRING + "?days=1"),
@@ -657,13 +821,40 @@ CASES = [
     ),
     Case("ratings of nobody", RATINGS + "?subcontractor_id={none}", check=count(0)),
     Case("agreements of a firm, team member", AGREEMENTS + f"?subcontractor_id={FIRM}"),
-    Case("agreements of a firm, stranger", AGREEMENTS + f"?subcontractor_id={FIRM}", who="stranger", check=count(0)),
-    Case("agreements of a firm, default company", AGREEMENTS + f"?subcontractor_id={FIRM}", who="clerk"),
-    Case("agreements of a firm, administrator", AGREEMENTS + f"?subcontractor_id={FIRM}", who="admin", check=count(6)),
-    Case("agreements of a firm by status", AGREEMENTS + f"?subcontractor_id={FIRM}&status=active"),
-    Case("agreements of a project", AGREEMENTS + "?project_id={shared}", check=count(4)),
-    Case("agreements of a project by status", AGREEMENTS + "?project_id={shared}&status=draft"),
-    Case("agreements of a foreign project", AGREEMENTS + "?project_id={foreign}", who="stranger", expect=404),
+    Case(
+        "agreements of a firm, stranger",
+        AGREEMENTS + f"?subcontractor_id={FIRM}",
+        who="stranger",
+        check=count(0),
+    ),
+    Case(
+        "agreements of a firm, default company",
+        AGREEMENTS + f"?subcontractor_id={FIRM}",
+        who="clerk",
+    ),
+    Case(
+        "agreements of a firm, administrator",
+        AGREEMENTS + f"?subcontractor_id={FIRM}",
+        who="admin",
+        check=count(6),
+    ),
+    Case(
+        "agreements of a firm by status",
+        AGREEMENTS + f"?subcontractor_id={FIRM}&status=active",
+    ),
+    Case(
+        "agreements of a project", AGREEMENTS + "?project_id={shared}", check=count(4)
+    ),
+    Case(
+        "agreements of a project by status",
+        AGREEMENTS + "?project_id={shared}&status=draft",
+    ),
+    Case(
+        "agreements of a foreign project",
+        AGREEMENTS + "?project_id={foreign}",
+        who="stranger",
+        expect=404,
+    ),
     Case(
         "agreements of firm and foreign project",
         AGREEMENTS + f"?subcontractor_id={FIRM}&project_id={{foreign}}",
@@ -673,30 +864,80 @@ CASES = [
     Case("agreements, nothing asked", AGREEMENTS, check=count(0)),
     *guarded("packages", PACKAGES + "?agreement_id=@"),
     *guarded("applications", PAYMENTS + "?agreement_id=@"),
-    Case("applications by status", PAYMENTS + "?agreement_id={ag_shared}&status=paid", check=count(1)),
+    Case(
+        "applications by status",
+        PAYMENTS + "?agreement_id={ag_shared}&status=paid",
+        check=count(1),
+    ),
     *guarded("ledger", LEDGER + "?agreement_id=@"),
     *guarded("changes", AGREEMENTS + "@/changes/"),
-    Case("changes, one page", AGREEMENTS + "{ag_shared}/changes/?limit=1&offset=1", check=items(1, 3)),
-    Case("changes, past the end", AGREEMENTS + "{ag_shared}/changes/?offset=9", check=items(0, 3)),
-    Case("changes, limit too high", AGREEMENTS + "{ag_shared}/changes/?limit=501", expect=422, by="python"),
+    Case(
+        "changes, one page",
+        AGREEMENTS + "{ag_shared}/changes/?limit=1&offset=1",
+        check=items(1, 3),
+    ),
+    Case(
+        "changes, past the end",
+        AGREEMENTS + "{ag_shared}/changes/?offset=9",
+        check=items(0, 3),
+    ),
+    Case(
+        "changes, limit too high",
+        AGREEMENTS + "{ag_shared}/changes/?limit=501",
+        expect=422,
+        by="python",
+    ),
     *guarded("change lines", AGREEMENTS + "@/changes/sov-lines"),
-    Case("change lines, billed left out", AGREEMENTS + "{ag_shared}/changes/sov-lines", check=items(1, 1)),
-    Case("change lines, past the end", AGREEMENTS + "{ag_shared}/changes/sov-lines?offset=1", check=items(0, 1)),
+    Case(
+        "change lines, billed left out",
+        AGREEMENTS + "{ag_shared}/changes/sov-lines",
+        check=items(1, 1),
+    ),
+    Case(
+        "change lines, past the end",
+        AGREEMENTS + "{ag_shared}/changes/sov-lines?offset=1",
+        check=items(0, 1),
+    ),
     *guarded("documents", AGREEMENTS + "@/documents"),
-    Case("documents, one page", AGREEMENTS + "{ag_shared}/documents?limit=2", check=items(2, 3)),
+    Case(
+        "documents, one page",
+        AGREEMENTS + "{ag_shared}/documents?limit=2",
+        check=items(2, 3),
+    ),
     *guarded("terms", AGREEMENTS + "@/terms", missing=404),
     Case(
         "terms with levies",
         AGREEMENTS + "{ag_shared}/terms",
         check=lambda b: [x["code"] for x in b["levies"]] == ["levy-1", "levy-2"],
     ),
-    Case("terms of the linked contract", AGREEMENTS + "{ag_linked}/terms", check=lambda b: not b["is_default"]),
-    Case("no terms filed", AGREEMENTS + "{ag_mine}/terms", check=lambda b: b["is_default"]),
+    Case(
+        "terms of the linked contract",
+        AGREEMENTS + "{ag_linked}/terms",
+        check=lambda b: not b["is_default"],
+    ),
+    Case(
+        "no terms filed",
+        AGREEMENTS + "{ag_mine}/terms",
+        check=lambda b: b["is_default"],
+    ),
     *guarded("sov", AGREEMENTS + "@/sov", missing=404),
-    Case("sov without packages", AGREEMENTS + "{ag_mine}/sov", check=lambda b: b["rows"] == []),
+    Case(
+        "sov without packages",
+        AGREEMENTS + "{ag_mine}/sov",
+        check=lambda b: b["rows"] == [],
+    ),
     *paid("lines", PAYMENTS + "@/lines", missing=404),
-    Case("lines, one page", PAYMENTS + "{pa_shared}/lines?limit=1&offset=2", check=items(1, 3)),
-    Case("lines, limit zero", PAYMENTS + "{pa_shared}/lines?limit=0", expect=422, by="python"),
+    Case(
+        "lines, one page",
+        PAYMENTS + "{pa_shared}/lines?limit=1&offset=2",
+        check=items(1, 3),
+    ),
+    Case(
+        "lines, limit zero",
+        PAYMENTS + "{pa_shared}/lines?limit=0",
+        expect=422,
+        by="python",
+    ),
     *paid("release", PAYMENTS + "@/release-check", missing=404),
     *paid("waivers of an application", PAYMENTS + "@/lien-waivers"),
     Case("waivers of an invoice", ROOT + "invoices/{invoice_shared}/lien-waivers"),
@@ -707,8 +948,17 @@ CASES = [
         expect=404,
         by="python",
     ),
-    Case("waivers of a foreign invoice, administrator", ROOT + "invoices/{invoice_foreign}/lien-waivers", who="admin"),
-    Case("waivers of no invoice", ROOT + "invoices/{none}/lien-waivers", expect=404, by="python"),
+    Case(
+        "waivers of a foreign invoice, administrator",
+        ROOT + "invoices/{invoice_foreign}/lien-waivers",
+        who="admin",
+    ),
+    Case(
+        "waivers of no invoice",
+        ROOT + "invoices/{none}/lien-waivers",
+        expect=404,
+        by="python",
+    ),
     Case("waivers of a firm", FIRM_WAIVERS),
     Case("waivers of a firm, stranger", FIRM_WAIVERS, who="stranger", check=count(2)),
     Case("waivers of a firm, administrator", FIRM_WAIVERS, who="admin", check=count(6)),
@@ -727,15 +977,44 @@ CASES = [
         ROOT + "subcontractors/{firm_barred}/award-eligibility",
         check=lambda b: not b["awardable"] and b["insurance_status"] == "non_compliant",
     ),
-    Case("award, sent in by a bidder", ROOT + "subcontractors/{firm_portal}/award-eligibility"),
-    Case("award, awaiting review", ROOT + "subcontractors/{firm_waiting}/award-eligibility"),
-    Case("award, no certificates", ROOT + "subcontractors/{firm_bare}/award-eligibility"),
-    Case("award, unknown firm", ROOT + "subcontractors/{unknown}/award-eligibility", expect=404, by="python"),
-    Case("vendor, known", ROOT + "vendors/by-contact/{contact_known}/eligibility", check=lambda b: b["known"]),
-    Case("vendor, unknown", ROOT + "vendors/by-contact/{unknown}/eligibility", check=lambda b: not b["known"]),
-    Case("dashboard", ROOT + "subcontractors/{firm_money}/dashboard", check=lambda b: b["mixed_currency"] is False),
+    Case(
+        "award, sent in by a bidder",
+        ROOT + "subcontractors/{firm_portal}/award-eligibility",
+    ),
+    Case(
+        "award, awaiting review",
+        ROOT + "subcontractors/{firm_waiting}/award-eligibility",
+    ),
+    Case(
+        "award, no certificates", ROOT + "subcontractors/{firm_bare}/award-eligibility"
+    ),
+    Case(
+        "award, unknown firm",
+        ROOT + "subcontractors/{unknown}/award-eligibility",
+        expect=404,
+        by="python",
+    ),
+    Case(
+        "vendor, known",
+        ROOT + "vendors/by-contact/{contact_known}/eligibility",
+        check=lambda b: b["known"],
+    ),
+    Case(
+        "vendor, unknown",
+        ROOT + "vendors/by-contact/{unknown}/eligibility",
+        check=lambda b: not b["known"],
+    ),
+    Case(
+        "dashboard",
+        ROOT + "subcontractors/{firm_money}/dashboard",
+        check=lambda b: b["mixed_currency"] is False,
+    ),
     Case("dashboard, team", ROOT + f"subcontractors/{FIRM}/dashboard"),
-    Case("dashboard, administrator", ROOT + "subcontractors/{firm_money}/dashboard", who="admin"),
+    Case(
+        "dashboard, administrator",
+        ROOT + "subcontractors/{firm_money}/dashboard",
+        who="admin",
+    ),
     Case(
         "dashboard, stranger",
         ROOT + "subcontractors/{firm_money}/dashboard",
@@ -744,20 +1023,39 @@ CASES = [
     ),
     Case("dashboard, barred", ROOT + "subcontractors/{firm_barred}/dashboard"),
     Case("dashboard, no certificates", ROOT + "subcontractors/{firm_bare}/dashboard"),
-    Case("dashboard, unknown firm", ROOT + "subcontractors/{unknown}/dashboard", expect=404, by="python"),
+    Case(
+        "dashboard, unknown firm",
+        ROOT + "subcontractors/{unknown}/dashboard",
+        expect=404,
+        by="python",
+    ),
     Case("questionnaire, complete", ROOT + "subcontractors/{firm_ready}/prequal"),
     Case("questionnaire, partial", ROOT + "subcontractors/{firm_barred}/prequal"),
     Case("questionnaire, other keys", ROOT + "subcontractors/{firm_bare}/prequal"),
     Case("questionnaire, empty", ROOT + "subcontractors/{firm_blank}/prequal"),
     Case("questionnaire, none", ROOT + "subcontractors/{firm_portal}/prequal"),
-    Case("questionnaire, unknown firm", ROOT + "subcontractors/{unknown}/prequal", expect=404, by="python"),
+    Case(
+        "questionnaire, unknown firm",
+        ROOT + "subcontractors/{unknown}/prequal",
+        expect=404,
+        by="python",
+    ),
     Case(
         "twins of a project",
         ROOT + "unlinked-twins/?project_id={mine}",
         check=lambda b: b["total"] >= 3,
     ),
-    Case("twins of a project without any", ROOT + "unlinked-twins/?project_id={foreign}", who="admin"),
-    Case("twins of a foreign project", ROOT + "unlinked-twins/?project_id={foreign}", who="stranger", expect=404),
+    Case(
+        "twins of a project without any",
+        ROOT + "unlinked-twins/?project_id={foreign}",
+        who="admin",
+    ),
+    Case(
+        "twins of a foreign project",
+        ROOT + "unlinked-twins/?project_id={foreign}",
+        who="stranger",
+        expect=404,
+    ),
     Case("twins, no project", ROOT + "unlinked-twins/", expect=422, by="python"),
     Case("twins of no project", ROOT + "unlinked-twins/?project_id={none}", expect=404),
 ]
@@ -765,7 +1063,11 @@ CASES = [
 
 CERTIFICATE = ROOT + "certificates/{certificate_id}"
 VERIFY = CERTIFICATE + "/verify"
-CONTACTS, PREQUALS, WPS = ROOT + "contacts/", ROOT + "prequalifications/", ROOT + "work-packages/"
+CONTACTS, PREQUALS, WPS = (
+    ROOT + "contacts/",
+    ROOT + "prequalifications/",
+    ROOT + "work-packages/",
+)
 CATALOGUE = ROOT + "levy-catalogue"
 LEVY = CATALOGUE + "/{item_id}"
 CONTACT = ROWS["oe_subcontractors_subcontractor_contact"][0]["id"]
@@ -784,8 +1086,12 @@ BODY = {
 BASE = {"DELETE " + FAVOURITES: FAVOURED}
 
 
-def write(method: str, name: str, path: str, body: Any = None, expect: int = 200, **how: Any) -> Case:
-    return Case(name, path, method=method, expect=expect, body=body, **{"who": "manager", **how})
+def write(
+    method: str, name: str, path: str, body: Any = None, expect: int = 200, **how: Any
+) -> Case:
+    return Case(
+        name, path, method=method, expect=expect, body=body, **{"who": "manager", **how}
+    )
 
 
 def post(name: str, path: str, body: Any = None, expect: int = 200, **how: Any) -> Case:
@@ -828,7 +1134,9 @@ def refused(what: str, path: str) -> list[Case]:
     """A removal that is not there for this person."""
     return [
         delete(f"delete {what}, not there", path, 404, leaves={}),
-        delete(f"delete {what}, not there, German", path, 404, headers=GERMAN, leaves={}),
+        delete(
+            f"delete {what}, not there, German", path, 404, headers=GERMAN, leaves={}
+        ),
     ]
 
 
@@ -861,35 +1169,138 @@ SAME_LEVY = {"code": "vat-a", "name": "A", "default_percent": "5", "sort_order":
 
 WRITES = [
     # Certificates.
-    patch("change all of a certificate", CERT % 1, FULL_CERTIFICATE, leaves=one("UPDATE", "certificate")),
-    patch("revoke a certificate", CERT % 1, {"revoked": True}, check=is_(status="revoked", review_status="revoked")),
-    patch("a certificate that ran out", CERT % 8, {"valid_until": "2020-01-01"}, check=is_(status="expired")),
-    patch("a certificate that ends today", CERT % 3, {"valid_until": f"{datetime.now(UTC).date()}"}, by="python"),
+    patch(
+        "change all of a certificate",
+        CERT % 1,
+        FULL_CERTIFICATE,
+        leaves=one("UPDATE", "certificate"),
+    ),
+    patch(
+        "revoke a certificate",
+        CERT % 1,
+        {"revoked": True},
+        check=is_(status="revoked", review_status="revoked"),
+    ),
+    patch(
+        "a certificate that ran out",
+        CERT % 8,
+        {"valid_until": "2020-01-01"},
+        check=is_(status="expired"),
+    ),
+    patch(
+        "a certificate that ends today",
+        CERT % 3,
+        {"valid_until": f"{datetime.now(UTC).date()}"},
+        by="python",
+    ),
     patch("a coverage that is rounded", CERT % 1, {"coverage_amount": "1000.005"}),
-    patch("a certificate without an end", CERT % 0, {"valid_until": None}, check=is_(status="valid")),
-    patch("a new document ends the review", CERT % 1, {"document_url": "uploads/b.pdf"}, check=is_(verified_by=None)),
-    patch("a note keeps the review", CERT % 1, {"notes": "n"}, check=is_(verified_by="x")),
+    patch(
+        "a certificate without an end",
+        CERT % 0,
+        {"valid_until": None},
+        check=is_(status="valid"),
+    ),
+    patch(
+        "a new document ends the review",
+        CERT % 1,
+        {"document_url": "uploads/b.pdf"},
+        check=is_(verified_by=None),
+    ),
+    patch(
+        "a note keeps the review", CERT % 1, {"notes": "n"}, check=is_(verified_by="x")
+    ),
     patch("change nothing of a certificate", CERT % 1, {}, leaves={}),
-    patch("change an unknown certificate", CERTIFICATES + UNKNOWN, {"notes": "n"}, 404, leaves={}),
-    patch("change an unknown certificate, German", CERTIFICATES + UNKNOWN, {"notes": "n"}, 404, headers=GERMAN),
-    patch("a certificate on another host", CERT % 1, {"document_url": "http://x/y"}, 422, by="python"),
-    patch("a certificate without a kind", CERT % 1, {"cert_type": None}, 0, by="python"),
-    patch("change a certificate without the right", CERT % 1, {"notes": "n"}, 403, who="viewer", leaves={}),
+    patch(
+        "change an unknown certificate",
+        CERTIFICATES + UNKNOWN,
+        {"notes": "n"},
+        404,
+        leaves={},
+    ),
+    patch(
+        "change an unknown certificate, German",
+        CERTIFICATES + UNKNOWN,
+        {"notes": "n"},
+        404,
+        headers=GERMAN,
+    ),
+    patch(
+        "a certificate on another host",
+        CERT % 1,
+        {"document_url": "http://x/y"},
+        422,
+        by="python",
+    ),
+    patch(
+        "a certificate without a kind", CERT % 1, {"cert_type": None}, 0, by="python"
+    ),
+    patch(
+        "change a certificate without the right",
+        CERT % 1,
+        {"notes": "n"},
+        403,
+        who="viewer",
+        leaves={},
+    ),
     patch("change a certificate at once", CERT % 1, {"notes": "y"}, together=3),
     *removal("a certificate", CERT % 2, "certificate"),
-    post("verify a certificate", (CERT % 8) + "/verify", check=is_(review_status="verified")),
+    post(
+        "verify a certificate",
+        (CERT % 8) + "/verify",
+        check=is_(review_status="verified"),
+    ),
     post("verify a certificate again", (CERT % 1) + "/verify", again=200),
-    post("verify an expired certificate", (CERT % 0) + "/verify", expect=409, leaves={}),
+    post(
+        "verify an expired certificate", (CERT % 0) + "/verify", expect=409, leaves={}
+    ),
     post("verify a revoked certificate", (CERT % 4) + "/verify", expect=409, leaves={}),
-    post("verify a revoked certificate, German", (CERT % 4) + "/verify", expect=409, headers=GERMAN, leaves={}),
-    post("verify an unknown certificate", CERTIFICATES + UNKNOWN + "/verify", expect=404, leaves={}),
-    post("verify without the right", (CERT % 8) + "/verify", expect=403, who="ann", leaves={}),
-    post("verify a certificate at once", (CERT % 8) + "/verify", together=3, statuses=(200,)),
-    delete("take a review back", (CERT % 1) + "/verify", 200, check=is_(review_status="awaiting_review")),
+    post(
+        "verify a revoked certificate, German",
+        (CERT % 4) + "/verify",
+        expect=409,
+        headers=GERMAN,
+        leaves={},
+    ),
+    post(
+        "verify an unknown certificate",
+        CERTIFICATES + UNKNOWN + "/verify",
+        expect=404,
+        leaves={},
+    ),
+    post(
+        "verify without the right",
+        (CERT % 8) + "/verify",
+        expect=403,
+        who="ann",
+        leaves={},
+    ),
+    post(
+        "verify a certificate at once",
+        (CERT % 8) + "/verify",
+        together=3,
+        statuses=(200,),
+    ),
+    delete(
+        "take a review back",
+        (CERT % 1) + "/verify",
+        200,
+        check=is_(review_status="awaiting_review"),
+    ),
     delete("take back no review", (CERT % 3) + "/verify", 200, leaves={}),
     delete("take a review back twice", (CERT % 1) + "/verify", 200, again=200),
-    delete("take a review back at once", (CERT % 1) + "/verify", 200, together=3, statuses=(200,)),
-    delete("take a review of nothing back", CERTIFICATES + UNKNOWN + "/verify", 404, leaves={}),
+    delete(
+        "take a review back at once",
+        (CERT % 1) + "/verify",
+        200,
+        together=3,
+        statuses=(200,),
+    ),
+    delete(
+        "take a review of nothing back",
+        CERTIFICATES + UNKNOWN + "/verify",
+        404,
+        leaves={},
+    ),
     # Contacts and prequalifications.
     *removal("a contact", CONTACTS + CONTACT, "subcontractor_contact"),
     patch(
@@ -898,38 +1309,119 @@ WRITES = [
         {"answers": {"q": 1}, "status": "approved", "decision_notes": " ok "},
         leaves=one("UPDATE", "prequalification"),
     ),
-    patch("only the status of a prequalification", PREQUALS + PREQUAL, {"status": "approved"}, leaves={}),
+    patch(
+        "only the status of a prequalification",
+        PREQUALS + PREQUAL,
+        {"status": "approved"},
+        leaves={},
+    ),
     patch("change nothing of a prequalification", PREQUALS + PREQUAL, {}, leaves={}),
-    patch("a prequalification twice", PREQUALS + PREQUAL, {"answers": {"q": 2}}, again=200),
-    patch("change an unknown prequalification", PREQUALS + UNKNOWN, {"answers": {}}, 404, by="python"),
-    patch("an unknown prequalification, German", PREQUALS + UNKNOWN, {}, 404, by="python", headers=GERMAN),
-    patch("a prequalification without the right", PREQUALS + PREQUAL, {}, 403, who="viewer", leaves={}),
-    patch("change a prequalification at once", PREQUALS + PREQUAL, {"answers": {"z": 1}}, together=3),
+    patch(
+        "a prequalification twice", PREQUALS + PREQUAL, {"answers": {"q": 2}}, again=200
+    ),
+    patch(
+        "change an unknown prequalification",
+        PREQUALS + UNKNOWN,
+        {"answers": {}},
+        404,
+        by="python",
+    ),
+    patch(
+        "an unknown prequalification, German",
+        PREQUALS + UNKNOWN,
+        {},
+        404,
+        by="python",
+        headers=GERMAN,
+    ),
+    patch(
+        "a prequalification without the right",
+        PREQUALS + PREQUAL,
+        {},
+        403,
+        who="viewer",
+        leaves={},
+    ),
+    patch(
+        "change a prequalification at once",
+        PREQUALS + PREQUAL,
+        {"answers": {"z": 1}},
+        together=3,
+    ),
     # Work packages.
-    delete("delete a work package", WPS + "{wp_free}", leaves=one("DELETE", "work_package")),
+    delete(
+        "delete a work package", WPS + "{wp_free}", leaves=one("DELETE", "work_package")
+    ),
     delete("delete a billed work package", WPS + "{wp_shared}", 409, leaves={}),
-    delete("delete a billed work package, German", WPS + "{wp_shared}", 409, headers=GERMAN, leaves={}),
-    delete("delete a work package of a foreign project", WPS + "{wp_foreign}", 404, leaves={}),
+    delete(
+        "delete a billed work package, German",
+        WPS + "{wp_shared}",
+        409,
+        headers=GERMAN,
+        leaves={},
+    ),
+    delete(
+        "delete a work package of a foreign project",
+        WPS + "{wp_foreign}",
+        404,
+        leaves={},
+    ),
     delete("delete an unknown work package", WPS + UNKNOWN, leaves={}),
     delete("delete a work package twice", WPS + "{wp_free}", again=204),
-    delete("delete a work package at once", WPS + "{wp_free}", together=4, statuses=(204,)),
-    delete("delete a work package without the right", WPS + "{wp_free}", 403, who="ann", leaves={}),
+    delete(
+        "delete a work package at once", WPS + "{wp_free}", together=4, statuses=(204,)
+    ),
+    delete(
+        "delete a work package without the right",
+        WPS + "{wp_free}",
+        403,
+        who="ann",
+        leaves={},
+    ),
     # Lien waivers.
-    delete("delete a lien waiver", FIRM_WAIVERS + "/{waiver_shared_0}", leaves=one("DELETE", "lien_waiver")),
-    delete("delete a lien waiver of no application", FIRM_WAIVERS + "/{waiver_shared_1}"),
-    delete("delete a lien waiver twice", FIRM_WAIVERS + "/{waiver_shared_0}", again=404),
-    delete("delete a lien waiver at once", FIRM_WAIVERS + "/{waiver_shared_0}", together=4, statuses=(204, 404)),
-    delete("delete a lien waiver without the right", FIRM_WAIVERS + "/{waiver_shared_0}", 403, who="ann", leaves={}),
-    *refused("a lien waiver of a foreign project", FIRM_WAIVERS + "/{waiver_foreign_0}"),
+    delete(
+        "delete a lien waiver",
+        FIRM_WAIVERS + "/{waiver_shared_0}",
+        leaves=one("DELETE", "lien_waiver"),
+    ),
+    delete(
+        "delete a lien waiver of no application", FIRM_WAIVERS + "/{waiver_shared_1}"
+    ),
+    delete(
+        "delete a lien waiver twice", FIRM_WAIVERS + "/{waiver_shared_0}", again=404
+    ),
+    delete(
+        "delete a lien waiver at once",
+        FIRM_WAIVERS + "/{waiver_shared_0}",
+        together=4,
+        statuses=(204, 404),
+    ),
+    delete(
+        "delete a lien waiver without the right",
+        FIRM_WAIVERS + "/{waiver_shared_0}",
+        403,
+        who="ann",
+        leaves={},
+    ),
+    *refused(
+        "a lien waiver of a foreign project", FIRM_WAIVERS + "/{waiver_foreign_0}"
+    ),
     *refused("an unknown lien waiver", FIRM_WAIVERS + "/" + UNKNOWN),
-    *refused("a lien waiver of another firm", ROOT + f"subcontractors/{UNKNOWN}/lien-waivers/" + "{waiver_shared_0}"),
+    *refused(
+        "a lien waiver of another firm",
+        ROOT + f"subcontractors/{UNKNOWN}/lien-waivers/" + "{waiver_shared_0}",
+    ),
     # Documents of an agreement.
     delete(
         "delete a document",
         AGREEMENTS + "{ag_shared}/documents/{doc_shared}",
         leaves=one("DELETE", "agreement_document"),
     ),
-    delete("delete a document twice", AGREEMENTS + "{ag_shared}/documents/{doc_shared}", again=404),
+    delete(
+        "delete a document twice",
+        AGREEMENTS + "{ag_shared}/documents/{doc_shared}",
+        again=404,
+    ),
     delete(
         "delete a document at once",
         AGREEMENTS + "{ag_shared}/documents/{doc_shared}",
@@ -943,18 +1435,68 @@ WRITES = [
         who="ann",
         leaves={},
     ),
-    *refused("a document of a foreign project", AGREEMENTS + "{ag_foreign}/documents/{doc_foreign}"),
-    *refused("a document of another agreement", AGREEMENTS + "{ag_shared}/documents/{doc_foreign}"),
+    *refused(
+        "a document of a foreign project",
+        AGREEMENTS + "{ag_foreign}/documents/{doc_foreign}",
+    ),
+    *refused(
+        "a document of another agreement",
+        AGREEMENTS + "{ag_shared}/documents/{doc_foreign}",
+    ),
     *refused("an unknown document", AGREEMENTS + "{ag_shared}/documents/" + UNKNOWN),
     # The levy catalogue.
-    post("a new levy", CATALOGUE, BODY["POST " + CATALOGUE], 201, leaves=one("INSERT", "levy_catalogue")),
-    post("a levy with all of it", CATALOGUE, FULL_LEVY, 201, check=is_(source="company", default_percent="2.5")),
-    post("a levy that is there", CATALOGUE, {"code": "vat-a", "name": "x"}, 409, by="python"),
-    post("a levy that is there, German", CATALOGUE, {"code": "vat-a", "name": "x"}, 409, by="python", headers=GERMAN),
+    post(
+        "a new levy",
+        CATALOGUE,
+        BODY["POST " + CATALOGUE],
+        201,
+        leaves=one("INSERT", "levy_catalogue"),
+    ),
+    post(
+        "a levy with all of it",
+        CATALOGUE,
+        FULL_LEVY,
+        201,
+        check=is_(source="company", default_percent="2.5"),
+    ),
+    post(
+        "a levy that is there",
+        CATALOGUE,
+        {"code": "vat-a", "name": "x"},
+        409,
+        by="python",
+    ),
+    post(
+        "a levy that is there, German",
+        CATALOGUE,
+        {"code": "vat-a", "name": "x"},
+        409,
+        by="python",
+        headers=GERMAN,
+    ),
     post("a levy twice", CATALOGUE, {"code": "twice", "name": "x"}, 201, again=409),
-    post("a levy at once", CATALOGUE, {"code": "once", "name": "x"}, 201, together=3, statuses=(201, 409, 500)),
-    post("a levy of a bad code", CATALOGUE, {"code": "A B", "name": "x"}, 422, by="python"),
-    post("a levy above all", CATALOGUE, {"code": "c", "name": "x", "default_percent": "101"}, 422, by="python"),
+    post(
+        "a levy at once",
+        CATALOGUE,
+        {"code": "once", "name": "x"},
+        201,
+        together=3,
+        statuses=(201, 409, 500),
+    ),
+    post(
+        "a levy of a bad code",
+        CATALOGUE,
+        {"code": "A B", "name": "x"},
+        422,
+        by="python",
+    ),
+    post(
+        "a levy above all",
+        CATALOGUE,
+        {"code": "c", "name": "x", "default_percent": "101"},
+        422,
+        by="python",
+    ),
     post(
         "a levy of too fine a percent",
         CATALOGUE,
@@ -983,33 +1525,126 @@ WRITES = [
         422,
         by="python",
     ),
-    post("a levy without the right", CATALOGUE, BODY["POST " + CATALOGUE], 403, who="ann", leaves={}),
-    put_("change a levy", CATALOGUE + "/{levy_a}", FULL_LEVY, leaves=one("UPDATE", "levy_catalogue")),
+    post(
+        "a levy without the right",
+        CATALOGUE,
+        BODY["POST " + CATALOGUE],
+        403,
+        who="ann",
+        leaves={},
+    ),
+    put_(
+        "change a levy",
+        CATALOGUE + "/{levy_a}",
+        FULL_LEVY,
+        leaves=one("UPDATE", "levy_catalogue"),
+    ),
     put_("a levy as it is", CATALOGUE + "/{levy_a}", SAME_LEVY, leaves={}),
-    put_("a levy to a taken code", CATALOGUE + "/{levy_a}", {"code": "vat-b", "name": "A"}, 409, by="python"),
-    put_("change an unknown levy", CATALOGUE + "/" + UNKNOWN, {"code": "c", "name": "x"}, 404, by="python"),
+    put_(
+        "a levy to a taken code",
+        CATALOGUE + "/{levy_a}",
+        {"code": "vat-b", "name": "A"},
+        409,
+        by="python",
+    ),
+    put_(
+        "change an unknown levy",
+        CATALOGUE + "/" + UNKNOWN,
+        {"code": "c", "name": "x"},
+        404,
+        by="python",
+    ),
     put_("change a levy twice", CATALOGUE + "/{levy_a}", FULL_LEVY, again=200),
     put_("change a levy at once", CATALOGUE + "/{levy_a}", FULL_LEVY, together=3),
-    put_("change a levy without the right", CATALOGUE + "/{levy_a}", FULL_LEVY, 403, who="ann", leaves={}),
-    delete("delete a levy", CATALOGUE + "/{levy_a}", leaves=one("DELETE", "levy_catalogue")),
+    put_(
+        "change a levy without the right",
+        CATALOGUE + "/{levy_a}",
+        FULL_LEVY,
+        403,
+        who="ann",
+        leaves={},
+    ),
+    delete(
+        "delete a levy", CATALOGUE + "/{levy_a}", leaves=one("DELETE", "levy_catalogue")
+    ),
     delete("delete an unknown levy", CATALOGUE + "/" + UNKNOWN, 404, by="python"),
     delete("delete a levy twice", CATALOGUE + "/{levy_a}", again=404),
-    delete("delete a levy at once", CATALOGUE + "/{levy_a}", together=3, statuses=(204, 404)),
-    delete("delete a levy without the right", CATALOGUE + "/{levy_a}", 403, who="ann", leaves={}),
+    delete(
+        "delete a levy at once",
+        CATALOGUE + "/{levy_a}",
+        together=3,
+        statuses=(204, 404),
+    ),
+    delete(
+        "delete a levy without the right",
+        CATALOGUE + "/{levy_a}",
+        403,
+        who="ann",
+        leaves={},
+    ),
     # Favourites.
-    post("a new favourite", FAVOURITES, BODY["POST " + FAVOURITES], 204, leaves=one("INSERT", "favourite")),
-    post("a favourite that is there", FAVOURITES, {"subcontractor_id": FIRM, "trade": " roofing "}, 204, leaves={}),
-    post("a favourite of an unknown firm", FAVOURITES, {"subcontractor_id": UNKNOWN, "trade": "x"}, 404, by="python"),
-    post("a favourite without a trade", FAVOURITES, {"subcontractor_id": FIRM}, 422, by="python"),
+    post(
+        "a new favourite",
+        FAVOURITES,
+        BODY["POST " + FAVOURITES],
+        204,
+        leaves=one("INSERT", "favourite"),
+    ),
+    post(
+        "a favourite that is there",
+        FAVOURITES,
+        {"subcontractor_id": FIRM, "trade": " roofing "},
+        204,
+        leaves={},
+    ),
+    post(
+        "a favourite of an unknown firm",
+        FAVOURITES,
+        {"subcontractor_id": UNKNOWN, "trade": "x"},
+        404,
+        by="python",
+    ),
+    post(
+        "a favourite without a trade",
+        FAVOURITES,
+        {"subcontractor_id": FIRM},
+        422,
+        by="python",
+    ),
     post("a favourite twice", FAVOURITES, BODY["POST " + FAVOURITES], 204, again=204),
-    post("a favourite at once", FAVOURITES, BODY["POST " + FAVOURITES], 204, together=3, statuses=(204, 500)),
-    post("a favourite without the right", FAVOURITES, BODY["POST " + FAVOURITES], 403, who="viewer", leaves={}),
+    post(
+        "a favourite at once",
+        FAVOURITES,
+        BODY["POST " + FAVOURITES],
+        204,
+        together=3,
+        statuses=(204, 500),
+    ),
+    post(
+        "a favourite without the right",
+        FAVOURITES,
+        BODY["POST " + FAVOURITES],
+        403,
+        who="viewer",
+        leaves={},
+    ),
     delete("remove a favourite", FAVOURED, leaves=one("DELETE", "favourite")),
-    delete("remove no favourite", FAVOURITES + f"?subcontractor_id={UNKNOWN}&trade=roofing", leaves={}),
-    delete("remove a favourite without a trade", FAVOURITES + f"?subcontractor_id={FIRM}", 422, by="python"),
+    delete(
+        "remove no favourite",
+        FAVOURITES + f"?subcontractor_id={UNKNOWN}&trade=roofing",
+        leaves={},
+    ),
+    delete(
+        "remove a favourite without a trade",
+        FAVOURITES + f"?subcontractor_id={FIRM}",
+        422,
+        by="python",
+    ),
     delete("remove a favourite twice", FAVOURED, again=204),
     delete("remove a favourite at once", FAVOURED, together=3, statuses=(204,)),
-    delete("remove a favourite without the right", FAVOURED, 403, who="viewer", leaves={}),
+    delete(
+        "remove a favourite without the right", FAVOURED, 403, who="viewer", leaves={}
+    ),
 ]
 CASES += WRITES
 PLACE = ROOT + "subcontractors/{}/location"
@@ -1522,4 +2157,74 @@ CASES += [
     own("POST", "exclude a foreign application", PAYMENTS + "{taken_foreign}/exclude-from-claim", None, 404, leaves={}),
     own("POST", "exclude an unknown application", f"{PAYMENTS}{UNKNOWN}/exclude-from-claim", None, 404, leaves={}),
     own("POST", "exclude without the right", TAKEN, None, 403, who="viewer", leaves={}),
+]
+
+STEP = ROOT + "changes/{sc_shared_2}/%s/"
+FOREIGN_STEP = ROOT + "changes/{sc_foreign_2}/submit/"
+PACKAGES = ROOT + "work-packages/"
+PACKAGE = {
+    "agreement_id": "{ag_shared}",
+    "name": " Roof ",
+    "planned_value": "100",
+    "status": "in_progress",
+}
+CHANGED = one("UPDATE", "change")
+
+CASES += [
+    post("submit a change of somebody else", FOREIGN_STEP, None, 404, leaves={}),
+    post(
+        "submit a change without the right",
+        STEP % "submit",
+        None,
+        403,
+        who="viewer",
+        leaves={},
+    ),
+    post(
+        "submit no change", ROOT + f"changes/{UNKNOWN}/submit/", None, 404, by="python"
+    ),
+    post("reject a draft", STEP % "reject", {}, 409, leaves={}),
+    post("submit a change", STEP % "submit", leaves=CHANGED),
+    post("submit a change twice", STEP % "submit", None, 409, leaves={}),
+    post("reject a change", STEP % "reject", {"note": "zu teuer"}, leaves=CHANGED),
+    post("reject without a body", STEP % "reject", None, 409, by="python"),
+    post("withdraw a rejected change", STEP % "withdraw", None, 409, leaves={}),
+    post(
+        "a work package", PACKAGES, PACKAGE, 201, leaves=one("INSERT", "work_package")
+    ),
+    post(
+        "a bare work package",
+        PACKAGES,
+        {"agreement_id": "{ag_shared}", "name": "n"},
+        201,
+    ),
+    post(
+        "a work package of somebody else",
+        PACKAGES,
+        {**PACKAGE, "agreement_id": "{ag_foreign}"},
+        404,
+        leaves={},
+    ),
+    post(
+        "a work package, no agreement",
+        PACKAGES,
+        {**PACKAGE, "agreement_id": UNKNOWN},
+        404,
+        by="python",
+    ),
+    post(
+        "a work package below zero",
+        PACKAGES,
+        {**PACKAGE, "planned_value": "-1"},
+        422,
+        by="python",
+    ),
+    post(
+        "a work package without the right",
+        PACKAGES,
+        PACKAGE,
+        403,
+        who="viewer",
+        leaves={},
+    ),
 ]
