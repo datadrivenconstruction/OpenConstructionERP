@@ -590,6 +590,8 @@ fn findings(
 }
 
 async fn validation(ctx: Ctx, _: Principal) -> Outcome {
+    // A pack or the company may have added to the rules or switched one off.
+    ctx.state.runs_as_shipped("solicitations")?;
     let id = ctx.id("solicitation_id")?;
     let row: Option<Pursued> = sqlx::query_as(
         "SELECT currency, bid_due_date::text AS bid_due_date, bid_validity_until::text AS bid_validity_until, \
