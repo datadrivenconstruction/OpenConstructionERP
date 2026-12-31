@@ -1,4 +1,4 @@
-//! What changes the register. The module keeps no history, and none of these publishes an event.
+//! What changes the register without a word to other modules; `events.rs` has the changes they hear of.
 //!
 //! Python writes every field that was sent, also with the value it has, and `updated_at` with it.
 
@@ -30,12 +30,12 @@ use crate::{
     with_lines,
 };
 
-const CREATE: &str = "service.create";
-const UPDATE: &str = "service.update";
+pub(crate) const CREATE: &str = "service.create";
+pub(crate) const UPDATE: &str = "service.update";
 const DELETE: &str = "service.delete";
 
 const SCHEDULE: &str = concat!("SELECT ", service_schedule_response!(), "FROM oe_service_schedule t WHERE t.id = $1");
-const RECURRING: &str =
+pub(crate) const RECURRING: &str =
     concat!("SELECT ", recurring_schedule_response!(), "FROM oe_service_recurring_schedule t WHERE t.id = $1");
 const SLA: &str = concat!("SELECT ", sladefinition_response!(), "FROM oe_service_sla_definition t WHERE t.id = $1");
 const CHECKLIST: &str = concat!("SELECT ", asset_checklist_response!(), "FROM oe_service_checklist t WHERE t.id = $1");
@@ -43,12 +43,12 @@ const CHECKLIST: &str = concat!("SELECT ", asset_checklist_response!(), "FROM oe
 /// A record that is changed or removed: its table, its parameter, its refusal when it is not there
 /// and the statement that says which project it belongs to.
 #[derive(Clone, Copy)]
-struct Kind {
+pub(crate) struct Kind {
     table: &'static str,
     param: &'static str,
-    missing: &'static str,
+    pub(crate) missing: &'static str,
     lock: &'static str,
-    project: Option<&'static str>,
+    pub(crate) project: Option<&'static str>,
 }
 
 macro_rules! kind {
@@ -63,13 +63,14 @@ macro_rules! kind {
     };
 }
 
-const OF_CONTRACT: &str = "SELECT project_id FROM oe_service_contract WHERE id = $1";
+pub(crate) const OF_CONTRACT: &str = "SELECT project_id FROM oe_service_contract WHERE id = $1";
 const OF_ASSET: &str = "SELECT c.project_id FROM oe_service_asset a \
     JOIN oe_service_contract c ON c.id = a.contract_id WHERE a.id = $1";
 
-const CONTRACTS: Kind = kind!("oe_service_contract", "contract_id", "Service contract not found", Some(OF_CONTRACT));
+pub(crate) const CONTRACTS: Kind =
+    kind!("oe_service_contract", "contract_id", "Service contract not found", Some(OF_CONTRACT));
 const ASSETS: Kind = kind!("oe_service_asset", "asset_id", "Service asset not found", Some(OF_ASSET));
-const TICKETS: Kind = kind!(
+pub(crate) const TICKETS: Kind = kind!(
     "oe_service_ticket",
     "ticket_id",
     "Service ticket not found",
@@ -78,7 +79,7 @@ const TICKETS: Kind = kind!(
          WHERE k.id = $1"
     )
 );
-const ORDERS: Kind = kind!(
+pub(crate) const ORDERS: Kind = kind!(
     "oe_service_work_order",
     "wo_id",
     "Work order not found",
@@ -155,13 +156,13 @@ fn done(change: Change, reply: Reply) -> Result<Written, Stop> {
     Ok(change.done(reply, history, Events::Silent("nor does this change publish an event")))
 }
 
-fn missing(what: &str) -> Stop {
+pub(crate) fn missing(what: &str) -> Stop {
     Refusal::new(StatusCode::NOT_FOUND, what).into()
 }
 
 /// May the user change what belongs to the project this statement finds? A record without a project
 /// is open to everybody with the permission, and one that is not there is refused by its own lock.
-async fn guard(ctx: &Ctx, user: &Principal, of: &'static str, id: &str) -> Result<(), Stop> {
+pub(crate) async fn guard(ctx: &Ctx, user: &Principal, of: &'static str, id: &str) -> Result<(), Stop> {
     let project: Option<Option<String>> = sqlx::query_scalar(of).bind(id).fetch_optional(&ctx.pool).await?;
     match project.flatten() {
         Some(project) => projects::check(&ctx.pool, &project, user, Rule::Shared).await,
@@ -170,7 +171,7 @@ async fn guard(ctx: &Ctx, user: &Principal, of: &'static str, id: &str) -> Resul
 }
 
 /// The record in the path, locked until the change is done, if the user may change it.
-async fn locked(ctx: &Ctx, user: &Principal, change: &mut Change, kind: Kind) -> Result<String, Stop> {
+pub(crate) async fn locked(ctx: &Ctx, user: &Principal, change: &mut Change, kind: Kind) -> Result<String, Stop> {
     let id = ctx.id(kind.param)?;
     if let Some(of) = kind.project {
         guard(ctx, user, of, id).await?;
@@ -298,7 +299,7 @@ impl Sets {
 }
 
 /// The row as the database holds it now.
-async fn row<T>(change: &mut Change, sql: &'static str, id: &str) -> Result<T, Stop>
+pub(crate) async fn row<T>(change: &mut Change, sql: &'static str, id: &str) -> Result<T, Stop>
 where
     T: for<'r> FromRow<'r, PgRow> + Send + Unpin,
 {
@@ -335,11 +336,11 @@ fn day(value: &Value) -> Option<String> {
 }
 
 /// The pattern of a moment in the schemas of this module.
-fn moment(value: &Value) -> Option<String> {
+pub(crate) fn moment(value: &Value) -> Option<String> {
     stripped(16, 40)(value).filter(|text| is_moment(text.as_bytes()))
 }
 
-fn is_moment(text: &[u8]) -> bool {
+pub(crate) fn is_moment(text: &[u8]) -> bool {
     let Some((head, mut rest)) = text.split_at_checked(16) else { return false };
     let mut head = head.to_vec();
     if head[10] == b' ' {
@@ -368,7 +369,7 @@ fn is_moment(text: &[u8]) -> bool {
 }
 
 /// The pattern of a recurrence rule.
-fn rule(value: &Value) -> Option<String> {
+pub(crate) fn rule(value: &Value) -> Option<String> {
     stripped(3, 200)(value).filter(|text| {
         text.starts_with(|c: char| c.is_ascii_uppercase())
             && text.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b"=;,+-:/ ".contains(&b))
@@ -383,7 +384,7 @@ fn minutes(value: &Value) -> Option<i64> {
     whole(1, i64::from(i32::MAX))(value)
 }
 
-fn object(map: Map<String, Value>) -> String {
+pub(crate) fn object(map: Map<String, Value>) -> String {
     dumps(&Value::Object(map))
 }
 
@@ -401,7 +402,8 @@ fn json_object(value: Option<Map<String, Value>>) -> Cell {
 
 const CONTRACT_STATUS: [&str; 4] = ["draft", "active", "expired", "terminated"];
 const ASSET_STATUS: [&str; 3] = ["active", "decommissioned", "maintenance"];
-const ORDER_STATUS: [&str; 6] = ["scheduled", "dispatched", "in_progress", "completed", "billed", "cancelled"];
+pub(crate) const ORDER_STATUS: [&str; 6] =
+    ["scheduled", "dispatched", "in_progress", "completed", "billed", "cancelled"];
 const FREQUENCY: [&str; 5] = ["weekly", "monthly", "quarterly", "semiannual", "annual"];
 
 /// The states a contract may move to, in the order Python names them.
@@ -413,7 +415,7 @@ fn contract_moves(from: &str) -> &'static [&'static str] {
     }
 }
 
-fn order_moves(from: &str) -> &'static [&'static str] {
+pub(crate) fn order_moves(from: &str) -> &'static [&'static str] {
     match from {
         "scheduled" => &["cancelled", "dispatched"],
         "dispatched" => &["cancelled", "in_progress"],
@@ -426,7 +428,7 @@ fn order_moves(from: &str) -> &'static [&'static str] {
     }
 }
 
-fn may_move(machine: &str, from: &str, to: &str, allowed: &[&str]) -> Result<(), Stop> {
+pub(crate) fn may_move(machine: &str, from: &str, to: &str, allowed: &[&str]) -> Result<(), Stop> {
     if from == to || allowed.contains(&to) {
         return Ok(());
     }
@@ -579,13 +581,13 @@ async fn update_asset(ctx: Ctx, user: Principal, new: AssetSets, mut change: Cha
     shown::<ServiceAssetResponse>(change, ASSET, &id).await
 }
 
-const PRIORITY: [&str; 4] = ["low", "med", "high", "critical"];
+pub(crate) const PRIORITY: [&str; 4] = ["low", "med", "high", "critical"];
 /// `awaiting_customer` is a state a ticket can be in, and the schema does not take it from a change.
 const TICKET_STATUS: [&str; 6] = ["new", "assigned", "in_progress", "resolved", "closed", "cancelled"];
 /// What needs `service.dispatch` among the fields a change takes, sorted.
 const DISPATCH_ONLY: [&str; 2] = ["assigned_to", "sla_due_at"];
 
-fn ticket_moves(from: &str) -> &'static [&'static str] {
+pub(crate) fn ticket_moves(from: &str) -> &'static [&'static str] {
     match from {
         "new" => &["assigned", "cancelled", "in_progress"],
         "assigned" => &["awaiting_customer", "cancelled", "in_progress", "new"],

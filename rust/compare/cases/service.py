@@ -9,6 +9,7 @@ from generated.service import ROWS
 from kit import UNKNOWN, Case, World, put
 
 TABLES = [
+    "oe_service_debrief",
     "oe_service_work_order_item",
     "oe_service_work_order",
     "oe_service_ticket",
@@ -99,6 +100,7 @@ async def seed(world: World) -> None:
                 reported_at=moment(-100 + at + i / 10),
                 sla_due_at=moment(-1) if i < 2 or status == "resolved" else moment(5) if i == 2 else None,
                 status=status,
+                reported_by=world.people["ben"] if status == "in_progress" else None,
             )
             world.objects.setdefault(f"ticket_{name}", ticket)
             world.objects[f"{status}_{name}"] = ticket
@@ -115,8 +117,21 @@ async def seed(world: World) -> None:
                 completed_at=moment(-1 if i == 2 else -45) if i in (2, 3) else None,
             )
             world.objects.setdefault(f"order_{name}", order)
+            world.objects[f"order_{status}_{name}"] = order
+            if status == "assigned":
+                world.objects[f"part_{name}"] = await add(
+                    "oe_service_work_order_item",
+                    work_order_id=order,
+                    item_type="material",
+                    description="Dichtung ü",
+                    quantity=Decimal("2.5"),
+                    unit="pcs",
+                    unit_rate=Decimal("0.0001") if at else Decimal("12.3"),
+                    total=Decimal("30.75"),
+                    metadata='{"a": 1}',
+                )
             for line in range(3 if i == 0 else 0):
-                await add(
+                world.objects[f"hours_{name}"] = await add(
                     "oe_service_work_order_item",
                     work_order_id=order,
                     item_type="labor",
@@ -125,6 +140,29 @@ async def seed(world: World) -> None:
                     unit="h",
                     unit_rate=Decimal("0.0001"),
                     total=Decimal("0.00"),
+                )
+        if place is None:
+            running = await add(
+                "oe_service_work_order",
+                ticket_id=world.objects["in_progress_none"],
+                work_order_number="WO-running",
+                status="in_progress",
+                debrief_summary="so far",
+                customer_signature="s",
+                billed_amount=Decimal("0"),
+                currency="CHF",
+            )
+            world.objects["running"] = running
+            for total in ("10.10", "0.05"):
+                await add(
+                    "oe_service_work_order_item",
+                    work_order_id=running,
+                    item_type="fee",
+                    description="",
+                    quantity=Decimal("1"),
+                    unit="",
+                    unit_rate=Decimal(total),
+                    total=Decimal(total),
                 )
         if place:
             for param, what in (("contract", "contract"), ("asset", "asset"), ("ticket", "ticket")):
@@ -169,7 +207,11 @@ def numbers(key: str, *wanted: str) -> object:
 
 
 #: A list across projects is left to Python, so the common cases ask for one project.
-BASE = {RECURRING: RECURRING + "?project_id={shared}"}
+#: So is a look for late tickets across contracts.
+BASE = {
+    "GET " + RECURRING: RECURRING + "?project_id={shared}",
+    "POST " + TICKETS + "check-breaches": TICKETS + "check-breaches?contract_id={contract_shared}",
+}
 
 EMPTY = [
     Case(f"nothing on file: {path}", path, check=lambda body: body == [] or body["total"] == 0)
@@ -228,11 +270,11 @@ CASES = [
     Case("tickets, administrator", TICKETS + "?priority=high", who="admin", check=lambda body: body["total"] == 10),
     Case("tickets of a project", TICKETS + "?project_id={shared}&status=new&priority=med"),
     Case("tickets far behind", TICKETS + "?offset=100000", check=lambda body: body["items"] == []),
-    Case("orders of everything open", ORDERS, check=lambda body: body["total"] == 10),
+    Case("orders of everything open", ORDERS, check=lambda body: body["total"] == 11),
     Case(
         "orders of a project",
         ORDERS + "?project_id={shared}",
-        check=lambda body: sorted(len(row["items"]) for row in body["items"]) == [0, 0, 0, 0, 3],
+        check=lambda body: sorted(len(row["items"]) for row in body["items"]) == [0, 0, 0, 1, 3],
     ),
     Case("orders of a technician", ORDERS + "?technician_id={ben}&status=billed", who="admin"),
     Case("orders of a foreign project", ORDERS + "?project_id={foreign}", who="stranger", expect=404, by="python"),
@@ -287,6 +329,11 @@ BODY = {
     "PATCH " + SLA: {"name": "Platin"},
     "POST " + CHECKLISTS: {"name": "Liste"},
     "PATCH " + CHECKLIST: {"name": "Neue Liste"},
+    "POST " + TICKETS: {"contract_id": "{contract_shared}", "title": "Aufzug steht"},
+    "POST " + TICKET + "/dispatch": {"technician_id": "{ben}"},
+    "POST " + ORDERS: {"ticket_id": "{ticket_shared}"},
+    "POST " + ORDER + "/complete": {"debrief": {}},
+    "POST " + RECURRING: {"name": "Runde", "rrule": "FREQ=DAILY", "next_run_at": "2027-01-01T06:00:00Z"},
 }
 GERMAN = {"Accept-Language": "de"}
 
@@ -630,6 +677,337 @@ CASES += [
     ticket("a title that is too long", {"title": "x" * 501}, 422, by="python"),
     ticket("a ticket of nobody", {"title": "x"}, 404, path=TICKETS + UNKNOWN),
     ticket("a foreign ticket", {"title": "x"}, 404, path=TICKETS + "{ticket_foreign}"),
+]
+
+# What other modules hear of.
+DELIVERY = "oe_integrations_delivery"
+
+
+def heard(events: int, lines: int = 0) -> dict[str, int]:
+    """The deliveries of the webhook and the lines of the timeline that the events of a change leave."""
+    found = {f"INSERT {DELIVERY}": events, f"UPDATE {DELIVERY}": events}
+    return found | ({"INSERT oe_activity_log": lines} if lines else {})
+
+
+#: A message to a person is a row, and an event of its own.
+MESSAGE = {"INSERT oe_notifications_notification": 1}
+ORDER_SET = one("UPDATE", "work_order")
+
+
+def act(name: str, path: str, body: Any = None, expect: int = 200, **how: Any) -> Case:
+    how.setdefault("leaves", {} if expect >= 400 else None)
+    return post(name, path, body, expect, **{"who": "manager", **how})
+
+
+def refusals(what: str, root: str, row: str, tail: str, body: Any = None, who: str = "viewer") -> list[Case]:
+    return [
+        act(f"{what}, unknown", f"{root}{UNKNOWN}{tail}", body, 404),
+        act(f"{what}, unknown, German", f"{root}{UNKNOWN}{tail}", body, 404, headers=GERMAN),
+        act(f"{what}, foreign", f"{root}{{{row}_foreign}}{tail}", body, 404, who="stranger"),
+        act(f"{what} without the right", f"{root}{{{row}_shared}}{tail}", body, 403, who=who),
+    ]
+
+
+SENT = {"technician_id": "{ben}", "scheduled_for": "2026-07-01 08:30:00.5+0200", "notes": " n "}
+DONE = {
+    "debrief": {
+        "problem": " Tür klemmt ",
+        "cause": "Rost",
+        "solution": "ö" * 1200,
+        "root_cause_category": "wear",
+        "follow_up_required": True,
+        "metadata": {"k": [1, None]},
+    },
+    "customer_signature": " data ",
+}
+LINES = [
+    {"item_type": "material", "description": " Seil ", "quantity": "1.5", "unit": " m ", "unit_rate": "0.03"},
+    {"quantity": "0.5", "unit_rate": "0.01"},
+    {"item_type": "fee", "total": "12.345", "metadata": {"a": 1}},
+    {"item_type": "travel", "quantity": 1.23456, "unit_rate": 2, "total": None},
+]
+RUNNING_ORDER = ORDERS + "{running}"
+PART = ORDERS + "{order_assigned_%s}/items/{part_%s}/request-purchase"
+CHECK = TICKETS + "check-breaches"
+
+
+def new_ticket(name: str, body: dict[str, Any], expect: int = 201, **how: Any) -> Case:
+    how.setdefault("leaves", {} if expect >= 400 else None)
+    return post(f"a new ticket, {name}", TICKETS, {"contract_id": "{contract_shared}", **body}, expect, **how)
+
+
+def new_order(name: str, body: dict[str, Any], expect: int = 201, **how: Any) -> Case:
+    how.setdefault("leaves", {} if expect >= 400 else None)
+    return post(f"a new order, {name}", ORDERS, {"ticket_id": "{ticket_shared}", **body}, expect, **how)
+
+
+def new_recurring(name: str, body: dict[str, Any], expect: int = 201, **how: Any) -> Case:
+    how.setdefault("leaves", {} if expect >= 400 else None)
+    return post(f"a new recurring schedule, {name}", RECURRING, BODY["POST " + RECURRING] | body, expect, **how)
+
+
+CASES += [
+    # Tickets.
+    new_ticket(
+        "the least",
+        {},
+        leaves=one("INSERT", "ticket") | heard(1),
+        check=is_(status="new", priority="med", source="manual", sla_due_at=None),
+    ),
+    new_ticket(
+        "all of it",
+        {
+            "asset_id": "{asset_shared}",
+            "title": " Störung ",
+            "description": " d ",
+            "priority": "critical",
+            "reported_at": None,
+            "reported_by": " Hausmeister ",
+            "assigned_to": "{ben}",
+            "source": "email",
+            "metadata": {"a": [1, None]},
+        },
+        leaves=one("INSERT", "ticket") | MESSAGE | heard(3),
+        check=is_(status="assigned", title="Störung", reported_by="Hausmeister"),
+    ),
+    new_ticket(
+        "empty names",
+        {"reported_by": "", "assigned_to": ""},
+        check=lambda body: body["status"] == "new" and body["assigned_to"] == "" and body["reported_by"] != "",
+    ),
+    new_ticket("assigned to a name", {"assigned_to": "Kolonne 7"}, leaves=one("INSERT", "ticket") | heard(2)),
+    new_ticket("no project", {"contract_id": "{contract_none}"}),
+    new_ticket("twice", {}, again=201, leaves=one("INSERT", "ticket", 2) | heard(2)),
+    new_ticket("an asset of another contract", {"asset_id": "{asset_own}"}, 400),
+    new_ticket("an unknown asset, German", {"asset_id": UNKNOWN}, 400, headers=GERMAN),
+    new_ticket("an unknown contract", {"contract_id": UNKNOWN}, 404),
+    new_ticket("an unknown contract, German", {"contract_id": UNKNOWN}, 404, headers=GERMAN),
+    new_ticket("a foreign contract", {"contract_id": "{contract_foreign}"}, 404, who="stranger"),
+    new_ticket("a viewer", {}, 403, who="viewer"),
+    new_ticket("reported earlier", {"reported_at": "2026-05-05T10:00:00Z"}, by="python"),
+    new_ticket("no such priority", {"priority": "urgent"}, 422, by="python"),
+    new_ticket("a null title", {"title": None}, 422, by="python"),
+    act("dispatch a ticket", NEW_TICKET + "/dispatch", SENT, leaves=TICKET_SET | MESSAGE | heard(2)),
+    act(
+        "dispatch a ticket to a name with spaces",
+        NEW_TICKET + "/dispatch",
+        {"technician_id": " Kolonne 7 "},
+        check=is_(status="assigned", assigned_to=" Kolonne 7 "),
+        leaves=TICKET_SET | heard(1),
+    ),
+    act("dispatch an assigned ticket", TICKETS + "{assigned_shared}/dispatch", SENT, check=is_(status="assigned")),
+    act("dispatch a ticket twice", NEW_TICKET + "/dispatch", {"technician_id": "x"}, again=200),
+    act("dispatch a ticket at once", NEW_TICKET + "/dispatch", {"technician_id": "x"}, together=3),
+    act("dispatch a running ticket", RUNNING + "/dispatch", SENT, 409),
+    act("dispatch a resolved ticket", TICKETS + "{resolved_shared}/dispatch", SENT, 409, headers=GERMAN),
+    act("dispatch a cancelled ticket", TICKETS + "{cancelled_shared}/dispatch", SENT, 409),
+    act("dispatch a ticket to nobody", NEW_TICKET + "/dispatch", {"technician_id": ""}, 422, by="python"),
+    act("dispatch without a technician", NEW_TICKET + "/dispatch", {}, 422, by="python"),
+    act(
+        "dispatch at a padded time",
+        NEW_TICKET + "/dispatch",
+        {"technician_id": "x", "scheduled_for": " 2026-07-01T08:30"},
+        422,
+        by="python",
+    ),
+    *refusals("dispatch", TICKETS, "ticket", "/dispatch", SENT, who="ann"),
+    act("resolve a ticket", RUNNING + "/resolve", who="ann", leaves=TICKET_SET | MESSAGE | heard(2, 1)),
+    act(
+        "resolve a ticket twice",
+        RUNNING + "/resolve",
+        again=200,
+        leaves=one("UPDATE", "ticket", 2) | {"INSERT oe_notifications_notification": 2} | heard(4, 2),
+    ),
+    act("resolve a resolved ticket", TICKETS + "{resolved_shared}/resolve", leaves=TICKET_SET | heard(1, 1)),
+    act("resolve a resolved ticket at once", TICKETS + "{resolved_shared}/resolve", together=3),
+    act("resolve a new ticket", NEW_TICKET + "/resolve", expect=409),
+    act("resolve an assigned ticket", TICKETS + "{assigned_shared}/resolve", expect=409),
+    act("resolve a cancelled ticket", TICKETS + "{cancelled_shared}/resolve", expect=409, headers=GERMAN),
+    *refusals("resolve", TICKETS, "ticket", "/resolve"),
+    act("close a ticket", TICKETS + "{resolved_shared}/close", who="ann", leaves=TICKET_SET | heard(1, 1)),
+    act("close a ticket twice", TICKETS + "{resolved_shared}/close", again=200),
+    act("close a new ticket", NEW_TICKET + "/close", expect=409),
+    act("close an assigned ticket", TICKETS + "{assigned_shared}/close", expect=409),
+    act("close a running ticket", RUNNING + "/close", expect=409),
+    act("close a cancelled ticket", TICKETS + "{cancelled_shared}/close", expect=409, headers=GERMAN),
+    *refusals("close", TICKETS, "ticket", "/close"),
+    act(
+        "late tickets of a contract",
+        CHECK + "?contract_id={contract_shared}",
+        leaves=one("UPDATE", "ticket", 2) | heard(2),
+        check=is_(newly_breached=2, total_breached=2),
+    ),
+    act("late tickets of no project", CHECK + "?contract_id={contract_none}", check=is_(newly_breached=2)),
+    act(
+        "late tickets twice",
+        CHECK + "?contract_id={contract_shared}",
+        again=200,
+        leaves=one("UPDATE", "ticket", 2) | heard(2),
+    ),
+    act(
+        "late tickets at once",
+        CHECK + "?contract_id={contract_shared}",
+        together=3,
+        statuses=(200,),
+        python_repeats=True,
+        leaves=one("UPDATE", "ticket", 2) | {f"INSERT {DELIVERY}": 2},
+    ),
+    act(
+        "late tickets of an unknown contract", CHECK + "?contract_id=" + UNKNOWN, check=is_(newly_breached=0), leaves={}
+    ),
+    act("late tickets, foreign", CHECK + "?contract_id={contract_foreign}", expect=404, who="stranger"),
+    act("late tickets without the right", CHECK + "?contract_id={contract_shared}", expect=403, who="ann"),
+    act("late tickets everywhere", CHECK, by="python", who="admin"),
+    act("late tickets of no id", CHECK + "?contract_id=x", expect=422, by="python"),
+    # Work orders.
+    new_order(
+        "the least",
+        {},
+        leaves=one("INSERT", "work_order") | heard(1),
+        check=is_(status="scheduled", items=[], currency="", billed_amount="0.00"),
+    ),
+    new_order(
+        "all of it",
+        {
+            "scheduled_for": " 2026-07-01T08:30 ",
+            "technician_id": " {ben} ",
+            "status": "in_progress",
+            "items": LINES,
+            "currency": " CHF ",
+            "metadata": {"a": 1},
+        },
+        leaves=one("INSERT", "work_order") | one("INSERT", "work_order_item", 4) | heard(1),
+        check=lambda body: [line["total"] for line in body["items"]] == ["0.04", "0.00", "12.35", "2.47"],
+    ),
+    new_order(
+        "completed",
+        {"status": "completed", "items": LINES},
+        leaves=one("INSERT", "work_order") | ORDER_SET | one("INSERT", "work_order_item", 4) | heard(1),
+        check=is_(billed_amount="14.86"),
+    ),
+    new_order("completed, no lines", {"status": "completed"}, check=is_(billed_amount="0.00")),
+    new_order("no project", {"ticket_id": "{ticket_none}"}),
+    new_order("twice", {}, again=201, leaves=one("INSERT", "work_order", 2) | heard(2)),
+    new_order("billed", {"status": "billed"}, 422),
+    new_order("cancelled, German", {"status": "cancelled"}, 422, headers=GERMAN),
+    new_order("an unknown ticket", {"ticket_id": UNKNOWN}, 404),
+    new_order("an unknown ticket, German", {"ticket_id": UNKNOWN}, 404, headers=GERMAN),
+    new_order("a foreign ticket", {"ticket_id": "{ticket_foreign}"}, 404, who="stranger"),
+    new_order("a viewer", {}, 403, who="viewer"),
+    new_order("a line below zero", {"items": [{"quantity": -1}]}, 422, by="python"),
+    new_order("a line of no kind", {"items": [{"item_type": "x"}]}, 422, by="python"),
+    new_order("a line too large", {"items": [{"total": "1e17"}]}, 422, by="python"),
+    act(
+        "complete a work order",
+        RUNNING_ORDER + "/complete",
+        DONE,
+        leaves=ORDER_SET | one("INSERT", "debrief") | heard(1),
+        check=lambda body: (
+            (body["status"], body["billed_amount"], len(body["debrief_summary"]), body["customer_signature"])
+            == ("completed", "10.15", 1000, " data ")
+        ),
+    ),
+    act(
+        "complete a work order in few words",
+        RUNNING_ORDER + "/complete",
+        {"debrief": {"solution": "  "}, "customer_signature": None},
+        check=is_(debrief_summary="so far", customer_signature="s"),
+    ),
+    act(
+        "complete a work order without a signature",
+        RUNNING_ORDER + "/complete",
+        {"debrief": {}, "customer_signature": ""},
+        check=is_(customer_signature=""),
+    ),
+    act(
+        "complete a work order twice",
+        RUNNING_ORDER + "/complete",
+        {"debrief": {}},
+        again=200,
+        leaves=one("UPDATE", "work_order", 2) | one("INSERT", "debrief", 2) | heard(2),
+    ),
+    act("complete a work order at once", RUNNING_ORDER + "/complete", {"debrief": {}}, together=3),
+    act("complete a scheduled work order", ORDERS + "{order_shared}/complete", {"debrief": {}}, 409),
+    act("complete a dispatched work order", ORDERS + "{order_assigned_shared}/complete", {"debrief": {}}, 409),
+    act("complete a billed work order", ORDERS + "{order_resolved_shared}/complete", {"debrief": {}}, 409),
+    act("complete a cancelled one", ORDERS + "{order_cancelled_shared}/complete", {"debrief": {}}, 409, headers=GERMAN),
+    act("complete without a debrief", RUNNING_ORDER + "/complete", {}, 422, by="python"),
+    act(
+        "complete with half a debrief",
+        RUNNING_ORDER + "/complete",
+        {"debrief": {"follow_up_required": None}},
+        422,
+        by="python",
+    ),
+    *refusals("complete", ORDERS, "order", "/complete", {"debrief": {}}),
+    act(
+        "bill a work order",
+        ORDERS + "{order_in_progress_shared}/bill",
+        leaves=ORDER_SET | heard(1),
+        check=is_(status="billed", billed_amount="120.55"),
+    ),
+    act("bill a work order twice", ORDERS + "{order_in_progress_shared}/bill", again=200),
+    act("bill a work order at once", ORDERS + "{order_in_progress_shared}/bill", together=3),
+    act("bill a scheduled work order", ORDERS + "{order_shared}/bill", expect=409),
+    act("bill a dispatched work order", ORDERS + "{order_assigned_shared}/bill", expect=409),
+    act("bill a running work order", RUNNING_ORDER + "/bill", expect=409),
+    act("bill a cancelled work order", ORDERS + "{order_cancelled_shared}/bill", expect=409, headers=GERMAN),
+    *refusals("bill", ORDERS, "order", "/bill", who="ann"),
+    act(
+        "ask for a part",
+        PART % ("shared", "shared"),
+        expect=202,
+        who="ann",
+        leaves=one("UPDATE", "work_order_item") | heard(1, 1),
+        check=is_(status="queued"),
+    ),
+    act("ask for a part of no project", PART % ("none", "none"), expect=202),
+    act("ask for a part twice", PART % ("shared", "shared"), expect=202, again=202),
+    act("ask for a part at once", PART % ("shared", "shared"), expect=202, together=3),
+    act("ask for a part of another order", PART % ("shared", "none"), expect=404),
+    act("ask for a part of another order, German", PART % ("shared", "none"), expect=404, headers=GERMAN),
+    act(
+        "ask for hours",
+        ORDERS + "{order_shared}/items/{hours_shared}/request-purchase",
+        expect=400,
+    ),
+    *refusals("ask for a part", ORDERS, "order", f"/items/{UNKNOWN}/request-purchase"),
+    # Recurring schedules.
+    new_recurring(
+        "the least",
+        {},
+        leaves=one("INSERT", "recurring_schedule") | heard(1),
+        check=is_(project_id=None, enabled=True, next_run_at="2027-01-01T06:00:00Z"),
+    ),
+    new_recurring(
+        "all of it",
+        {
+            "name": " Runde ",
+            "rrule": "FREQ=WEEKLY;BYDAY=MO",
+            "project_id": "{shared}",
+            "contract_id": "{contract_shared}",
+            "template_ticket_data": {"priority": "high"},
+            "next_run_at": " 2027-01-01 06:00 ",
+            "enabled": False,
+            "metadata": {"a": 1},
+        },
+        check=is_(name="Runde", enabled=False, next_run_at="2027-01-01 06:00"),
+    ),
+    new_recurring(
+        "the project of the contract",
+        {"contract_id": "{contract_shared}"},
+        check=lambda body: body["project_id"] is not None,
+    ),
+    new_recurring("twice", {}, again=201, leaves=one("INSERT", "recurring_schedule", 2) | heard(2)),
+    new_recurring("at once", {}, together=3, statuses=(201,)),
+    new_recurring("an unknown contract", {"contract_id": UNKNOWN}, 404),
+    new_recurring("an unknown contract, German", {"contract_id": UNKNOWN}, 404, headers=GERMAN),
+    new_recurring("a foreign contract", {"contract_id": "{contract_foreign}"}, 404, who="stranger"),
+    new_recurring("a foreign project", {"project_id": "{foreign}"}, 404, who="stranger"),
+    new_recurring("a viewer", {}, 403, who="viewer"),
+    new_recurring("no first run", {"next_run_at": None}, by="python"),
+    new_recurring("no rule", {"rrule": "daily"}, 422, by="python"),
+    new_recurring("no name", {"name": " "}, 422, by="python"),
 ]
 
 LARGE = [TICKETS + "?limit=200", CONTRACTS + "?limit=200", ORDERS + "?limit=200"]

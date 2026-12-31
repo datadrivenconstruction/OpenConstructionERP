@@ -15,6 +15,7 @@ use oe_core::{
 use serde::Serialize;
 use sqlx::{FromRow, postgres::PgRow};
 
+mod events;
 mod generated;
 mod records;
 mod write;
@@ -48,7 +49,7 @@ pub fn module() -> Module {
         .get("list_schedules", "/api/v1/service/schedules/", checked, State::On, list_schedules)
         .get("get_schedule", "/api/v1/service/schedules/{schedule_id}", checked, State::On, get_schedule)
         .get("list_recurring_schedules", "/api/v1/service/recurring-schedules/", checked, State::On, list_recurring);
-    write::routes(read)
+    events::routes(write::routes(read))
 }
 
 /// The projects a list across projects covers: what the user may open and has not been archived.
