@@ -9,6 +9,7 @@ import shipped
 from kit import Case, World
 
 TABLES = [
+    "oe_boq_change_flag",
     "oe_boq_layout",
     "oe_boq_position_copilot_message",
     "oe_boq_quantity_history",
@@ -293,6 +294,7 @@ async def seed(world: World) -> None:
     await add.quantity("of the copy", position_id=fixed("wall.copy"), status="stale")
     await panel_rows(add)
     await rows_to_write(add)
+    await change_flags(add)
     await world.db.execute("ANALYZE oe_boq_position")
 
 
@@ -315,6 +317,35 @@ async def panel_rows(add: Seed) -> None:
                 f"turn {of} {step}",
                 {**values, **more, "actions": stored, "created_by": None if step else ann},
             )
+
+
+async def change_flags(add: Seed) -> None:
+    """A bill with two open flags and a reviewed one, and an open flag on another bill."""
+    await add.bill("flagged", "mine")
+    await add.line("flagged.a", "flagged", sort_order=2)
+    await add.line("flagged.b", "flagged", sort_order=1)
+    flags = (
+        ("flag a", "flagged", "flagged.a", "takeoff", "open"),
+        ("flag b", "flagged", "flagged.b", "bim", "open"),
+        ("flag done", "flagged", "flagged.a", "bim", "reviewed"),
+        ("flag elsewhere", "moving", "measured", "bim", "open"),
+    )
+    for at, (name, of, line, source, status) in enumerate(flags):
+        seen = {"reviewed_at": START, "review_note": "seen", "reviewed_by": add.world.people["ann"]}
+        await add.world.fill(
+            "oe_boq_change_flag",
+            id=fixed(name),
+            project_id=add.world.projects["mine"],
+            boq_id=fixed(of),
+            position_id=fixed(line),
+            source_type=source,
+            source_key=name,
+            reason="changed",
+            details='{"old": "1", "new": 2.5}',
+            detected_via="scan",
+            status=status,
+            **(seen if status == "reviewed" else {}),
+        )
 
 
 async def rows_to_write(add: Seed) -> None:
@@ -728,4 +759,41 @@ CASES += [
     ),
     order("lines, stranger", "n", who="stranger", expect=404, by="python", leaves={}),
     post("lines that are no ids", REORDER, 422, body={"position_ids": ["first"]}, by="python", leaves={}),
+]
+
+FLAGS = bill("flagged", "/change-flags/")
+REVIEW = FLAGS + "review/"
+
+
+def review(name: str, rows: int, expect: int = 200, who: str = "ann", **how: Any) -> Case:
+    how.setdefault("leaves", {"UPDATE oe_boq_change_flag": rows} if rows else {})
+    return post(name, REVIEW, expect, who=who, **how)
+
+
+ALL = {"all_open": True}
+
+CASES += [
+    Case("flags", FLAGS, check=lambda body: (body["open_count"], body["reviewed_count"]) == (2, 1)),
+    Case("open flags", FLAGS + "?status=open", check=lambda body: len(body["flags"]) == 2),
+    Case("reviewed flags", FLAGS + "?status=reviewed", check=lambda body: len(body["flags"]) == 1),
+    Case("flags of a bill without", bill("base", "/change-flags/"), who="lead"),
+    Case("flags, unknown status", FLAGS + "?status=closed", expect=422, by="python"),
+    Case("flags of a stranger", FLAGS, who="stranger", expect=404, by="python"),
+    Case("flag summary", FLAGS + "summary/", check=lambda body: body["open_count"] == 2),
+    Case("flag summary of a bill without", bill("base", "/change-flags/summary/"), who="lead"),
+    Case("flag summary of a stranger", FLAGS + "summary/", who="stranger", expect=404, by="python"),
+    review("all flags reviewed", 2, body={**ALL, "note": " checked "}),
+    review("one flag reviewed", 1, body={"flag_ids": [fixed("flag a")]}),
+    review("all flags win over named ones", 2, body={"flag_ids": [fixed("flag a")], "all_open": True, "note": ""}),
+    review("a flag reopened", 1, body={"flag_ids": [fixed("flag done")], "status": "open"}),
+    review("flags reopened", 1, body={**ALL, "status": "open"}),
+    review("a flag of another bill", 0, body={"flag_ids": [fixed("flag elsewhere")]}),
+    review("a reviewed flag again", 0, body={"flag_ids": [fixed("flag done")]}),
+    review("flags reviewed twice", 2, body=ALL, again=200),
+    review("flags reviewed at once", 2, body=ALL, together=3, statuses=(200,)),
+    review("review naming nothing", 0, 422, by="python", body={}),
+    review("review with an unknown status", 0, 422, by="python", body={**ALL, "status": "closed"}),
+    review("review with a long note", 0, 422, by="python", body={**ALL, "note": "n" * 2001}),
+    review("review by a viewer", 0, 403, who="viewer", by="python", body=ALL),
+    review("review by a stranger", 0, 404, who="stranger", by="python", body=ALL),
 ]

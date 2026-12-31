@@ -1230,3 +1230,12 @@ CASES = [
     *WRITES,
     *CHANGES,
 ]
+
+CASES += [
+    Case("dependencies", LINKS.format(RING)),
+    Case("dependencies, a page", LINKS.format(RING) + "?limit=2", check=lambda body: len(body) == 2),
+    Case("dependencies of a schedule without", LINKS.format(BARE), who="lead"),
+    Case("dependencies, page too long", LINKS.format(RING) + "?limit=501", expect=422, by="python"),
+    Case("dependencies of a stranger", LINKS.format(RING), who="stranger", expect=404, by="python"),
+    Case("dependencies of no schedule", LINKS.format(UNKNOWN), expect=404, by="python"),
+]

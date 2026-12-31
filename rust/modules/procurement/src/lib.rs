@@ -40,6 +40,7 @@ pub fn module() -> Module {
             rollups::activities,
         )
         .get("delivery_performance", "/api/v1/procurement/delivery-performance/", of_project, State::On, otif::delivery)
+        .get("stats", "/api/v1/procurement/stats/", of_project, State::On, rollups::stats)
         .get("next_number", "/api/v1/procurement/next-number/", of_project, State::On, next_number)
         .get(
             "certificate_types",

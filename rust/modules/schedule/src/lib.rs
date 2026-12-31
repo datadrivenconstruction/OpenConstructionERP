@@ -17,7 +17,7 @@ mod wbs;
 
 use http::Method;
 use oe_core::{
-    Access, Ctx, Events, History, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, projects, room,
+    Access, Ctx, Events, History, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, ask, projects, room,
     stored::failed,
 };
 use serde::Serialize;
@@ -82,6 +82,13 @@ pub fn module() -> Module {
             by_record,
             State::On,
             codes::list_activity_codes,
+        )
+        .get(
+            "list_relationships",
+            "/api/v1/schedule/schedules/{schedule_id}/relationships/",
+            by_record,
+            State::On,
+            relationships,
         )
         .get("list_udfs", "/api/v1/schedule/projects/{project_id}/udfs/", of_project, State::On, codes::list_udfs)
         .get("list_steps", "/api/v1/schedule/activities/{activity_id}/steps/", by_record, State::On, codes::list_steps)
@@ -445,6 +452,13 @@ async fn opened(ctx: &Ctx, user: &Principal, schedule: &str) -> Result<(), Stop>
         sqlx::query_scalar(OF_SCHEDULE).bind(schedule).fetch_optional(&ctx.pool).await.map_err(failed)?;
     let project = project.ok_or(Stop::Forward("no such schedule, which Python says"))?;
     projects::check(&ctx.pool, &project, user, Rule::Shared).await
+}
+
+async fn relationships(ctx: Ctx, user: Principal) -> Outcome {
+    let schedule = ctx.id("schedule_id")?;
+    opened(&ctx, &user, schedule).await?;
+    let page = PageQuery::read(ctx.query("limit"), None, 200, 500)?;
+    link_write::list(&ctx, schedule, page.limit).await
 }
 
 const SCHEDULES_WHERE: &str = "FROM oe_schedule_schedule t WHERE t.project_id = $1 \

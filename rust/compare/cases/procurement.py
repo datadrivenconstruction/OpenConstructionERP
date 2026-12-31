@@ -450,3 +450,13 @@ CASES += [
     Case("certificate types, German", TYPES, headers={"Accept-Language": "de"}),
     Case("certificate types without the permission", TYPES, who="nobody", expect=403),
 ]
+
+STATS = ROOT + "/stats/?project_id="
+
+CASES += [
+    Case("figures of the shared project", STATS + "{shared}", check=lambda body: body["total_pos"] > 0),
+    Case("figures of a project without", STATS + "{own}", who="lead"),
+    Case("figures with an amount in another notation", STATS + "{company}", who="lead", by="python"),
+    Case("figures of a foreign project", STATS + "{foreign}", who="stranger", expect=404, by="python"),
+    Case("figures of no project", ROOT + "/stats/", expect=422, by="python"),
+]

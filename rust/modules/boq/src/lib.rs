@@ -7,6 +7,7 @@ mod columns;
 mod composition;
 mod edit;
 mod feed;
+mod flags;
 mod guard;
 mod layouts;
 mod links;
@@ -58,6 +59,8 @@ pub fn module() -> Module {
         .get("structured", "/api/v1/boq/boqs/{boq_id}/structured/", BILL, State::Off, bills::structured)
         .get("statistics", "/api/v1/boq/boqs/{boq_id}/statistics/", BILL, State::Off, bills::statistics)
         .get("markups", "/api/v1/boq/boqs/{boq_id}/markups/", BILL, State::On, markups::list)
+        .get("change_flags", "/api/v1/boq/boqs/{boq_id}/change-flags/", BILL, State::On, flags::list)
+        .get("change_flag_summary", "/api/v1/boq/boqs/{boq_id}/change-flags/summary/", BILL, State::On, flags::summary)
         .get("columns", "/api/v1/boq/boqs/{boq_id}/columns/", BILL, State::On, bills::columns)
         .get("variables", "/api/v1/boq/boqs/{boq_id}/variables/", BILL, State::On, bills::variables)
         .get("activity", "/api/v1/boq/boqs/{boq_id}/activity/", BILL, State::On, feed::of_bill)

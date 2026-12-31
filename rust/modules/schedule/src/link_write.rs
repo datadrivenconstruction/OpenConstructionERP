@@ -5,7 +5,8 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 use http::StatusCode;
 use oe_core::{
-    Activity, Change, Ctx, Events, Fields, History, Input, Principal, Refusal, Reply, Rule, Stop, Update, Written, ask,
+    Activity, Change, Ctx, Events, Fields, History, Input, Outcome, Principal, Refusal, Reply, Rule, Stop, Update,
+    Written, ask,
     body::{id, one_of, stripped, whole},
     json, moment, new_id, projects,
     stored::{Id, Record, Stored, failed},
@@ -58,6 +59,22 @@ struct Link {
     metadata: Stored<Record>,
     created_at: String,
     updated_at: String,
+}
+
+pub(crate) async fn list(ctx: &Ctx, schedule: &str, limit: i64) -> Outcome {
+    let rows: Vec<Link> = sqlx::query_as(concat!(
+        "SELECT id, schedule_id, predecessor_id, successor_id, relationship_type, lag_days, metadata::text, ",
+        moment!("created_at"),
+        " AS created_at, ",
+        moment!("updated_at"),
+        " AS updated_at FROM oe_schedule_relationship WHERE schedule_id = $1 ORDER BY created_at, id LIMIT $2"
+    ))
+    .bind(schedule)
+    .bind(limit)
+    .fetch_all(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    Reply::json(&rows)
 }
 
 async fn link(change: &mut Change, id: &str) -> Result<Link, Stop> {

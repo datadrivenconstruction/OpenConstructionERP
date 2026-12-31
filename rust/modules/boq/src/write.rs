@@ -5,7 +5,7 @@
 use http::Method;
 use oe_core::{Access, Change, Events, History, Module, Reply, Rule, State, Stop, Written};
 
-use crate::{columns, edit, remove, state};
+use crate::{columns, edit, flags, remove, state};
 
 /// The project is found through the row in the path, and checked by the handler.
 const fn by_row(permission: &'static str) -> Access {
@@ -19,6 +19,14 @@ pub(crate) fn declare(module: Module) -> Module {
     let update = by_row("boq.update");
     let of_project = Access::Project { permission: Some("boq.update"), rule: Rule::Shared };
     module
+        .write_body(
+            "review_change_flags",
+            Method::POST,
+            "/api/v1/boq/boqs/{boq_id}/change-flags/review/",
+            update,
+            State::On,
+            flags::review,
+        )
         .write_body(
             "add_custom_column",
             Method::POST,

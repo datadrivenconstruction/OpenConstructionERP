@@ -118,3 +118,61 @@ pub(crate) async fn activities(ctx: Ctx, _: Principal) -> Outcome {
     .map_err(failed)?;
     Reply::json(&Page { items, total, offset, limit })
 }
+
+#[derive(Serialize)]
+struct Stats {
+    total_pos: i64,
+    by_status: std::collections::BTreeMap<String, i64>,
+    total_committed: String,
+    total_received: i64,
+    pending_delivery_count: i64,
+}
+
+/// `Decimal(text)` for the texts an order holds. What is no plain number is Python's to read or skip.
+fn committed(amounts: &[Option<String>]) -> Result<Num, Stop> {
+    let mut total = Num::ZERO;
+    for text in amounts.iter().flatten() {
+        let digits = text.strip_prefix('-').unwrap_or(text);
+        if digits.is_empty() || !digits.bytes().all(|byte| byte.is_ascii_digit() || byte == b'.') {
+            return Err(Stop::Forward("an amount that is no plain number"));
+        }
+        let amount = Num::read(text)?.ok_or(Stop::Forward("an amount that is no plain number"))?;
+        total = total.plus(amount)?;
+    }
+    Ok(total)
+}
+
+pub(crate) async fn stats(ctx: Ctx, _: Principal) -> Outcome {
+    let project = ctx.project()?;
+    let by_status: Vec<(String, i64)> =
+        sqlx::query_as("SELECT status, count(*) FROM oe_procurement_po WHERE project_id = $1 GROUP BY status")
+            .bind(project)
+            .fetch_all(&ctx.pool)
+            .await
+            .map_err(failed)?;
+    let amounts: Vec<Option<String>> = sqlx::query_scalar(
+        "SELECT amount_total FROM oe_procurement_po WHERE project_id = $1 AND status <> 'cancelled'",
+    )
+    .bind(project)
+    .fetch_all(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    let total_received: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM oe_procurement_goods_receipt r JOIN oe_procurement_po o ON o.id = r.po_id \
+         WHERE o.project_id = $1 AND r.status = 'confirmed'",
+    )
+    .bind(project)
+    .fetch_one(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    let total_pos = by_status.iter().map(|(_, count)| count).sum();
+    let count = |status: &str| by_status.iter().find(|(name, _)| name == status).map_or(0, |(_, count)| *count);
+    let pending_delivery_count = count("issued") + count("partially_received");
+    Reply::json(&Stats {
+        total_pos,
+        by_status: by_status.into_iter().collect(),
+        total_committed: committed(&amounts)?.to_string(),
+        total_received,
+        pending_delivery_count,
+    })
+}
