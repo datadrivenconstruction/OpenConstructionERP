@@ -76,13 +76,7 @@ const WINDOW: &str = "SELECT CASE WHEN (now() AT TIME ZONE 'UTC')::date > $2::te
      ELSE 'active' END";
 
 async fn window(change: &mut Change, from: &str, to: &str, notice: i64) -> Result<String, Stop> {
-    sqlx::query_scalar(WINDOW)
-        .bind(from)
-        .bind(to)
-        .bind(notice)
-        .fetch_one(change.db())
-        .await
-        .map_err(failed)
+    sqlx::query_scalar(WINDOW).bind(from).bind(to).bind(notice).fetch_one(change.db()).await.map_err(failed)
 }
 
 /// An attached document has to be one of the project.
