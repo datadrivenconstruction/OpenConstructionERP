@@ -574,7 +574,7 @@ impl Input for NewProgramme {
     }
 }
 
-pub async fn create_programme(ctx: Ctx, _: Principal, new: NewProgramme, mut change: Change) -> Result<Written, Stop> {
+pub async fn create_programme(_: Ctx, _: Principal, new: NewProgramme, mut change: Change) -> Result<Written, Stop> {
     let taken = " ON CONFLICT (code, country) DO NOTHING";
     let id = insert_with_metadata(&mut change, "oe_funding_programme", &new.0, taken)
         .await?
@@ -677,7 +677,7 @@ impl Input for NewApplication {
 }
 
 pub async fn create_application(
-    ctx: Ctx,
+    _: Ctx,
     _: Principal,
     new: NewApplication,
     mut change: Change,
