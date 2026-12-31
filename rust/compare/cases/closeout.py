@@ -349,3 +349,41 @@ CASES += [
     archive("unknown", UNKNOWN, 404, by="python"),
     archive("no id", "nothing", 0, by="python"),
 ]
+
+VIEW = API + "packages/{package_id}"
+OF_PROJECT = API + "projects/{project_id}/package"
+BASE[VIEW] = VIEW.replace("{package_id}", "{co_stored}")
+
+
+def view(label: str, record: str, expect: int = 200, **how) -> Case:
+    return Case(f"package, {label}", VIEW.replace("{package_id}", record), expect=expect, **how)
+
+
+def of_project(label: str, project: str, expect: int = 200, **how) -> Case:
+    return Case(f"package of a project, {label}", OF_PROJECT.replace("{project_id}", project), expect=expect, **how)
+
+
+def put(label: str, sent: Any, expect: int = 200, record: str = "{co_stored}", **how) -> Case:
+    path = CONFIG.replace("{package_id}", record)
+    return Case(f"put config, {label}", path, method="PUT", body=sent, expect=expect, **how)
+
+
+CASES += [
+    view("no slots", "{co_stored}"),
+    view("a checklist", "{co_bare}"),
+    view("built and issued", "{co_bare}", before=built),
+    view("someone else", "{co_stored}", 404, who="stranger"),
+    view("no sign-in", "{co_stored}", 401, who=None),
+    view("unknown", UNKNOWN, 404, by="python"),
+    view("no id", "nothing", 0, by="python"),
+    of_project("a checklist", "{mine}"),
+    of_project("someone else", "{shared}", 404, who="stranger"),
+    of_project("unknown", UNKNOWN, 404),
+    put("one field", {"require_punch_photos": True, "share_expires_in_days": 30}, leaves=COUNTED),
+    put("the first time", {"required_categories": [" As_Built ", "as_built", ""]}, record="{co_bare}", leaves=COUNTED),
+    put("only nulls", {"require_signed_acceptance": None}, record="{co_bare}", leaves=COUNTED),
+    put("too many days", {"share_expires_in_days": 366}, 422, by="python"),
+    put("viewer", {}, 403, who="viewer"),
+    put("someone else", {}, 404, who="stranger"),
+    put("unknown package", {}, 404, record=UNKNOWN),
+]
