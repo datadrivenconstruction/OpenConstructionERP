@@ -33,6 +33,7 @@ pub fn module() -> Module {
         permission: Some("changeorders.update"),
         reason: "the handler checks the project of the order",
     };
+    let creation = Access::ProjectInBody { permission: Some("changeorders.create"), rule: Rule::Shared };
     let module = scenario::declare(Module::new("changeorders"))
         .get("list", "/api/v1/changeorders/", of_project, State::On, list)
         .reading(|ctx| page(ctx).map(drop))
@@ -40,6 +41,7 @@ pub fn module() -> Module {
         .get("preflight", "/api/v1/changeorders/standalone-preflight", of_project, State::On, preflight)
         .get("detail", "/api/v1/changeorders/{order_id}", by_id, State::On, detail)
         .get("approvals", "/api/v1/changeorders/{order_id}/approvals", by_id, State::On, approvals)
+        .write_body("create_change_order", Method::POST, "/api/v1/changeorders/", creation, State::On, write::create)
         .write(
             "delete_change_order",
             Method::DELETE,

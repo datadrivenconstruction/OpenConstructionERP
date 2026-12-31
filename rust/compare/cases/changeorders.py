@@ -598,3 +598,49 @@ CASES += [
     *scenario("the effect of a sum beyond reason", OPEN, {"cost_impact": "1e15"}, 422, by="python"),
     *scenario("the effect of days below zero", OPEN, {"schedule_impact_days": -1}, 422, by="python"),
 ]
+
+# -- creating one -----------------------------------------------------------------------------------------------------
+
+_MADE = {"INSERT " + ORDER: 1, "INSERT oe_activity_log": 1}
+BODY["POST " + ROOT + "/"] = {"project_id": "{project_id}", "title": "New order"}
+
+
+def create(name: str, body: dict[str, Any], expect: int = 201, project: str = "{shared}", **how: Any) -> Case:
+    how.setdefault("leaves", _MADE if expect == 201 else {})
+    body = {"project_id": project, "title": "New order", **body}
+    return Case(f"create an order: {name}", ROOT + "/", method="POST", body=body, expect=expect, **how)
+
+
+CASES += [
+    create(
+        "every field",
+        {
+            "title": "  Zusatz Dämmung ",
+            "description": "text",
+            "reason_category": "design_change",
+            "variation_type": "claim",
+            "schedule_impact_days": 12,
+            "currency": "CHF",
+            "cost_impact": "1250.5",
+            "metadata": {"z": 1, "a": {"n": 2}},
+        },
+        check=lambda b: b["cost_impact"] == "1250.5" and b["title"] == "Zusatz Dämmung",
+    ),
+    create("only a title", {}, check=lambda b: b["cost_impact"] == "0" and b["status"] == "draft"),
+    create("in a project without variations", {}, project="{own}", check=lambda b: b["metadata"] == {}),
+    create("nulls that are allowed", {"variation_type": None, "cost_impact": None}),
+    create("a credit with more places than the column", {"cost_impact": "-10.005", "currency": "EUR"}),
+    create("an amount with an exponent", {"cost_impact": "1e3"}, by="python"),
+    create("an amount that is no number", {"cost_impact": "x"}, 422, by="python"),
+    create("an amount that is too large", {"cost_impact": "1000000000000000"}, 422, by="python"),
+    create("days below zero", {"schedule_impact_days": -1}, 422, by="python"),
+    create("days beyond the rule", {"schedule_impact_days": 4000}, 422),
+    create("days beyond the rule, German", {"schedule_impact_days": 4000}, 422, headers=GERMAN),
+    create("an empty title", {"title": " "}, 422, by="python"),
+    create("an unknown reason", {"reason_category": "weather"}, 422, by="python"),
+    create("an approval of the client", {"metadata": {"external_approval": {}}}, by="python"),
+    create("an overlap the author saw", {"metadata": {"standalone_overlap_acknowledged": True}}, by="python"),
+    create("by a viewer", {}, 403, who="viewer"),
+    create("from outside", {}, 404, who="stranger"),
+    create("in an unknown project", {}, 404, project="00000000-0000-4000-8000-00000000dead"),
+]

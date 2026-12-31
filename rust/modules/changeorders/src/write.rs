@@ -3,14 +3,18 @@
 
 use http::StatusCode;
 use oe_core::{
-    Change, Ctx, Events, Fields, History, Input, Principal, Refusal, Reply, Rule, Stop, Update, Written,
-    body::{Field, amount, one_of, stripped, whole},
+    Activity, Change, Ctx, Entry, Events, Fields, History, Input, Money, Principal, Refusal, Reply, Rule, Stop, Update,
+    Written,
+    body::{Field, amount, id, one_of, record, stripped, whole},
+    json::dumps,
+    new_id,
     num::{Num, Plain},
     projects,
     registry::Currencies,
-    stored::{Id, Record, Stored, failed},
-    text::is_id,
+    stored::{Id, Record, Stored, alike, failed},
+    text::{is_id, py_strip},
 };
+use rust_decimal::Decimal;
 use serde_json::Value;
 use sqlx::FromRow;
 
@@ -26,6 +30,151 @@ const REASONS: [&str; 7] =
 const TYPES: [&str; 3] = ["works_change", "site_confirmation", "claim"];
 /// Exclusive, `_MONEY_MAX`.
 const MOST: Num = Num::new(1_000_000_000_000_000, 0);
+/// Keys of the metadata that Python fills or reads itself on a new order.
+const SERVERS: [&str; 3] = ["standalone_overlap_acknowledged", "variation_order_id", "external_approval"];
+
+pub struct NewOrder {
+    project: String,
+    title: String,
+    description: String,
+    reason_category: String,
+    variation_type: Option<String>,
+    days: i32,
+    currency: String,
+    /// As sent, which is how Python answers it.
+    impact: Option<(Num, Money)>,
+    metadata: Record,
+}
+
+/// An amount whose text Python gives back unchanged.
+fn as_sent(value: &Value) -> Option<(Num, Money)> {
+    let text = py_strip(value.as_str()?);
+    let digits = text.strip_prefix('-').unwrap_or(text);
+    let (whole, part) = digits.split_once('.').map_or((digits, None), |(whole, part)| (whole, Some(part)));
+    let plain = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
+    if !plain(whole) || (whole.len() > 1 && whole.starts_with('0')) || !part.is_none_or(plain) {
+        return None;
+    }
+    let sent = Decimal::from_str_exact(text).ok()?;
+    let negative_nothing = sent.is_zero() && text.starts_with('-');
+    (!negative_nothing).then_some(())?;
+    Some((money(value)?, Money(sent)))
+}
+
+impl Input for NewOrder {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let days = fields.get("schedule_impact_days", whole(0, i32::MAX.into()))?.or(0)?;
+        let written =
+            |value: &Value| value.as_str().filter(|text| text.chars().count() <= 50).and_then(|_| as_sent(value));
+        Ok(Self {
+            project: fields.get("project_id", id)?.required()?,
+            title: fields.get("title", stripped(1, 255))?.required()?,
+            description: fields.get("description", stripped(0, 5000))?.or(String::new())?,
+            reason_category: fields.get("reason_category", one_of(&REASONS))?.or(REASONS[0].to_owned())?,
+            variation_type: fields.get("variation_type", one_of(&TYPES))?.optional(),
+            days: i32::try_from(days).map_err(|_| Stop::Forward("a large number of days"))?,
+            currency: fields.get("currency", stripped(0, 10))?.or(String::new())?,
+            impact: fields.get("cost_impact", written)?.optional(),
+            metadata: fields.get("metadata", record)?.or(Record::new())?,
+        })
+    }
+}
+
+/// `create_order`: the next code of the project, its currency, the rules, and a warning when the
+/// project has variation orders that may cover the same scope.
+pub async fn create(ctx: Ctx, user: Principal, new: NewOrder, mut change: Change) -> Result<Written, Stop> {
+    if SERVERS.iter().any(|key| new.metadata.contains_key(*key)) {
+        return Err(Stop::Forward("metadata that Python fills or reads itself"));
+    }
+    let currency = if new.currency.is_empty() {
+        let of_project: Option<Option<String>> =
+            sqlx::query_scalar("SELECT currency FROM oe_projects_project WHERE id = $1")
+                .bind(&new.project)
+                .fetch_optional(change.db())
+                .await?;
+        of_project.flatten().unwrap_or_default()
+    } else {
+        new.currency
+    };
+    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM oe_changeorders_order WHERE project_id = $1")
+        .bind(&new.project)
+        .fetch_one(change.db())
+        .await?;
+    let code = format!("CO-{:03}", count + 1);
+    let order = new_id();
+    let (impact, shown) = new.impact.unwrap_or((Num::ZERO, Money(Decimal::ZERO)));
+    let subject = Subject {
+        id: String::new(),
+        project: new.project.clone(),
+        code: code.clone(),
+        status: (String::new(), "draft".to_owned()),
+        impact,
+        currency: currency.clone(),
+        quantum: Num::new(1, places(&ctx, &currency)?),
+        days: new.days.into(),
+        linked: Vec::new(),
+        allocations: Vec::new(),
+        lines: Vec::new(),
+    };
+    RULES.gate_money(&ctx, "create", &subject, None)?;
+    let active: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM oe_variations_order WHERE project_id = $1 \
+         AND status NOT IN ('rejected', 'cancelled', 'voided')",
+    )
+    .bind(&new.project)
+    .fetch_one(change.db())
+    .await?;
+    let mut metadata = new.metadata;
+    if active > 0 {
+        let warning = format!(
+            "This project has {active} active variation order(s). If this change order covers scope already \
+             handled by a variation, consider linking it to the variation order instead to avoid duplicate \
+             commercial values."
+        );
+        metadata.insert("standalone_overlap_warning".to_owned(), Value::String(warning));
+    }
+    let metadata = Value::Object(metadata);
+    if !alike(&metadata) {
+        return Err(Stop::Forward("metadata that may be stored in another form"));
+    }
+    // A code taken meanwhile is Python's to answer: it tries the next one.
+    sqlx::query(
+        "INSERT INTO oe_changeorders_order (id, created_at, updated_at, project_id, code, title, description, \
+         reason_category, variation_type, status, schedule_impact_days, currency, cost_impact, metadata, \
+         linked_po_ids, linked_rfi_ids) SELECT $1, t, t, $2, $3, $4, $5, $6, $7, 'draft', $8, $9, \
+         $10::text::numeric, $11::text::json, '[]', '[]' FROM clock_timestamp() t",
+    )
+    .bind(&order)
+    .bind(&new.project)
+    .bind(&code)
+    .bind(&new.title)
+    .bind(&new.description)
+    .bind(&new.reason_category)
+    .bind(&new.variation_type)
+    .bind(new.days)
+    .bind(&currency)
+    .bind(impact.to_string())
+    .bind(dumps(&metadata))
+    .execute(change.db())
+    .await
+    .map_err(failed)?;
+    let row: crate::Order = sqlx::query_as(ONE).bind(&order).fetch_one(change.db()).await.map_err(failed)?;
+    let mut row = finished(&ctx, vec![row]).await?.remove(0);
+    row.cost_impact = shown;
+    row.metadata = Stored::sent(metadata)?;
+    let history = History::Full(Box::new(Entry {
+        to: Some("draft".to_owned()),
+        ..Entry::of(Activity {
+            entity_type: "change_order",
+            entity_id: order,
+            action: "created",
+            module: None,
+            metadata: Record::new(),
+        })
+    }));
+    let reply = Reply::json(&row)?.created();
+    Ok(change.done(reply, history, Events::Silent("Python publishes no event")))
+}
 
 pub async fn delete(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let id = ctx.id("order_id")?;
