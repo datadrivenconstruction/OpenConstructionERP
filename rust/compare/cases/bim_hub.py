@@ -283,7 +283,7 @@ async def seed(world: World) -> None:
 
     world.objects["model_newer"] = await add(
         "oe_bim_model",
-        project_id=world.projects["shared"],
+        project_id=world.projects["mine"],
         name="Model Ü newer",
         version="2",
         status="ready",
@@ -297,6 +297,16 @@ async def seed(world: World) -> None:
         origin_offset={"x": 0.0, "y": 0.0, "z": 0.0},
         shared_units="m",
         version_number=1,
+    )
+    await add(
+        "oe_bim_federation_model",
+        federation_id=own,
+        bim_model_id=models["mine"],
+        discipline="other",
+        visible=True,
+        z_order=0,
+        opacity=1.0,
+        pin_mode="pinned",
     )
     entry = {"bim_model_id": models["mine"], "discipline": "mep", "visible": False, "opacity": 0.5, "z_order": 2}
     await add(
@@ -451,7 +461,7 @@ WRITES = [
     write(
         "member switched",
         "POST",
-        FEDERATION + "/models/{model_shared}/switch",
+        FEDERATIONS + "{federation_mine}/models/{model_mine}/switch",
         {"target_model_id": "{model_newer}"},
         leaves={
             "UPDATE oe_bim_federation_model": 1,
@@ -464,7 +474,7 @@ WRITES = [
         "POST",
         FEDERATIONS + "{federation_mine}/versions/1/restore",
         leaves={
-            "INSERT oe_bim_federation_model": 1,
+            "UPDATE oe_bim_federation_model": 1,
             "INSERT oe_bim_federation_version": 1,
             "UPDATE oe_bim_federation": 1,
         },
