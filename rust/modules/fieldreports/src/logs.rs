@@ -11,16 +11,16 @@ use crate::check;
 /// Unlike the other records, the logs show the extra fields under the name `metadata_`.
 #[derive(Serialize, sqlx::FromRow)]
 pub(crate) struct Workers {
-    id: Id,
+    pub id: Id,
     pub field_report_id: Id,
     pub worker_type: String,
-    company: Option<String>,
+    pub company: Option<String>,
     pub headcount: i32,
     pub hours_worked: String,
     pub overtime_hours: String,
-    wbs_id: Option<String>,
-    cost_category: Option<String>,
-    metadata_: Stored<Record>,
+    pub wbs_id: Option<String>,
+    pub cost_category: Option<String>,
+    pub metadata_: Stored<Record>,
     created_at: String,
     updated_at: String,
 }
@@ -50,7 +50,7 @@ pub async fn workforce(ctx: Ctx, user: Principal) -> Outcome {
 
 #[derive(Serialize, sqlx::FromRow)]
 pub(crate) struct Machines {
-    id: Id,
+    pub id: Id,
     pub field_report_id: Id,
     pub equipment_description: String,
     equipment_type: Option<String>,

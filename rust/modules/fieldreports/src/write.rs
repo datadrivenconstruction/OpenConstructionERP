@@ -14,7 +14,7 @@ use serde_json::Value;
 use crate::templates::{Template, field, finished, templates};
 
 const TABLE: &str = "oe_fieldreports_template";
-const REPORT_TYPES: [&str; 4] = ["daily", "inspection", "safety", "concrete_pour"];
+pub(crate) const REPORT_TYPES: [&str; 4] = ["daily", "inspection", "safety", "concrete_pour"];
 
 pub(crate) fn done(change: Change, reply: Reply) -> Written {
     change.done(

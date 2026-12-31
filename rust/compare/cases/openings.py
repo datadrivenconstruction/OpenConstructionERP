@@ -137,7 +137,9 @@ CASES = [
 # -- delete_opening ------------------------------------------------------------------------------
 
 OPENINGS = "oe_openings_request"
-DRAFT, ASKED, THEIRS, SENT, BUILT, REFUSED = (f"0be40000-0000-4000-8000-0000000000{n:02}" for n in range(1, 7))
+DRAFT, ASKED, THEIRS, SENT, BUILT, REFUSED, OWN, REVIEWED, PASSED, SEALED = (
+    f"0be40000-0000-4000-8000-0000000000{n:02}" for n in range(1, 11)
+)
 #: What a request holds besides its status: a sent one that is good, a refused one without a reason.
 STORED = {
     "submitted": {
@@ -146,6 +148,7 @@ STORED = {
         "history": json.dumps([{"rev": 0, "changes": {"x": [None, 1.5]}, "note": "\u00dc"}]), "revision": 1,
     },
     "rejected": {"shape": "", "title": "Kept", "level": "L1"},
+    "built": {"shape": "round", "diameter_mm": Decimal(200)},
 }  # fmt: skip
 _read_seed = seed
 
@@ -166,11 +169,30 @@ async def seed(world: World) -> None:  # noqa: F811
             OPENINGS, id=id, project_id=world.projects[project], seq=seq, number=f"W-{id[-2:]}", status=status,
             **{"metadata": "{}", "history": "[]"} | STORED.get(status, {}),
         )  # fmt: skip
+    size = {"shape": "round", "diameter_mm": Decimal(200), "metadata": "{}", "history": "[]"}
+    for seq, (id, project, status, more) in enumerate(
+        (
+            (OWN, "own", "draft", {}),
+            (REVIEWED, "own", "under_review", {"created_by": world.people["lead"], "decision_note": ""}),
+            (PASSED, "own", "approved", {}),
+            (SEALED, "own", "approved", {"firestop_required": True}),
+        ),
+        10,
+    ):
+        await world.fill(
+            OPENINGS, id=id, project_id=world.projects[project], seq=seq, number=f"W-{id[-2:]}", status=status,
+            title="Core", **size | more,
+        )  # fmt: skip
 
 
 ONE_OPENING = ROOT + "{opening_id}"
-BASE = {"DELETE " + ONE_OPENING: ROOT + DRAFT, "PATCH " + ONE_OPENING: ROOT + DRAFT}
-BODY = {"PATCH " + ONE_OPENING: {"title": "New"}}
+MOVE = "POST " + ONE_OPENING + "/transition/"
+BASE = {
+    "DELETE " + ONE_OPENING: ROOT + DRAFT,
+    "PATCH " + ONE_OPENING: ROOT + DRAFT,
+    MOVE: f"{ROOT}{DRAFT}/transition/",
+}
+BODY = {"PATCH " + ONE_OPENING: {"title": "New"}, MOVE: {"to_status": "withdrawn"}}
 
 
 def delete(name: str, id: str, expect: int = 204, who: str = "manager", **how) -> Case:
@@ -260,4 +282,37 @@ CASES += [
     edit("by a viewer", {"title": "x"}, 403, who="viewer"),
     edit("twice", {"title": "x"}, again=200, leaves={f"UPDATE {OPENINGS}": 1}),
     edit("at once", {"title": "x"}, together=3, leaves={f"UPDATE {OPENINGS}": 1}),
+]
+
+
+# -- transition_opening --------------------------------------------------------------------------
+
+
+def move(
+    name: str, to: str, id: str = OWN, expect: int = 200, who: str = "lead", note: str | None = None, **how: object
+) -> Case:
+    if expect:
+        how.setdefault("leaves", {f"UPDATE {OPENINGS}": 1} if expect == 200 else {})
+    body = {"to_status": to, "note": note}
+    return Case(f"move: {name}", f"{ROOT}{id}/transition/", method="POST", expect=expect, who=who, body=body, **how)
+
+
+CASES += [
+    move("submitted by the owner", "submitted", check=lambda body: body["due_date"] and body["submitted_at"]),
+    move("withdrawn", "withdrawn", note="Not \u00fc", check=lambda body: body["history"][-1]["note"] == "Not \u00fc"),
+    move("submitted without a size", "submitted", DRAFT, 0, "ann"),
+    move("back to draft", "draft", SENT, who="ann", check=lambda body: body["revision"] == 2),
+    move("approved by who asked", "approved", REVIEWED),
+    move("rejected without a reason", "rejected", REVIEWED, 422),
+    move("rejected without a reason, German", "rejected", REVIEWED, 422, headers=GERMAN),
+    move("rejected", "rejected", REVIEWED, note="Too near the beam"),
+    move("built", "built", PASSED),
+    move("built with a seal", "built", SEALED, by="python", leaves=None),
+    move("verified", "verified", BUILT, who="ann"),
+    move("a step left out", "approved", OWN, 409, by="python"),
+    move("resolved by hand", "resolved", OWN, 409, by="python"),
+    move("a status that is none", "lost", OWN, 422, by="python"),
+    move("approved by an editor", "approved", REVIEWED, 403, "ann", by="python"),
+    move("a foreign one", "withdrawn", THEIRS, 404),
+    move("by a viewer", "withdrawn", DRAFT, 403, "viewer", by="python"),
 ]

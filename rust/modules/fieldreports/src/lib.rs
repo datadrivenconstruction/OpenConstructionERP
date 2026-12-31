@@ -2,6 +2,7 @@
 
 mod lines;
 mod logs;
+mod reports;
 mod rules;
 mod summary;
 mod templates;
@@ -9,7 +10,7 @@ mod write;
 
 use http::{Method, StatusCode};
 use oe_core::{
-    Access, Ctx, Db, Module, Outcome, Principal, Refusal, Reply, Rule, State, Stop, moment, projects,
+    Access, Ctx, Db, Finding, Module, Outcome, Principal, Refusal, Reply, Rule, State, Stop, moment, projects,
     stored::{Fraction, Id, Record, Stored, failed},
 };
 use serde::Serialize;
@@ -74,7 +75,7 @@ pub fn module() -> Module {
             State::On,
             write::delete_equipment,
         );
-    lines::declare(module, change)
+    reports::declare(lines::declare(module, change), change)
 }
 
 #[derive(Serialize, sqlx::FromRow)]
@@ -112,7 +113,7 @@ struct Report {
     updated_at: String,
     /// Only a write finds something here.
     #[sqlx(skip)]
-    validation_warnings: [(); 0],
+    validation_warnings: Vec<Finding>,
 }
 
 macro_rules! rows {

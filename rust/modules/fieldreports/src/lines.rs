@@ -153,12 +153,20 @@ async fn opened(ctx: &Ctx, user: &Principal, change: &mut Change, id: &str) -> R
             .await
             .map_err(failed)?;
     let today = OffsetDateTime::now_utc().date();
-    Ok(Report { id: id.to_owned(), draft: status == "draft", date, delays, delay_hours: delay_hours.0, today })
+    Ok(Report {
+        id: id.to_owned(),
+        draft: status == "draft",
+        left: None,
+        date,
+        delays,
+        delay_hours: delay_hours.0,
+        today,
+    })
 }
 
 fn judge(ctx: &Ctx, operation: &str, report: Report, new: Line, old: Option<Line>) -> Result<(), Stop> {
-    let stored = old.map(|line| Subject { report: report.clone(), line });
-    RULES.gate_quality(ctx, (operation, GATE), &Subject { report, line: new }, stored.as_ref())?;
+    let stored = old.map(|line| Subject { report: report.clone(), lines: vec![line] });
+    RULES.gate_quality(ctx, (operation, GATE), &Subject { report, lines: vec![new] }, stored.as_ref())?;
     Ok(())
 }
 

@@ -1,5 +1,5 @@
-//! One transmittal with its recipients and items, and the writes on drafts. Issuing and the covering
-//! sheet stay with Python.
+//! One transmittal with its recipients and items, and the writes on drafts, up to the issue. The
+//! covering sheet stays with Python.
 
 mod gated;
 mod rules;

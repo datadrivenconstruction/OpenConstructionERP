@@ -7,7 +7,12 @@ from typing import Any
 from kit import Case, World
 
 PREFIX = "oe_transmittals_"
-TABLES = [PREFIX + "item", PREFIX + "recipient", PREFIX + "transmittal"]
+TABLES = [
+    PREFIX + "item",
+    PREFIX + "recipient",
+    PREFIX + "transmittal",
+    "oe_cde_project_org",
+]
 ROOT = "/api/v1/transmittals/"
 MAIN, RECIPIENT, ITEMS = TABLES[2], TABLES[1], TABLES[0]
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
@@ -59,8 +64,37 @@ async def seed(world: World) -> None:
     await drafts(world)
 
 
+READY, NOBODY, VAGUE, REVISED, ORGANISATION = (WRITTEN.format(i) for i in range(30, 35))
+
+
+async def to_issue(world: World) -> None:
+    """Drafts to issue, and the organisation a user drafts for."""
+    for id, due in ((READY, "2026-06-01"), (NOBODY, None), (VAGUE, None), (REVISED, None)):
+        await world.fill(
+            MAIN, id=id, project_id=world.projects["mine"], transmittal_number=f"TR-{id[-2:]}", subject="Pl\u00e4ne",
+            purpose_code="for_review", status="draft", metadata="{}", response_due_date=due,
+            created_by=world.people["lead"] if id == READY else None,
+        )  # fmt: skip
+    for user in ("ben", "ann"):
+        await world.fill(RECIPIENT, transmittal_id=READY, recipient_user_id=world.people[user], created_at=START)
+    await world.fill(RECIPIENT, transmittal_id=READY, recipient_name="Site", action_required="Check")
+    await world.fill(RECIPIENT, transmittal_id=VAGUE, recipient_name=" ", action_required="Check")
+    await world.fill(RECIPIENT, transmittal_id=REVISED, recipient_name="Site", action_required="Check")
+    await world.fill(ITEMS, transmittal_id=READY, item_number=1, description="Plan")
+    await world.fill(ITEMS, transmittal_id=VAGUE, item_number=4, description=" ")
+    await world.fill(ITEMS, transmittal_id=REVISED, item_number=1, revision_id=UNKNOWN)
+    project = world.projects["company"]
+    team = await world.fill("oe_teams_team", project_id=project, name="Planner", metadata="{}")
+    await world.fill("oe_teams_membership", team_id=team, user_id=world.people["lead"])
+    await world.fill(
+        "oe_cde_project_org", id=ORGANISATION, project_id=project, team_id=team, code="PLA", name="Planner \u00dc",
+        status="active", metadata="{}",
+    )  # fmt: skip
+
+
 async def drafts(world: World) -> None:
     """What the writes work on."""
+    await to_issue(world)
     for id, project, locked in (
         (DRAFT, "mine", False),
         (ISSUED, "mine", True),
@@ -98,8 +132,14 @@ BASE = {
     "DELETE " + ONE_RECIPIENT: f"{ROOT}{DRAFT}/recipients/{THERE}",
     "DELETE " + ONE: ROOT + DRAFT,
     "PATCH " + ONE: ROOT + DRAFT,
+    "POST " + ONE + "/issue/": f"{ROOT}{READY}/issue/",
 }
-BODY = {"POST " + RECIPIENTS: {"recipient_name": "New"}, "PATCH " + ONE: {"subject": "New"}}
+FIRST = {"subject": "New", "purpose_code": "for_review"}
+BODY = {
+    "POST " + RECIPIENTS: {"recipient_name": "New"},
+    "PATCH " + ONE: {"subject": "New"},
+    "POST " + ROOT: {"project_id": "{project_id}", **FIRST},
+}
 
 
 def case(name: str, method: str, path: str, expect: int, **how: Any) -> Case:
@@ -210,4 +250,65 @@ CASES += [
     edit("by a viewer", {"subject": "x"}, 403, id=BARE, who="viewer"),
     edit("twice", {"subject": "x"}, again=200, leaves={f"UPDATE {MAIN}": 2}),
     edit("at once", {"subject": "x"}, together=3),
+]
+
+
+def draft(name: str, body: dict[str, Any], expect: int = 201, project: str = "{mine}", **how: Any) -> Case:
+    if expect == 201 and "again" not in how and "together" not in how:
+        lines = {RECIPIENT: len(body.get("recipients", [])), ITEMS: len(body.get("items", []))}
+        how.setdefault("leaves", {f"INSERT {MAIN}": 1} | {f"INSERT {table}": n for table, n in lines.items() if n})
+    return case(f"new: {name}", "POST", "", expect, body={"project_id": project, **FIRST, **body}, **how)
+
+
+def numbered(number: str):  # noqa: ANN201
+    return lambda body: body["transmittal_number"] == number
+
+
+def issue(name: str, id: str, expect: int = 200, **how: Any) -> Case:
+    return case(f"issue: {name}", "POST", f"{id}/issue/", expect, **how)
+
+
+WEEK = {"issued_date": "2026-02-25", "metadata": {"response_period_days": 7}}
+CASES += [
+    draft("the least", {}, check=numbered("TR-034")),
+    draft(
+        "every field",
+        {
+            "subject": " Pl\u00e4ne ", "sender_org_id": UNKNOWN, "purpose_code": "for_tender",
+            "issued_date": "2026-05-06", "response_due_date": "2026-05-06", "cover_note": " a\nb ",
+            "metadata": {"numbering_prefix": " P1 ", "numbering_pad": 5, "z": [1.5]},
+            "recipients": [EVERY, {}], "items": [{"item_number": 2, "description": " x "}, {"item_number": 1}],
+        },
+        check=numbered("P1-00001"),
+    ),  # fmt: skip
+    draft("due a week later", WEEK, check=lambda body: body["response_due_date"] == "2026-03-04"),
+    draft("due in less than no time", {**WEEK, "metadata": {"response_period_days": -1}}, 422, by="python"),
+    draft("a period without a day", {"metadata": {"response_period_days": 7}}),
+    draft(
+        "for an organisation",
+        {"items": [{"item_number": 1, "document_id": DOCUMENT}], "metadata": {"a": 1}},
+        project="{company}",
+        who="lead",
+        check=lambda body: body["sender_org_id"] == ORGANISATION and body["metadata"]["originator_code"] == "PLA",
+    ),
+    draft("a document of others", {"items": [{"item_number": 1, "document_id": DOCUMENT}]}, 422, by="python"),
+    draft("a number twice", SENT_TWICE, 422),
+    draft("a number twice, German", SENT_TWICE, 422, headers=GERMAN),
+    draft("due before it is sent", {"issued_date": "2026-05-06", "response_due_date": "2026-05-05"}, 422, by="python"),
+    draft("no subject", {"subject": " "}, 422, by="python"),
+    draft("no purpose", {"purpose_code": None}, 422, by="python"),
+    draft("a null for the items", {"items": None}, 422, by="python"),
+    draft("a foreign project", {}, 404, project="{foreign}", who="stranger"),
+    draft("by a viewer", {}, 403, who="viewer"),
+    draft("twice", {}, again=201, leaves={f"INSERT {MAIN}": 2}),
+    issue("a good one", READY, check=lambda body: body["status"] == "issued" and body["is_locked"]),
+    issue("nothing in it", NOBODY, 422, by="python"),
+    issue("a vague one", VAGUE, 422),
+    issue("a vague one, German", VAGUE, 422, headers=GERMAN),
+    issue("a revision others look at", REVISED, 0, by="python"),
+    issue("once issued", ISSUED, 409, by="python"),
+    issue("a foreign one", THEIRS, 404),
+    issue("no such one", UNKNOWN, 404, by="python"),
+    issue("by a viewer", BARE, 403, who="viewer"),
+    issue("twice", READY, again=409),
 ]

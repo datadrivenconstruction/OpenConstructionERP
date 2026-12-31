@@ -21,7 +21,7 @@ const SYSTEMS: &[&str] = &["duct", "pipe", "cable_tray", "conduit", "busbar", "s
 const NONE_TAKEN: Stop = Stop::Forward("a null for a column that takes none");
 
 #[derive(Clone, Copy)]
-enum Kind {
+pub(crate) enum Kind {
     /// A text of this length at most, in a column that takes a null.
     Text(usize),
     /// The same in a column that takes none.
@@ -77,7 +77,7 @@ const FIELDS: [(&str, Kind); 35] = [
 ];
 
 /// A value as the history and the answer write it, and a number also as it was sent, for the rules.
-struct Sent {
+pub(crate) struct Sent {
     json: Value,
     number: Option<Num>,
 }
@@ -136,7 +136,7 @@ impl Kind {
     }
 }
 
-struct Edit {
+pub(crate) struct Edit {
     name: &'static str,
     kind: Kind,
     new: Sent,
@@ -167,7 +167,7 @@ impl Input for Edits {
 }
 
 /// The opening with some fields edited, as the rules see it.
-fn state(old: &Map<String, Value>, edits: &[Edit], today: time::Date) -> Result<Subject, Stop> {
+pub(crate) fn state(old: &Map<String, Value>, edits: &[Edit], today: time::Date) -> Result<Subject, Stop> {
     let edited = |name: &str| edits.iter().find(|edit| edit.name == name);
     let value = |name: &str| edited(name).map(|edit| &edit.new.json).or_else(|| old.get(name));
     let text = |name: &str| value(name).and_then(Value::as_str).map(str::to_owned);
@@ -207,13 +207,13 @@ fn stored(value: Value) -> Option<String> {
     }
 }
 
-async fn found(id: &str, change: &mut Change) -> Result<Opening, Stop> {
+pub(crate) async fn found(id: &str, change: &mut Change) -> Result<Opening, Stop> {
     let row: Opening =
         sqlx::query_as(openings!("WHERE t.id = $1")).bind(id).fetch_one(change.db()).await.map_err(failed)?;
     Ok(row.ready())
 }
 
-fn unreadable(_: serde_json::Error) -> Stop {
+pub(crate) fn unreadable(_: serde_json::Error) -> Stop {
     Stop::Forward("an opening that is no record")
 }
 

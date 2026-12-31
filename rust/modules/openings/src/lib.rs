@@ -43,6 +43,15 @@ pub fn module() -> Module {
             State::On,
             gated::update_opening,
         )
+        // It publishes an event, and waits for the proof of the way events take.
+        .write_body(
+            "transition_opening",
+            Method::POST,
+            "/api/v1/openings/{opening_id}/transition/",
+            one,
+            State::Off,
+            transition::transition_opening,
+        )
 }
 
 #[derive(Serialize, FromRow)]
@@ -487,4 +496,5 @@ mod tests {
 // Last, so that the macros above are in scope.
 mod gated;
 mod rules;
+mod transition;
 mod write;

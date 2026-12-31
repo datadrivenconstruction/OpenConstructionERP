@@ -11,6 +11,7 @@ TABLES = [
     "oe_fieldreports_equipment",
     "oe_fieldreports_report",
     "oe_fieldreports_template",
+    "oe_documents_document",
 ]
 ROOT = "/api/v1/fieldreports"
 REPORTS = ROOT + "/reports/"
@@ -23,6 +24,8 @@ LOGGED, WORKER, MACHINE, THEIRS = (f"f1e20000-0000-4000-8000-00000000000{i}" for
 #: Two documents of the shared project and one of another.
 PLAN, PHOTO, ELSEWHERE = (f"f1e30000-0000-4000-8000-00000000000{i}" for i in range(3))
 LINK = REPORTS + "{report_id}/link-documents/"
+#: Reports to submit and to approve, one of them silent, and a document of the project of the first.
+HANDED_IN, SILENT, PLAIN_CREW, PAPER, THEIR_PAPER = (f"f1e40000-0000-4000-8000-00000000000{i}" for i in range(5))
 
 QUERY = {REPORTS + "calendar/": "&month=2026-05"}
 BASE = {
@@ -35,6 +38,9 @@ BASE = {
     "PATCH " + ROOT + "/equipment/{entry_id}": f"{ROOT}/equipment/{MACHINE}",
     "POST " + REPORTS + "{report_id}/workforce/": f"{REPORTS}{LOGGED}/workforce/",
     "POST " + REPORTS + "{report_id}/equipment/": f"{REPORTS}{LOGGED}/equipment/",
+    "POST " + REPORTS + "{report_id}/link-documents/": f"{REPORTS}{LOGGED}/link-documents/",
+    "POST " + REPORTS + "{report_id}/submit/": f"{REPORTS}{LOGGED}/submit/",
+    "POST " + REPORTS + "{report_id}/approve/": f"{REPORTS}{HANDED_IN}/approve/",
 }
 BODY = {
     "POST " + ROOT + "/templates/": {
@@ -42,6 +48,8 @@ BODY = {
         "name": " Weekly ",
         "fields": [{"key": "crew", "label": "Crew", "type": "number"}],
     },
+    "POST " + REPORTS: {"project_id": "{project_id}", "report_date": "2026-05-06"},
+    "POST " + REPORTS + "{report_id}/link-documents/": {"document_ids": ["a note"]},
     "PATCH " + ROOT + "/templates/{template_id}": {"name": "Renamed"},
     "PATCH " + ROOT + "/workforce/{entry_id}": {"headcount": 2},
     "PATCH " + ROOT + "/equipment/{entry_id}": {"hours_standby": "2"},
@@ -132,6 +140,23 @@ async def broken(world: World) -> None:
     await world.fill(
         "oe_fieldreports_equipment", id=LONG_KIT, equipment_description="crane", hours_operational="30", **values
     )
+
+
+async def to_submit(world: World) -> None:
+    crew = [{"trade": "mason", "count": 2, "hours": 7.5}, {"worker_type": "x", "hours": "3", "cost_rate": 1.5}]
+    said = {"work_performed": "Walls", "created_by": world.people["ann"]}
+    await report(world, "shared", date(2019, 3, 4), id=HANDED_IN, status="submitted", **said)
+    await report(world, "shared", date(2019, 3, 5), id=SILENT, delay_hours=1.5)
+    await report(
+        world, "shared", date(2019, 3, 6), id=PLAIN_CREW, workforce=json.dumps(crew), safety_incidents=" cut ",
+        metadata=json.dumps({"schedule_progress": [{"activity_id": "a", "percent": 5}]}),
+    )  # fmt: skip
+    await world.fill(
+        "oe_fieldreports_workforce", field_report_id=HANDED_IN, worker_type="mason", headcount=2, hours_worked="16",
+        overtime_hours="1.5", metadata=json.dumps({"resource_id": "r", "cost_rate": 42.5, "currency": "EUR"}),
+    )  # fmt: skip
+    for id, project in ((PAPER, "mine"), (THEIR_PAPER, "foreign")):
+        await world.fill("oe_documents_document", id=id, project_id=world.projects[project], name="Plan")
 
 
 async def seed(world: World) -> None:
@@ -230,6 +255,7 @@ async def seed(world: World) -> None:
         "UPDATE oe_fieldreports_template SET created_at = $1 WHERE id = $2", START + timedelta(days=1), TEMPLATE
     )
     await to_delete(world)
+    await to_submit(world)
     await broken(world)
     for table in TABLES:
         await world.db.execute(f"ANALYZE {table}")
@@ -616,4 +642,69 @@ CASES += [
             line(f"{new}: changed at once", table, one, change, together=3, leaves={f"UPDATE {table}": 3}),
         )
     ),
+]
+
+
+WHOLE = "oe_fieldreports_report"
+
+
+def write(name: str, body: dict[str, Any], expect: int = 201, project: str = "{mine}", **how: Any) -> Case:
+    if "again" not in how and "together" not in how:
+        how.setdefault("leaves", {f"INSERT {WHOLE}": 1} if expect == 201 else {})
+    body = {"project_id": project, "report_date": "2026-05-06", **body}
+    return Case(f"report: {name}", REPORTS, method="POST", expect=expect, body=body, **how)
+
+
+def move(name: str, id: str, step: str, expect: int = 200, body: Any = None, **how: Any) -> Case:
+    if expect not in (200, 0):
+        how.setdefault("leaves", {})
+    return Case(f"{step}: {name}", f"{REPORTS}{id}/{step}/", method="POST", expect=expect, body=body, **how)
+
+
+EVERY_PART = {
+    "report_date": "2026-05-05", "report_type": "concrete_pour", "weather_condition": "partly_cloudy",
+    "temperature_c": -3, "wind_speed": " 5 m/s ", "precipitation": "", "humidity": 100,
+    "workforce": [{"trade": " Maurer \u00dc ", "count": 3, "hours": 8, "other": 1}],
+    "equipment_on_site": [" Kran ", ""],
+    "work_performed": " Beton\nC30 ", "delays": " Regen ", "delay_hours": 2, "visitors": "v", "deliveries": "d",
+    "safety_incidents": "", "materials_used": ["Stahl"], "photos": ["a/b.jpg"], "notes": None, "signature_by": "S",
+    "signature_data": "data:image/png;base64,AA==", "metadata": {"z": 1, "a": [None, 0.5]}, "lat": None,
+}  # fmt: skip
+CASES += [
+    write("the least", {}, check=lambda body: body["status"] == "draft" and body["weather_condition"] == "clear"),
+    write("every part", EVERY_PART, check=lambda body: body["workforce"][0]["hours"] == 8.0),
+    write("a delay without a reason", {"delay_hours": 1.5}, check=lambda body: len(body["validation_warnings"]) == 1),
+    write("a day to come, German", {"report_date": "2099-01-01"}, headers=GERMAN),
+    write("a crew without sleep", {"workforce": [{"trade": "m", "count": 1, "hours": 25}]}, 422),
+    write("with coordinates", {"lat": 48.1, "lon": 11.5}, by="python"),
+    write("too cold", {"temperature_c": -101}, 422, by="python"),
+    write("weather that is none", {"weather_condition": "windy"}, 422, by="python"),
+    write("a signature that is none", {"signature_data": "x"}, 422, by="python"),
+    write("a crew without a trade", {"workforce": [{"count": 1, "hours": 8}]}, 422, by="python"),
+    write("no day", {"report_date": None}, 422, by="python"),
+    write("a foreign project", {}, 404, project="{foreign}", who="stranger"),
+    write("by a viewer", {}, 403, project="{shared}", who="viewer"),
+    write("twice", {}, again=201, leaves={f"INSERT {WHOLE}": 2}),
+    move("a document", LATE, "link-documents", body={"document_ids": [PAPER, PAPER]}, leaves={f"UPDATE {WHOLE}": 1}),
+    move("a note", LOGGED, "link-documents", body={"document_ids": [" a note "]}, leaves={f"UPDATE {WHOLE}": 1}),
+    move("a document and a note", LATE, "link-documents", 422, {"document_ids": [PAPER, "x"]}, by="python"),
+    move("a document of others", LOGGED, "link-documents", 422, {"document_ids": [THEIR_PAPER]}, by="python"),
+    move("none", LOGGED, "link-documents", 422, {"document_ids": []}, by="python"),
+    move("to an approved report", FULL, "link-documents", 400, {"document_ids": ["x"]}),
+    move("to a report of others", FOREIGN, "link-documents", 404, {"document_ids": ["x"]}, who="stranger"),
+    move("a report with a crew", LOGGED, "submit", leaves={f"UPDATE {WHOLE}": 1}),
+    move("a report with a free crew", PLAIN_CREW, "submit", leaves={f"UPDATE {WHOLE}": 1}),
+    move("one that says nothing", SILENT, "submit", 422),
+    move("one that says nothing, German", SILENT, "submit", 422, headers=GERMAN),
+    move("a broken one", LATE, "submit", 422),
+    move("an approved one", FULL, "submit", 400),
+    move("an unknown one", UNKNOWN, "submit", 404),
+    move("one of others", FOREIGN, "submit", 404, who="stranger"),
+    move("by a viewer", LOGGED, "submit", 403, who="viewer"),
+    move("twice", LOGGED, "submit", again=400),
+    move("one that was handed in", HANDED_IN, "approve", who="manager"),
+    move("a draft", LOGGED, "approve", 400, who="manager"),
+    move("an unknown one", UNKNOWN, "approve", 404, who="manager"),
+    move("by a viewer", HANDED_IN, "approve", 403, who="viewer"),
+    move("twice", HANDED_IN, "approve", who="manager", again=400),
 ]
