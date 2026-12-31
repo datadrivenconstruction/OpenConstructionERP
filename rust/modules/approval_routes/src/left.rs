@@ -31,13 +31,12 @@ impl Input for RoutePatch {
 
 /// Lock a route that may be changed: there is one, and it is no preset.
 async fn locked(change: &mut Change, id: &str) -> Result<(), Stop> {
-    let preset: Option<bool> = sqlx::query_scalar(
-        "SELECT system_key IS NOT NULL FROM oe_approval_routes_route WHERE id = $1 FOR UPDATE",
-    )
-    .bind(id)
-    .fetch_optional(change.db())
-    .await
-    .map_err(failed)?;
+    let preset: Option<bool> =
+        sqlx::query_scalar("SELECT system_key IS NOT NULL FROM oe_approval_routes_route WHERE id = $1 FOR UPDATE")
+            .bind(id)
+            .fetch_optional(change.db())
+            .await
+            .map_err(failed)?;
     if preset.ok_or(REFUSED)? {
         return Err(REFUSED);
     }
@@ -93,11 +92,12 @@ pub(crate) async fn delete_route(ctx: Ctx, user: Principal, mut change: Change) 
     let id = ctx.id("route_id")?;
     locked(&mut change, id).await?;
     template(&ctx, &user, id).await?;
-    let used: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM oe_approval_routes_instance WHERE route_id = $1)")
-        .bind(id)
-        .fetch_one(change.db())
-        .await
-        .map_err(failed)?;
+    let used: bool =
+        sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM oe_approval_routes_instance WHERE route_id = $1)")
+            .bind(id)
+            .fetch_one(change.db())
+            .await
+            .map_err(failed)?;
     if used {
         return Err(REFUSED);
     }
