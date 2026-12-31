@@ -9,48 +9,55 @@ use oe_core::{
 };
 use serde::Serialize;
 
-#[derive(Serialize, sqlx::FromRow)]
-struct Entry {
-    id: Id,
-    project_id: Id,
-    member: String,
-    member_id: Option<Id>,
-    bar_mark: String,
-    diameter_mm: String,
-    shape_standard: String,
-    shape_code: String,
-    dim_a: Option<String>,
-    dim_b: Option<String>,
-    dim_c: Option<String>,
-    dim_d: Option<String>,
-    dim_e: Option<String>,
-    members_count: i32,
-    bars_per_member: i32,
-    steel_grade: Option<String>,
-    lap_length_mm: Option<String>,
-    boq_position_id: Option<Id>,
-    notes: Option<String>,
-    cut_length_mm: String,
-    unit_weight_kg_m: String,
-    total_length_m: String,
-    weight_kg: String,
+#[derive(Clone, Serialize, sqlx::FromRow)]
+pub(crate) struct Entry {
+    pub(crate) id: Id,
+    pub(crate) project_id: Id,
+    pub(crate) member: String,
+    pub(crate) member_id: Option<Id>,
+    pub(crate) bar_mark: String,
+    pub(crate) diameter_mm: String,
+    pub(crate) shape_standard: String,
+    pub(crate) shape_code: String,
+    pub(crate) dim_a: Option<String>,
+    pub(crate) dim_b: Option<String>,
+    pub(crate) dim_c: Option<String>,
+    pub(crate) dim_d: Option<String>,
+    pub(crate) dim_e: Option<String>,
+    pub(crate) members_count: i32,
+    pub(crate) bars_per_member: i32,
+    pub(crate) steel_grade: Option<String>,
+    pub(crate) lap_length_mm: Option<String>,
+    pub(crate) boq_position_id: Option<Id>,
+    pub(crate) notes: Option<String>,
+    pub(crate) cut_length_mm: String,
+    pub(crate) unit_weight_kg_m: String,
+    pub(crate) total_length_m: String,
+    pub(crate) weight_kg: String,
 }
 
-const ENTRIES: &str = "\
-    SELECT id, project_id, member, member_id, bar_mark, diameter_mm::text AS diameter_mm, shape_standard, \
-           shape_code, dim_a::text AS dim_a, dim_b::text AS dim_b, dim_c::text AS dim_c, dim_d::text AS dim_d, \
-           dim_e::text AS dim_e, members_count, bars_per_member, steel_grade, \
-           lap_length_mm::text AS lap_length_mm, boq_position_id, notes, cut_length_mm::text AS cut_length_mm, \
-           unit_weight_kg_m::text AS unit_weight_kg_m, total_length_m::text AS total_length_m, \
-           weight_kg::text AS weight_kg \
-      FROM oe_rebar_bbs_entry WHERE project_id = $1 ORDER BY member, bar_mark, id";
+/// The columns of a bar mark, followed by the rest of the statement.
+macro_rules! bars {
+    ($tail:literal) => {
+        concat!(
+            "SELECT id, project_id, member, member_id, bar_mark, diameter_mm::text AS diameter_mm, shape_standard, ",
+            "shape_code, dim_a::text AS dim_a, dim_b::text AS dim_b, dim_c::text AS dim_c, dim_d::text AS dim_d, ",
+            "dim_e::text AS dim_e, members_count, bars_per_member, steel_grade, ",
+            "lap_length_mm::text AS lap_length_mm, boq_position_id, notes, cut_length_mm::text AS cut_length_mm, ",
+            "unit_weight_kg_m::text AS unit_weight_kg_m, total_length_m::text AS total_length_m, ",
+            "weight_kg::text AS weight_kg FROM oe_rebar_bbs_entry ",
+            $tail
+        )
+    };
+}
+pub(crate) use bars;
 
 #[derive(Serialize)]
-struct Total {
+pub(crate) struct Total {
     diameter_mm: String,
     bar_count: i64,
     total_length_m: Num,
-    weight_kg: Num,
+    pub(crate) weight_kg: Num,
 }
 
 #[derive(Serialize)]
@@ -60,13 +67,13 @@ struct Schedule {
     total_weight_kg: Num,
 }
 
-fn decimal(text: &str) -> Result<Num, Stop> {
+pub(crate) fn decimal(text: &str) -> Result<Num, Stop> {
     Num::read(text)?.ok_or(Stop::Forward("a stored amount that is no number"))
 }
 
 /// `str(Decimal(text).normalize())` for a positive stored number. Python writes a whole number that
 /// ends in zeros with an exponent, so 10.00 comes out as "1E+1". That is what its answer says today.
-fn normalized(text: &str) -> Result<String, Stop> {
+pub(crate) fn normalized(text: &str) -> Result<String, Stop> {
     if !decimal(text)?.is_positive() {
         return Err(Stop::Forward("a diameter that is not above zero"));
     }
@@ -82,7 +89,7 @@ fn normalized(text: &str) -> Result<String, Stop> {
 }
 
 /// Bars, length and weight per diameter, smallest diameter first, and the weight of everything.
-fn totals(rows: &[Entry]) -> Result<(Vec<Total>, Num), Stop> {
+pub(crate) fn totals(rows: &[Entry]) -> Result<(Vec<Total>, Num), Stop> {
     let mut found: Vec<(Num, Total)> = Vec::new();
     for row in rows {
         let diameter = decimal(&row.diameter_mm)?;
@@ -120,7 +127,11 @@ fn totals(rows: &[Entry]) -> Result<(Vec<Total>, Num), Stop> {
 }
 
 pub(crate) async fn list(ctx: Ctx, _: Principal) -> Outcome {
-    let items: Vec<Entry> = sqlx::query_as(ENTRIES).bind(ctx.project()?).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let items: Vec<Entry> = sqlx::query_as(bars!("WHERE project_id = $1 ORDER BY member, bar_mark, id"))
+        .bind(ctx.project()?)
+        .fetch_all(&ctx.pool)
+        .await
+        .map_err(failed)?;
     let (totals_by_diameter, total_weight_kg) = totals(&items)?;
     Reply::json(&Schedule { items, totals_by_diameter, total_weight_kg })
 }

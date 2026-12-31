@@ -145,12 +145,13 @@ class DrawingCurrentRule(_Rule):
         ]
 
 
-RULES: tuple[ValidationRule, ...] = (
-    TieCountMatchesZonesRule(),
-    ZonesDivideEvenlyRule(),
-    ZonesCoverHeightRule(),
-    DrawingCurrentRule(),
+RULE_CLASSES: tuple[type[ValidationRule], ...] = (
+    TieCountMatchesZonesRule,
+    ZonesDivideEvenlyRule,
+    ZonesCoverHeightRule,
+    DrawingCurrentRule,
 )
+RULES: tuple[ValidationRule, ...] = tuple(rule() for rule in RULE_CLASSES)
 
 
 def register_member_rules() -> None:

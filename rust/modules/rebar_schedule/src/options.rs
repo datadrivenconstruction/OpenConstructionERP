@@ -4,7 +4,7 @@ use oe_core::{Ctx, Outcome, Principal, Reply, stored::Id, stored::failed};
 use serde::Serialize;
 
 #[derive(Serialize, sqlx::FromRow)]
-struct Sheet {
+pub(crate) struct Sheet {
     id: Id,
     sheet_number: Option<String>,
     sheet_title: Option<String>,
@@ -12,7 +12,7 @@ struct Sheet {
 }
 
 #[derive(Serialize, sqlx::FromRow)]
-struct Inspection {
+pub(crate) struct Inspection {
     id: Id,
     inspection_number: String,
     title: String,

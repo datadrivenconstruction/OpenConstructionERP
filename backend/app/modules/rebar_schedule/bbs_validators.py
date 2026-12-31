@@ -221,12 +221,13 @@ class TotalVsBoqRule(_Rule):
         return out
 
 
-RULES: tuple[ValidationRule, ...] = (
-    LapLengthMinRule(),
-    UnitWeightRule(),
-    CutLengthCurrentRule(),
-    TotalVsBoqRule(),
+RULE_CLASSES: tuple[type[ValidationRule], ...] = (
+    LapLengthMinRule,
+    UnitWeightRule,
+    CutLengthCurrentRule,
+    TotalVsBoqRule,
 )
+RULES: tuple[ValidationRule, ...] = tuple(rule() for rule in RULE_CLASSES)
 
 
 def register_bbs_rules() -> None:

@@ -60,6 +60,8 @@ SETS: dict[str, tuple[str, str] | list[tuple[str, str]]] = {
     "cutting": ("app.modules.cutting.validators", "RULES"),
     "bid_no_bid": ("app.modules.bid_no_bid.validators", "RULE_CLASSES"),
     # A list is a set that several files register into, in the order they do.
+    "bar_bending_schedule": ("app.modules.rebar_schedule.bbs_validators", "RULE_CLASSES"),
+    "rebar_member": ("app.modules.rebar_schedule.member_validators", "RULE_CLASSES"),
     "pay_application": [
         ("app.modules.contracts.vat_regime_rules", "CLAIM_VAT_RULE_CLASSES"),
         ("app.modules.contracts.validators", "PAY_APPLICATION_RULES"),

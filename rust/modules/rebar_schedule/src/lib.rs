@@ -1,9 +1,14 @@
 //! Reinforcement: the imported bending files, their shapes and weights, the manual bar bending
-//! schedule, deleting a bar mark or a member, and the two fixed vocabularies. Decimals are written with the digits they are stored with.
+//! schedule with its checks, the member pages, and the two fixed vocabularies. Decimals are written
+//! with the digits they are stored with.
 
+mod bar;
 mod bbs;
+mod check;
 mod lists;
+mod member;
 mod options;
+mod shapes;
 mod write;
 
 use std::sync::LazyLock;
@@ -24,8 +29,67 @@ pub fn module() -> Module {
         permission: Some("rebar_schedule.edit"),
         reason: "the handler checks the project of the row",
     };
+    let added = Access::ProjectInBody { permission: Some("rebar_schedule.edit"), rule: Rule::Shared };
     // Python mounts the lists with and without the slash.
     Module::new("rebar_schedule")
+        .write_body("create_bbs_entry", Method::POST, "/api/v1/rebar-schedule/bbs", added, State::On, bar::create)
+        .write_body(
+            "create_bbs_entry_slash",
+            Method::POST,
+            "/api/v1/rebar-schedule/bbs/",
+            added,
+            State::On,
+            bar::create,
+        )
+        .write_body(
+            "update_bbs_entry",
+            Method::PATCH,
+            "/api/v1/rebar-schedule/bbs/{entry_id}",
+            change,
+            State::On,
+            bar::update,
+        )
+        .write_body("create_member", Method::POST, "/api/v1/rebar-schedule/members", added, State::On, member::create)
+        .write_body(
+            "create_member_slash",
+            Method::POST,
+            "/api/v1/rebar-schedule/members/",
+            added,
+            State::On,
+            member::create,
+        )
+        .write_body(
+            "update_member",
+            Method::PATCH,
+            "/api/v1/rebar-schedule/members/{member_id}",
+            change,
+            State::On,
+            member::update,
+        )
+        .write_body(
+            "link_member_bars",
+            Method::POST,
+            "/api/v1/rebar-schedule/members/{member_id}/bars",
+            change,
+            State::On,
+            member::link_bars,
+        )
+        .write(
+            "unlink_member_bar",
+            Method::DELETE,
+            "/api/v1/rebar-schedule/members/{member_id}/bars/{entry_id}",
+            change,
+            State::On,
+            member::unlink_bar,
+        )
+        .get("member_page", "/api/v1/rebar-schedule/members/page", of_project, State::On, member::read)
+        .reading(member::query)
+        .get("member_page_slash", "/api/v1/rebar-schedule/members/page/", of_project, State::On, member::read)
+        .reading(member::query)
+        .get("validate_bbs", "/api/v1/rebar-schedule/bbs/validation", of_project, State::On, check::validate)
+        .reading(check::query)
+        .get("validate_bbs_slash", "/api/v1/rebar-schedule/bbs/validation/", of_project, State::On, check::validate)
+        .reading(check::query)
         .write(
             "delete_bbs_entry",
             Method::DELETE,
