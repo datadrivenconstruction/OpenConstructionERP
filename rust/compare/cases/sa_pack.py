@@ -33,3 +33,21 @@ CASES += [
     Case("tax without an amount", VAT, expect=422, by="python"),
     Case("tax, no sign-in", VAT + "?amount=1", who=None, expect=401),
 ]
+
+SCORE = "/api/v1/sa-pack/pppfa/score/?bid_price={}&lowest_acceptable_price={}"
+
+
+def scored(name: str, bid: str, lowest: str, extra: str = "", **how) -> Case:  # noqa: ANN003
+    return Case(f"a score, {name}", SCORE.format(bid, lowest) + extra, method="POST", **how)
+
+
+CASES += [
+    scored("the lowest bid", "100", "100", "&preference_points=12.5"),
+    scored("a dearer bid", "125.50", "100", "&preference_points=30&system=90/10"),
+    scored("by the estimate", "1000", "800", "&estimated_value=60000000"),
+    scored("a bid beyond twice", "300", "100"),
+    scored("a quotient without end", "4", "3", by="python"),
+    scored("a bid below the lowest", "90", "100", expect=422, by="python"),
+    scored("of nothing", "0", "0", expect=422, by="python"),
+    scored("without a sign-in", "100", "100", who=None, expect=401),
+]

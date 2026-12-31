@@ -2,7 +2,9 @@
 
 use std::{collections::HashMap, sync::Arc};
 
-use http::StatusCode;
+mod pppfa;
+
+use http::{Method, StatusCode};
 use oe_core::{Access, Ctx, Module, Outcome, Principal, Refusal, Reply, State, Stop, ask, num::Num};
 use serde::Serialize;
 
@@ -14,6 +16,7 @@ pub fn module() -> Module {
         .shipped("list_provinces", "/api/v1/sa-pack/provinces/", Access::SignedIn)
         .shipped("pppfa_reference", "/api/v1/sa-pack/procurement/pppfa/", Access::SignedIn)
         .get("vat_calculate", "/api/v1/sa-pack/vat/calculate/", Access::SignedIn, State::On, vat)
+        .write("pppfa_score", Method::POST, "/api/v1/sa-pack/pppfa/score/", Access::SignedIn, State::On, pppfa::score)
 }
 
 const COUNTRY: &str = "ZA";
