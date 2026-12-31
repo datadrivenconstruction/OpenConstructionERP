@@ -2,6 +2,8 @@
 //! package and its dossiers show only what the caller's folders allow and stay in Python, as do
 //! the checks, whose messages are translated, and the downloads.
 
+mod write;
+
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, json, projects,
     stored::{Id, failed},
@@ -16,7 +18,7 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission: Some(read), rule: Rule::Shared };
     let by_record =
         Access::NoProject { permission: Some(read), reason: "the handler checks the project of the package" };
-    Module::new("closeout")
+    let reads = Module::new("closeout")
         .get(
             "get_dossier_config",
             "/api/v1/closeout/packages/{package_id}/dossier/config",
@@ -30,7 +32,8 @@ pub fn module() -> Module {
             of_project,
             State::On,
             targets,
-        )
+        );
+    write::declare(reads)
 }
 
 const CATEGORIES: [&str; 6] = ["as_built", "om_manual", "warranty", "commissioning", "punch_closure", "acceptance"];

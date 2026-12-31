@@ -1,11 +1,19 @@
-"""Close-out: the dossier checklist of a package and the delivery targets of a project."""
+"""Close-out: the checklist of a package, its dossier settings and the delivery targets of a project."""
 
 import json
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from kit import UNKNOWN, Case, World
 
-TABLES = ["oe_closeout_package", "oe_integrations_webhook", "oe_integrations_config"]
+TABLES = [
+    "oe_closeout_package",
+    "oe_closeout_slot",
+    "oe_closeout_binding",
+    "oe_documents_document",
+    "oe_integrations_webhook",
+    "oe_integrations_config",
+]
 API = "/api/v1/closeout/"
 CONFIG = API + "packages/{package_id}/dossier/config"
 BASE = {CONFIG: API + "projects/{shared}/dossier-targets"}
@@ -35,9 +43,21 @@ async def seed(world: World) -> None:
     }
     # Rows of other modules' settings live outside "shared".
     for minute, table, values in (
-        (1, "oe_integrations_webhook", {"name": "Bauherr", "url": "https://example.test/a", "user_id": ben}),
-        (2, "oe_integrations_webhook", {"name": "Aus", "url": "https://example.test/b", "is_active": False}),
-        (3, "oe_integrations_config", {"name": "Baustelle", "integration_type": "teams"}),
+        (
+            1,
+            "oe_integrations_webhook",
+            {"name": "Bauherr", "url": "https://example.test/a", "user_id": ben},
+        ),
+        (
+            2,
+            "oe_integrations_webhook",
+            {"name": "Aus", "url": "https://example.test/b", "is_active": False},
+        ),
+        (
+            3,
+            "oe_integrations_config",
+            {"name": "Baustelle", "integration_type": "teams"},
+        ),
         (4, "oe_integrations_config", {"name": "Post", "integration_type": "email"}),
     ):
         await world.add(
@@ -59,6 +79,216 @@ async def seed(world: World) -> None:
         co_bare=await package(world, "mine", None),
         co_junk=await package(world, "own", ["not", "a", "mapping"]),
     )
+    await checklist(world)
+
+
+async def slot(world: World, key: str, order: int, **values: Any) -> str:
+    row = {
+        "title": key,
+        "category": "other",
+        "source_kind": "cde_document",
+        "is_required": True,
+    }
+    return await world.fill(
+        "oe_closeout_slot",
+        package_id=world.objects["co_bare"],
+        slot_key=key,
+        ordinal=order,
+        **row | {"metadata": json.dumps({"z": 1, "a": 2})} | values,
+    )
+
+
+async def checklist(world: World) -> None:
+    """Three slots of my package: empty, bound and signed off."""
+    document = await world.fill(
+        "oe_documents_document",
+        project_id=world.projects["mine"],
+        name="Plan Süd.pdf",
+    )
+    elsewhere = await world.fill("oe_documents_document", project_id=world.projects["own"], name="fremd.pdf")
+    empty, bound, signed = [await slot(world, key, order) for order, key in enumerate(("empty", "bound", "signed"))]
+    for held, verified in ((bound, False), (signed, True)):
+        await world.fill(
+            "oe_closeout_binding",
+            slot_id=held,
+            document_id=document,
+            is_verified=verified,
+            verified_by=world.people["ben"] if verified else None,
+            verified_at="2026-05-06T07:08:09+00:00" if verified else None,
+        )
+    world.objects.update(
+        co_doc=document,
+        co_elsewhere=elsewhere,
+        sl_empty=empty,
+        sl_bound=bound,
+        sl_signed=signed,
+    )
+
+
+async def built(world: World) -> None:
+    await world.db.execute(
+        "UPDATE oe_closeout_package SET package_key = 'x/dossier.zip', last_built_at = '2026-05-06', "
+        "status = 'issued' WHERE id = $1",
+        world.objects["co_bare"],
+    )
+
+
+SLOTS = API + "packages/{co_bare}/slots"
+NEW_SLOT = {"slot_key": " fire ", "title": "Brandschutz", "metadata": {"z": 1, "a": 2}}
+EDITED = {"UPDATE oe_closeout_slot": 1, "UPDATE oe_closeout_package": 1}
+COUNTED = {"UPDATE oe_closeout_package": 1}
+
+
+def add(label: str, expect: int = 201, sent: Any = None, path: str = SLOTS, **how) -> Case:
+    body = NEW_SLOT if sent is None else sent
+    return Case(f"add slot, {label}", path, method="POST", body=body, expect=expect, **how)
+
+
+def act(label: str, method: str, record: str, tail: str = "", expect: int = 200, **how) -> Case:
+    return Case(
+        f"slot, {label}",
+        API + f"slots/{record}{tail}",
+        method=method,
+        expect=expect,
+        **how,
+    )
+
+
+def bind(label: str, sent: Any, expect: int = 200, record: str = "{sl_empty}", **how) -> Case:
+    return act(f"bind {label}", "POST", record, "/bind", expect, body=sent, **how)
+
+
+def verify(
+    label: str,
+    sent: Any,
+    expect: int = 200,
+    record: str = "{sl_bound}",
+    who: str = "admin",
+    **how,
+) -> Case:
+    return act(f"verify {label}", "POST", record, "/verify", expect, body=sent, who=who, **how)
+
+
+NEW_BINDING = {"INSERT oe_closeout_binding": 1, "UPDATE oe_closeout_package": 1}
+WRITE_CASES = [
+    add("plain", leaves={"INSERT oe_closeout_slot": 1, "UPDATE oe_closeout_package": 1}),
+    add(
+        "built package",
+        before=built,
+        leaves={"INSERT oe_closeout_slot": 1, "UPDATE oe_closeout_package": 1},
+    ),
+    add(
+        "generated",
+        sent={
+            "slot_key": "cobie",
+            "title": "COBie",
+            "source_kind": "generated",
+            "generated_artifact": "cobie_xlsx",
+            "is_required": False,
+            "ordinal": 9,
+        },
+    ),
+    add("taken key", 409, {"slot_key": "bound", "title": "Zweimal"}),
+    add("blank key", 422, {"slot_key": "   ", "title": "Leer"}),
+    add("no title", 422, {"slot_key": "x"}, by="python"),
+    add(
+        "unknown source",
+        422,
+        {"slot_key": "x", "title": "x", "source_kind": "fax"},
+        by="python",
+    ),
+    add("viewer", 403, who="viewer"),
+    add("someone else", 404, who="stranger"),
+    add("unknown package", 404, path=API + f"packages/{UNKNOWN}/slots"),
+    act(
+        "edit",
+        "PATCH",
+        "{sl_empty}",
+        body={"title": "Neu", "ordinal": 7, "metadata": {"b": 3}},
+        leaves=EDITED,
+    ),
+    act(
+        "edit nulls",
+        "PATCH",
+        "{sl_empty}",
+        body={"title": None, "metadata": None},
+        leaves=COUNTED,
+    ),
+    act(
+        "edit the same",
+        "PATCH",
+        "{sl_bound}",
+        body={"title": "bound", "metadata": {"a": 2}},
+        leaves=COUNTED,
+    ),
+    act(
+        "edit built",
+        "PATCH",
+        "{sl_signed}",
+        body={"is_required": False},
+        before=built,
+        leaves=EDITED,
+    ),
+    act("edit viewer", "PATCH", "{sl_empty}", expect=403, body={}, who="viewer"),
+    act("edit someone else", "PATCH", "{sl_empty}", expect=404, body={}, who="stranger"),
+    act("edit unknown", "PATCH", UNKNOWN, expect=404, body={}),
+    act(
+        "delete",
+        "DELETE",
+        "{sl_signed}",
+        expect=204,
+        who="admin",
+        leaves={
+            "DELETE oe_closeout_slot": 1,
+            "DELETE oe_closeout_binding": 1,
+            "UPDATE oe_closeout_package": 1,
+        },
+    ),
+    act("delete as editor", "DELETE", "{sl_empty}", expect=403),
+    act("delete unknown", "DELETE", UNKNOWN, expect=404, who="admin"),
+    bind("document", {"document_id": "{co_doc}"}, leaves=NEW_BINDING),
+    bind(
+        "link, signed",
+        {"external_url": " https://example.test/x ", "mark_verified": True},
+        leaves=NEW_BINDING,
+    ),
+    bind(
+        "replaces",
+        {"document_id": "{co_doc}", "metadata": {"z": 1}},
+        record="{sl_bound}",
+        leaves={"DELETE oe_closeout_binding": 1, **NEW_BINDING},
+    ),
+    bind("nothing", {"external_url": "  "}, 422),
+    bind("foreign document", {"document_id": "{co_elsewhere}"}, 404),
+    bind("unknown document", {"document_id": UNKNOWN}, 404),
+    bind("viewer", {"document_id": "{co_doc}"}, 403, who="viewer"),
+    bind("unknown slot", {"document_id": "{co_doc}"}, 404, record=UNKNOWN),
+    act(
+        "unbind",
+        "POST",
+        "{sl_bound}",
+        "/unbind",
+        leaves={"DELETE oe_closeout_binding": 1, **COUNTED},
+    ),
+    act("unbind empty", "POST", "{sl_empty}", "/unbind", leaves=COUNTED),
+    act("unbind viewer", "POST", "{sl_bound}", "/unbind", 403, who="viewer"),
+    act("unbind unknown", "POST", UNKNOWN, "/unbind", 404),
+    verify(
+        "on",
+        {},
+        leaves={"UPDATE oe_closeout_binding": 1, "UPDATE oe_closeout_package": 1},
+    ),
+    verify("off, already off", {"is_verified": False}, leaves=COUNTED),
+    verify(
+        "off",
+        {"is_verified": False},
+        record="{sl_signed}",
+        leaves={"UPDATE oe_closeout_binding": 1, "UPDATE oe_closeout_package": 1},
+    ),
+    verify("no evidence", {}, 409, record="{sl_empty}"),
+    verify("editor", {}, 403, who="ann"),
+    verify("unknown", {}, 404, record=UNKNOWN),
+]
 
 
 def config(label: str, record: str, expect: int = 200, **how) -> Case:
@@ -66,7 +296,12 @@ def config(label: str, record: str, expect: int = 200, **how) -> Case:
 
 
 def targets(label: str, project: str, expect: int = 200, **how) -> Case:
-    return Case(f"targets, {label}", API + f"projects/{project}/dossier-targets", expect=expect, **how)
+    return Case(
+        f"targets, {label}",
+        API + f"projects/{project}/dossier-targets",
+        expect=expect,
+        **how,
+    )
 
 
 EMPTY = [targets("none", "{shared}")]
@@ -81,4 +316,5 @@ CASES = [
     config("someone else", "{co_stored}", 404, who="stranger"),
     config("unknown", UNKNOWN, 404, by="python"),
     config("no id", "nothing", 0, by="python"),
+    *WRITE_CASES,
 ]
