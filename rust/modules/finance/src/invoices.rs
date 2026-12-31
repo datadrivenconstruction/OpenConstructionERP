@@ -394,6 +394,7 @@ async fn create_invoice(ctx: Ctx, user: Principal, sent: NewInvoice, mut change:
     answer.tax_amount = tax_text.to_owned();
     answer.retention_amount = sent.retention.clone();
     answer.amount_total = total;
+    answer.metadata = Stored::sent(Value::Object(sent.metadata.clone()))?;
     Ok(change.done(
         Reply::json(&answer)?.ordered_as(&sent.metadata)?.created(),
         History::Silent("Python writes none for a new invoice"),

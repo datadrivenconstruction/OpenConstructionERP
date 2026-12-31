@@ -1786,6 +1786,7 @@ CASES += [
     pay("held back", {"withholding_amount": "1"}, 0, expect=422, by="python"),
     pay("by an editor", {}, 0, who="ann", expect=403, by="python"),
     pay("somebody outside", {}, 0, who="stranger", expect=404, by="python"),
+    pay("an unknown invoice", {"invoice_id": UNKNOWN}, 0, expect=404, by="python"),
 ]
 
 
@@ -1846,6 +1847,7 @@ CASES += [
         "a number of its own",
         {"invoice_number": "A/7", "metadata": {"note": "x", "commitment_override": 1}},
     ),
+    raised("metadata in the order sent", {"metadata": {"zeta": 1, "a": {"yy": 2, "b": 3}}}),
     raised("sent twice under one number", {"invoice_number": "A/8"}, again=409),
     raised("sent twice without one", {}, again=201),
     raised(
@@ -1864,6 +1866,7 @@ CASES += [
     refused("a negative amount", {"amount_subtotal": "-1"}, 422),
     refused("an unknown order", {"purchase_order_id": UNKNOWN}, 422),
     refused("somebody outside", {}, 404, who="stranger"),
+    refused("an unknown project", {"project_id": UNKNOWN}, 404),
     refused("by a viewer", {}, 403, who="viewer"),
     raised("approved at once", {"status": "approved"}, by="python"),
 ]
@@ -1961,6 +1964,7 @@ CASES += [
     held("a share that rounds", 0, {"amount": "100.01", "reference": " R-2 "}),
     held("the retainage stated", 0, {"amount": "10", "withholding_amount": "0.0050"}),
     held("all that is open, not yet approved", 1, {}),
+    held("a rate with a leading zero", 0, {"amount": "1", "exchange_rate_snapshot": "01.5"}),
     held("a key sent twice", 1, {"amount": "1", "idempotency_key": "H-1"}, again=201),
     Case(
         "held back: what settles it, then again",
@@ -1977,6 +1981,25 @@ CASES += [
     not_held("a negative amount", {"amount": "-1"}, 422),
     not_held("by an editor", {"amount": "1"}, 403, who="ann"),
     not_held("somebody outside", {"amount": "1"}, 404, who="stranger"),
+    Case(
+        "held back: an unknown invoice",
+        f"{ROOT}invoices/{UNKNOWN}/record-payment/",
+        method="POST",
+        body={"payment_date": "2026-03-05"},
+        who="lead",
+        expect=404,
+        by="python",
+        leaves={},
+    ),
+    Case(
+        "invoice change: an unknown one",
+        ROOT + UNKNOWN,
+        method="PATCH",
+        body={"notes": "x"},
+        expect=404,
+        by="python",
+        leaves={},
+    ),
 ]
 
 

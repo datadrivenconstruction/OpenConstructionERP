@@ -352,6 +352,8 @@ async fn record_payment(ctx: Ctx, user: Principal, sent: Settlement, mut change:
     }
     let currency = if sent.currency.is_empty() { currency } else { sent.currency.clone() };
     let (cash, withheld) = (cash.to_string(), withheld.to_string());
+    // Python holds it as a Decimal here: `01.5` is answered as `1.5`.
+    let rate = dec(Some(&sent.rate))?.to_string();
     let payment = new_id();
     let (created_at, updated_at): (String, String) = sqlx::query_as(concat!(
         "INSERT INTO oe_finance_payment (id, invoice_id, payment_date, amount, currency_code, \
@@ -368,7 +370,7 @@ async fn record_payment(ctx: Ctx, user: Principal, sent: Settlement, mut change:
     .bind(&sent.date)
     .bind(&cash)
     .bind(&currency)
-    .bind(&sent.rate)
+    .bind(&rate)
     .bind(&sent.reference)
     .bind(&sent.key)
     .bind(&withheld)
@@ -412,7 +414,7 @@ async fn record_payment(ctx: Ctx, user: Principal, sent: Settlement, mut change:
         payment_date: sent.date,
         amount: cash,
         currency_code: currency,
-        exchange_rate_snapshot: sent.rate,
+        exchange_rate_snapshot: rate,
         reference: sent.reference,
         idempotency_key: sent.key,
         is_refund: false,
