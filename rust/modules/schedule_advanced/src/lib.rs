@@ -350,6 +350,14 @@ fn writes(module: Module) -> Module {
             signals::capture_baseline,
         )
         .write(
+            "compute_takt_line_of_balance",
+            Method::POST,
+            "/api/v1/schedule-advanced/takt-schedules/{takt_id}/compute-lob",
+            lean("schedule_advanced.update"),
+            State::On,
+            signals::line_of_balance,
+        )
+        .write(
             "start_phase",
             Method::POST,
             "/api/v1/schedule-advanced/phase-plans/{phase_id}/start",

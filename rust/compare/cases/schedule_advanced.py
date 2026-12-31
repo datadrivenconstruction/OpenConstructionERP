@@ -1673,6 +1673,11 @@ SIGNALS = [
     signal("a baseline of a foreign programme", "baselines/", 404, body=SHOT | {"master_schedule_id": MASTER}),
     signal("a baseline without a name", "baselines/", 422, body=SHOT | {"name": "   "}),
     signal("a baseline by a viewer", "baselines/", 403, who="viewer", body=SHOT),
+    signal("line of balance", f"takt-schedules/{W_TAKT}/compute-lob"),
+    signal("line of balance of the charted takt", f"takt-schedules/{TAKT}/compute-lob"),
+    signal("line of balance of nothing", f"takt-schedules/{W_TAKT2}/compute-lob"),
+    signal("line of balance of a foreign takt", f"takt-schedules/{FOREIGN_TAKT}/compute-lob", 404),
+    signal("line of balance by a viewer", f"takt-schedules/{W_TAKT}/compute-lob", 403, who="viewer"),
 ]
 
 

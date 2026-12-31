@@ -10,6 +10,7 @@ use oe_core::{
     num::Num,
     stored::failed,
 };
+use serde::Serialize;
 use serde_json::{Map, Value, json};
 
 use crate::{
@@ -17,7 +18,7 @@ use crate::{
     generated::{CommitmentResponse, ConstraintResponse, PhasePlanResponse, WeeklyWorkPlanResponse},
     patch::{A_COMMITMENT, A_CONSTRAINT, A_PHASE, A_WEEK, Target, answer, locked, may_move, refused},
     takt,
-    write::{MASTER_OF, WEEK_OF, opened, shifts, stored},
+    write::{MASTER_OF, TAKT_OF, WEEK_OF, opened, shifts, stored},
 };
 
 const REASON: [&str; 9] =
@@ -378,4 +379,160 @@ pub(crate) async fn capture_baseline(
     });
     let reply = Reply::json(&row)?.created();
     Ok(announced(change, reply, "schedule_advanced.baseline.captured", format!("baseline:{id}"), data))
+}
+
+#[derive(sqlx::FromRow)]
+struct Trade {
+    id: String,
+    name: String,
+    sequence_order: i32,
+    days: i32,
+    buffer: i32,
+    crew: i32,
+    actual: Option<f64>,
+}
+
+#[derive(Serialize)]
+struct Bar<'a> {
+    activity_id: &'a str,
+    location_id: &'a str,
+    activity_name: &'a str,
+    location_name: &'a str,
+    sequence_order: i32,
+    start_day: i64,
+    end_day: i64,
+    crew_size: i32,
+    is_critical: bool,
+    has_rhythm_break: bool,
+}
+
+#[derive(Serialize)]
+struct Broken<'a> {
+    activity_id: &'a str,
+    location_id: &'a str,
+    activity_name: &'a str,
+    location_name: &'a str,
+    violation_type: &'static str,
+    deviation_days: f64,
+    severity: &'static str,
+    message: String,
+}
+
+#[derive(Serialize)]
+struct Balance<'a> {
+    takt_schedule_id: &'a str,
+    total_makespan_days: i64,
+    bars: Vec<Bar<'a>>,
+    violations: Vec<Broken<'a>>,
+    critical_path: Vec<&'a str>,
+    total_locations: usize,
+    total_activities: usize,
+    average_cycle_days: f64,
+}
+
+/// `round(value, 2)` of Python.
+fn cents(value: f64) -> f64 {
+    format!("{value:.2}").parse().unwrap_or(value)
+}
+
+/// `str(value)` of a Python float of a few digits.
+fn spelled(value: f64) -> String {
+    if value.fract() == 0.0 { format!("{value:.1}") } else { value.to_string() }
+}
+
+/// The line of balance, as `compute_line_of_balance_geometry` of Python. The `GET` routes announce it
+/// too, and a read has no outbox, so Python keeps those.
+pub(crate) async fn line_of_balance(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let id = ctx.id("takt_id")?.to_owned();
+    opened(&ctx, &user, &mut change, TAKT_OF, &id, "TaktSchedule not found").await?;
+    let (master, tolerance): (String, i32) = sqlx::query_as(
+        "SELECT master_schedule_id, takt_rhythm_tolerance_days FROM oe_schedule_advanced_takt_schedule WHERE id = $1",
+    )
+    .bind(&id)
+    .fetch_one(change.db())
+    .await
+    .map_err(failed)?;
+    let locations: Vec<(String, String, i32)> = sqlx::query_as(
+        "SELECT id, name, sequence_order FROM oe_schedule_advanced_takt_location WHERE takt_schedule_id = $1 \
+         ORDER BY sequence_order, created_at",
+    )
+    .bind(&id)
+    .fetch_all(change.db())
+    .await?;
+    let mut trades: Vec<Trade> = sqlx::query_as(
+        "SELECT id, name, sequence_order, planned_cycle_duration_days AS days, buffer_days_before AS buffer, \
+         crew_size AS crew, actual_cycle_duration_days::float8 AS actual \
+         FROM oe_schedule_advanced_takt_activity WHERE takt_schedule_id = $1 ORDER BY sequence_order, created_at",
+    )
+    .bind(&id)
+    .fetch_all(change.db())
+    .await?;
+    trades.sort_by(|a, b| (a.sequence_order, &a.name).cmp(&(b.sequence_order, &b.name)));
+    let empty = locations.is_empty() || trades.is_empty();
+    let days = |trade: &Trade| i64::from(trade.days.max(1));
+    let takt_time = trades.iter().map(|t| days(t) + i64::from(t.buffer.max(0))).max().unwrap_or(0);
+    // The first of the longest.
+    let longest = trades.iter().rev().max_by_key(|t| days(t)).map(|t| t.id.as_str()).filter(|_| !empty);
+    let (mut bars, mut violations) = (Vec::new(), Vec::new());
+    let (mut makespan, mut cycle_sum) = (0, 0);
+    for (at, (place, place_name, order)) in (0_i64..).zip(&locations) {
+        let mut cursor = at * takt_time;
+        for trade in &trades {
+            let duration = days(trade);
+            let start = cursor + i64::from(trade.buffer.max(0));
+            let end = start + duration;
+            cursor = end;
+            cycle_sum += duration;
+            let deviation = trade.actual.map_or(0.0, |actual| (actual - duration as f64).abs());
+            let broken = deviation > f64::from(tolerance);
+            if broken {
+                let off = cents(deviation);
+                violations.push(Broken {
+                    activity_id: &trade.id,
+                    location_id: place,
+                    activity_name: &trade.name,
+                    location_name: place_name,
+                    violation_type: "rhythm_break",
+                    deviation_days: off,
+                    severity: if deviation > 2.0 * f64::from(tolerance) { "error" } else { "warning" },
+                    message: format!(
+                        "{} at {place_name}: observed cycle deviates {}d from the {duration}d plan \
+                         (tolerance {tolerance}d).",
+                        trade.name,
+                        spelled(off)
+                    ),
+                });
+            }
+            bars.push(Bar {
+                activity_id: &trade.id,
+                location_id: place,
+                activity_name: &trade.name,
+                location_name: place_name,
+                sequence_order: *order,
+                start_day: start,
+                end_day: end,
+                crew_size: trade.crew.max(1),
+                is_critical: longest == Some(trade.id.as_str()),
+                has_rhythm_break: broken,
+            });
+            makespan = makespan.max(end);
+        }
+    }
+    let average = if bars.is_empty() { 0.0 } else { cents(cycle_sum as f64 / bars.len() as f64) };
+    let data = json!({
+        "takt_schedule_id": id, "master_schedule_id": master, "makespan_days": makespan,
+        "violation_count": violations.len(),
+    });
+    let reply = Reply::json(&Balance {
+        takt_schedule_id: &id,
+        total_makespan_days: makespan,
+        bars,
+        violations,
+        critical_path: longest.into_iter().collect(),
+        total_locations: locations.len(),
+        total_activities: trades.len(),
+        average_cycle_days: average,
+    })?;
+    let object = format!("takt_schedule:{id}");
+    Ok(announced(change, reply, "schedule_advanced.takt.cycle_updated", object, data))
 }
