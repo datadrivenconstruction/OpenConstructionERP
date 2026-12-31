@@ -33,6 +33,7 @@ const PERMISSION: Option<&str> = Some("contracts.read");
 const APPROVE: &str = "/api/v1/contracts/progress-claims/{claim_id}/approve";
 const QUANTITIES: &str = "/api/v1/contracts/progress-claim-lines/{line_id}/quantities";
 const PLAN: &str = "/api/v1/contracts/contracts/{contract_id}/payment-plan";
+const CERTIFY: &str = "/api/v1/contracts/progress-claims/{claim_id}/certify";
 const REJECT: &str = "/api/v1/contracts/progress-claims/{claim_id}/reject";
 const PAID: &str = "/api/v1/contracts/progress-claims/{claim_id}/mark-paid";
 
@@ -323,6 +324,14 @@ fn settling(module: Module) -> Module {
         .write("approve_claim", Method::POST, APPROVE, approving, State::On, transitions::approve)
         .write("reject_claim", Method::POST, REJECT, approving, State::On, transitions::reject)
         .write("mark_claim_paid", Method::POST, PAID, paying, State::On, transitions::mark_paid)
+        .write_body(
+            "certify_claim",
+            Method::POST,
+            CERTIFY,
+            may("contracts.certify_claim"),
+            State::On,
+            transitions::certify,
+        )
         .write_body(
             "update_claim_line_quantities",
             Method::PATCH,

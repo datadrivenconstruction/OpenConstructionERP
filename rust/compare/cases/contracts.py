@@ -381,6 +381,7 @@ async def to_plan(world: World) -> None:
 
 
 OPEN_LINE, PAID_LINE, PAY_POSITION = (ID.format(i) for i in range(79, 82))
+CERT_DUE, CERT_BARE, CERT_LINES, CERT_OPEN = (ID.format(i) for i in range(14, 18))
 
 
 async def to_value(world: World) -> None:
@@ -672,6 +673,32 @@ async def valued(world: World) -> None:
             cumulative_completed_value=Decimal(cumulative),
             **more,
         )
+
+async def to_certify(world: World) -> None:
+    """Approved claims: one without lines, one whose line is valued as billed, one the engine has not worked out."""
+    await world.add("oe_contracts_milestone", id=CERT_DUE, contract_id=PAY_IN, code="W-cert", name="First")
+    zero = dict.fromkeys(("retention_amount", "prior_claims_total"), Decimal("0"))
+    money = dict.fromkeys(("gross_amount", "net_due"), Decimal("100"))
+    frozen = {"completed_stored_to_date": Decimal("100"), "retention_held_to_date": Decimal("0")}
+    head = {**zero, **money, "contract_id": PAY_IN, "status": "approved", "currency": "EUR"}
+    for id, number, more in (
+        (CERT_BARE, "PC-0011", {**frozen, "milestone_id": CERT_DUE, "metadata": '{"note": "Ü"}'}),
+        (CERT_LINES, "PC-0012", {**frozen, "metadata": "{}"}),
+        (CERT_OPEN, "PC-0013", {"metadata": "{}"}),
+    ):
+        await world.add("oe_contracts_progress_claim", id=id, claim_number=number, **head, **more)
+    value = dict.fromkeys(("period_completed_value", "cumulative_completed_value"), Decimal("100"))
+    quantity = dict.fromkeys(("period_completed_qty", "certified_qty"), Decimal("10"))
+    await world.add(
+        "oe_contracts_progress_claim_line",
+        progress_claim_id=CERT_LINES,
+        contract_line_id=PAY_POSITION,
+        period_completed_pct=Decimal("100"),
+        **value,
+        **quantity,
+    )
+
+
 # ── The payment breakdown ────────────────────────────────────────────────
 
 SOV, BILL, SECTION, P_SPLIT, P_LINKED, P_FREE = (ID.format(i) for i in range(83, 89))
@@ -777,6 +804,7 @@ async def seed(world: World) -> None:
     await to_write(world)
     await to_plan(world)
     await to_value(world)
+    await to_certify(world)
     await people(world)
     many = min(world.scale, 5000)
     await world.db.execute(_MANY, START, world.projects["shared"], many)
@@ -1853,4 +1881,27 @@ CASES += [
     move("reject a certified claim", "reject", TO_PAY, 409, by="python"),
     move("reject a certified claim, German", "reject", TO_PAY, 409, by="python", headers=GERMAN),
     move("pay a claim that is not certified", "mark-paid", TO_APPROVE, 400, by="python"),
+    move(
+        "a claim without lines certified with its instalment",
+        "certify",
+        CERT_BARE,
+        body={},
+        again=400,
+        leaves={"UPDATE oe_contracts_progress_claim": 1, "UPDATE oe_contracts_milestone": 1, **_TOLD},
+    ),
+    move(
+        "a claim certified by amount",
+        "certify",
+        CERT_BARE,
+        body={"valuation_basis": "amount"},
+        leaves={"UPDATE oe_contracts_progress_claim": 1, "UPDATE oe_contracts_milestone": 1, **_TOLD},
+    ),
+    move("a claim certified on its lines", "certify", CERT_LINES, body={"reduction_reason": None}),
+    move("certify without a body", "certify", CERT_BARE, by="python", leaves={}),
+    move("certify a claim the engine has not worked out", "certify", CERT_OPEN, body={}, by="python", leaves={}),
+    move("certify a submitted claim", "certify", TO_APPROVE, 400, body={}, by="python"),
+    move("certify a claim twice over", "certify", TO_PAY, 400, body={}, by="python"),
+    move("certify an unknown claim", "certify", UNKNOWN, 404, body={}, by="python"),
+    move("certify for a stranger", "certify", CERT_BARE, 404, body={}, who="stranger"),
+    move("certify on an unknown basis", "certify", CERT_BARE, 422, body={"valuation_basis": "all"}, by="python"),
 ]
