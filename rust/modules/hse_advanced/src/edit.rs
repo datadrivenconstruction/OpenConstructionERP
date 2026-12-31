@@ -420,7 +420,7 @@ impl Input for AnalysisChange {
         put(fields, &mut sent, "work_date", date, same, "")?;
         if let Some(hazards) = needed(fields.get("hazards", list(0, usize::MAX, hazard))?.sent())? {
             let risk = hazards.iter().map(|(_, score)| *score).max().unwrap_or(0);
-            let entries = Value::Array(hazards.into_iter().map(|(entry, _)| entry).collect());
+            let entries = Value::Array(hazards.into_iter().map(|(entry, _)| Value::Object(entry)).collect());
             sent.push(("hazards", Some(dumps(&entries)), "::text::json"));
             sent.push(("risk_score", Some(risk.to_string()), "::text::integer"));
         }

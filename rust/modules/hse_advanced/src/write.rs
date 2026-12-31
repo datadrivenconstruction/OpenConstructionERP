@@ -7,7 +7,7 @@ use oe_core::{
     body::{flag, id, list, one_of, record, stripped, text, whole},
     json::dumps,
     new_id, projects,
-    stored::failed,
+    stored::{Record, Stored, failed},
     text::day,
 };
 use serde_json::{Map, Value};
@@ -234,11 +234,14 @@ impl Input for NewTemplate {
     }
 }
 
-async fn template(change: &mut Change, row: &str) -> Result<Reply, Stop> {
+async fn templated(change: &mut Change, row: &str) -> Result<JSATemplateResponse, Stop> {
     const SQL: &str =
         concat!("SELECT ", jsatemplate_response!(), "FROM oe_hse_advanced_jsa_template t WHERE t.id = $1");
-    let row: JSATemplateResponse = sqlx::query_as(SQL).bind(row).fetch_one(change.db()).await.map_err(failed)?;
-    Reply::json(&row)
+    sqlx::query_as(SQL).bind(row).fetch_one(change.db()).await.map_err(failed)
+}
+
+async fn template(change: &mut Change, row: &str) -> Result<Reply, Stop> {
+    Reply::json(&templated(change, row).await?)
 }
 
 async fn create_template(_: Ctx, user: Principal, new: NewTemplate, mut change: Change) -> Result<Written, Stop> {
@@ -263,7 +266,9 @@ async fn create_template(_: Ctx, user: Principal, new: NewTemplate, mut change: 
     .bind(&user.id)
     .execute(change.db())
     .await?;
-    let reply = template(&mut change, &row).await?.ordered_as(&hazards)?.created();
+    let mut made = templated(&mut change, &row).await?;
+    made.hazards_json = Stored::sent(hazards)?;
+    let reply = Reply::json(&made)?.created();
     done(change, reply)
 }
 
@@ -497,14 +502,17 @@ async fn delete_talk(ctx: Ctx, user: Principal, mut change: Change) -> Result<Wr
 pub(crate) const AN_ANALYSIS: &str = locked!("project_id", "oe_hse_advanced_jsa");
 const ANALYSIS_STATE: &str = "SELECT status FROM oe_hse_advanced_jsa WHERE id = $1";
 
-pub(crate) async fn analysis(change: &mut Change, row: &str) -> Result<Reply, Stop> {
+async fn analysed(change: &mut Change, row: &str) -> Result<JSAResponse, Stop> {
     const SQL: &str = concat!("SELECT ", jsaresponse!(), "FROM oe_hse_advanced_jsa t WHERE t.id = $1");
-    let row: JSAResponse = sqlx::query_as(SQL).bind(row).fetch_one(change.db()).await.map_err(failed)?;
-    Reply::json(&row)
+    sqlx::query_as(SQL).bind(row).fetch_one(change.db()).await.map_err(failed)
+}
+
+pub(crate) async fn analysis(change: &mut Change, row: &str) -> Result<Reply, Stop> {
+    Reply::json(&analysed(change, row).await?)
 }
 
 /// One hazard as `JSAHazardEntry` dumps it, with its score.
-pub(crate) fn hazard(value: &Value) -> Option<(Value, i64)> {
+pub(crate) fn hazard(value: &Value) -> Option<(Record, i64)> {
     let fields = value.as_object()?;
     let level = |name: &str| fields.get(name).map_or(Some(1), whole(1, 5));
     let step = text(1, 500)(fields.get("step")?)?;
@@ -517,7 +525,7 @@ pub(crate) fn hazard(value: &Value) -> Option<(Value, i64)> {
     entry.insert("severity".into(), severity.into());
     entry.insert("likelihood".into(), likelihood.into());
     entry.insert("controls".into(), controls.into());
-    Some((Value::Object(entry), severity * likelihood))
+    Some((entry, severity * likelihood))
 }
 
 pub struct NewAnalysis {
@@ -526,7 +534,7 @@ pub struct NewAnalysis {
     location: Option<String>,
     work_date: String,
     prepared_by: Option<String>,
-    hazards: Vec<(Value, i64)>,
+    hazards: Vec<(Record, i64)>,
     ppe: Option<Value>,
     status: String,
 }
@@ -552,7 +560,7 @@ impl Input for NewAnalysis {
 async fn create_analysis(_: Ctx, user: Principal, new: NewAnalysis, mut change: Change) -> Result<Written, Stop> {
     let row = new_id();
     let risk = new.hazards.iter().map(|(_, score)| *score).max().unwrap_or(0);
-    let hazards = Value::Array(new.hazards.into_iter().map(|(entry, _)| entry).collect());
+    let hazards: Vec<Record> = new.hazards.into_iter().map(|(entry, _)| entry).collect();
     sqlx::query(
         "INSERT INTO oe_hse_advanced_jsa (id, created_at, updated_at, project_id, task_description, location, \
          work_date, prepared_by, status, hazards, required_ppe, risk_score, created_by) \
@@ -565,13 +573,16 @@ async fn create_analysis(_: Ctx, user: Principal, new: NewAnalysis, mut change: 
     .bind(&new.work_date)
     .bind(&new.prepared_by)
     .bind(&new.status)
-    .bind(dumps(&hazards))
+    .bind(dumps(&Value::Array(hazards.iter().cloned().map(Value::Object).collect())))
     .bind(dumps(&new.ppe.unwrap_or_else(|| Value::Array(Vec::new()))))
     .bind(i32::try_from(risk).unwrap_or(25))
     .bind(&user.id)
     .execute(change.db())
     .await?;
-    let reply = analysis(&mut change, &row).await?.ordered_as(&hazards)?.created();
+    let mut made = analysed(&mut change, &row).await?;
+    // Python answers with what it stored, not with the order of `jsonb`.
+    made.hazards = Stored(hazards);
+    let reply = Reply::json(&made)?.created();
     done(change, reply)
 }
 

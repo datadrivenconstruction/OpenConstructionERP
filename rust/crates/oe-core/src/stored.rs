@@ -27,6 +27,14 @@ pub trait Shape: Sized {
     fn read(value: Value) -> Option<Self>;
 }
 
+impl<T: Shape> Stored<T> {
+    /// What Python answers to a create that does not refresh the row: the value as it was stored, with its
+    /// own order of fields. A row that is read again has the order of `jsonb`.
+    pub fn sent(value: Value) -> Result<Self, Stop> {
+        T::read(value).map(Self).ok_or(Stop::Forward("a stored value of another shape"))
+    }
+}
+
 impl Shape for Record {
     fn read(value: Value) -> Option<Self> {
         match value {
