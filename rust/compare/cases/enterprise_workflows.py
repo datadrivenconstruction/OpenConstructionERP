@@ -230,3 +230,70 @@ CASES += [
     as_sent(CASES, "a new route", "metadata", "steps"),
     as_sent(CASES, "submit a bill", "metadata"),
 ]
+
+
+def _decide(name: str, action: str, flow: str, expect: int = 200, body: dict | None = None, **how) -> Case:  # noqa: ANN003
+    how.setdefault("leaves", {f"UPDATE {ASKED}": 1} if expect == 200 else {})
+    return Case(
+        name, LIST + f"requests/{{{flow}}}/{action}/", method="POST", body=body or {}, expect=expect, **how
+    )
+
+
+_OPEN = {"decision_notes": "  geprüft  "}
+
+CASES += [
+    _decide("approve the only step", "approve", "open_0", body=_OPEN),
+    _decide("approve without notes", "approve", "open_0"),
+    _decide("approve the first of two steps", "approve", "stepped"),
+    _decide("approve by the named reviewer", "approve", "named"),
+    _decide("approve a step of another reviewer", "approve", "named", 403, who="admin"),
+    _decide("approve below the role", "approve", "ranked", 403),
+    _decide("approve with the role", "approve", "ranked", who="admin"),
+    _decide("approve what is decided", "approve", "closed_0", 400),
+    _decide("approve past the last step allowed", "approve", "beyond", 400),
+    _decide("approve, a foreign project", "approve", "open_1", 404, who="stranger"),
+    _decide("approve, viewer", "approve", "open_0", 403, who="viewer"),
+    _decide("approve an unknown request", "approve", NOTHING.strip("{}"), 404),
+    _decide("approve twice", "approve", "open_0", again=400),
+    _decide("reject with notes", "reject", "open_0", body=_OPEN),
+    _decide("reject a step of another reviewer", "reject", "named", 403, who="admin"),
+    _decide("reject what is decided", "reject", "closed_0", 400),
+    _decide("reject, a foreign project", "reject", "open_1", 404, who="stranger"),
+    _decide("notes that are no text", "reject", "open_0", 422, body={"decision_notes": 1}, by="python"),
+]
+
+
+async def seed_decisions(world: World) -> None:
+    steps = {
+        "stepped": ('[{"name": "a"}, {"name": "b"}]', 1),
+        "named": ('[{"assignee_id": "%s"}]' % world.people["manager"], 1),
+        "ranked": ('[{"role": "admin"}]', 1),
+        "beyond": ('[{"name": "a"}]', 33),
+    }
+    for name, (sent, step) in steps.items():
+        flow = await world.add(
+            "oe_workflows_approval",
+            project_id=world.projects["shared"],
+            entity_type="boq",
+            name=name,
+            steps=sent,
+            is_active=True,
+            metadata="{}",
+        )
+        world.objects[name] = await world.add(
+            "oe_workflows_request",
+            workflow_id=flow,
+            entity_type="boq",
+            entity_id=world.objects["bill"],
+            current_step=step,
+            requested_by=world.people["ben"],
+            status="pending",
+        )
+
+
+_seed_before_decisions = seed
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    await _seed_before_decisions(world)
+    await seed_decisions(world)
