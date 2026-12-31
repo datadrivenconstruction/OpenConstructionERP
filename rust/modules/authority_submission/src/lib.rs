@@ -1,7 +1,10 @@
-//! Authority submissions: a profile and the submissions of a project. Listing the profiles writes the
-//! built-in ones and stays in Python. Of the changes, everything on a submission is here.
+//! Authority submissions: the profiles and the submissions of a project. Python stores the built-in
+//! profiles when somebody first lists them. Of the changes, everything on a submission is here.
 
-use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, projects, stored::failed};
+use std::sync::Arc;
+
+use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, projects, stored::failed};
+use serde::Deserialize;
 
 mod generated;
 mod render;
@@ -17,6 +20,14 @@ pub fn module() -> Module {
     let module = generated::declare(Module::new("authority_submission"))
         .get("get_meta", "/api/v1/authority-submission/meta", Access::Permission(read), State::On, render::meta)
         .get(
+            "list_profiles",
+            "/api/v1/authority-submission/profiles",
+            Access::Permission(read),
+            State::On,
+            list_profiles,
+        )
+        .reading(|ctx| ask::text(ctx, "format_key", 0, usize::MAX).map(drop))
+        .get(
             "render_submission",
             "/api/v1/authority-submission/submissions/{submission_id}/render",
             Access::NoProject { permission: Some(read), reason: "the handler checks the project of the record" },
@@ -24,6 +35,33 @@ pub fn module() -> Module {
             render::read,
         );
     write::routes(module)
+}
+
+#[derive(Deserialize)]
+struct Shipped {
+    name: String,
+    format_key: String,
+}
+
+async fn list_profiles(ctx: Ctx, _: Principal) -> Outcome {
+    let family = ask::text(&ctx, "format_key", 0, usize::MAX)?;
+    let shipped: Arc<Vec<Shipped>> = ctx.registry("tables/submission_profiles.json")?;
+    let mut rows: Vec<SubmissionProfileResponse> = sqlx::query_as(concat!(
+        "SELECT ",
+        submission_profile_response!(),
+        "FROM oe_authority_submission_profile t ORDER BY t.is_builtin DESC, t.name, t.id"
+    ))
+    .fetch_all(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    let stored = |one: &Shipped| {
+        rows.iter().filter(|row| row.is_builtin && row.name == one.name && row.format_key == one.format_key).count()
+    };
+    if shipped.iter().any(|one| stored(one) != 1) {
+        return Err(Stop::Forward("a built-in profile is not stored yet, or twice"));
+    }
+    rows.retain(|row| family.is_none_or(|family| row.format_key == family));
+    Reply::json(&rows)
 }
 
 async fn get_profile(ctx: Ctx, _: Principal) -> Outcome {

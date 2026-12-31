@@ -52,7 +52,12 @@ PAYLOAD = {
 
 
 async def seed(world: World) -> None:
+    from app.modules.authority_submission.profiles import BUILTIN_PROFILES
+
     await put(world, ROWS)
+    for shipped in BUILTIN_PROFILES:
+        row = {"jurisdiction": None, "description": "", **shipped, "is_builtin": True}
+        await world.fill(TABLES[1], **row | {"field_spec": json.dumps(row.get("field_spec", []))})
     profile = await world.fill(
         TABLES[1], name="shaped", format_key="custom", root_element="Vergabe", field_spec=json.dumps(SPEC)
     )
@@ -83,7 +88,19 @@ EMPTY = [
     Case("a profile, no rows", f"{ROOT}profiles/{PROFILE}/", expect=404, by="python"),
 ]
 
+PROFILES = ROOT + "profiles"
+
+
+async def without_a_shipped_profile(world: World) -> None:
+    await world.db.execute(f"UPDATE {TABLES[1]} SET is_builtin = false WHERE is_builtin AND format_key = 'cobie'")
+
+
 CASES = [
+    Case("profiles", PROFILES, check=lambda b: b[0]["is_builtin"] and not b[-1]["is_builtin"]),
+    Case("profiles of a family", PROFILES + "?format_key=cobie", check=lambda b: b[0]["format_key"] == "cobie"),
+    Case("profiles of no family", PROFILES + "?format_key=", check=lambda b: b == []),
+    Case("profiles, no sign-in", PROFILES, who=None, expect=401),
+    Case("profiles, a role that is none", PROFILES, who="nobody", expect=403),
     *map(ours, WRITTEN),
     Case("of a profile", f"{SUBMISSIONS}&profile_id={PROFILE}"),
     Case("of a status nobody has", f"{SUBMISSIONS}&status=no_such", check=lambda b: b == []),
@@ -107,6 +124,7 @@ CASES = [
     Case("shown, by a stranger", RENDER.format(SHAPED), who="stranger", expect=404),
     Case("shown, unknown", RENDER.format(UNKNOWN), expect=404, by="python"),
     Case("shown, an id that is none", RENDER.format("nothing"), expect=0, by="python"),
+    Case("profiles, one of them not stored", PROFILES, by="python", before=without_a_shipped_profile),
 ]
 
 KIND, ONE = "oe_authority_submission_profile", "oe_authority_submission_submission"
