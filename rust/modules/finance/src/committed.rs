@@ -58,7 +58,7 @@ pub(crate) fn json_of(text: Option<&str>) -> Result<Value, Stop> {
     }
 }
 
-fn is_credit_note(metadata: &Value) -> Result<bool, Stop> {
+pub(crate) fn is_credit_note(metadata: &Value) -> Result<bool, Stop> {
     let block = &metadata["einvoice"];
     let code = match &block["type_code"] {
         Value::String(code) => code.trim().to_owned(),
@@ -86,8 +86,8 @@ struct PayableRow {
 }
 
 /// One payable invoice that counts, with what it links to.
-struct Payable {
-    id: String,
+pub(crate) struct Payable {
+    pub(crate) id: String,
     order: Option<String>,
     agreement: Option<String>,
     currency: String,
@@ -97,7 +97,7 @@ struct Payable {
     paid: Num,
 }
 
-async fn payables(ctx: &Ctx, project: &str) -> Result<Vec<Payable>, Stop> {
+pub(crate) async fn payables(ctx: &Ctx, project: &str) -> Result<Vec<Payable>, Stop> {
     let rows: Vec<PayableRow> = sqlx::query_as(
         "SELECT i.id, i.status, i.currency_code, i.amount_subtotal::text AS net, i.amount_total::text AS gross, \
          i.purchase_order_id, i.subcontract_agreement_id AS agreement_id, \
@@ -138,17 +138,18 @@ async fn payables(ctx: &Ctx, project: &str) -> Result<Vec<Payable>, Stop> {
     Ok(found)
 }
 
-struct Commitment {
-    kind: &'static str,
-    id: String,
-    reference: String,
-    status: String,
-    currency: String,
-    original: Num,
-    changes: Num,
-    retention_percent: Num,
-    shared: i64,
-    invoiced: Num,
+pub(crate) struct Commitment {
+    pub(crate) kind: &'static str,
+    pub(crate) id: String,
+    pub(crate) reference: String,
+    pub(crate) status: String,
+    pub(crate) currency: String,
+    pub(crate) original: Num,
+    pub(crate) changes: Num,
+    pub(crate) retention_percent: Num,
+    pub(crate) shared: i64,
+    pub(crate) invoiced: Num,
+    pub(crate) retained: Num,
     paid: Num,
     other_currency: i64,
     /// The invoices counted, each with the share of it that is paid.
@@ -156,7 +157,7 @@ struct Commitment {
 }
 
 impl Commitment {
-    fn bill(&mut self, payables: &[Payable]) -> Result<(), Stop> {
+    pub(crate) fn bill(&mut self, payables: &[Payable]) -> Result<(), Stop> {
         for invoice in payables {
             let link = if self.kind == "purchase_order" { &invoice.order } else { &invoice.agreement };
             if link.as_deref() != Some(self.id.as_str()) {
@@ -171,6 +172,7 @@ impl Commitment {
             if invoice.credit_note {
                 continue;
             }
+            self.retained = self.retained.plus(invoice.retention)?;
             self.paid = self.paid.plus(invoice.paid)?;
             let mut share = Num::ZERO;
             if invoice.gross.is_positive() {
@@ -186,7 +188,7 @@ impl Commitment {
         Ok(())
     }
 
-    fn answer(&self) -> Result<Value, Stop> {
+    pub(crate) fn answer(&self) -> Result<Value, Stop> {
         let revised = self.original.plus(self.changes)?;
         Ok(json!({
             "kind": self.kind,
@@ -216,7 +218,7 @@ struct ChangeRow {
     allocations: Option<String>,
 }
 
-struct Change {
+pub(crate) struct Change {
     currency: String,
     amount: Num,
     linked: HashSet<String>,
@@ -225,7 +227,7 @@ struct Change {
 }
 
 /// The approved change orders of a project.
-async fn changes(ctx: &Ctx, project: &str) -> Result<Vec<Change>, Stop> {
+pub(crate) async fn changes(ctx: &Ctx, project: &str) -> Result<Vec<Change>, Stop> {
     let rows: Vec<ChangeRow> = sqlx::query_as(
         "SELECT currency, cost_impact::text AS cost_impact, approved_amount::text AS approved_amount, \
          linked_po_ids::text AS linked, commitment_allocations::text AS allocations FROM oe_changeorders_order \
@@ -300,7 +302,7 @@ const ORDERS: &str = "SELECT id, po_number AS reference, status, currency_code A
     WHERE ($3::text IS NOT NULL AND id = $3) OR ($3 IS NULL AND project_id = $1 \
     AND status NOT IN ('draft', 'cancelled') AND ($2::text IS NULL OR vendor_contact_id = $2)) ORDER BY po_number, id";
 
-async fn orders(
+pub(crate) async fn orders(
     ctx: &Ctx,
     project: &str,
     contact: Option<&str>,
@@ -342,6 +344,7 @@ async fn orders(
             shared,
             invoiced: Num::ZERO,
             paid: Num::ZERO,
+            retained: Num::ZERO,
             other_currency: 0,
             invoices: HashMap::new(),
         });
@@ -360,7 +363,7 @@ struct AgreementRow {
     applied: String,
 }
 
-async fn agreements(
+pub(crate) async fn agreements(
     ctx: &Ctx,
     project: &str,
     contact: Option<&str>,
@@ -405,6 +408,7 @@ async fn agreements(
             shared: 0,
             invoiced: Num::ZERO,
             paid: Num::ZERO,
+            retained: Num::ZERO,
             other_currency: 0,
             invoices: HashMap::new(),
         });
@@ -458,11 +462,21 @@ async fn line_billing(ctx: Ctx, user: Principal) -> Outcome {
     let billed = payables(&ctx, &project).await?;
     let mut order = orders(&ctx, &project, None, Some(&po), &changes).await?.pop().ok_or(MISSING)?;
     order.bill(&billed)?;
+    let answer = statement(&ctx, &order, &HashMap::new()).await?;
+    Reply::json(&json!({"po_id": po, "lines": answer}))
+}
+
+/// `po_line_statement`: the lines of an order with what was billed, and `current` laid over them.
+pub(crate) async fn statement(
+    ctx: &Ctx,
+    order: &Commitment,
+    current: &HashMap<String, Num>,
+) -> Result<Vec<Value>, Stop> {
     let items: Vec<LineRow> = sqlx::query_as(
         "SELECT id, description, amount::text AS scheduled FROM oe_procurement_po_item \
          WHERE po_id = $1 ORDER BY sort_order, id",
     )
-    .bind(&po)
+    .bind(&order.id)
     .fetch_all(&ctx.pool)
     .await
     .map_err(failed)?;
@@ -487,7 +501,8 @@ async fn line_billing(ctx: Ctx, user: Principal) -> Outcome {
     for item in &items {
         let scheduled = dec(item.scheduled.as_deref())?;
         let (before, paid) = previous.get(item.id.as_str()).copied().unwrap_or((Num::ZERO, Num::ZERO));
-        let total = before;
+        let now = current.get(&item.id).copied().unwrap_or(Num::ZERO);
+        let total = before.plus(now)?;
         let complete = if scheduled.is_positive() {
             Some(total.times(Num::HUNDRED)?.over(scheduled)?.round_even(1)?.to_string())
         } else {
@@ -499,11 +514,11 @@ async fn line_billing(ctx: Ctx, user: Principal) -> Outcome {
             "scheduled": scheduled.to_string(),
             "previously_invoiced": before.to_string(),
             "previously_paid": paid.to_string(),
-            "this_invoice": "0",
+            "this_invoice": now.to_string(),
             "total": total.to_string(),
             "percent_complete": complete,
             "balance_to_complete": scheduled.minus(total)?.to_string(),
         }));
     }
-    Reply::json(&json!({"po_id": po, "lines": answer}))
+    Ok(answer)
 }

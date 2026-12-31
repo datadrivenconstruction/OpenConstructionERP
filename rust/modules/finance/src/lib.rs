@@ -12,6 +12,7 @@ mod ledger;
 mod lists;
 mod payments;
 mod position;
+mod posting;
 mod reads;
 mod runs;
 mod settle;
@@ -58,7 +59,8 @@ pub fn module() -> Module {
     let module = committed::routes(module);
     let module = dashboard::routes(module);
     let module = payments::routes(module);
-    invoices::routes(module)
+    let module = invoices::routes(module);
+    posting::routes(module)
 }
 
 /// The project named in the query, checked.

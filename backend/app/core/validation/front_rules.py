@@ -36,6 +36,7 @@ SETS: dict[str, tuple[str, str] | list[tuple[str, str]]] = {
     "issue_anchors": ("app.modules.issue_anchors.validators", "ISSUE_ANCHOR_RULES"),
     "norm_expansion": ("app.modules.norm_expansion.validators", "NORM_EXPANSION_RULES"),
     "openings": ("app.modules.openings.validators", "OPENINGS_RULES"),
+    "invoice_posting": ("app.modules.finance.commitment_rules", "POSTING_RULE_CLASSES"),
     "payroll_period": ("app.modules.payroll.validators", "PAYROLL_RULES"),
     "price_index": ("app.modules.price_index.validators", "PRICE_INDEX_RULES"),
     "stockpiles": ("app.modules.stockpiles.validators", "STOCKPILE_RULES"),
@@ -86,6 +87,7 @@ def _about(rule: Any) -> dict[str, Any]:
         "messages": getattr(rule, "message_section", None),
         "own_messages": sorted(getattr(rule, "own_message_keys", ())),
         "suggestion": getattr(rule, "suggestion_key", None),
+        "category": rule.category.value,
     }
 
 

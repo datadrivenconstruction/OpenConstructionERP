@@ -431,16 +431,17 @@ class InvoiceReleasedWhenDue(_PostingRule):
     payload_key = RELEASE_RULE_SET
 
 
-POSTING_RULES: tuple[ValidationRule, ...] = (
-    InvoiceWithinCommitment(),
-    InvoiceCommitmentCurrency(),
-    InvoiceCommitmentRetention(),
-    InvoiceDuplicateNumber(),
-    InvoicePossibleDuplicate(),
-    InvoicePaymentDateAfterInvoice(),
-    InvoiceUnallocatedChangeOrders(),
-    InvoicePoLinesWithinBalance(),
+POSTING_RULE_CLASSES: tuple[type[ValidationRule], ...] = (
+    InvoiceWithinCommitment,
+    InvoiceCommitmentCurrency,
+    InvoiceCommitmentRetention,
+    InvoiceDuplicateNumber,
+    InvoicePossibleDuplicate,
+    InvoicePaymentDateAfterInvoice,
+    InvoiceUnallocatedChangeOrders,
+    InvoicePoLinesWithinBalance,
 )
+POSTING_RULES: tuple[ValidationRule, ...] = tuple(rule() for rule in POSTING_RULE_CLASSES)
 RELEASE_RULES: tuple[ValidationRule, ...] = (InvoiceReleasedWhenDue(),)
 
 

@@ -154,6 +154,8 @@ struct About {
     own_messages: Vec<String>,
     /// The one suggestion of all its findings, where they have none of their own.
     suggestion: Option<String>,
+    #[serde(default)]
+    category: Option<String>,
 }
 
 /// The language of the answer.
@@ -215,6 +217,19 @@ pub struct Finding {
 }
 
 type Rules = HashMap<String, Vec<About>>;
+
+/// One row of a report that also tells what passed, `RuleResult` in Python.
+#[derive(Debug, Serialize)]
+pub struct Row {
+    pub rule_id: String,
+    rule_name: String,
+    pub severity: Severity,
+    category: String,
+    pub passed: bool,
+    message: String,
+    element_ref: String,
+    suggestion: Option<String>,
+}
 
 /// A rule id and the function that looks for what breaks the rule.
 pub type Check<S> = (&'static str, fn(&S) -> Found);
@@ -302,6 +317,58 @@ impl<S: 'static> RuleSet<S> {
     /// `language`, a code of [`crate::language::SUPPORTED`].
     pub fn findings(&self, ctx: &Ctx, record: &S, language: &str) -> Result<Vec<Finding>, Stop> {
         self.report(ctx, language, record)
+    }
+
+    /// The whole report of a set whose texts are under the rule ids: a passing rule is a row of its
+    /// own. A [`Fail`] with a key names the text of its message; an empty one is `{rule_id}.fail`.
+    pub fn rows(&self, ctx: &Ctx, record: &S, element: &str) -> Result<Vec<Row>, Stop> {
+        ctx.state.runs_as_shipped(self.name)?;
+        let rules = ctx.registry::<Rules>(TABLE)?;
+        let rules = rules.get(self.name).filter(|rules| rules.len() == self.checks.len()).ok_or(UNKNOWN)?;
+        let (texts, amounts) = (ctx.texts(TEXTS)?, ctx.amounts()?);
+        let mut rows = Vec::new();
+        for rule in rules.iter().filter(|rule| rule.enabled) {
+            let (_, check) = self.checks.iter().find(|(id, _)| *id == rule.rule_id).ok_or(UNKNOWN)?;
+            let row = |passed, message, element_ref, suggestion| {
+                Ok::<_, Stop>(Row {
+                    rule_id: rule.rule_id.clone(),
+                    rule_name: rule.name.clone(),
+                    severity: rule.severity,
+                    category: rule.category.clone().ok_or(UNKNOWN)?,
+                    passed,
+                    message,
+                    element_ref,
+                    suggestion,
+                })
+            };
+            let fails = check(record)?;
+            if fails.is_empty() {
+                rows.push(row(true, texts.say("common.ok", &[])?, element.to_owned(), None)?);
+            }
+            for fail in fails {
+                let key = match fail.text {
+                    Text::Key("") => format!("{}.fail", rule.rule_id),
+                    Text::Key(key) => key.to_owned(),
+                    Text::Said(_) => return Err(UNKNOWN),
+                };
+                let mut params = Vec::new();
+                for (name, param) in fail.params {
+                    params.push((
+                        name,
+                        match param {
+                            Param::Told(Value::String(value)) => value,
+                            Param::Told(_) => return Err(UNKNOWN),
+                            Param::Amount(value, currency) => amounts.say(value, &currency, None)?,
+                        },
+                    ));
+                }
+                let values: Vec<(&str, &str)> = params.iter().map(|(name, value)| (*name, value.as_str())).collect();
+                let message = texts.say(&key, &values)?;
+                let suggestion = texts.say(&format!("{}.suggestion", rule.rule_id), &[])?;
+                rows.push(row(false, message, fail.element, Some(suggestion))?);
+            }
+        }
+        Ok(rows)
     }
 
     /// The errors that block and the warnings.

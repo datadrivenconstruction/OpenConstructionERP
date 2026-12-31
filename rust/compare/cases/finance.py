@@ -1517,6 +1517,74 @@ RUN, ITEM, LOG_ROW = (
 )
 
 
+CHECK = ROOT + "invoices/posting-check/"
+
+
+def weighed(name: str, sent: dict[str, Any], expect: int = 200, **how: Any) -> Case:
+    """An invoice as it is typed, weighed against the order (WEIGHED) or what `sent` names."""
+    body = {"project_id": "{shared}", "contact_id": CONTACT, "currency_code": "EUR", **sent}
+    how.setdefault("leaves", {})
+    return Case(f"posting check: {name}", CHECK, method="POST", body=body, expect=expect, **how)
+
+
+def broken(rule: str, **wanted: Any):  # noqa: ANN201
+    return lambda body: any(
+        row["rule_id"] == f"invoice_posting.{rule}" and not row["passed"] for row in body["report"]["results"]
+    ) and all(body[key] == value for key, value in wanted.items())
+
+
+CASES += [
+    weighed("no commitment", {"amount_subtotal": "10"}, check=says(blocking=False, commitment=None)),
+    weighed(
+        "within the order",
+        {"purchase_order_id": ORDER, "amount_subtotal": "10", "retention_amount": "0.50"},
+        check=says(blocking=False),
+    ),
+    weighed(
+        "over the order and its line",
+        {
+            "purchase_order_id": ORDER,
+            "amount_subtotal": "5000.01",
+            "lines": [{"po_line_id": ORDER_LINES[0], "amount": "5000"}, {"amount": "0.01"}],
+        },
+        check=broken("po_line_within_balance", override_allowed=True),
+    ),
+    weighed(
+        "another currency than the order's",
+        {"purchase_order_id": ORDER, "currency_code": "usd", "amount_subtotal": "10"},
+        check=broken("commitment_currency", override_allowed=False),
+    ),
+    weighed(
+        "no retention held",
+        {"purchase_order_id": ORDER, "amount_subtotal": "100.10"},
+        check=broken("commitment_retention"),
+    ),
+    weighed("over the agreement", {"subcontract_agreement_id": AGREEMENT, "amount_subtotal": "9999"}),
+    weighed(
+        "a number entered before",
+        {"invoice_number": "w53 15", "amount_subtotal": "1"},
+        check=broken("duplicate_number"),
+    ),
+    weighed(
+        "the same total and day",
+        {"invoice_number": "N-1", "invoice_date": "2026-01-05", "amount_subtotal": "0", "amount_total": "0"},
+    ),
+    weighed(
+        "a payment planned before the invoice",
+        {"invoice_date": "2026-03-02", "scheduled_payment_date": "2026-03-01", "amount_subtotal": "1"},
+        check=broken("payment_date_before_invoice"),
+    ),
+    weighed("a saved invoice with its own lines", {"invoice_id": BOOKS[15], "invoice_number": "W53-15"}),
+    weighed("a receivable", {"invoice_direction": "receivable", "amount_subtotal": "5"}),
+    weighed("in German", {"purchase_order_id": ORDER, "amount_subtotal": "5000"}, headers={"Accept-Language": "de"}),
+    weighed("an unknown order", {"purchase_order_id": UNKNOWN}, 404, by="python"),
+    weighed("an unknown invoice", {"invoice_id": UNKNOWN}, 404, by="python"),
+    weighed("a negative amount", {"amount_subtotal": "-1"}, 422, by="python"),
+    weighed("a viewer", {"amount_subtotal": "1"}, who="viewer"),
+    weighed("somebody outside", {"amount_subtotal": "1"}, 404, who="stranger", by="python"),
+]
+
+
 async def drafted(world: World) -> None:
     """Two CHF supplier invoices that name no order, one partly paid, and a draft run of them."""
     for table, ids in (
