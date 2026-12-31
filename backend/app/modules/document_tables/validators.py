@@ -27,7 +27,7 @@ from app.core.validation.engine import (
 )
 from app.modules.document_tables.tables import non_numeric_cells
 
-__all__ = ["DOCUMENT_TABLES_RULE_SET", "register_document_tables_rules"]
+__all__ = ["DOCUMENT_TABLES_RULES", "DOCUMENT_TABLES_RULE_SET", "register_document_tables_rules"]
 
 DOCUMENT_TABLES_RULE_SET = "document_tables"
 _MAX_LISTED = 50
@@ -134,7 +134,10 @@ class HeaderDetected(ValidationRule):
         return results
 
 
+DOCUMENT_TABLES_RULES: tuple[type[ValidationRule], ...] = (TableNotEmpty, NumericColumns, HeaderDetected)
+
+
 def register_document_tables_rules() -> None:
     """Register the rule set (the registry is keyed by id, so this is idempotent)."""
-    for rule in (TableNotEmpty(), NumericColumns(), HeaderDetected()):
-        rule_registry.register(rule, rule_sets=[DOCUMENT_TABLES_RULE_SET])
+    for rule in DOCUMENT_TABLES_RULES:
+        rule_registry.register(rule(), rule_sets=[DOCUMENT_TABLES_RULE_SET])

@@ -1,17 +1,40 @@
-//! Document tables: the column mappings saved for a project, read and changed. Table sets are read with the file
-//! checks of the documents module, and the workbooks are files, so those stay in Python.
+//! Document tables: the table sets of a project, a new one from a model, what the rules find in one,
+//! and the saved column mappings. What reads or writes a workbook stays in Python.
 
+mod model;
+mod sets;
 mod write;
 
+use http::Method;
 use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment};
 use serde_json::{Value, json};
 
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("document_tables.read"), rule: Rule::Shared };
+    let of_set = Access::NoProject {
+        permission: Some("document_tables.read"),
+        reason: "the handler checks the project of the table set",
+    };
+    let create = Access::NoProject {
+        permission: Some("document_tables.create"),
+        reason: "the handler checks the project in the body",
+    };
     let module = Module::new("document_tables")
         .get("mappings", "/api/v1/document-tables/mappings/", of_project, State::On, mappings)
-        .reading(|ctx| Window::read(ctx).map(drop));
+        .reading(|ctx| Window::read(ctx).map(drop))
+        .get("list_sets", "/api/v1/document-tables/sets/", of_project, State::On, sets::list_sets)
+        .reading(|ctx| sets::Asked::read(ctx).map(drop))
+        .get("get_set", "/api/v1/document-tables/sets/{set_id}", of_set, State::On, sets::get_set)
+        .get("validate_set", "/api/v1/document-tables/sets/{set_id}/validation/", of_set, State::On, sets::validate_set)
+        .write_body(
+            "build_bim_schedule",
+            Method::POST,
+            "/api/v1/document-tables/bim-schedules/",
+            create,
+            State::On,
+            model::build_bim_schedule,
+        );
     write::routes(module)
 }
 
