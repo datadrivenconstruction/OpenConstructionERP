@@ -481,6 +481,7 @@ BODY = {
     "PATCH /api/v1/projects/{project_id}/wbs/{wbs_id}": {"name": "Dach"},
     "POST /api/v1/projects/{project_id}/milestones/": {"name": "Dach dicht"},
     "PATCH /api/v1/projects/{project_id}/milestones/{milestone_id}": {"name": "Dach dicht"},
+    "PATCH /api/v1/projects/{project_id}/match-settings": {"mode": "auto"},
 }
 
 
@@ -640,4 +641,61 @@ CASES += [
 CASES += [
     as_sent(CASES, "a node with every field", "metadata"),
     as_sent(CASES, "a milestone with every field", "metadata"),
+]
+
+RESET = MATCHING + "/reset"
+NO_SETTINGS = LIST + "{company}/match-settings"
+EVERY_SETTING = {
+    "target_language": " DE ",
+    "classifier": "DIN276",
+    "auto_link_threshold": 0.5,
+    "auto_link_enabled": True,
+    "mode": "Auto",
+    "sources_enabled": ["DWG", " bim ", "", "dwg"],
+    "cost_database_id": " DE_BERLIN ",
+}
+AUDITED = {
+    "UPDATE oe_projects_match_settings": 1,
+    "INSERT oe_core_audit_log": 1,
+    "INSERT oe_activity_log": 1,
+}
+# The row is as before, the audit rows are written.
+NOTED = {"INSERT oe_core_audit_log": 1, "INSERT oe_activity_log": 1}
+CHANGED = having(
+    "oe_projects_match_settings", "mine", classifier="nrm", cost_database_id="DE_BERLIN", auto_link_threshold=0.9
+)
+
+async def unset(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_projects_match_settings WHERE project_id = $1", world.projects["company"])
+
+
+CASES += [
+    patch("every match setting", MATCHING, EVERY_SETTING, leaves=AUDITED, check=has(sources_enabled=["dwg", "bim"])),
+    patch("a threshold of one", MATCHING, {"auto_link_threshold": 1}, leaves=AUDITED),
+    patch("no source", MATCHING, {"sources_enabled": []}, leaves=AUDITED),
+    patch("a catalogue taken away", MATCHING, {"cost_database_id": None}, leaves=AUDITED, before=CHANGED),
+    patch("match settings set as they are", MATCHING, {"mode": "manual"}, leaves=NOTED),
+    patch("match settings set to nothing", MATCHING, {}, leaves={}),
+    patch("match settings changed twice", MATCHING, {"mode": "auto"}, leaves=AUDITED, again=200),
+    patch("match settings changed at once", MATCHING, {"classifier": "nrm"}, leaves=AUDITED, together=2),
+    *(
+        patch(f"match settings {name}", MATCHING, body, expect, {} if expect == 422 else None, by="python")
+        for name, body, expect in (
+            ("with another classifier", {"classifier": "cesmm"}, 422),
+            ("with another mode", {"mode": "semi"}, 422),
+            ("with another source", {"sources_enabled": ["video"]}, 422),
+            ("with a long language", {"target_language": "deu"}, 422),
+            ("above one", {"auto_link_threshold": 1.01}, 422),
+            ("with a long catalogue", {"cost_database_id": "x" * 33}, 422),
+            ("with a null mode", {"mode": None}, 0),
+        )
+    ),
+    patch("the first change of settings", NO_SETTINGS, {"mode": "auto"}, by="python", who="ben", before=unset),
+    Case("match settings put back", RESET, method="POST", expect=200, leaves=AUDITED, before=CHANGED),
+    Case("default settings put back", RESET, method="POST", expect=200, leaves=NOTED),
+    Case("settings put back at once", RESET, method="POST", expect=200, leaves=AUDITED, before=CHANGED, together=2),
+    *(
+        Case(f"{name}: settings put back", f"{LIST}{path}/match-settings/reset", method="POST", expect=expect, leaves={})
+        for name, path, expect in (("an unknown project", UNKNOWN, 404), ("another's project", "{foreign}", 403))
+    ),
 ]

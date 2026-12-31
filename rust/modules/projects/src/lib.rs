@@ -1,6 +1,7 @@
 //! Projects: the list, one project, and what hangs on it.
 
 mod market;
+mod match_write;
 mod parts;
 mod project;
 mod setup;
@@ -13,7 +14,7 @@ pub fn module() -> Module {
     let own = Access::SignedIn;
     let reader = Access::Project { permission: None, rule: Rule::Own };
     let owner = Access::Project { permission: None, rule: Rule::Owner };
-    write::routes(Module::new("projects"))
+    match_write::routes(write::routes(Module::new("projects")))
         .get("list", "/api/v1/projects/", own, On, project::list)
         .get("one", "/api/v1/projects/{project_id}", reader, On, project::one)
         .get("unit_system_default", "/api/v1/projects/unit-system-default", own, On, market::unit_system_default)

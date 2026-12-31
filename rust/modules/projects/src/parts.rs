@@ -215,21 +215,21 @@ pub async fn folder_permissions(ctx: Ctx, _: Principal) -> Outcome {
 }
 
 #[derive(Serialize, sqlx::FromRow)]
-struct MatchSettings {
-    id: Id,
-    project_id: Id,
-    target_language: String,
-    classifier: String,
-    auto_link_threshold: f64,
-    auto_link_enabled: bool,
-    mode: String,
-    sources_enabled: Stored<Vec<String>>,
-    cost_database_id: Option<String>,
-    created_at: String,
-    updated_at: String,
+pub(crate) struct MatchSettings {
+    pub(crate) id: Id,
+    pub(crate) project_id: Id,
+    pub(crate) target_language: String,
+    pub(crate) classifier: String,
+    pub(crate) auto_link_threshold: f64,
+    pub(crate) auto_link_enabled: bool,
+    pub(crate) mode: String,
+    pub(crate) sources_enabled: Stored<Vec<String>>,
+    pub(crate) cost_database_id: Option<String>,
+    pub(crate) created_at: String,
+    pub(crate) updated_at: String,
 }
 
-const MATCH_SETTINGS: &str = concat!(
+pub(crate) const MATCH_SETTINGS: &str = concat!(
     "SELECT s.id, s.project_id, s.target_language, s.classifier, s.auto_link_threshold, s.auto_link_enabled, ",
     "s.mode, s.sources_enabled::text AS sources_enabled, s.cost_database_id, ",
     moment!("s.created_at"),
