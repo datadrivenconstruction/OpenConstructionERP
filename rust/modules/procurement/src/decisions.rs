@@ -6,7 +6,7 @@ use std::collections::{BTreeSet, HashMap};
 use http::{Method, StatusCode};
 use oe_core::{
     Access, Activity, Change, Ctx, Entry, Event, Events, Fail, Fields, Found, History, Input, Module, Principal,
-    Refusal, Reply, Rule, RuleSet, State, Stop, Update, Written,
+    Refusal, Rule, RuleSet, State, Stop, Update, Written,
     body::{self, id, stripped},
     json::dumps,
     new_id,

@@ -230,6 +230,37 @@ pub(crate) async fn list(ctx: Ctx, user: Principal) -> Outcome {
     Reply::json(&Listed { items, total, offset: page.offset, limit: page.limit })
 }
 
+/// A certificate is taken off a receipt that is still a draft.
+pub(crate) async fn delete_certificate(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let receipt = ctx.id("gr_id")?;
+    let certificate = ctx.id("certificate_id")?;
+    let held: Option<(String, Id)> = sqlx::query_as(
+        "SELECT t.status, o.project_id FROM oe_procurement_goods_receipt t \
+         JOIN oe_procurement_po o ON o.id = t.po_id WHERE t.id = $1 FOR NO KEY UPDATE OF t",
+    )
+    .bind(receipt)
+    .fetch_optional(change.db())
+    .await?;
+    let (status, project) = held.ok_or(Stop::Forward("no such receipt"))?;
+    projects::check(&ctx.pool, &project.0, &user, Rule::Shared).await?;
+    if status != "draft" {
+        return Err(Stop::Forward("Python refuses a receipt that is no draft"));
+    }
+    let gone = sqlx::query("DELETE FROM oe_procurement_gr_cert WHERE id = $1 AND receipt_id = $2")
+        .bind(certificate)
+        .bind(receipt)
+        .execute(change.db())
+        .await?;
+    if gone.rows_affected() == 0 {
+        return Err(Stop::Forward("no such certificate"));
+    }
+    let rows: Vec<Receipt> = sqlx::query_as(receipts!("t.id = $1")).bind(receipt).fetch_all(change.db()).await?;
+    let shown = finished(change.db(), rows).await?.pop().ok_or(Stop::Forward("no such receipt"))?;
+    let reply = Reply::json(&shown)?;
+    let history = History::Silent("Python writes no history for a certificate");
+    Ok(change.done(reply, history, Events::Silent("nor does it publish an event")))
+}
+
 struct Paper {
     kind: String,
     number: String,
