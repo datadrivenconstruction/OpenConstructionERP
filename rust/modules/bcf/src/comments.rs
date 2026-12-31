@@ -29,7 +29,7 @@ impl Input for NewComment {
     fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
         Ok(Self {
             comment: fields.get("comment", text(1, 20_000))?.required()?,
-            viewpoint_guid: fields.get("viewpoint_guid", text(0, usize::MAX))?.optional()?,
+            viewpoint_guid: fields.get("viewpoint_guid", text(0, usize::MAX))?.optional(),
         })
     }
 }

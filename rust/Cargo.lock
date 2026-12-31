@@ -1018,6 +1018,7 @@ dependencies = [
  "oe-core",
  "serde",
  "serde_json",
+ "sqlx",
  "time",
 ]
 
@@ -1638,6 +1639,7 @@ version = "0.1.0"
 dependencies = [
  "oe-core",
  "serde",
+ "serde_json",
  "sqlx",
 ]
 
@@ -1889,6 +1891,7 @@ dependencies = [
  "http",
  "oe-core",
  "serde",
+ "serde_json",
  "sqlx",
 ]
 
@@ -2370,6 +2373,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sqlx",
+ "time",
 ]
 
 [[package]]
@@ -2411,6 +2415,7 @@ dependencies = [
  "http",
  "oe-core",
  "serde",
+ "serde_json",
  "sqlx",
 ]
 

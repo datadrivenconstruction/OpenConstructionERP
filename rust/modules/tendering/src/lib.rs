@@ -129,3 +129,4 @@ pub fn module() -> Module {
 
 const fn changing(permission: &'static str) -> Access {
     Access::NoProject { permission: Some(permission), reason: "the handler checks the project of the package" }
+}
