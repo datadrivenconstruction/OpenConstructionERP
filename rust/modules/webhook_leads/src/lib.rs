@@ -61,6 +61,14 @@ pub fn module() -> Module {
             State::On,
             write::delete_time_map,
         )
+        .write_body(
+            "put_time_map",
+            Method::PUT,
+            "/api/v1/webhook-leads/sources/{source_id}/time-map/",
+            of_record(update),
+            State::On,
+            write::put_time_map,
+        )
         .get("get_source", "/api/v1/webhook-leads/sources/{source_id}", by_source, State::On, get_source)
         .get(
             "list_mappings",

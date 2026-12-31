@@ -137,6 +137,16 @@ NEW = {"target_field": "contact_name", "source_path": "  $.name  ", "transform":
 ONE_MAPPING = {f"DELETE {MAPPING}": 1}
 FILE = ONE + "/time-map/"
 
+RULES = {
+    "external_id": "entry.id",
+    "fields": {"hours": {"path": "duration", "divide": "3600", "type": "decimal"}, "date": "day"},
+}
+
+
+def filed(name: str, sent: Any, expect: int = 200, path: str = FILE, **how: Any) -> Case:
+    return Case(name, path, method="PUT", body={"field_map": sent}, expect=expect, **how)
+
+
 WRITES = [
     add("a mapping with every field", NEW),
     add("a mapping with defaults", {"target_field": "source", "source_path": "a"}),
@@ -161,6 +171,15 @@ WRITES = [
     delete("a mapping without the permission", MAP, 403, who="nobody"),
     delete("a mapping deleted twice", MAP, again=404, leaves=ONE_MAPPING),
     delete("a mapping deleted four times at once", MAP, 0, together=4, statuses=(204, 404), leaves=ONE_MAPPING),
+    filed("a time map replaced", {"external_id": "id", "fields": {"hours": "h", "note": {"const": "Ü"}}}),
+    filed("a time map filed", RULES, path=SOURCES + "{src_mine}/time-map/", leaves={f"INSERT {FILED}": 1}),
+    filed("a time map of no fields", {"external_id": "id", "fields": {}}, 422, by="python"),
+    filed("a time map of an unknown field", {"external_id": "id", "fields": {"iban": "x"}}, 422, by="python"),
+    filed("a time map divided by zero", {"external_id": "id", "fields": {"hours": {"path": "h", "divide": 0}}}, 422,
+        by="python"),
+    filed("a time map of a hidden source", RULES, 404, who="stranger", by="python"),
+    filed("a time map without the permission", RULES, 403, who="nobody"),
+    filed("a time map four times at once", RULES, together=4),
     delete("a time map", FILE, leaves={f"DELETE {FILED}": 1}),
     delete("a time map that is not filed", SOURCES + "{src_mine}/time-map/", 404, by="python"),
     delete("a time map of a hidden source", FILE, 404, who="stranger", by="python"),
