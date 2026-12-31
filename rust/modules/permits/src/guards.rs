@@ -127,6 +127,123 @@ pub fn application(status: &str, internal_review: bool, caller: &Caller) -> Appl
     }
 }
 
+const PERMIT_TARGETS: [&str; 5] = ["suspended", "in_force", "revoked", "expired", "lapsed"];
+
+/// A suspended permit can come back, so the action waits; any other state is final for it.
+fn permit_in_force(status: &str) -> Check {
+    match status {
+        "in_force" => Ok(()),
+        "suspended" => no("permit_not_in_force"),
+        _ => never("permit_not_in_force"),
+    }
+}
+
+fn permit_interruption(permit: &Permit, resumed: bool) -> Check {
+    permit_in_force(permit.status)?;
+    if !permit.started {
+        return never("work_not_started");
+    }
+    match (resumed, permit.paused) {
+        (true, false) => never("work_not_interrupted"),
+        (false, true) => never("work_already_interrupted"),
+        _ => Ok(()),
+    }
+}
+
+fn permit_transition(status: &str, target: &str) -> Check {
+    if target == "in_force" && status == "lapsed" {
+        return no("lapsed_needs_extension_decision");
+    }
+    let has = matches!(
+        (status, target),
+        ("in_force", "suspended" | "lapsed" | "revoked" | "expired") | ("suspended", "in_force" | "revoked")
+    );
+    if has { Ok(()) } else { never("invalid_transition") }
+}
+
+/// What the rules read of a permit.
+pub struct Permit<'a> {
+    pub status: &'a str,
+    pub started: bool,
+    pub paused: bool,
+}
+
+pub struct Moves([Flag; 5]);
+
+impl Serialize for Moves {
+    fn serialize<S: Serializer>(&self, to: S) -> Result<S::Ok, S::Error> {
+        to.collect_map(PERMIT_TARGETS.iter().zip(&self.0))
+    }
+}
+
+#[derive(Serialize)]
+pub struct PermitCan {
+    start: Flag,
+    interrupt: Flag,
+    resume: Flag,
+    transition: Moves,
+    add_condition: Flag,
+    propose_conditions: Flag,
+}
+
+/// `unread` is why the document of the decision cannot be read, if it cannot. Nothing comes back
+/// for the one answer that depends on the AI settings of the caller.
+pub fn permit(permit: &Permit, unread: Option<&'static str>, caller: &Caller) -> Option<PermitCan> {
+    let started = if permit.started { never("start_already_notified") } else { permit_in_force(permit.status) };
+    let propose = match (caller.edits(), unread) {
+        (Err(refused), _) => flag(&[Err(refused)]),
+        (Ok(()), Some(code)) => flag(&[no(code)]),
+        (Ok(()), None) => return None,
+    };
+    Some(PermitCan {
+        start: flag(&[caller.edits(), started]),
+        interrupt: flag(&[caller.edits(), permit_interruption(permit, false)]),
+        resume: flag(&[caller.edits(), permit_interruption(permit, true)]),
+        transition: Moves(
+            PERMIT_TARGETS.map(|target| flag(&[caller.manages(), permit_transition(permit.status, target)])),
+        ),
+        add_condition: flag(&[caller.manages()]),
+        propose_conditions: propose,
+    })
+}
+
+#[derive(Serialize)]
+pub struct Structural {
+    #[serde(flatten)]
+    flag: Flag,
+    change_request_required: bool,
+}
+
+#[derive(Serialize)]
+pub struct RoadmapCan {
+    edit: Flag,
+    add_requirement: Structural,
+    accept_proposals: Structural,
+    escalate: Flag,
+    publish_frame_document: Flag,
+}
+
+/// `frame` is the status of the governance document that hosts permits, whether it has a container
+/// and whether it is read only.
+pub fn roadmap(frame: Option<(&str, bool, bool)>, caller: &Caller) -> RoadmapCan {
+    let binding = frame.is_some_and(|(status, ..)| status == "binding");
+    let manage = || flag(&[caller.manages()]);
+    let structural = || Structural { flag: manage(), change_request_required: binding };
+    let takes_a_revision = match frame {
+        None => no("frame_document_not_found"),
+        Some((_, false, _)) => no("frame_document_without_container"),
+        Some((_, _, true)) => no("frame_document_read_only"),
+        Some(_) => Ok(()),
+    };
+    RoadmapCan {
+        edit: manage(),
+        add_requirement: structural(),
+        accept_proposals: structural(),
+        escalate: manage(),
+        publish_frame_document: flag(&[caller.manages(), takes_a_revision]),
+    }
+}
+
 /// What the rules read of a condition.
 pub struct Condition<'a> {
     pub status: &'a str,

@@ -15,6 +15,10 @@ TABLES = [
     "oe_permits_application",
     "oe_permits_requirement",
     "oe_permits_roadmap",
+    "oe_governance_document",
+    "oe_governance_area",
+    "oe_governance_gate",
+    "oe_governance_model",
     *catalogues.TABLES,
 ]
 CHANGES = "/api/v1/permits/catalogues/{}/diff"
@@ -61,6 +65,15 @@ def at(minute: int) -> datetime:
 async def seed(world: World) -> None:
     ann, ben, manager = world.people["ann"], world.people["ben"], world.people["manager"]
     await catalogues.seed(world, "permit_type", OWN)
+    sound = {"id": "d_sound", "version": 1, "labels": {"en": "Own"}}
+    await catalogues.add(
+        world, OWN.format(6), "ann", "permit_type", "d_sound", draft=sound, versions=(catalogues.OLD,)
+    )
+    written = {"id": "e_admin", "version": 1, "labels": {"en": "Admin"}}
+    await catalogues.add(world, OWN.format(7), "admin", "permit_type", "e_admin", draft=written)
+    await catalogues.add(world, OWN.format(8), "admin", "permit_type", "f_retired", draft=written, state="retired")
+    model = {"catalogue_source": "shipped", "catalogue_id": "neutral", "catalogue_version": 1}
+    await world.fill("oe_governance_model", project_id=world.projects["own"], **model)
     count = 0
 
     async def add(table: str, project: str, **values: Any) -> str:
@@ -222,7 +235,13 @@ async def seed(world: World) -> None:
         kept[project] = await condition(project, await permit(project, needed), "1")
         await evidence(project, kept[project])
     needed = await roadmap("mine", False)
-    many = await permit("mine", needed)
+    many = await permit(
+        "mine",
+        needed,
+        start_notified_at=date(2026, 2, 1),
+        paused_since=date(2026, 3, 1),
+        valid_until=date(2026, 9, 30),
+    )
     for number in range(min(world.scale, 5000)):
         await application("mine", needed, number + 1, status=STEPS[number % 9])
         row = await condition("mine", many, f"{number:05}", status=STATES[number % 9], due_date=date(2026, 5, 1))
@@ -247,6 +266,9 @@ async def seed(world: World) -> None:
 
 DAY = "conditions?today=2026-06-01"
 EMPTY = [
+    Case("no roadmap", SHARED + "roadmap", expect=404),
+    Case("no roadmap, German", SHARED + "roadmap", headers={"Accept-Language": "de"}, expect=404),
+    Case("no permits", SHARED + "permits", check=lambda body: body["items"] == [] and body["limit"] == 0),
     Case("no applications", SHARED + "applications", check=lambda body: body["items"] == [] and body["limit"] == 0),
     Case("no conditions", SHARED + "conditions", check=lambda body: body["total"] == 0),
 ]
@@ -347,4 +369,143 @@ CASES[:0] = [
     Case("permit type catalogues, a role without the permission", BOOKS, who="nobody", expect=403),
     Case("the neutral catalogue", BOOKS + "/shipped/neutral", check=lambda b: b["id"] == "neutral"),
     Case("a catalogue that is none", BOOKS + "/shipped/no-such", expect=404, by="python"),
+]
+
+
+def document(status: str, read_only: bool, container: str | None) -> Any:
+    """The register that hosts permits, in the phase model of the project "own"."""
+
+    async def change(world: World) -> None:
+        project = world.projects["own"]
+        await world.db.execute("DELETE FROM oe_governance_document WHERE project_id = $1", project)
+        await world.db.execute("DELETE FROM oe_governance_area WHERE project_id = $1", project)
+        area = await world.fill("oe_governance_area", project_id=project, code="scope")
+        await world.fill(
+            "oe_governance_document",
+            project_id=project,
+            area_id=area,
+            doc_type="approval_conditions_register",
+            required_at_gates="[]",
+            status=status,
+            read_only=read_only,
+            container_id=container,
+        )
+
+    return change
+
+
+async def gate(world: World) -> None:
+    fields = {"catalogue_id": "neutral", "code": "strategy_to_brief", "status": "open"}
+    await world.fill("oe_governance_gate", project_id=world.projects["own"], **fields)
+
+
+def publishes(reason: str | None, state: str = "draft") -> Any:
+    def check(body: dict[str, Any]) -> bool:
+        return body["can"]["publish_frame_document"]["reason"] == reason and body["state"] == state
+
+    return check
+
+
+ROADMAP, OWNED = SHARED + "roadmap", API + "{own}/roadmap"
+CASES += [
+    Case("roadmap", ROADMAP, check=lambda body: body["state"] == "draft" and not body["gates_in_use"]),
+    Case("roadmap, viewer", ROADMAP, who="viewer"),
+    Case("roadmap, manager", ROADMAP, who="manager", check=publishes("frame_document_not_found")),
+    Case("roadmap, stranger", ROADMAP, who="stranger", expect=404),
+    Case("roadmap, a role without the permission", ROADMAP, who="nobody", expect=403),
+    Case("a model without the register", OWNED, who="lead", check=lambda body: not body["gates_in_use"]),
+    Case("a model with a gate", OWNED, who="lead", before=gate, check=lambda body: body["gates_in_use"]),
+    Case(
+        "a register without a container",
+        OWNED,
+        who="lead",
+        before=document("draft", False, None),
+        check=publishes("frame_document_without_container"),
+    ),
+    Case(
+        "a register that is read only",
+        OWNED,
+        who="lead",
+        before=document("draft", True, NOBODY),
+        check=publishes("frame_document_read_only"),
+    ),
+    Case(
+        "a binding register",
+        OWNED,
+        who="lead",
+        before=document("binding", False, NOBODY),
+        check=publishes(None, "agreed"),
+    ),
+]
+
+REGISTER = SHARED + "permits"
+CASES += [
+    Case("permits", REGISTER + "?today=2026-01-01", check=lambda body: body["total"] == 4),
+    Case("permits today", REGISTER),
+    Case("permits, viewer", REGISTER + "?today=2026-01-01", who="viewer"),
+    Case("permits, manager", REGISTER + "?today=2026-01-01", who="manager"),
+    Case("permits, admin", REGISTER + "?today=2026-01-01", who="admin"),
+    *[Case(f"permits on {day}", REGISTER + f"?today={day}") for day in ("2026-06-10", "2026-08-05", "2026-08-25")],
+    Case("permits after the lapse", REGISTER + "?today=2026-09-05"),
+    Case("a started and interrupted permit", MINE + "permits?today=2026-09-01"),
+    Case("permits of no day", REGISTER + "?today=soon", expect=422, by="python"),
+    Case("permits, stranger", REGISTER, who="stranger", expect=404),
+    Case("permits, a role without the permission", REGISTER, who="nobody", expect=403),
+]
+
+
+def own(number: int) -> str:
+    return BOOKS + "/" + OWN.format(number)
+
+
+def draft(name: str, body: dict[str, Any], expect: int = 201, **more: Any) -> Case:
+    return Case(name, BOOKS, "admin", method="POST", body=body, expect=expect, **more)
+
+
+def change(name: str, number: int, body: dict[str, Any], expect: int = 200, **more: Any) -> Case:
+    more.setdefault("who", "admin")
+    return Case(name, own(number), method="PATCH", body=body, expect=expect, **more)
+
+
+ADDED = {"INSERT oe_governance_catalogue": 1}
+EDITED = {"UPDATE oe_governance_catalogue": 1}
+COPY = {"code": "site_copy", "name": "Copy", "based_on_source": "shipped", "based_on_id": "neutral"}
+CASES += [
+    Case("an own catalogue", own(6), check=lambda body: body["validation_errors"] == []),
+    Case("an own catalogue with errors", own(1), by="python"),
+    Case("somebody else's catalogue", own(4), expect=404),
+    Case("a catalogue of another kind", own(5), expect=404),
+    Case("an own catalogue of somebody else, admin", own(6), who="admin", expect=404),
+    Case("no own catalogue", BOOKS + "/" + NOBODY, expect=404),
+    Case("an own catalogue, a role without the permission", own(6), who="nobody", expect=403),
+    draft("a new catalogue", {"code": "site_new", "name": " Neu «Ü» "}, leaves=ADDED),
+    draft("a copy of a shipped one", COPY, leaves=ADDED),
+    draft("a copy of a version that is gone", COPY | {"code": "x1", "based_on_version": 99}, 0, by="python"),
+    draft("a copy of nothing", COPY | {"code": "x2", "based_on_id": "no-such"}, 0, by="python"),
+    draft("a code that is taken", {"code": "e_admin", "name": "Again"}, 409, by="python"),
+    draft("a code with a space", {"code": "a b", "name": "n"}, 422, by="python"),
+    draft("a field too many", {"code": "x3", "name": "n", "state": "published"}, 422, by="python"),
+    draft("the same catalogue twice", {"code": "site_twice", "name": "n"}, again=409, leaves=ADDED),
+    draft(
+        "four of one code at once",
+        {"code": "site_race", "name": "n"},
+        together=4,
+        statuses=(201, 409),
+        leaves=ADDED,
+    ),
+    Case("a new catalogue, manager", BOOKS, "manager", method="POST", body=COPY, expect=403),
+    change("rename a draft", 7, {"name": "Renamed"}, leaves=EDITED),
+    change(
+        "a new body",
+        7,
+        {"body": {"version": 1, "id": "other", "labels": {"de": "Neu"}}},
+        leaves=EDITED,
+        check=lambda body: body["draft_body"]["id"] == "e_admin",
+    ),
+    change("a body with errors", 7, {"body": {"version": 1}}, by="python", leaves=EDITED),
+    change("rename a retired one", 8, {"name": "n"}, 409, by="python"),
+    change("rename somebody else's", 6, {"name": "n"}, 404),
+    change("rename one that is none", 9, {"name": "n"}, 404),
+    change("rename, manager", 7, {"name": "n"}, 403, who="manager"),
+    change("rename four at once", 7, {"name": "Together"}, together=4, leaves=EDITED, python_repeats=True),
 ]

@@ -16,6 +16,9 @@ use sqlx::FromRow;
 use time::{Date, OffsetDateTime};
 
 mod guards;
+mod own;
+mod register;
+mod schema;
 mod write;
 
 const READ: &str = "permits.read";
@@ -60,6 +63,38 @@ pub fn module() -> Module {
             State::On,
             diff_catalogue,
         )
+        .get(
+            "get_catalogue",
+            "/api/v1/permits/catalogues/{catalogue_id}",
+            Access::NoProject {
+                permission: Some(READ),
+                reason: "a catalogue belongs to the user who wrote it, and only that user finds it",
+            },
+            State::On,
+            own::get,
+        )
+        .write_body(
+            "create_catalogue",
+            Method::POST,
+            "/api/v1/permits/catalogues",
+            Access::Permission("permits.catalogue"),
+            State::On,
+            own::create,
+        )
+        .write_body(
+            "update_catalogue",
+            Method::PATCH,
+            "/api/v1/permits/catalogues/{catalogue_id}",
+            Access::NoProject {
+                permission: Some("permits.catalogue"),
+                reason: "a catalogue belongs to the user who wrote it, and only that user finds it",
+            },
+            State::On,
+            own::update,
+        )
+        .get("get_roadmap", "/api/v1/permits/projects/{project_id}/roadmap", project, State::On, register::roadmap)
+        .get("list_permits", "/api/v1/permits/projects/{project_id}/permits", project, State::On, register::permits)
+        .reading(|ctx| ask::day(ctx, "today").map(|_| ()))
         .write_body(
             "transition_permit",
             Method::POST,
