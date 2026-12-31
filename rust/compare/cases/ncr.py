@@ -195,3 +195,69 @@ CASES += [
     close("without the right", "{fixed}", 403, who="viewer"),
     close("twice", "{fixed}", again=400, leaves=CLOSED),
 ]
+
+
+BODY = {"PATCH " + LIST + "{ncr_id}": {"title": "Wasserschaden"}}
+RECORDS["PATCH " + LIST + "{ncr_id}"] = "open"
+
+
+def edit(name: str, record: str, body: dict[str, Any], expect: int = 200, **how: Any) -> Case:
+    how = {"who": "manager", "leaves": {} if expect >= 400 else None} | how
+    return Case(f"editing {name}", LIST + record, method="PATCH", body=body, expect=expect, **how)
+
+
+EDITED = {"UPDATE oe_ncr_ncr": 1}
+MOVED = EDITED | {"INSERT oe_activity_log": 1}
+EVERY = {
+    "title": "  Neue Fuge  ",
+    "description": "Riss in der Wand",
+    "ncr_type": "design",
+    "severity": "critical",
+    "root_cause": "Frost",
+    "root_cause_category": "weather",
+    "corrective_action": "neu",
+    "preventive_action": "abdecken",
+    "status": "corrective_action",
+    "cost_impact": "0",
+    "schedule_impact_days": 0,
+    "location_description": "Achse 4",
+    "location_lat": "52.123456789",
+    "location_lon": -13.5,
+    "location_accuracy_m": "3.456",
+    "linked_inspection_id": "none",
+    "linked_document_ids": [],
+    "package_ref": "P-1",
+    "change_order_id": "",
+    "document_id": None,
+    "file_version_id": None,
+    "due_date": "2999-01-31",
+    "metadata": {"z": 1, "a": {"y": None}},
+    "location_id": PLACE,
+}
+NOTHING = {name: None for name in ("root_cause", "preventive_action", "schedule_impact_days", "due_date")}
+CASES += [
+    edit("every field", "{fixed}", EVERY, who="lead", leaves=MOVED),
+    edit("nulls", "{free}", NOTHING, leaves=EDITED),
+    edit("no field", "{fixed}", {}, leaves={}),
+    edit("the same title", "{fixed}", {"title": "ncr 970"}, leaves=EDITED),
+    edit("merged metadata", "{free}", {"metadata": {"zz": 2, "a": 1}}, leaves=EDITED),
+    edit("a closed one", "{closed}", {"title": "x"}, 400, who="lead"),
+    edit("a void one, German", "{void}", {}, 400, who="lead", headers={"Accept-Language": "de"}),
+    edit("a jump", "{fixed}", {"status": "identified"}, 400),
+    edit("the same status", "{fixed}", {"status": "verification"}, leaves=EDITED),
+    edit("closed this way", "{fixed}", {"status": "closed"}, 400, by="python"),
+    edit("half a position", "{fixed}", {"location_lat": 1}, 400),
+    edit("a latitude out of range", "{fixed}", {"location_lat": 91, "location_lon": 1}, 422, by="python"),
+    edit("an unknown document", "{fixed}", {"linked_document_ids": [UNKNOWN]}, 400),
+    edit("no document id", "{fixed}", {"linked_document_ids": ["x"]}, 400, by="python"),
+    edit("an unknown place", "{fixed}", {"location_id": UNKNOWN}, 422, by="python"),
+    edit("an unknown change order", "{fixed}", {"change_order_id": UNKNOWN}, 400, by="python"),
+    edit("an empty title", "{fixed}", {"title": "  "}, 422, by="python"),
+    edit("a null title", "{fixed}", {"title": None}, 422, by="python"),
+    edit("an overdue one", "{costly}", {"title": "x"}, by="python"),
+    edit("a cost nobody describes", "{undescribed}", {"title": "x"}, by="python"),
+    edit("one of a foreign project", "{open_foreign}", {"title": "x"}, 404, who="stranger"),
+    edit("nothing", UNKNOWN, {"title": "x"}, 404),
+    edit("without the right", "{fixed}", {"title": "x"}, 403, who="viewer"),
+    edit("twice", "{fixed}", {"status": "corrective_action"}, again=400, leaves=MOVED),
+]

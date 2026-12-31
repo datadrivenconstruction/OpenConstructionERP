@@ -25,6 +25,7 @@ pub fn module() -> Module {
         .reading(|ctx| Filter::read(ctx).map(drop))
         .get("detail", "/api/v1/ncr/{ncr_id}", by_id, State::On, detail)
         .write("delete_ncr", Method::DELETE, "/api/v1/ncr/{ncr_id}", removal, State::On, write::delete)
+        .write_body("update_ncr", Method::PATCH, "/api/v1/ncr/{ncr_id}", change, State::On, write::update)
         .write("close_ncr", Method::POST, "/api/v1/ncr/{ncr_id}/close/", change, State::On, write::close)
 }
 
