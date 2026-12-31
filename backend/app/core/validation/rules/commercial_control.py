@@ -169,6 +169,9 @@ COMMERCIAL_CONTROL_RULES: tuple[ValidationRule, ...] = (
     CumulativeNotDecreasingRule(),
 )
 
+#: The same as classes, which the front server's export compares the running set with.
+COMMERCIAL_CONTROL_RULE_CLASSES: tuple[type[ValidationRule], ...] = tuple(type(r) for r in COMMERCIAL_CONTROL_RULES)
+
 
 async def evaluate(data: dict[str, Any], *, target_type: str, target_id: str = "") -> list[dict[str, Any]]:
     """Run the rule set and return the failed findings as response-ready dicts.

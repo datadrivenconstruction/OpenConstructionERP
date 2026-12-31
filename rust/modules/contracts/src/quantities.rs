@@ -57,6 +57,7 @@ const BEFORE: &str = "\
      WHERE l.id = $1 FOR UPDATE OF l";
 
 pub async fn update(ctx: Ctx, user: Principal, sent: Quantities, mut change: Change) -> Result<Written, Stop> {
+    ctx.state.runs_as_shipped("commercial_control")?;
     let id = ctx.id("line_id")?.to_owned();
     let before: Option<Before> = sqlx::query_as(BEFORE).bind(&id).fetch_optional(change.db()).await.map_err(failed)?;
     let before = before.ok_or(MISSING)?;

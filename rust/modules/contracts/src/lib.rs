@@ -707,6 +707,7 @@ async fn claimed<'a>(ctx: &'a Ctx, user: &Principal) -> Result<(&'a str, Id), St
 async fn claim_lines(ctx: Ctx, user: Principal) -> Outcome {
     let (id, _) = claimed(&ctx, &user).await?;
     let rows: Vec<ClaimLine> = all(&ctx, CLAIM_LINES, id).await?;
+    ctx.state.runs_as_shipped("commercial_control")?;
     if rows.iter().any(ClaimLine::has_finding) {
         return Err(Stop::Forward("a valuation finding, which Python words"));
     }

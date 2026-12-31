@@ -247,6 +247,8 @@ fn deposit(report: &mut Report, plan: &Plan) -> Result<(), Stop> {
 }
 
 pub(crate) fn findings(ctx: &Ctx, plan: &Plan) -> Result<Vec<Value>, Stop> {
+    // A pack that adds, replaces or switches off a rule of the set leaves it to Python.
+    ctx.state.runs_as_shipped("payment_plan")?;
     let mut report =
         Report { texts: ctx.texts("modules/contracts/messages")?, amounts: ctx.amounts()?, found: Vec::new() };
     sums(&mut report, plan)?;
