@@ -284,7 +284,7 @@ pub async fn create(_: Ctx, user: Principal, new: New, mut change: Change) -> Re
     let (id, _) = insert(&mut change, &user, &new).await?;
     let meeting = read(&mut change, &id).await?;
     let events = announced(&meeting, &user.id)?;
-    let reply = Reply::json(&meeting)?.created();
+    let reply = Reply::json(&meeting)?.ordered_as(&new.attendees)?.ordered_as(&new.metadata)?.created();
     Ok(change.done(reply, History::Silent(AUDITED), events))
 }
 

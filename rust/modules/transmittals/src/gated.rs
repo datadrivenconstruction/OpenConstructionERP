@@ -395,12 +395,12 @@ async fn create_transmittal(ctx: Ctx, user: Principal, mut new: New, mut change:
     .bind(due)
     .bind(new.note)
     .bind(&user.id)
-    .bind(json::dumps(&Value::Object(new.metadata)))
+    .bind(json::dumps(&Value::Object(new.metadata.clone())))
     .execute(change.db())
     .await?;
     add_recipients(&id, &new.recipients, &mut change).await?;
     add_items(&id, &new.items, &mut change).await?;
-    let reply = Reply::json(&drafted(&id, change.db()).await?)?.created();
+    let reply = Reply::json(&drafted(&id, change.db()).await?)?.ordered_as(&new.metadata)?.created();
     Ok(change.done(reply, SILENT.0, SILENT.1))
 }
 

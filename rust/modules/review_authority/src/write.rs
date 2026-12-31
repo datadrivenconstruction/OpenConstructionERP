@@ -237,7 +237,7 @@ pub async fn create_cycle(_: Ctx, user: Principal, new: NewCycle, mut change: Ch
     .execute(change.db())
     .await?;
     let row = cycle_row(&mut change, &id).await?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 
@@ -447,7 +447,7 @@ pub async fn add_remark(ctx: Ctx, user: Principal, new: NewRemark, mut change: C
         update.put("status", "remarks_issued", "");
         update.run(&cycle.id.0, change.db()).await?;
     }
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 

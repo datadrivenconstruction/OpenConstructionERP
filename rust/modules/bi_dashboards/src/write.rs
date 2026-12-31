@@ -211,14 +211,14 @@ pub async fn create_dashboard(
         scope: new.scope,
         role_ref: new.role_ref,
         project_id: new.project.map(Id),
-        layout_json: Stored(new.layout),
+        layout_json: Stored(new.layout.clone()),
         is_default: new.is_default,
         refresh_interval_seconds: new.refresh,
         cross_filter_enabled: new.cross_filter,
         created_at: born.created_at,
         updated_at: born.updated_at,
     };
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.layout)?.created();
     Ok(answer(change, reply))
 }
 
@@ -540,16 +540,16 @@ pub async fn create_alert(ctx: Ctx, user: Principal, new: NewAlert, mut change: 
         threshold_unit: new.unit,
         severity: new.severity,
         scope_project_id: new.project.map(Id),
-        recipients_json: Stored(new.recipients),
+        recipients_json: Stored(new.recipients.clone()),
         channels_json: Stored(new.channels),
         throttle_seconds: new.throttle,
         last_triggered_at: None,
         enabled: new.enabled,
-        expression_json: Stored(new.expression),
+        expression_json: Stored(new.expression.clone()),
         created_at: born.created_at,
         updated_at: born.updated_at,
     };
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.expression)?.ordered_as(&new.recipients)?.created();
     Ok(answer(change, reply))
 }
 
@@ -638,13 +638,13 @@ pub async fn create_filter(ctx: Ctx, user: Principal, new: NewFilter, mut change
         owner_user_id: Some(Id(user.id)),
         scope: new.scope,
         module: new.module,
-        filter_json: Stored(new.filter),
+        filter_json: Stored(new.filter.clone()),
         is_default: new.is_default,
         shared_with_user_ids_json: Stored(new.shared),
         project_id: new.project.map(Id),
         created_at,
     };
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.filter)?.created();
     Ok(answer(change, reply))
 }
 

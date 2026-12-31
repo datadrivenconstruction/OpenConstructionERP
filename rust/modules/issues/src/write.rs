@@ -116,13 +116,13 @@ pub async fn create(_: Ctx, user: Principal, new: NewView, mut change: Change) -
     .bind(&new.project)
     .bind(&user.id)
     .bind(py_strip(&new.name))
-    .bind(json::dumps(&Value::Object(new.filters)))
+    .bind(json::dumps(&Value::Object(new.filters.clone())))
     .bind(&new.sort)
     .bind(new.shared)
     .fetch_one(change.db())
     .await
     .map_err(failed)?;
-    let reply = Reply::json(&View::from(row))?.created();
+    let reply = Reply::json(&View::from(row))?.ordered_as(&new.filters)?.created();
     Ok(change.done(reply, SILENT.0, SILENT.1))
 }
 

@@ -145,11 +145,11 @@ async fn create_issue(ctx: Ctx, user: Principal, new: NewIssue, mut change: Chan
     .bind(&user.id)
     .bind(closed.then_some(&user.id))
     .bind(&closed_at)
-    .bind(json::dumps(&Value::Object(new.metadata)))
+    .bind(json::dumps(&Value::Object(new.metadata.clone())))
     .execute(change.db())
     .await
     .map_err(failed)?;
     let row: Issue = one(&mut change, ISSUE, &id, "Issue not found").await?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
     done(change, reply)
 }

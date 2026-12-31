@@ -159,7 +159,7 @@ async fn create_prequalification(
     .bind(&id)
     .bind(&new.firm)
     .bind(&new.status)
-    .bind(dumps(&Value::Object(new.answers)))
+    .bind(dumps(&Value::Object(new.answers.clone())))
     .bind(&user.id)
     .execute(change.db())
     .await?;
@@ -172,6 +172,6 @@ async fn create_prequalification(
     .fetch_one(change.db())
     .await
     .map_err(failed)?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.answers)?.created();
     done(change, reply)
 }

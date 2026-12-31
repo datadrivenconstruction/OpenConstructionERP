@@ -160,10 +160,10 @@ async fn create_node(ctx: Ctx, _: Principal, new: NewNode, mut change: Change) -
     .bind(new.kind)
     .bind(new.cost)
     .bind(new.hours)
-    .bind(json_text(new.metadata))
+    .bind(json_text(new.metadata.clone()))
     .execute(change.db())
     .await?;
-    let reply = parts::node(change.db(), &id).await?.created();
+    let reply = parts::node(change.db(), &id).await?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 
@@ -323,10 +323,10 @@ async fn create_milestone(ctx: Ctx, _: Principal, new: NewMilestone, mut change:
     .bind(new.actual)
     .bind(new.status)
     .bind(new.share)
-    .bind(json_text(new.metadata))
+    .bind(json_text(new.metadata.clone()))
     .execute(change.db())
     .await?;
-    let reply = parts::milestone(change.db(), &id).await?.created();
+    let reply = parts::milestone(change.db(), &id).await?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 

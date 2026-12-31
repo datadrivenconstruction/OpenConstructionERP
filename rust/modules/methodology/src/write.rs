@@ -200,10 +200,10 @@ pub(crate) async fn create_funding_source(
     .bind(&new.code)
     .bind(&new.name)
     .bind(new.sort_order)
-    .bind(json::dumps(&Value::Object(new.metadata)))
+    .bind(json::dumps(&Value::Object(new.metadata.clone())))
     .execute(change.db())
     .await?;
-    let reply = source_as_left(&mut change, &source).await?.created();
+    let reply = source_as_left(&mut change, &source).await?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 

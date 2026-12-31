@@ -621,13 +621,13 @@ pub(crate) async fn create_profile(_: Ctx, _: Principal, new: NewProfile, mut ch
     .bind(&new.name)
     .bind(&new.legal_entity)
     .bind(new.sample)
-    .bind(json::dumps(&Value::Object(new.config)))
+    .bind(json::dumps(&Value::Object(new.config.clone())))
     .execute(change.db())
     .await?;
     if made.rows_affected() == 0 {
         return Err(Stop::Forward("a name taken meanwhile"));
     }
-    let reply = profile_as_left(&mut change, &profile).await?.created();
+    let reply = profile_as_left(&mut change, &profile).await?.ordered_as(&new.config)?.created();
     Ok(done(change, reply))
 }
 

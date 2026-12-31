@@ -126,11 +126,11 @@ async fn create_system(ctx: Ctx, user: Principal, new: NewSystem, mut change: Ch
     .bind(new.description)
     .bind(new.status)
     .bind(&user.id)
-    .bind(dumps(&Value::Object(new.metadata)))
+    .bind(dumps(&Value::Object(new.metadata.clone())))
     .execute(change.db())
     .await
     .map_err(failed)?;
-    let reply = answer(&ctx, &mut change, &id).await?.created();
+    let reply = answer(&ctx, &mut change, &id).await?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 
@@ -264,13 +264,13 @@ async fn create_checklist(ctx: Ctx, user: Principal, new: NewChecklist, mut chan
     .bind(new.stage)
     .bind(new.description)
     .bind(&user.id)
-    .bind(dumps(&Value::Object(new.metadata)))
+    .bind(dumps(&Value::Object(new.metadata.clone())))
     .execute(change.db())
     .await
     .map_err(failed)?;
     let rows: Vec<Checklist> =
         sqlx::query_as(CHECKLISTS).bind(&system).bind(None::<&str>).fetch_all(change.db()).await.map_err(failed)?;
     let row = rows.iter().find(|row| row.id.0 == id).ok_or(Stop::Forward("the new checklist is not there"))?;
-    let reply = Reply::json(row)?.created();
+    let reply = Reply::json(row)?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }

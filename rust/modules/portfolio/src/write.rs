@@ -140,11 +140,11 @@ async fn create_node(_: Ctx, user: Principal, new: NewNode, mut change: Change) 
     .bind(&new.code)
     .bind(&user.id)
     .bind(new.sort_order)
-    .bind(json::dumps(&Value::Object(new.metadata)))
+    .bind(json::dumps(&Value::Object(new.metadata.clone())))
     .execute(change.db())
     .await
     .map_err(failed)?;
-    let reply = Reply::json(&node(&mut change, &row_id).await?)?.created();
+    let reply = Reply::json(&node(&mut change, &row_id).await?)?.ordered_as(&new.metadata)?.created();
     done(change, reply)
 }
 

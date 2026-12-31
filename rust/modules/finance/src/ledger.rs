@@ -163,7 +163,7 @@ async fn create_account(ctx: Ctx, user: Principal, new: NewAccount, mut change: 
         return Err(Stop::Forward("another request took the code"));
     }
     let row: Account = sqlx::query_as(ACCOUNTS).bind(vec![account]).fetch_one(change.db()).await?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
     let history = History::Silent("finance keeps no history of the chart");
     Ok(change.done(reply, history, Events::Silent("nor does it publish an event")))
 }

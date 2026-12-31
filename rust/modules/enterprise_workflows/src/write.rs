@@ -114,7 +114,7 @@ async fn create(ctx: Ctx, user: Principal, new: NewWorkflow, mut change: Change)
     if let Some(project) = &new.project {
         projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
     }
-    let steps = steps(new.steps)?;
+    let steps = steps(new.steps.clone())?;
     let workflow = new_id();
     sqlx::query(
         "INSERT INTO oe_workflows_approval (id, created_at, updated_at, project_id, entity_type, name, description, \
@@ -128,11 +128,14 @@ async fn create(ctx: Ctx, user: Principal, new: NewWorkflow, mut change: Change)
     .bind(&new.description)
     .bind(steps)
     .bind(new.active)
-    .bind(json::dumps(&Value::Object(new.metadata)))
+    .bind(json::dumps(&Value::Object(new.metadata.clone())))
     .execute(change.db())
     .await
     .map_err(failed)?;
-    let reply = Reply::json(&stored_workflow(&mut change, &workflow).await?)?.created();
+    let reply = Reply::json(&stored_workflow(&mut change, &workflow).await?)?
+        .ordered_as(&new.metadata)?
+        .ordered_as(&new.steps)?
+        .created();
     Ok(change.done(reply, SILENT.0, SILENT.1))
 }
 
@@ -300,13 +303,13 @@ async fn submit_request(ctx: Ctx, user: Principal, new: Submitted, mut change: C
     .bind(&new.entity_type)
     .bind(&new.entity_id)
     .bind(&user.id)
-    .bind(json::dumps(&Value::Object(new.metadata)))
+    .bind(json::dumps(&Value::Object(new.metadata.clone())))
     .execute(change.db())
     .await
     .map_err(failed)?;
     const SQL: &str = concat!("SELECT ", approval_request_response!(), "FROM oe_workflows_request t WHERE t.id = $1");
     let stored: ApprovalRequestResponse =
         sqlx::query_as(SQL).bind(&request).fetch_one(change.db()).await.map_err(failed)?;
-    let reply = Reply::json(&stored)?.created();
+    let reply = Reply::json(&stored)?.ordered_as(&new.metadata)?.created();
     Ok(change.done(reply, SILENT.0, SILENT.1))
 }

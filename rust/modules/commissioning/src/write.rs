@@ -310,12 +310,12 @@ async fn create_item(ctx: Ctx, user: Principal, new: NewItem, mut change: Change
     .bind(&new.result_note)
     .bind(&verified_by)
     .bind(&verified_at)
-    .bind(json::dumps(&Value::Object(new.metadata)))
+    .bind(json::dumps(&Value::Object(new.metadata.clone())))
     .execute(change.db())
     .await
     .map_err(failed)?;
     let row: Item = one(&mut change, ITEM, &id, "Checklist item not found").await?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
     done(change, reply)
 }
 

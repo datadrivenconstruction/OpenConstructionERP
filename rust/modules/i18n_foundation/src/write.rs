@@ -150,11 +150,11 @@ pub(crate) async fn create_exchange_rate(
     .bind(&new.day)
     .bind(&new.source)
     .bind(new.manual)
-    .bind(dumped(new.metadata))
+    .bind(dumped(new.metadata.clone()))
     .execute(change.db())
     .await?;
     let row: Rate = stored(&mut change, RATE, &id).await?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 
@@ -256,12 +256,12 @@ pub(crate) async fn create_work_calendar(
     .bind(&new.year)
     .bind(&new.hours)
     .bind(dumped_days(new.days))
-    .bind(dumped_list(new.exceptions))
-    .bind(dumped(new.metadata))
+    .bind(dumped_list(new.exceptions.clone()))
+    .bind(dumped(new.metadata.clone()))
     .execute(change.db())
     .await?;
     let row: Calendar = stored(&mut change, CALENDAR, &id).await?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.exceptions)?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 

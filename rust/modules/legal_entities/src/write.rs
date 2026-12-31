@@ -209,7 +209,7 @@ pub async fn create_branch(ctx: Ctx, _: Principal, new: NewBranch, mut change: C
         name: new.name,
         country_code: new.country_code.unwrap_or_else(|| of_company.clone()),
         subdivision_code: new.subdivision_code,
-        address: new.address,
+        address: new.address.clone(),
         is_active: new.is_active,
     };
     flawless(&site, &of_company)?;
@@ -230,7 +230,7 @@ pub async fn create_branch(ctx: Ctx, _: Principal, new: NewBranch, mut change: C
     .bind(site.is_active)
     .execute(change.db())
     .await?;
-    let reply = Reply::json(&stored(&mut change, &id).await?)?.created();
+    let reply = Reply::json(&stored(&mut change, &id).await?)?.ordered_as(&new.address)?.created();
     Ok(done(change, reply))
 }
 

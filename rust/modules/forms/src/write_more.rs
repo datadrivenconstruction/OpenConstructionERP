@@ -100,9 +100,9 @@ async fn create_submission(ctx: Ctx, user: Principal, new: New, mut change: Chan
         .bind(&new.template)
         .bind(new.title)
         .bind(new.location)
-        .bind(dumps(&Value::Object(new.answers)))
+        .bind(dumps(&Value::Object(new.answers.clone())))
         .bind(&user.id)
-        .bind(dumps(&Value::Object(new.metadata)))
+        .bind(dumps(&Value::Object(new.metadata.clone())))
         .execute(change.db())
         .await
         .map_err(failed)?;
@@ -114,7 +114,7 @@ async fn create_submission(ctx: Ctx, user: Principal, new: New, mut change: Chan
         .fetch_one(change.db())
         .await
         .map_err(failed)?;
-    let reply = Reply::json(&made)?.created();
+    let reply = Reply::json(&made)?.ordered_as(&new.answers)?.ordered_as(&new.metadata)?.created();
     let history = History::Silent("Python writes no history for this change");
     Ok(change.done(reply, history, Events::Silent("nor does it publish an event")))
 }

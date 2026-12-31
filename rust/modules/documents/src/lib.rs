@@ -246,7 +246,7 @@ async fn create_bim_link(ctx: Ctx, user: Principal, new: NewLink, mut change: Ch
     // Python stores a missing region as the JSON value null, not as NULL.
     .bind(json::dumps(&new.region.map_or(Value::Null, Value::Object)))
     .bind(&user.id)
-    .bind(json::dumps(&Value::Object(new.metadata)))
+    .bind(json::dumps(&Value::Object(new.metadata.clone())))
     .execute(change.db())
     .await
     .map_err(failed)?;
@@ -256,5 +256,5 @@ async fn create_bim_link(ctx: Ctx, user: Principal, new: NewLink, mut change: Ch
             .fetch_one(change.db())
             .await
             .map_err(failed)?;
-    Ok(done(change, Reply::json(&row)?.created()))
+    Ok(done(change, Reply::json(&row)?.ordered_as(&new.metadata)?.created()))
 }

@@ -245,7 +245,7 @@ async fn create_solicitation(_: Ctx, user: Principal, new: NewPursuit, mut chang
     let mut row = pursuit(&mut change, &solicitation_id).await?;
     // Python answers with the number as sent, not as the column holds it.
     row.bond_required_pct = new.bond_required_pct;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.sources)?.created();
     Ok(done(change, reply))
 }
 

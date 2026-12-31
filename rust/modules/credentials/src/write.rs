@@ -145,7 +145,7 @@ pub(crate) async fn create_requirement(
     .bind(new.grace_days)
     .bind(&new.description)
     .bind(new.is_active)
-    .bind(json::dumps(&Value::Object(new.metadata)))
+    .bind(json::dumps(&Value::Object(new.metadata.clone())))
     .bind(&user.id)
     .execute(change.db())
     .await?;
@@ -153,7 +153,7 @@ pub(crate) async fn create_requirement(
         return Err(MISSING);
     }
     let kept = requirement(&mut change, &requirement_id).await?;
-    let reply = Reply::json(&kept)?.created();
+    let reply = Reply::json(&kept)?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 

@@ -137,9 +137,9 @@ pub async fn create_skill(_: Ctx, user: Principal, new: New, mut change: Change)
     .bind(&new.key)
     .bind(&new.kind)
     .bind(&new.title)
-    .bind(json::dumps(&Value::Object(new.rule)))
+    .bind(json::dumps(&Value::Object(new.rule.clone())))
     .bind(&new.instructions)
-    .bind(json::dumps(&json!(new.examples)))
+    .bind(json::dumps(&json!(new.examples.clone())))
     .bind(json::dumps(&json!(new.tags)))
     .bind(new.priority)
     .bind(new.is_active)
@@ -152,7 +152,7 @@ pub async fn create_skill(_: Ctx, user: Principal, new: New, mut change: Change)
     add_version(&row, &user, "created", &mut change).await?;
     let data = json!({"project_id": row.project_id.0, "skill_id": row.id.0, "key": row.key, "version": 1});
     let events = told("project_skills.skill.created", &row, data);
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.examples)?.ordered_as(&new.rule)?.created();
     Ok(change.done(reply, history(), events))
 }
 

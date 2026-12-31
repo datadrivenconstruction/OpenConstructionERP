@@ -153,13 +153,13 @@ pub(crate) async fn create_saved_view(
     .bind(&new.project)
     .bind(&new.name)
     .bind(&new.icon)
-    .bind(json::dumps(&Value::Object(new.filter)))
+    .bind(json::dumps(&Value::Object(new.filter.clone())))
     .bind(new.order)
     .bind(new.pinned)
     .bind(new.shared)
     .execute(change.db())
     .await?;
-    let reply = Reply::json(&stored(&mut change, &view, &user).await?)?.created();
+    let reply = Reply::json(&stored(&mut change, &view, &user).await?)?.ordered_as(&new.filter)?.created();
     Ok(done(change, reply))
 }
 

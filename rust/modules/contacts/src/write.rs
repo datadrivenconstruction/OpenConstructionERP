@@ -158,12 +158,12 @@ pub async fn create(_: Ctx, user: Principal, new: New, mut change: Change) -> Re
         .bind(&new.user_id)
         .bind(&new.party_kind)
         .bind(&new.prequalification_status)
-        .bind(column(new.address))
-        .bind(column(new.billing_address))
-        .bind(column(new.name_translations))
-        .bind(dumps(&Value::Array(new.certifications)))
-        .bind(dumps(&Value::Array(new.insurance)))
-        .bind(dumps(&Value::Object(new.metadata)))
+        .bind(column(new.address.clone()))
+        .bind(column(new.billing_address.clone()))
+        .bind(column(new.name_translations.clone()))
+        .bind(dumps(&Value::Array(new.certifications.clone())))
+        .bind(dumps(&Value::Array(new.insurance.clone())))
+        .bind(dumps(&Value::Object(new.metadata.clone())))
         .bind(&user.id)
         .execute(change.db())
         .await?;
@@ -178,7 +178,14 @@ pub async fn create(_: Ctx, user: Principal, new: New, mut change: Change) -> Re
         })
         .await?;
     let row: Contact = sqlx::query_as(ONE).bind(&contact).fetch_one(change.db()).await.map_err(failed)?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?
+        .ordered_as(&new.address)?
+        .ordered_as(&new.billing_address)?
+        .ordered_as(&new.certifications)?
+        .ordered_as(&new.insurance)?
+        .ordered_as(&new.metadata)?
+        .ordered_as(&new.name_translations)?
+        .created();
     Ok(change.done(reply, SILENT.0, SILENT.1))
 }
 

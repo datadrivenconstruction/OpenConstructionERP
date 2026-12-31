@@ -175,12 +175,12 @@ pub(crate) async fn create_plan(_: Ctx, user: Principal, new: NewPlan, mut chang
     .bind(new.start_year)
     .bind(new.horizon_years)
     .bind(&user.id)
-    .bind(json::dumps(&Value::Object(new.metadata)))
+    .bind(json::dumps(&Value::Object(new.metadata.clone())))
     .execute(change.db())
     .await?;
     // A plan always has a baseline to hang items on.
     add_scenario(&mut change, &plan_id, "Baseline", true, "").await?;
-    let reply = Reply::json(&shown_plan(&mut change, &plan_id).await?)?.created();
+    let reply = Reply::json(&shown_plan(&mut change, &plan_id).await?)?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 

@@ -214,7 +214,7 @@ pub(crate) async fn create(_: Ctx, user: Principal, new: NewSheet, mut change: C
         line.one_of_two()?;
     }
     open_day(change.db(), &new.project, &new.date).await?;
-    let mut metadata = new.metadata;
+    let mut metadata = new.metadata.clone();
     metadata.entry("created_by").or_insert_with(|| Value::String(user.id.clone()));
     let id = new_id();
     sqlx::query(
@@ -236,7 +236,7 @@ pub(crate) async fn create(_: Ctx, user: Principal, new: NewSheet, mut change: C
         line.insert(change.db(), &id).await?;
     }
     let answer = sheet(change.db(), &id).await?;
-    Ok(change.done(Reply::json(&answer)?.created(), NO_HISTORY, NO_EVENT))
+    Ok(change.done(Reply::json(&answer)?.ordered_as(&new.metadata)?.created(), NO_HISTORY, NO_EVENT))
 }
 
 pub(crate) struct SheetChange {

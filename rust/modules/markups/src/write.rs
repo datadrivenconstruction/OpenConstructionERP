@@ -204,12 +204,12 @@ async fn create_stamp(_: Ctx, user: Principal, new: NewStamp, mut change: Change
     .bind(&new.icon)
     .bind(new.include_date)
     .bind(new.include_name)
-    .bind(dumps(&Value::Object(new.metadata)))
+    .bind(dumps(&Value::Object(new.metadata.clone())))
     .execute(change.db())
     .await?;
     let stamp = shown(&id, &mut change).await?;
     let reply = Reply::json(&stamp)?;
-    done(change, reply.created())
+    done(change, reply.ordered_as(&new.metadata)?.created())
 }
 
 /// The template of the path, locked, if the user may change it: its stored metadata.

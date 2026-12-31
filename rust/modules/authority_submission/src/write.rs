@@ -149,13 +149,13 @@ async fn create(ctx: Ctx, user: Principal, new: New, mut change: Change) -> Resu
     .bind(&new.project)
     .bind(&new.profile)
     .bind(&new.title)
-    .bind(dumps(&Value::Object(new.payload)))
-    .bind(dumps(&Value::Object(new.metadata)))
+    .bind(dumps(&Value::Object(new.payload.clone())))
+    .bind(dumps(&Value::Object(new.metadata.clone())))
     .bind(&user.id)
     .execute(change.db())
     .await?;
     let reply = shown(&id, &mut change).await?;
-    done(change, reply.created())
+    done(change, reply.ordered_as(&new.metadata)?.ordered_as(&new.payload)?.created())
 }
 
 #[derive(sqlx::FromRow)]
