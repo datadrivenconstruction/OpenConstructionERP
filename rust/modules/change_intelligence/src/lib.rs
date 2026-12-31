@@ -1,5 +1,8 @@
 //! Who the open change records of a project wait on: how long each has been open, and what to act on
-//! first. The other change reports stay with Python.
+//! first; the committed impact, the correspondence threads and the intake profiles (`reports.rs`).
+//! The other change reports stay with Python.
+
+mod reports;
 
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop,
@@ -27,6 +30,27 @@ pub fn module() -> Module {
             read,
             State::On,
             coordination,
+        )
+        .get(
+            "get_impact_projection",
+            "/api/v1/change-intelligence/projects/{project_id}/impact",
+            read,
+            State::On,
+            reports::impact,
+        )
+        .get(
+            "get_comms_digest",
+            "/api/v1/change-intelligence/projects/{project_id}/comms-digest",
+            read,
+            State::On,
+            reports::digest,
+        )
+        .get(
+            "get_intake_profiles",
+            "/api/v1/change-intelligence/projects/{project_id}/intake/profiles",
+            read,
+            State::On,
+            reports::profiles,
         )
 }
 

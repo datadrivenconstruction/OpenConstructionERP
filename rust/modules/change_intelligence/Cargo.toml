@@ -11,6 +11,7 @@ reads = [
     "backend/app/modules/changeorders/models.py",
     "backend/app/modules/variations/models.py",
     "backend/app/modules/moc/models.py",
+    "backend/app/modules/correspondence/models.py",
 ]
 
 [lints]
@@ -19,5 +20,6 @@ workspace = true
 [dependencies]
 oe-core.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 sqlx.workspace = true
 time.workspace = true
