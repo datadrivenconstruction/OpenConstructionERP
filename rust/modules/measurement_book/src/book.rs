@@ -276,6 +276,7 @@ fn bare(value: Num) -> Num {
 }
 
 pub async fn validation(ctx: Ctx, _: Principal) -> Outcome {
+    ctx.state.runs_as_shipped("measurement_book")?;
     let threshold = threshold(&ctx)?;
     let (lines, entries) = load(&ctx.pool, ctx.project()?).await?;
     Reply::json(&report(&lines, &entries, threshold)?)

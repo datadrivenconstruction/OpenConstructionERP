@@ -147,6 +147,8 @@ RULES: tuple[ValidationRule, ...] = (
     CheckedBeforeCertificationRule(),
     CheckDeviationRule(),
 )
+#: The classes, for the front server, which runs the same checks.
+RULE_CLASSES: tuple[type[ValidationRule], ...] = tuple(type(rule) for rule in RULES)
 
 
 def register_measurement_book_rules() -> None:

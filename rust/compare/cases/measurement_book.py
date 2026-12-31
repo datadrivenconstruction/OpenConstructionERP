@@ -4,7 +4,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from kit import Case, World
+from kit import Case, World, changed_rules
 
 TABLES = ["oe_measurement_book_entry", "oe_boq_position", "oe_boq_boq"]
 ROOT = "/api/v1/measurement-book/entries/"
@@ -354,3 +354,5 @@ EMPTY = [
     Case("no bill", RUNNING + "?project_id={shared}", check=lambda body: body["can_certify"] is True),
     Case("nothing to check", CHECKS + "?project_id={shared}", check=lambda body: body["status"] == "passed"),
 ]
+
+CASES += changed_rules("measurement_book", CHECKS + "?project_id={shared}")
