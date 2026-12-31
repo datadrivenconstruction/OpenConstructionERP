@@ -10,7 +10,8 @@ TABLES = ["oe_survey_volume_event", "oe_survey_volume", "oe_survey_surface"]
 API = "/api/v1/surfaces-volumes/"
 OF = API + "projects/{mine}/"
 HISTORY = API + "volumes/{volume_id}/history"
-BASE = {HISTORY: API + "projects/{shared}/surfaces"}
+MESH = API + "surfaces/{surface_id}/mesh"
+BASE = {HISTORY: API + "projects/{shared}/surfaces", MESH: API + "projects/{shared}/surfaces"}
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 
 
@@ -25,6 +26,8 @@ async def seed(world: World) -> None:
         (
             "SV-S2",
             {
+                "vertices": json.dumps([[0, 0, 1], [10.5, 0.0, 1.25], [0, 10, 463101.123456]]),
+                "faces": json.dumps([[0, 1, 2]]),
                 "breaklines": json.dumps([[[0, 0, 0], [1, 1, 1]]]),
                 "area_m2": D("1234.567"),
                 "epsg": 25832,
@@ -48,6 +51,9 @@ async def seed(world: World) -> None:
                 "point_count": 9,
             },
         ),
+        ("SV-S1", {"z_min": D("-1.2500"), "z_max": D("101.5"), "note": "Baugrube Süd", "accuracy_tier": "fine"}),
+        ("SV-S3", {"breaklines": "null", "source": "landxml", "source_filename": "Gelände.xml", "point_count": 9}),
+        ("SV-S4", {"vertices": json.dumps([[0, 0, 0.00001]]), "faces": "[]"}),
     ):
         surfaces.append(
             await world.add(
@@ -58,6 +64,7 @@ async def seed(world: World) -> None:
                 vertices="[]",
                 faces="[]",
                 **values,
+                **{"vertices": "[]", "faces": "[]", **values},
             )
         )
     volumes = []
@@ -153,6 +160,8 @@ async def seed(world: World) -> None:
     world.objects.update(
         sv_volume=volumes[0], sv_bare=volumes[1], sv_bad=volumes[2], sv_draft=volumes[3]
     )
+    world.objects.update(sv_volume=volumes[0], sv_bare=volumes[1])
+    world.objects.update(sv_mesh=surfaces[0], sv_tiny=surfaces[3], sv_empty=surfaces[1])
 
 
 def of_project(path: str, *queries: str) -> list[Case]:
@@ -176,6 +185,10 @@ def history(label: str, volume: str, query: str = "", expect: int = 200, **how) 
         expect=expect,
         **how,
     )
+
+
+def mesh(label: str, surface: str, expect: int = 200, **how) -> Case:
+    return Case(f"mesh, {label}", MESH.replace("{surface_id}", surface), expect=expect, **how)
 
 
 PAGES = ("?limit=1&offset=1", "?offset=99")
@@ -205,6 +218,13 @@ CASES = [
     history("someone else", "{sv_volume}", expect=404, who="stranger"),
     history("unknown", UNKNOWN, expect=404, by="python"),
     history("no id", "nothing", expect=0, by="python"),
+    mesh("normal", "{sv_mesh}", check=lambda body: len(body["vertices"]) == 3 and body["faces"] == [[0, 1, 2]]),
+    mesh("nothing in it", "{sv_empty}", check=lambda body: body["vertices"] == [] and body["z_min"] == -1.25),
+    mesh("a height with an exponent", "{sv_tiny}", by="python"),
+    mesh("someone else", "{sv_mesh}", expect=404, who="stranger"),
+    mesh("no sign-in", "{sv_mesh}", expect=401, who=None),
+    mesh("unknown", UNKNOWN, expect=404, by="python"),
+    mesh("no id", "nothing", expect=0, by="python"),
 ]
 
 

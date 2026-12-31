@@ -2,6 +2,7 @@
 //! project and the bill positions a quantity can go to. A calculation itself carries translated
 //! findings and the plan view needs geodesy, so both stay in Python.
 
+mod mesh;
 mod rules;
 mod volumes;
 
@@ -40,7 +41,8 @@ pub fn module() -> Module {
             State::On,
             positions,
         )
-        .get("history", "/api/v1/surfaces-volumes/volumes/{volume_id}/history", by_record, State::On, history);
+        .get("history", "/api/v1/surfaces-volumes/volumes/{volume_id}/history", by_record, State::On, history)
+        .get("mesh", "/api/v1/surfaces-volumes/surfaces/{surface_id}/mesh", by_record, State::On, mesh::mesh);
     write::routes(volumes::declare(module))
 }
 
