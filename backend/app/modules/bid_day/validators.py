@@ -171,13 +171,16 @@ class TotalNearEstimate(ValidationRule):
         return [_result(self, ok, msg, None, pct=pct, limit=str(limit))]
 
 
-_RULES: tuple[ValidationRule, ...] = (
-    PackageHasQuote(),
-    ChosenExclusionsResolved(),
-    QuoteNotStale(),
-    MoreThanOneQuote(),
-    TotalNearEstimate(),
+#: The classes, which the front server's rule export reads.
+RULES: tuple[type[ValidationRule], ...] = (
+    PackageHasQuote,
+    ChosenExclusionsResolved,
+    QuoteNotStale,
+    MoreThanOneQuote,
+    TotalNearEstimate,
 )
+
+_RULES: tuple[ValidationRule, ...] = tuple(rule() for rule in RULES)
 RULE_IDS: tuple[str, ...] = tuple(r.rule_id for r in _RULES)
 
 

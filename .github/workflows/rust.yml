@@ -107,6 +107,7 @@ on:
       - "backend/app/modules/bcf/**"
       - "backend/app/modules/bcf/models.py"
       - "backend/app/modules/bi_dashboards/**"
+      - "backend/app/modules/bid_day/**"
       - "backend/app/modules/bid_management/**"
       - "backend/app/modules/bid_management/analytics.py"
       - "backend/app/modules/bid_management/legacy_adapter.py"

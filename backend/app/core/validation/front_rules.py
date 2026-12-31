@@ -21,6 +21,7 @@ SETS: dict[str, tuple[str, str]] = {
     "accommodation": ("app.modules.accommodation.validators", "ACCOMMODATION_RULES"),
     "allowances": ("app.modules.allowances.validators", "ALLOWANCES_RULES"),
     "bundle": ("app.modules.central_purchasing.validators", "RULES"),
+    "bid_day": ("app.modules.bid_day.validators", "RULES"),
     "changeorders": ("app.modules.changeorders.validators", "CHANGEORDERS_RULES"),
     "commissioning": ("app.modules.commissioning.validators", "COMMISSIONING_RULES"),
     "correspondence": ("app.modules.correspondence.validators", "CORRESPONDENCE_RULES"),
