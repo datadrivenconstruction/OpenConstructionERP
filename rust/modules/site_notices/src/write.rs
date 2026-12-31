@@ -3,13 +3,14 @@
 
 use http::{Method, StatusCode};
 use oe_core::{
-    Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Refusal, Reply, Rule, State, Stop, Update,
-    Written,
+    Access, Change, Ctx, Event, Events, Fields, History, Input, Module, Principal, Refusal, Reply, Rule, State, Stop,
+    Update, Written,
     body::{day, flag, id, list, stripped},
-    json, moment, projects,
+    json, moment, new_id, projects,
     stored::failed,
+    text::py_strip,
 };
-use serde_json::Value;
+use serde_json::{Map, Value, json};
 use time::Date;
 
 use super::{Notice, REMARKS, Remark, attach, presets};
@@ -25,7 +26,10 @@ pub fn declare(module: Module) -> Module {
         permission: Some("site_notices.delete"),
         reason: "the handler checks the project of the notice",
     };
+    let create =
+        Access::NoProject { permission: Some("site_notices.create"), reason: "the handler checks the project named" };
     module
+        .write_body("create_notice", Method::POST, "/api/v1/site-notices/", create, State::On, create_notice)
         .write_body(
             "update_notice",
             Method::PATCH,
@@ -116,6 +120,191 @@ async fn refresh_due(change: &mut Change, id: &str) -> Result<(), Stop> {
 }
 
 // ── Notices ──
+
+/// One `RemarkIn` typed by hand. A register or a norm clause is Python's to look up.
+struct Typed {
+    description: String,
+    location: String,
+    norm_ref: String,
+    required_action: String,
+    due: Option<String>,
+}
+
+fn typed(value: &Value) -> Option<Typed> {
+    let fields = value.as_object()?;
+    let sent = |key: &str| fields.get(key).filter(|value| !value.is_null());
+    if sent("source_type").is_some_and(|kind| kind != "manual") || sent("norm_clause_id").is_some() {
+        return None;
+    }
+    if fields.get("source_type").is_some_and(Value::is_null) {
+        return None;
+    }
+    if let Some(source) = sent("source_id") {
+        stripped(0, 64)(source)?;
+    }
+    let text = |key: &str, most: usize| sent(key).map_or(Some(String::new()), stripped(0, most));
+    Some(Typed {
+        description: text("description", 10000)?,
+        location: text("location", 500)?,
+        norm_ref: text("norm_ref", 500)?,
+        required_action: text("required_action", 5000)?,
+        due: match sent("due_date") {
+            Some(value) => {
+                day(value)?;
+                value.as_str().map(str::to_owned)
+            }
+            None => None,
+        },
+    })
+}
+
+pub struct NewNotice {
+    project: String,
+    kind: String,
+    preset: Option<String>,
+    language: Option<String>,
+    subject: String,
+    recipient_name: String,
+    recipient_email: Option<String>,
+    recipient_contact_id: Option<String>,
+    recipient_user_ids: Vec<String>,
+    sender_name: Option<String>,
+    photos: Option<bool>,
+    remarks: Vec<Typed>,
+}
+
+impl Input for NewNotice {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self {
+            project: fields.get("project_id", id)?.required()?,
+            kind: fields.get("kind", kind)?.required()?,
+            preset: fields.get("preset", stripped(0, 16))?.optional(),
+            language: fields.get("language", stripped(0, 10))?.optional(),
+            subject: fields.get("subject", stripped(1, 500))?.required()?,
+            recipient_name: fields.get("recipient_name", stripped(0, 255))?.or(String::new())?,
+            recipient_email: fields.get("recipient_email", stripped(0, 320))?.optional(),
+            recipient_contact_id: fields.get("recipient_contact_id", id)?.optional(),
+            recipient_user_ids: fields.get("recipient_user_ids", list(0, 50, id))?.or(Vec::new())?,
+            sender_name: fields.get("sender_name", stripped(0, 255))?.optional(),
+            photos: fields.get("require_photo_evidence", flag)?.optional(),
+            remarks: fields.get("remarks", list(0, 200, typed))?.or(Vec::new())?,
+        })
+    }
+}
+
+fn truthy(value: &Value) -> bool {
+    !matches!(value, Value::Null | Value::Bool(false)) && value.as_i64() != Some(0) && value.as_str() != Some("")
+}
+
+/// `preset_for_country`, then `get_preset`.
+fn chosen(asked: Option<&str>, country: Option<&str>) -> Map<String, Value> {
+    if let Some(code) = asked.filter(|code| !code.is_empty()) {
+        return presets::one(code);
+    }
+    let wanted = country.map(py_strip).unwrap_or_default().to_uppercase();
+    let wanted = if wanted == "UK" { "GB" } else { wanted.as_str() };
+    presets::all()
+        .into_iter()
+        .find(|preset| !wanted.is_empty() && preset.get("country").and_then(Value::as_str) == Some(wanted))
+        .unwrap_or_else(|| presets::one(""))
+}
+
+async fn create_notice(ctx: Ctx, user: Principal, new: NewNotice, mut change: Change) -> Result<Written, Stop> {
+    projects::check(&ctx.pool, &new.project, &user, Rule::Shared).await?;
+    let country: Option<Option<String>> =
+        sqlx::query_scalar("SELECT country_code FROM oe_projects_project WHERE id = $1")
+            .bind(&new.project)
+            .fetch_optional(change.db())
+            .await?;
+    let country = country.ok_or_else(|| refused(StatusCode::NOT_FOUND, "Project not found"))?;
+    let preset = chosen(new.preset.as_deref(), country.as_deref());
+    let text = |key: &str| preset.get(key).and_then(Value::as_str).filter(|text| !text.is_empty());
+    let code = text("code").ok_or(Stop::Forward("a preset without its code"))?.to_owned();
+    let language = new.language.filter(|sent| !sent.is_empty());
+    let language: String = language.as_deref().or(text("language")).unwrap_or("en").chars().take(10).collect();
+    let photos = new.photos.unwrap_or_else(|| preset.get("require_photo_evidence").is_none_or(truthy));
+    let days = match preset.get("response_days").filter(|days| truthy(days)) {
+        Some(days) => days.as_i64().ok_or(Stop::Forward("a response time of another shape"))?,
+        None => 7,
+    };
+    let mut sender = new.sender_name.unwrap_or_default();
+    if sender.is_empty() {
+        sender =
+            sqlx::query_scalar("SELECT COALESCE(NULLIF(full_name, ''), email, '') FROM oe_users_user WHERE id = $1")
+                .bind(&user.id)
+                .fetch_optional(change.db())
+                .await?
+                .unwrap_or_default();
+    }
+    let users = Value::Array(new.recipient_user_ids.into_iter().map(Value::from).collect());
+    let notice_id = new_id();
+    sqlx::query(
+        "INSERT INTO oe_site_notices_notice (id, created_at, updated_at, project_id, kind, preset, language, \
+         status, subject, recipient_name, recipient_email, recipient_contact_id, recipient_user_ids, sender_name, \
+         require_photo_evidence, escalation_level, created_by, metadata) SELECT $1, t, t, $2, $3, $4, $5, 'draft', \
+         $6, $7, $8, $9, $10::text::json, $11, $12, 0, $13, '{}'::json FROM clock_timestamp() t",
+    )
+    .bind(&notice_id)
+    .bind(&new.project)
+    .bind(&new.kind)
+    .bind(&code)
+    .bind(&language)
+    .bind(&new.subject)
+    .bind(&new.recipient_name)
+    .bind(new.recipient_email.as_deref())
+    .bind(new.recipient_contact_id.as_deref())
+    .bind(json::dumps(&users))
+    .bind(&sender)
+    .bind(photos)
+    .bind(&user.id)
+    .execute(change.db())
+    .await?;
+    for (ordinal, remark) in (1_i32..).zip(new.remarks) {
+        sqlx::query(
+            "INSERT INTO oe_site_notices_remark (id, created_at, updated_at, notice_id, project_id, ordinal, \
+             source_type, source_label, description, location, norm_ref, norm_source, required_action, due_date, \
+             status, evidence, rejection_count) SELECT $1, t, t, $2, $3, $4, 'manual', '', $5, $6, $7, 'free', $8, \
+             COALESCE($9::text::date, (now() AT TIME ZONE 'utc')::date + $10::int8::int4), 'open', '[]'::json, 0 \
+             FROM clock_timestamp() t",
+        )
+        .bind(new_id())
+        .bind(&notice_id)
+        .bind(&new.project)
+        .bind(ordinal)
+        .bind(&remark.description)
+        .bind(&remark.location)
+        .bind(&remark.norm_ref)
+        .bind(&remark.required_action)
+        .bind(remark.due.as_deref())
+        .bind(days)
+        .execute(change.db())
+        .await?;
+    }
+    sqlx::query(
+        "UPDATE oe_site_notices_notice SET response_due_date = \
+         (SELECT max(due_date) FROM oe_site_notices_remark WHERE notice_id = $1) WHERE id = $1",
+    )
+    .bind(&notice_id)
+    .execute(change.db())
+    .await?;
+    let row = notice(&mut change, &notice_id).await?.ok_or(Stop::Forward("no such notice"))?;
+    let data = json!({
+        "notice_id": notice_id,
+        "project_id": new.project,
+        "notice_number": null,
+        "kind": new.kind,
+        "status": "draft",
+        "recipient_name": new.recipient_name,
+    });
+    let event = Event {
+        name: "site_notices.notice.created",
+        source_module: "site_notices",
+        object: format!("notice:{notice_id}"),
+        data,
+    };
+    let reply = Reply::json(&row)?.created();
+    Ok(change.done(reply, History::Silent("Python writes no history for these changes"), Events::Send(vec![event])))
+}
 
 fn kind(value: &Value) -> Option<String> {
     stripped(0, 100)(value).filter(|text| KINDS.contains(&text.as_str()))

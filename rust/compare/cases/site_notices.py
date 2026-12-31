@@ -264,7 +264,11 @@ BASE = {
     "PATCH " + REMARK: SECOND,
     "DELETE " + REMARK: SECOND,
 }
-BODY = {"PATCH " + NOTICE: {"subject": "Neu"}, "PATCH " + REMARK: {"description": "Neu"}}
+BODY = {
+    "POST " + ROOT: {"project_id": "{project_id}", "kind": "defect_notice", "subject": "Neu"},
+    "PATCH " + NOTICE: {"subject": "Neu"},
+    "PATCH " + REMARK: {"description": "Neu"},
+}
 
 
 def write(method: str, name: str, path: str, expect: int, rows: dict[str, int], body: Any = None, **how: Any) -> Case:
@@ -338,3 +342,33 @@ WRITES = [
     write("DELETE", "remark: by a stranger", SECOND, 404, {}, who="stranger"),
 ]
 CASES += WRITES
+
+LEAST = {"project_id": "{shared}", "kind": "defect_notice", "subject": "Riss"}
+EVERY = FULL | {
+    "project_id": "{shared}",
+    "remarks": [
+        {"description": " Riss ", "location": "Süd", "norm_ref": "EN 206", "required_action": "Heilen"},
+        {"source_type": "manual", "due_date": "2026-03-01"},
+        {},
+    ],
+}
+
+
+def created(name: str, body: dict[str, Any], expect: int = 201, **how: Any) -> Case:
+    # leaves=None: subscribers.
+    how.setdefault("leaves", None if expect < 300 else {})
+    return write("POST", "new notice" + name, ROOT, expect, {}, body, **how)
+
+
+CASES += [
+    created("", EVERY),
+    created(": least, the form of the country", LEAST),
+    created(": a form and no sender", LEAST | {"preset": " de ", "sender_name": " "}),
+    created(": at once", LEAST, together=2),
+    created(": from a register", LEAST | {"remarks": [{"source_type": "ncr"}]}, 422, by="python"),
+    created(": an unknown kind", LEAST | {"kind": "odd"}, 422, by="python"),
+    created(": no subject", LEAST | {"subject": "  "}, 422, by="python"),
+    created(": outside", LEAST, 404, who="stranger"),
+    created(": an unknown project", LEAST | {"project_id": NOBODY}, 404, by="python"),
+    created(": no sign-in", LEAST, 401, who=None),
+]
