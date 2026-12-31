@@ -10,9 +10,9 @@ from kit import (
     as_sent,
 )
 
-REVIEW = "oe_contacts_party_review"
+REVIEW_TABLE = "oe_contacts_party_review"
 TABLES = [
-    REVIEW,
+    REVIEW_TABLE,
     "oe_tendering_bid_invitation",
     "oe_tendering_bid",
     "oe_tendering_package",
@@ -51,13 +51,13 @@ async def reviews(world: World) -> None:
         )
     ):
         await world.fill(
-            REVIEW, id=REVIEWS[at], entity_type=kind, entity_id=record, contact_id=ID.format(contact),
+            REVIEW_TABLE, id=REVIEWS[at], entity_type=kind, entity_id=record, contact_id=ID.format(contact),
             method="name", confidence=0.6, reason="weak", status=state, owner_id=world.people["ann"],
         )  # fmt: skip
 
 
 def rejected(name: str, review: str, expect: int = 200, **how) -> Case:
-    how.setdefault("leaves", {f"UPDATE {REVIEW}": 1} if expect == 200 else {})
+    how.setdefault("leaves", {f"UPDATE {REVIEW_TABLE}": 1} if expect == 200 else {})
     path = ROOT + f"parties/review/{review}/reject/"
     return Case(f"reject {name}", path, method="POST", expect=expect, **how)
 

@@ -272,6 +272,7 @@ async def around(world: World, schedule: Any, activity: Any) -> None:
     )
     past = {"start_date": "2025-02-03", "end_date": "2025-02-14"}
     links = json.dumps(["not an id", str(ID.format(70))])
+    under = []
     for at, (parent, progress, days, code, limit) in enumerate(
         (
             (1, "150", 5, "A", "must_start_on"),
@@ -286,11 +287,8 @@ async def around(world: World, schedule: Any, activity: Any) -> None:
             constraint_type=limit, sort_order=at, boq_position_ids=links if at == 0 else "[]", **past,
         )  # fmt: skip
         if parent is not None:
-            await world.db.execute(
-                "UPDATE oe_schedule_activity SET parent_id = $1 WHERE id = $2",
-                WIDE.format(20 + parent),
-                WIDE.format(20 + at),
-            )
+            under.append((WIDE.format(20 + parent), WIDE.format(20 + at)))
+    await world.db.executemany("UPDATE oe_schedule_activity SET parent_id = $1 WHERE id = $2", under)
     await world.db.execute("UPDATE oe_schedule_activity SET parent_id = $1 WHERE id = $2", CODED, WIDE.format(24))
     for at, (before, after, kind, lag) in enumerate(
         (

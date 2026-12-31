@@ -1859,7 +1859,7 @@ CASES += [
 ]
 
 
-INVOICE, ITEM_ROW = "INSERT oe_finance_invoice", "INSERT oe_finance_invoice_item"
+NEW_INVOICE, ITEM_ROW = "INSERT oe_finance_invoice", "INSERT oe_finance_invoice_item"
 TWO_LINES = [
     {
         "description": "Cement",
@@ -1888,7 +1888,7 @@ def raised(name: str, sent: dict[str, Any], lines: int = 0, many: int = 1, **how
         "currency_code": "EUR",
         **sent,
     }
-    leaves = {INVOICE: many} if many else {}
+    leaves = {NEW_INVOICE: many} if many else {}
     if many and lines:
         leaves[ITEM_ROW] = lines * many
     return Case(f"new invoice: {name}", ROOT, method="POST", body=body, leaves=leaves, **how)

@@ -25,7 +25,12 @@ TOOLS = {OUTBOX, WEBHOOK}
 #: Differs from one request to the next.
 MEASURED = {DELIVERY: {"duration_ms"}}
 #: Columns beside the key of a new row that a server fills with a random id of its own.
-MADE = {"oe_equipment_rate_catalogue": ("family_id",)}
+MADE = {
+    "oe_bcf_comment": ("guid",),
+    "oe_bcf_topic": ("guid",),
+    "oe_bcf_viewpoint": ("guid",),
+    "oe_equipment_rate_catalogue": ("family_id",),
+}
 UUID = re.compile(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}")
 #: How long nothing may happen before a request counts as finished: with events on their way, after a
 #: success of Python, and when all is done with the answer. What comes later shows as a difference.
