@@ -18,4 +18,4 @@ serde_json.workspace = true
 time.workspace = true
 
 [package.metadata.python]
-reads = ["backend/app/core/db_types.py", "backend/app/core/fsm/**", "backend/app/modules/cde/models.py", "backend/app/modules/project_governance/**"]
+reads = ["backend/app/core/db_types.py", "backend/app/core/fsm/**", "backend/app/modules/cde/models.py", "backend/app/modules/permits/catalogue.py", "backend/app/modules/project_governance/**"]

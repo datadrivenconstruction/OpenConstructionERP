@@ -42,6 +42,14 @@ pub fn module() -> Module {
             State::On,
             condition,
         )
+        .get("list_catalogues", "/api/v1/permits/catalogues", Access::Permission(READ), State::On, list_catalogues)
+        .get(
+            "get_shipped_catalogue",
+            "/api/v1/permits/catalogues/shipped/{catalogue_id}",
+            Access::Permission(READ),
+            State::On,
+            shipped_catalogue,
+        )
         .get(
             "diff_catalogue",
             "/api/v1/permits/catalogues/{catalogue_id}/diff",
@@ -60,6 +68,58 @@ pub fn module() -> Module {
             State::On,
             write::transition,
         )
+}
+
+const KIND: &str = "permit_type";
+
+/// The shipped and the own catalogues, the shipped ones with what they speak for.
+async fn list_catalogues(ctx: Ctx, user: Principal) -> Outcome {
+    let mut items = catalogues::available(&ctx, &user, KIND, None).await?;
+    for item in &mut items {
+        if item.get("source").and_then(Value::as_str) != Some("shipped") {
+            continue;
+        }
+        let id = item.get("id").and_then(Value::as_str).unwrap_or_default().to_owned();
+        if let Some(body) = catalogues::body(&ctx, KIND, &id, None)? {
+            for key in ["jurisdiction", "extends"] {
+                item.insert(key.to_owned(), body.get(key).cloned().unwrap_or(Value::Null));
+            }
+        }
+    }
+    catalogues::page(&items)
+}
+
+/// `merged`: the lists of the whole `extends` chain, a catalogue's own entry replacing its parent's
+/// of the same code in the parent's place.
+async fn shipped_catalogue(ctx: Ctx, _: Principal) -> Outcome {
+    const UNSURE: Stop = Stop::Forward("Python words or reads this");
+    if ctx.state.active_pack()?.is_some() {
+        return Err(Stop::Forward("the active pack may bring catalogues of its own"));
+    }
+    let first = catalogues::body(&ctx, KIND, ctx.id("catalogue_id")?, None)?.ok_or(UNSURE)?;
+    let mut chain = vec![first.clone()];
+    while let Some(parent) = chain.last().and_then(|body| body.get("extends")?.as_str()) {
+        if chain.iter().any(|body| body.get("id").and_then(Value::as_str) == Some(parent)) {
+            return Err(UNSURE);
+        }
+        let parent = catalogues::body(&ctx, KIND, parent, None)?.ok_or(UNSURE)?;
+        chain.push(parent);
+    }
+    let mut whole = (*first).clone();
+    for list in ["permit_types", "condition_kinds"] {
+        let mut entries: Vec<&Value> = Vec::new();
+        for body in chain.iter().rev() {
+            for entry in body.get(list).and_then(Value::as_array).ok_or(UNSURE)? {
+                let code = entry.get("code").ok_or(UNSURE)?;
+                match entries.iter().position(|held| held.get("code") == Some(code)) {
+                    Some(at) => entries[at] = entry,
+                    None => entries.push(entry),
+                }
+            }
+        }
+        whole.insert(list.to_owned(), Value::Array(entries.into_iter().cloned().collect()));
+    }
+    catalogues::answer(&whole)
 }
 
 async fn diff_catalogue(ctx: Ctx, user: Principal) -> Outcome {

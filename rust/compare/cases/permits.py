@@ -340,3 +340,11 @@ CASES += [
     move("suspend twice", "{permit_id_shared}", "suspended", again=409),
     move("suspend four at once", "{permit_id_shared}", "suspended", together=4, statuses=(200, 409)),
 ]
+
+BOOKS = "/api/v1/permits/catalogues"
+CASES[:0] = [
+    Case("permit type catalogues", BOOKS, check=lambda b: b["total"] == len(b["items"])),
+    Case("permit type catalogues, a role without the permission", BOOKS, who="nobody", expect=403),
+    Case("the neutral catalogue", BOOKS + "/shipped/neutral", check=lambda b: b["id"] == "neutral"),
+    Case("a catalogue that is none", BOOKS + "/shipped/no-such", expect=404, by="python"),
+]
