@@ -1405,3 +1405,15 @@ EMPTY = [
     Case(f"no {what}", f"{ROOT}{what}/?project_id={{shared}}", check=found(0))
     for what in ("audits", "capas", "jsa", "permits", "toolbox-talks", "investigations")
 ] + [Case(f"no {what}", ROOT + what + "/", check=found(0)) for what in ("certifications", "ppe-issues")]
+
+
+# A create answers its lists as they were written, not in the order jsonb keeps.
+MIXED = [{"zz": 1, "a": "ü"}]
+CASES += [
+    a_template("hazards in the order sent", {**NEW_TEMPLATE, "hazards": MIXED}),
+    edit("a template, hazards in the order sent", TEMPLATE_AT, TEMPLATE, {"hazards": MIXED}),
+    analysis("hazards in the order of the schema", {"hazards": [{"likelihood": 2, "hazard": "x", "step": "1"}]}),
+    edit(
+        "an analysis, hazards in the order of the schema", ANALYSIS_AT, JSA, {"hazards": [{"hazard": "x", "step": "1"}]}
+    ),
+]

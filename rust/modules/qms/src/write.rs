@@ -240,7 +240,7 @@ async fn create_template(_: Ctx, user: Principal, new: NewTemplate, mut change: 
     .bind(&user.id)
     .execute(change.db())
     .await?;
-    let reply = template(&mut change, &row).await?.created();
+    let reply = template(&mut change, &row).await?.ordered_as(&new.items)?.created();
     done(change, reply)
 }
 
@@ -512,8 +512,9 @@ async fn update_punch(ctx: Ctx, user: Principal, new: PunchChange, mut change: C
     if let Some(target) = value_of(&new.0, "status") {
         guard("punch", &status, target, punch_moves(&status))?;
     }
+    let written = new.0.clone();
     store(&mut change, "oe_qms_punch_item", row, new.0).await?;
-    let reply = punch(&mut change, row).await?;
+    let reply = punch(&mut change, row).await?.ordered_as_sent(&written)?;
     done(change, reply)
 }
 
@@ -755,7 +756,7 @@ async fn schedule_inspection(_: Ctx, _: Principal, new: NewInspection, mut chang
         insert = insert.bind(text);
     }
     insert.execute(change.db()).await?;
-    let reply = inspection(&mut change, &row).await?.created();
+    let reply = inspection(&mut change, &row).await?.ordered_as(&new.photos)?.created();
     done(change, reply)
 }
 
@@ -812,8 +813,9 @@ async fn update_inspection(
         };
         guard("inspection", &status, target, allowed)?;
     }
+    let written = new.0.clone();
     store(&mut change, "oe_qms_inspection", row, new.0).await?;
-    let reply = inspection(&mut change, row).await?;
+    let reply = inspection(&mut change, row).await?.ordered_as_sent(&written)?;
     done(change, reply)
 }
 

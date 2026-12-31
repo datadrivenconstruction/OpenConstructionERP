@@ -1444,3 +1444,20 @@ def audit_events() -> list[Case]:
 
 
 CASES += [*plan_events(), *release_events(), *ncr_events(), *punch_events(), *audit_events()]
+
+
+# A write answers the photos as they were sent, not in the order jsonb keeps.
+PHOTOS = {"photos_json": [{"zz": 1, "a": "ü"}]}
+CASES += [
+    schedule("photos in the order sent", PHOTOS),
+    edit("an inspection, photos in the order sent", INSPECT_AT, INSPECTION, PHOTOS),
+    edit("a punch item, photos in the order sent", PUNCH_AT, PUNCH, PHOTOS),
+    told(
+        "a new punch item, photos in the order sent",
+        PUNCHES,
+        {"project_id": "{shared}", "title": "Leiste", **PHOTOS},
+        201,
+        leaves={**made(PUNCH), **heard(1, 1)},
+    ),
+    a_template("items in the order of the schema", {"items": [{"sequence": 1, "control_point_name": "a"}]}),
+]

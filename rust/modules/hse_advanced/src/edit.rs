@@ -439,9 +439,10 @@ async fn update_analysis(ctx: Ctx, user: Principal, new: AnalysisChange, mut cha
         let detail = format!("Cannot edit a JSA in status '{status}' - revert it to draft before changing content");
         return Err(refused(StatusCode::CONFLICT, &detail));
     }
+    let written = new.0.clone();
     let names = store(&mut change, "oe_hse_advanced_jsa", &row, new.0).await?;
     let project = lock(&mut change, AN_ANALYSIS, &row, "JSA not found").await?;
-    let reply = analysis(&mut change, &row).await?;
+    let reply = analysis(&mut change, &row).await?.ordered_as_sent(&written)?;
     edited(change, reply, "hse_jsa", &row, about(vec![("project_id", project)]), names)
 }
 

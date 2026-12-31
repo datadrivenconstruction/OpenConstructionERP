@@ -245,6 +245,7 @@ async fn create_template(_: Ctx, user: Principal, new: NewTemplate, mut change: 
     let row = new_id();
     let rest = new.rest;
     let none = || Value::Array(Vec::new());
+    let hazards = needed(rest.hazards)?.unwrap_or_else(none);
     sqlx::query(
         "INSERT INTO oe_hse_advanced_jsa_template (id, created_at, updated_at, trade, name, task_description, \
          hazards_json, required_ppe_json, region, is_active, version, created_by) \
@@ -254,7 +255,7 @@ async fn create_template(_: Ctx, user: Principal, new: NewTemplate, mut change: 
     .bind(&new.trade)
     .bind(needed(rest.name)?.unwrap_or_default())
     .bind(needed(rest.task)?.unwrap_or_default())
-    .bind(dumps(&needed(rest.hazards)?.unwrap_or_else(none)))
+    .bind(dumps(&hazards))
     .bind(dumps(&needed(rest.ppe)?.unwrap_or_else(none)))
     .bind(rest.region.flatten())
     .bind(needed(rest.active)?.unwrap_or(true))
@@ -262,7 +263,7 @@ async fn create_template(_: Ctx, user: Principal, new: NewTemplate, mut change: 
     .bind(&user.id)
     .execute(change.db())
     .await?;
-    let reply = template(&mut change, &row).await?.created();
+    let reply = template(&mut change, &row).await?.ordered_as(&hazards)?.created();
     done(change, reply)
 }
 
@@ -275,6 +276,7 @@ async fn update_template(ctx: Ctx, _: Principal, new: Template, mut change: Chan
             update.put(column, value, "");
         }
     }
+    let hazards = new.hazards.clone().flatten();
     // A null for one of the lists is left out, as the service drops it.
     for (column, field) in [("hazards_json", new.hazards), ("required_ppe_json", new.ppe)] {
         if let Some(value) = field.flatten() {
@@ -291,7 +293,7 @@ async fn update_template(ctx: Ctx, _: Principal, new: Template, mut change: Chan
         update.put("version", value, "");
     }
     update.run(row, change.db()).await?;
-    let reply = template(&mut change, row).await?;
+    let reply = template(&mut change, row).await?.ordered_as(&hazards)?;
     done(change, reply)
 }
 
@@ -569,7 +571,7 @@ async fn create_analysis(_: Ctx, user: Principal, new: NewAnalysis, mut change: 
     .bind(&user.id)
     .execute(change.db())
     .await?;
-    let reply = analysis(&mut change, &row).await?.created();
+    let reply = analysis(&mut change, &row).await?.ordered_as(&hazards)?.created();
     done(change, reply)
 }
 

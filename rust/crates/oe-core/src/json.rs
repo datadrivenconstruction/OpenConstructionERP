@@ -38,6 +38,18 @@ impl Reply {
         }
         Ok(self)
     }
+
+    /// [`Reply::ordered_as`] for every JSON column of an update, given as column, text and cast.
+    pub fn ordered_as_sent(mut self, sent: &[(&str, Option<String>, &str)]) -> Outcome {
+        for (_, text, cast) in sent {
+            if let Some(text) = text.as_deref().filter(|_| cast.contains("json")) {
+                let written: Value = serde_json::from_str(text)
+                    .map_err(|_| Stop::Forward("a written value that cannot be read back"))?;
+                self = self.ordered_as(&written)?;
+            }
+        }
+        Ok(self)
+    }
 }
 
 fn order(part: &mut Value, written: &Value) {

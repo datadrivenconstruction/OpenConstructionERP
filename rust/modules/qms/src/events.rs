@@ -474,7 +474,7 @@ async fn add_punch(_: Ctx, user: Principal, new: NewPunch, mut change: Change) -
         "title": made.title,
         "severity": made.severity,
     });
-    let reply = Reply::json(&made)?.created();
+    let reply = Reply::json(&made)?.ordered_as(&new.photos)?.created();
     Ok(change.done(reply, SILENT, told("qms.punch.created", "punch", &row, data)))
 }
 
