@@ -22,10 +22,6 @@ pub(crate) fn today(ctx: &Ctx) -> Result<Date, Stop> {
     Ok(ask::day(ctx, "today")?.unwrap_or_else(|| OffsetDateTime::now_utc().date()))
 }
 
-pub(crate) fn text(id: Option<Id>) -> Option<String> {
-    id.map(|id| id.0)
-}
-
 pub(crate) fn date(day: Option<Date>) -> Option<String> {
     day.map(|day| day.to_string())
 }
