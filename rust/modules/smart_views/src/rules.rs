@@ -112,6 +112,11 @@ impl Args {
 }
 
 impl Rule {
+    /// `action_args.color_by_property`, where it names one.
+    pub fn paints_by(&self) -> Option<&str> {
+        self.action_args.color_by_property.as_deref().filter(|by| !by.is_empty())
+    }
+
     pub fn read(value: Value) -> Result<Self, Stop> {
         let mut fields = fields(value, Some(&["id", "selector", "action", "action_args", "order"]))?;
         let id = text(&fields, "id", 64)?.filter(|id| !id.is_empty()).ok_or(UNSURE)?;
