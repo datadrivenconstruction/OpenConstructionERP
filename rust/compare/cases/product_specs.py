@@ -461,3 +461,50 @@ CASES += [
     kept("save settings as viewer", {}, SHARED_SETTINGS, 403, who="viewer"),
     kept("save settings from outside", {}, API + "settings?project_id={foreign}", 404),
 ]
+
+
+BUILT = "9d5e0000-0000-4000-8000-0000000000{:02d}"
+MODEL, ELEMENT, BILL_OF_MODEL, FROM_ASSEMBLY, BY_HAND, ASSEMBLY, LINE = (BUILT.format(i) for i in range(1, 8))
+
+
+async def arrive(world: World) -> None:
+    """A model element priced through an assembly and through a line typed by hand."""
+    await leave(world)
+    project = world.projects["mine"]
+    await world.fill("oe_bim_model", id=MODEL, project_id=project, name="Spec model")
+    await world.fill("oe_bim_element", id=ELEMENT, model_id=MODEL, stable_id="wall-1")
+    await world.fill("oe_assemblies_assembly", id=ASSEMBLY, code="PS-ASM", name="Wall", unit="m2")
+    await world.fill(
+        "oe_assemblies_component", id=LINE, assembly_id=ASSEMBLY, description="Brick", unit="pcs", quantity="12.5"
+    )
+    await world.fill("oe_boq_boq", id=BILL_OF_MODEL, project_id=project, name="Spec bill")
+    resources = [{"name": "Mortar", "type": "material", "unit": "kg", "quantity": 2.5}, {"name": None, "quantity": 0}]
+    for row, ordinal, metadata in (
+        (FROM_ASSEMBLY, "01", {"assembly_id": ASSEMBLY}),
+        (BY_HAND, "02", {"resources": resources}),
+    ):
+        await world.fill(
+            "oe_boq_position", id=row, boq_id=BILL_OF_MODEL, ordinal=ordinal, unit="m2", metadata=json.dumps(metadata)
+        )
+        await world.fill("oe_bim_boq_link", boq_position_id=row, bim_element_id=ELEMENT)
+
+
+async def leave(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_boq_boq WHERE id = $1", BILL_OF_MODEL)
+    await world.db.execute("DELETE FROM oe_bim_model WHERE id = $1", MODEL)
+    await world.db.execute("DELETE FROM oe_assemblies_assembly WHERE id = $1", ASSEMBLY)
+
+
+OF_PART = f"components/{LINE}/elements?project_id={{mine}}"
+CASES += [
+    case(
+        "what an element is priced through",
+        f"elements/{ELEMENT}/derived-items",
+        check=lambda b: len(b["positions"]) == 2,
+    ),
+    case("an element of somebody else", f"elements/{ELEMENT}/derived-items", 404, who="stranger"),
+    case("the elements of a position", f"positions/{BY_HAND}/elements", check=lambda b: b["stable_ids"] == ["wall-1"]),
+    case("the elements of a component", OF_PART, check=lambda b: b["element_ids"] == [ELEMENT]),
+    case("a component without a project", f"components/{LINE}/elements", 422, by="python"),
+    case("a component that is not there", f"components/{MODEL}/elements?project_id={{mine}}", 404, by="python"),
+]

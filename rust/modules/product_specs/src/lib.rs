@@ -12,6 +12,7 @@ use serde::{Serialize, Serializer, ser::SerializeMap};
 use sqlx::FromRow;
 
 mod exposure;
+mod links;
 mod specs;
 mod write;
 mod write_more;
@@ -29,6 +30,27 @@ pub fn module() -> Module {
         .get("exposure", "/api/v1/product-specs/exposure", of_project, State::On, exposure::exposure)
         .get("specs_by_position", "/api/v1/product-specs/positions/specs", of_project, State::On, positions)
         .get("get_settings", "/api/v1/product-specs/settings", of_project, State::On, settings)
+        .get(
+            "derived_items",
+            "/api/v1/product-specs/elements/{element_id}/derived-items",
+            by_record,
+            State::On,
+            links::derived_items,
+        )
+        .get(
+            "position_elements",
+            "/api/v1/product-specs/positions/{position_id}/elements",
+            by_record,
+            State::On,
+            links::position_elements,
+        )
+        .get(
+            "component_elements",
+            "/api/v1/product-specs/components/{component_id}/elements",
+            by_record,
+            State::On,
+            links::component_elements,
+        )
 }
 
 #[derive(FromRow, Serialize)]
