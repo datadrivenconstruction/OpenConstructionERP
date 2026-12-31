@@ -6,6 +6,7 @@ mod otif;
 mod receipts;
 mod rollups;
 
+use http::Method;
 use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, stored::failed};
 use serde::Serialize;
 
@@ -48,6 +49,17 @@ pub fn module() -> Module {
             Access::Permission("procurement.read"),
             State::On,
             certificate_types,
+        )
+        .write(
+            "delete_goods_receipt_certificate",
+            Method::DELETE,
+            "/api/v1/procurement/goods-receipts/{gr_id}/certificates/{certificate_id}/",
+            Access::NoProject {
+                permission: Some("procurement.create"),
+                reason: "the handler checks the project of the order behind the receipt",
+            },
+            State::On,
+            receipts::delete_certificate,
         )
         .get("receipts", "/api/v1/procurement/goods-receipts/", by_query, State::On, receipts::list)
         .get("detail", "/api/v1/procurement/{po_id}", by_order, State::On, orders::detail)

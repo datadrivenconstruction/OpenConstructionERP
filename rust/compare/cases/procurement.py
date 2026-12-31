@@ -151,6 +151,29 @@ async def receipts(world: World, line: str) -> None:
         )
 
 
+DRAFT_LINE, DRAFT_CERT = "b0b0b0b0-0000-4000-8000-000000000040", "b0b0b0b0-0000-4000-8000-000000000041"
+
+
+async def draft_certificate(world: World) -> None:
+    """A certificate on a receipt that is still a draft, so that it can be taken off."""
+    await world.add(
+        "oe_procurement_gr_item",
+        id=DRAFT_LINE,
+        receipt_id=BARE_RECEIPT,
+        quantity_ordered="3.00",
+        quantity_received="0",
+        quantity_rejected="0.0",
+    )
+    await world.add(
+        "oe_procurement_gr_cert",
+        id=DRAFT_CERT,
+        receipt_id=BARE_RECEIPT,
+        gr_item_id=DRAFT_LINE,
+        certificate_type="ce",
+        certificate_number="Z-9",
+    )
+
+
 async def add_odd(world: World) -> None:
     """An amount only Python reads, added after the general cases of the routes have run."""
     await order(world, ODD, "company", "PO-001", 1, amount_total="1e3")
@@ -238,6 +261,7 @@ async def seed(world: World) -> None:
         )
     await invoices(world)
     await receipts(world, lines[0])
+    await draft_certificate(world)
     await rollups(world)
     for table in TABLES:
         await world.db.execute(f"ANALYZE {table}")
@@ -459,4 +483,27 @@ CASES += [
     Case("figures with an amount in another notation", STATS + "{company}", who="lead", by="python"),
     Case("figures of a foreign project", STATS + "{foreign}", who="stranger", expect=404, by="python"),
     Case("figures of no project", ROOT + "/stats/", expect=422, by="python"),
+]
+
+OF_DRAFT = f"{GOODS}{BARE_RECEIPT}/certificates/"
+TAKEN = {"DELETE oe_procurement_gr_cert": 1}
+
+
+def take_off(name: str, path: str, expect: int = 200, who: str = "ann", **how: Any) -> Case:
+    how.setdefault("leaves", TAKEN if expect == 200 else {})
+    how.setdefault("by", "rust" if expect == 200 else "python")
+    return Case(name, path, method="DELETE", who=who, expect=expect, **how)
+
+
+CASES += [
+    take_off("certificate taken off", OF_DRAFT + DRAFT_CERT + "/"),
+    take_off("certificate taken off twice", OF_DRAFT + DRAFT_CERT + "/", by="rust", leaves=TAKEN, again=404),
+    take_off("certificate taken off at once", OF_DRAFT + DRAFT_CERT + "/", by="rust", leaves=TAKEN, together=3,
+             statuses=(200, 404)),
+    take_off("certificate of another receipt", OF_DRAFT + UNKNOWN + "/", 404),
+    take_off("certificate of a confirmed receipt", f"{GOODS}{RECEIPT}/certificates/{DRAFT_CERT}/", 409),
+    take_off("certificate of no receipt", f"{GOODS}{UNKNOWN}/certificates/{DRAFT_CERT}/", 404),
+    take_off("certificate of a foreign receipt", f"{GOODS}{FOREIGN_RECEIPT}/certificates/{DRAFT_CERT}/", 404,
+             who="stranger"),
+    take_off("certificate taken off by a viewer", OF_DRAFT + DRAFT_CERT + "/", 403, who="viewer"),
 ]

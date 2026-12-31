@@ -3,12 +3,12 @@
 use std::collections::HashMap;
 
 use oe_core::{
-    Ctx, Outcome, Principal, Reply, Rule, Stop, ask, moment, projects,
+    Change, Ctx, Events, History, Outcome, Principal, Reply, Rule, Stop, Written, ask, moment, projects,
     stored::{Id, Record, Stored, failed},
 };
 use rust_decimal::Decimal;
 use serde::{Serialize, Serializer, ser::SerializeMap};
-use sqlx::{Postgres, QueryBuilder};
+use sqlx::{PgConnection, Postgres, QueryBuilder};
 
 use crate::{
     money,
@@ -143,12 +143,12 @@ fn quantity(text: &str) -> Result<Decimal, Stop> {
     if text.is_empty() { Ok(Decimal::ZERO) } else { money::plain(text) }
 }
 
-async fn finished(ctx: &Ctx, receipts: Vec<Receipt>) -> Result<Vec<Shown>, Stop> {
+async fn finished(db: &mut PgConnection, receipts: Vec<Receipt>) -> Result<Vec<Shown>, Stop> {
     let ids: Vec<&str> = receipts.iter().map(|receipt| receipt.id.0.as_str()).collect();
-    let items: Vec<Item> = sqlx::query_as(ITEMS).bind(ids).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let items: Vec<Item> = sqlx::query_as(ITEMS).bind(ids).fetch_all(&mut *db).await.map_err(failed)?;
     let ids: Vec<&str> = items.iter().map(|item| item.id.0.as_str()).collect();
     let certificates: Vec<Certificate> =
-        sqlx::query_as(CERTIFICATES).bind(ids).fetch_all(&ctx.pool).await.map_err(failed)?;
+        sqlx::query_as(CERTIFICATES).bind(ids).fetch_all(&mut *db).await.map_err(failed)?;
     let mut by_item: HashMap<String, Vec<Certificate>> = HashMap::new();
     for certificate in certificates {
         by_item.entry(certificate.gr_item_id.0.clone()).or_default().push(certificate);
@@ -208,6 +208,40 @@ pub(crate) async fn list(ctx: Ctx, user: Principal) -> Outcome {
     query.push(" OFFSET ").push_bind(page.offset);
     let total: i64 = counted.build_query_scalar().fetch_one(&ctx.pool).await.map_err(failed)?;
     let rows: Vec<Receipt> = query.build_query_as().fetch_all(&ctx.pool).await.map_err(failed)?;
-    let items = finished(&ctx, rows).await?;
+    let mut db = ctx.pool.acquire().await.map_err(failed)?;
+    let items = finished(&mut db, rows).await?;
     Reply::json(&Listed { items, total, offset: page.offset, limit: page.limit })
+}
+
+const OF_ID: &str = receipts!("t.id = $1");
+
+/// A certificate is taken off a receipt that is still a draft.
+pub(crate) async fn delete_certificate(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let receipt = ctx.id("gr_id")?;
+    let certificate = ctx.id("certificate_id")?;
+    let held: Option<(String, Id)> = sqlx::query_as(
+        "SELECT t.status, o.project_id FROM oe_procurement_goods_receipt t \
+         JOIN oe_procurement_po o ON o.id = t.po_id WHERE t.id = $1 FOR NO KEY UPDATE OF t",
+    )
+    .bind(receipt)
+    .fetch_optional(change.db())
+    .await?;
+    let (status, project) = held.ok_or(Stop::Forward("no such receipt"))?;
+    projects::check(&ctx.pool, &project.0, &user, Rule::Shared).await?;
+    if status != "draft" {
+        return Err(Stop::Forward("Python refuses a receipt that is no draft"));
+    }
+    let gone = sqlx::query("DELETE FROM oe_procurement_gr_cert WHERE id = $1 AND receipt_id = $2")
+        .bind(certificate)
+        .bind(receipt)
+        .execute(change.db())
+        .await?;
+    if gone.rows_affected() == 0 {
+        return Err(Stop::Forward("no such certificate"));
+    }
+    let rows: Vec<Receipt> = sqlx::query_as(OF_ID).bind(receipt).fetch_all(change.db()).await?;
+    let shown = finished(change.db(), rows).await?.pop().ok_or(Stop::Forward("no such receipt"))?;
+    let reply = Reply::json(&shown)?;
+    let history = History::Silent("Python writes no history for a certificate");
+    Ok(change.done(reply, history, Events::Silent("nor does it publish an event")))
 }
