@@ -125,11 +125,12 @@ async fn update_account(ctx: Ctx, user: Principal, new: AccountSets, mut change:
     if let Some(parent) = new.parent {
         update.put("parent_id", parent, "");
     }
+    let written = new.metadata.clone();
     if let Some(metadata) = new.metadata {
         update.put("metadata", dumps(&Value::Object(metadata)), "::text::json");
     }
     update.run(id, change.db()).await?;
     let row: Account = sqlx::query_as(LEDGER_ACCOUNT).bind(id).fetch_one(change.db()).await.map_err(failed)?;
-    let reply = Reply::json(&row)?;
+    let reply = Reply::json(&row)?.ordered_as(&written)?;
     Ok(done(change, reply))
 }

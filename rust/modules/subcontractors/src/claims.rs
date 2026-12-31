@@ -168,6 +168,8 @@ async fn agreement(id: &str, change: &mut Change) -> Result<Agreement, Stop> {
     row.ok_or(NO_AGREEMENT)
 }
 
+const PAY_APP_RULES: &str = "subcontract_pay_app";
+
 /// The two errors of the `subcontract_pay_app` rules: all that is billed stays within the value of the
 /// agreement, and no line falls below zero. Python words the refusal.
 async fn within(id: &str, total: &str, gross: Num, this: Option<&str>, change: &mut Change) -> Result<(), Stop> {
@@ -318,6 +320,7 @@ async fn submit(ctx: Ctx, user: Principal, new: New, mut change: Change) -> Resu
         return Err(conflict(json!({"code": "payment_blocked", "reasons": lacking})));
     }
     let amounts = claimed(&new, &mut change).await?;
+    ctx.state.runs_as_shipped(PAY_APP_RULES)?;
     within(&new.agreement, &parent.total, new.gross, None, &mut change).await?;
     let (retention, net) = held(new.gross, read(&parent.retention)?)?;
     let number = match new.number {
@@ -444,6 +447,7 @@ async fn update(ctx: Ctx, user: Principal, new: Sets, mut change: Change) -> Res
             return Err(no_gross());
         }
         let parent = agreement(&row.agreement_id.0, &mut change).await?;
+        ctx.state.runs_as_shipped(PAY_APP_RULES)?;
         within(&row.agreement_id.0, &parent.total, gross, Some(&row.id.0), &mut change).await?;
         let (retention, net) = held(gross, read(&parent.retention)?)?;
         sqlx::query(

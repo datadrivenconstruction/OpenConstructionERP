@@ -270,6 +270,7 @@ pub async fn update_branch(ctx: Ctx, _: Principal, new: BranchChange, mut change
         .map_err(failed)?
         .filter(|branch: &Branch| branch.legal_entity_id == entity)
         .ok_or_else(|| missing("Branch not found"))?;
+    let sent = new.address.clone();
     let old_address = old.address.map_or(Value::Null, |stored| stored.0);
     let site = Site {
         code: new.code.unwrap_or_else(|| old.code.clone()),
@@ -294,7 +295,7 @@ pub async fn update_branch(ctx: Ctx, _: Principal, new: BranchChange, mut change
         update.put("address", dumps(&site.address), "::text::json");
     }
     update.run(id, change.db()).await?;
-    let reply = Reply::json(&stored(&mut change, id).await?)?;
+    let reply = Reply::json(&stored(&mut change, id).await?)?.ordered_as(&sent)?;
     Ok(done(change, reply))
 }
 

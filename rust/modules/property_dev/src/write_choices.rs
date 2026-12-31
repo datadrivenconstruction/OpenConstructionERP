@@ -886,7 +886,7 @@ async fn add_item(ctx: Ctx, user: Principal, sent: NewItem, mut change: Change) 
     .bind(unit.to_string())
     .bind(total.to_string())
     .bind(&line)
-    .bind(object(sent.metadata))
+    .bind(object(sent.metadata.clone()))
     .execute(change.db())
     .await?;
     if !line.is_empty() && of_selection.is_empty() {
@@ -900,7 +900,7 @@ async fn add_item(ctx: Ctx, user: Principal, sent: NewItem, mut change: Change) 
     let mut row: Item = stored(&mut change, ITEM, &id).await?;
     row.unit_price_snapshot = amounted(unit)?;
     row.total_price = amounted(total)?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&sent.metadata)?.created();
     Ok(done(change, reply))
 }
 

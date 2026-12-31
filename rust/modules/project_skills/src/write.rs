@@ -208,6 +208,8 @@ pub async fn update_skill(ctx: Ctx, user: Principal, new: Changes, mut change: C
     projects::check(&ctx.pool, &row.project_id.0, &user, Rule::Shared).await?;
     let mut update = Update::new("oe_project_skills_skill");
     let mut changed: Vec<&str> = Vec::new();
+    // The answer keeps the sent order of what is written; the reload has the database's.
+    let mut written: Vec<Value> = Vec::new();
     if let Some(title) = new.title.filter(|title| *title != row.title) {
         update.put("title", title.clone(), "");
         row.title = title;
@@ -215,6 +217,7 @@ pub async fn update_skill(ctx: Ctx, user: Principal, new: Changes, mut change: C
     }
     if let Some(rule) = new.rule.filter(|rule| !equal(&json!(rule), &json!(row.rule.0))) {
         update.put("rule", json::dumps(&json!(rule)), "::text::json");
+        written.push(json!(rule));
         changed.push("rule");
     }
     if let Some(instructions) = new.instructions.filter(|sent| *sent != row.instructions) {
@@ -223,6 +226,7 @@ pub async fn update_skill(ctx: Ctx, user: Principal, new: Changes, mut change: C
     }
     if let Some(examples) = new.examples.filter(|sent| !equal(&json!(sent), &json!(row.examples.0))) {
         update.put("examples", json::dumps(&json!(examples)), "::text::json");
+        written.push(json!(examples));
         changed.push("examples");
     }
     if let Some(tags) = new.tags.filter(|sent| *sent != row.tags.0) {
@@ -254,7 +258,10 @@ pub async fn update_skill(ctx: Ctx, user: Principal, new: Changes, mut change: C
     add_version(&row, &user, &note, &mut change).await?;
     let data = json!({"project_id": row.project_id.0, "skill_id": row.id.0, "key": row.key, "version": row.version});
     let events = told("project_skills.skill.updated", &row, data);
-    let reply = Reply::json(&row)?;
+    let mut reply = Reply::json(&row)?;
+    for part in &written {
+        reply = reply.ordered_as(part)?;
+    }
     Ok(change.done(reply, history(), events))
 }
 

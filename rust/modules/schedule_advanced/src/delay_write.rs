@@ -428,7 +428,8 @@ async fn set_fragnet(ctx: Ctx, user: Principal, new: NewFragnet, mut change: Cha
     .bind(new.window.map(|window| window.to_string()))
     .execute(change.db())
     .await?;
-    let reply = Reply::json(&delay::fragnet_of(change.db(), &id).await?)?;
+    let stored = delay::fragnet_of(change.db(), &id).await?;
+    let reply = Reply::json(&stored)?.ordered_as(&new.activities)?.ordered_as(&new.rewires)?;
     Ok(done(change, reply))
 }
 

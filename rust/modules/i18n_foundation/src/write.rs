@@ -10,7 +10,7 @@ use oe_core::{
     stored::{Record, failed},
 };
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 use sqlx::{FromRow, Postgres, QueryBuilder, postgres::PgRow};
 
 use crate::{CALENDAR, Calendar, RATE, Rate};
@@ -83,14 +83,23 @@ where
     sqlx::query_as(sql).bind(id).fetch_one(change.db()).await.map_err(failed)
 }
 
-/// Run the update and answer with the row as it is stored now.
-async fn changed<T>(mut change: Change, update: Update, sql: &'static str, id: &str) -> Result<Written, Stop>
+/// Run the update and answer with the row as it is stored now, `written` in the sent order.
+async fn changed<T>(
+    mut change: Change,
+    update: Update,
+    sql: &'static str,
+    id: &str,
+    written: &[Value],
+) -> Result<Written, Stop>
 where
     T: for<'r> FromRow<'r, PgRow> + Serialize + Send + Unpin,
 {
     update.run(id, change.db()).await?;
     let row: T = stored(&mut change, sql, id).await?;
-    let reply = Reply::json(&row)?;
+    let mut reply = Reply::json(&row)?;
+    for part in written {
+        reply = reply.ordered_as(part)?;
+    }
     Ok(done(change, reply))
 }
 
@@ -190,6 +199,7 @@ pub(crate) async fn update_exchange_rate(
     mut change: Change,
 ) -> Result<Written, Stop> {
     let id = locked(&ctx, &mut change, RATES, "rate_id").await?;
+    let written = [json!(sent.metadata)];
     let mut update = Update::new(RATES);
     put(&mut update, "from_currency", sent.from, "");
     put(&mut update, "to_currency", sent.to, "");
@@ -198,7 +208,7 @@ pub(crate) async fn update_exchange_rate(
     put(&mut update, "source", sent.source, "");
     put(&mut update, "is_manual", sent.manual, "");
     put(&mut update, "metadata", sent.metadata.map(dumped), "::text::json");
-    changed::<Rate>(change, update, RATE, &id).await
+    changed::<Rate>(change, update, RATE, &id, &written).await
 }
 
 pub(crate) async fn delete_exchange_rate(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {
@@ -298,6 +308,7 @@ pub(crate) async fn update_work_calendar(
     mut change: Change,
 ) -> Result<Written, Stop> {
     let id = locked(&ctx, &mut change, CALENDARS, "calendar_id").await?;
+    let written = [json!(sent.translations), json!(sent.exceptions), json!(sent.metadata)];
     let mut update = Update::new(CALENDARS);
     put(&mut update, "country_code", sent.country, "");
     put(&mut update, "name", sent.name, "");
@@ -307,7 +318,7 @@ pub(crate) async fn update_work_calendar(
     put(&mut update, "work_days", sent.days.map(dumped_days), "::text::json");
     put(&mut update, "exceptions", sent.exceptions.map(dumped_list), "::text::json");
     put(&mut update, "metadata", sent.metadata.map(dumped), "::text::json");
-    changed::<Calendar>(change, update, CALENDAR, &id).await
+    changed::<Calendar>(change, update, CALENDAR, &id, &written).await
 }
 
 #[cfg(test)]

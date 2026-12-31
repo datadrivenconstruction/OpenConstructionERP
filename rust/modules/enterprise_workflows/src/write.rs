@@ -191,6 +191,7 @@ async fn update(ctx: Ctx, user: Principal, new: Changes, mut change: Change) -> 
     let found = locked(&ctx, &user, &mut change).await?;
     // Every field that is sent is written, as `apply_update` does.
     let mut update = Update::new("oe_workflows_approval");
+    let mut written = Vec::new();
     if let Some(entity_type) = new.entity_type {
         update.put("entity_type", entity_type, "");
     }
@@ -201,7 +202,9 @@ async fn update(ctx: Ctx, user: Principal, new: Changes, mut change: Change) -> 
         update.put("description", description, "");
     }
     if let Some(sent) = new.steps {
-        update.put("steps", steps(sent)?, "::text::json");
+        let text = steps(sent)?;
+        written.push(("steps", Some(text.clone()), "::text::json"));
+        update.put("steps", text, "::text::json");
     }
     if let Some(active) = new.active {
         update.put("is_active", active, "");
@@ -209,10 +212,12 @@ async fn update(ctx: Ctx, user: Principal, new: Changes, mut change: Change) -> 
     if let Some(sent) = new.metadata {
         let mut merged = found.metadata.0;
         merged.extend(sent);
-        update.put("metadata", json::dumps(&Value::Object(merged)), "::text::json");
+        let text = json::dumps(&Value::Object(merged));
+        written.push(("metadata", Some(text.clone()), "::text::json"));
+        update.put("metadata", text, "::text::json");
     }
     update.run(&found.id.0, change.db()).await?;
-    let reply = Reply::json(&stored_workflow(&mut change, &found.id.0).await?)?;
+    let reply = Reply::json(&stored_workflow(&mut change, &found.id.0).await?)?.ordered_as_sent(&written)?;
     Ok(change.done(reply, SILENT.0, SILENT.1))
 }
 

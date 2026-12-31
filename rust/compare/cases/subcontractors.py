@@ -2491,3 +2491,4 @@ CASES += [
     post("compute for an unknown firm", SUBS + UNKNOWN + "/ratings/compute?period=2026-01", expect=404, leaves={}),
     post("compute without the right", COMPUTE + "?period=2026-01", expect=403, who="ann", leaves={}),
 ]
+CASES += changed_rules("subcontract_pay_app", PAYMENTS, method="POST", body=CLAIMED, expect=201, who="lead")

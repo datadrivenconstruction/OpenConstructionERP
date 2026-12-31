@@ -666,11 +666,12 @@ pub(crate) async fn update_profile(
     update.set("is_sample", &old.is_sample, false);
     let stored = Value::Object(json::record(&old.config)?);
     let config = Value::Object(new.config);
+    let written = config.clone();
     if stored != config {
         update.put("config", json::dumps(&config), "::text::json");
     }
     update.run(profile, change.db()).await?;
-    let reply = profile_as_left(&mut change, profile).await?;
+    let reply = profile_as_left(&mut change, profile).await?.ordered_as(&written)?;
     Ok(done(change, reply))
 }
 

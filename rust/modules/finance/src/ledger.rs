@@ -674,7 +674,7 @@ async fn create_snapshot(ctx: Ctx, user: Principal, sent: NewSnapshot, mut chang
     .execute(change.db())
     .await?;
     let row: Snapshot = sqlx::query_as(SNAPSHOT).bind(&snapshot).fetch_one(change.db()).await?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&sent.metadata)?.created();
     let history = History::Silent("finance keeps no history of a snapshot");
     Ok(change.done(reply, history, Events::Silent("nor does it publish an event")))
 }

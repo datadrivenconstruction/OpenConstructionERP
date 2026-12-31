@@ -395,7 +395,7 @@ async fn create_invoice(ctx: Ctx, user: Principal, sent: NewInvoice, mut change:
     answer.retention_amount = sent.retention.clone();
     answer.amount_total = total;
     Ok(change.done(
-        Reply::json(&answer)?.created(),
+        Reply::json(&answer)?.ordered_as(&sent.metadata)?.created(),
         History::Silent("Python writes none for a new invoice"),
         Events::Silent("Python publishes none for a new invoice"),
     ))

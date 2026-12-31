@@ -210,7 +210,7 @@ async fn create_ticket(ctx: Ctx, user: Principal, new: NewTicket, mut change: Ch
     .bind(&new.source)
     .bind(&reporter)
     .bind(&new.assignee)
-    .bind(object(new.metadata))
+    .bind(object(new.metadata.clone()))
     .execute(change.db())
     .await?;
     let created = json!({
@@ -233,7 +233,7 @@ async fn create_ticket(ctx: Ctx, user: Principal, new: NewTicket, mut change: Ch
         events.push(event("service.ticket.dispatched", "ticket", &ticket, data));
     }
     let made: ServiceTicketResponse = row(&mut change, TICKET, &ticket).await?;
-    let reply = Reply::json(&made)?.created();
+    let reply = Reply::json(&made)?.ordered_as(&new.metadata)?.created();
     Ok(change.done(reply, SILENT, Events::Send(events)))
 }
 
@@ -805,10 +805,10 @@ async fn create_recurring(ctx: Ctx, user: Principal, new: NewRecurring, mut chan
     .bind(&new.contract)
     .bind(&new.name)
     .bind(&new.rule)
-    .bind(object(new.template))
+    .bind(object(new.template.clone()))
     .bind(&new.next)
     .bind(new.enabled)
-    .bind(object(new.metadata))
+    .bind(object(new.metadata.clone()))
     .execute(change.db())
     .await?;
     let made: RecurringScheduleResponse = row(&mut change, RECURRING, &schedule).await?;
@@ -818,7 +818,7 @@ async fn create_recurring(ctx: Ctx, user: Principal, new: NewRecurring, mut chan
         "rrule": new.rule,
         "next_run_at": new.next,
     });
-    let reply = Reply::json(&made)?.created();
+    let reply = Reply::json(&made)?.ordered_as(&new.template)?.ordered_as(&new.metadata)?.created();
     let events = vec![event("service.recurring.created", "recurring_schedule", &schedule, data)];
     Ok(change.done(reply, SILENT, Events::Send(events)))
 }

@@ -1119,8 +1119,20 @@ async fn patch(ctx: Ctx, user: Principal, mut patch: Patch, mut change: Change) 
             patch.drop("po_number");
         } else if prior != "draft" {
             return Err(Stop::Forward("Python words why the number stays"));
+        } else {
+            // Python refuses a taken number before it judges anything else that was sent.
+            let taken: bool = sqlx::query_scalar(
+                "SELECT EXISTS (SELECT 1 FROM oe_procurement_po WHERE project_id = $1 AND po_number = $2 AND id <> $3)",
+            )
+            .bind(&order.project_id.0)
+            .bind(number)
+            .bind(id)
+            .fetch_one(change.db())
+            .await?;
+            if taken {
+                return Err(Stop::Forward("Python words that the number is taken"));
+            }
         }
-        // One that is taken is refused by the table.
     }
     if patch.has("vendor_contact_id") {
         vendor_gate(change.db(), patch.text("vendor_contact_id")).await?;

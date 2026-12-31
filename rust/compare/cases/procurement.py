@@ -905,6 +905,7 @@ CASES += [
     edit("the number of an issued order", {"po_number": "N"}, ISSUED, 409, by="python"),
     edit("a number that is taken", {"po_number": "W-1"}, expect=409, by="python", leaves=None),
     edit("the number it has", {"po_number": "W-0"}, leaves=heard(1)),
+    edit("a taken number and no status", {"po_number": "W-1", "status": "gone"}, expect=409, by="python", leaves=None),
     edit("a null currency", {"currency_code": None}, expect=0, by="python", leaves=None),
     edit("a bad date", {"issue_date": "2026/01/01"}, expect=422, by="python"),
     edit("foreign", {"notes": "x"}, FOREIGN, 404, who="stranger"),

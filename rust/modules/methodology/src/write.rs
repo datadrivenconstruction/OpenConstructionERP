@@ -260,16 +260,18 @@ pub(crate) async fn update_funding_source(
     if let Some(sort_order) = new.sort_order {
         update.set("sort_order", &old.sort_order, sort_order);
     }
+    let mut written = None;
     if let Some(sent) = new.metadata {
         let stored = json::record(&old.metadata)?;
         let mut merged = stored.clone();
         merged.extend(sent);
         if merged != stored {
-            update.put("metadata", json::dumps(&Value::Object(merged)), "::text::json");
+            update.put("metadata", json::dumps(&Value::Object(merged.clone())), "::text::json");
+            written = Some(merged);
         }
     }
     update.run(source, change.db()).await?;
-    let reply = source_as_left(&mut change, source).await?;
+    let reply = source_as_left(&mut change, source).await?.ordered_as(&written)?;
     Ok(done(change, reply))
 }
 

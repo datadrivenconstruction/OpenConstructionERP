@@ -398,11 +398,12 @@ async fn update_milestone(ctx: Ctx, _: Principal, new: MilestoneSets, mut change
     put(&mut update, "actual_date", new.actual);
     put(&mut update, "status", new.status);
     put(&mut update, "linked_payment_pct", new.share);
+    let written = new.metadata.clone();
     if let Some(metadata) = new.metadata {
         update.put("metadata", json_text(metadata), "::text::json");
     }
     update.run(id, change.db()).await?;
-    let reply = parts::milestone(change.db(), id).await?;
+    let reply = parts::milestone(change.db(), id).await?.ordered_as(&written)?;
     Ok(done(change, reply))
 }
 
