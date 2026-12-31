@@ -1,5 +1,6 @@
-//! `POST /finance/payments/`: one payment or refund against an invoice. A replayed key and every
-//! refusal are answered by Python.
+//! `POST /finance/payments/` and `.../record-payment/`: a payment or refund against an invoice, with
+//! the retainage held back. A replayed key, every refusal and a payment that settles an approved
+//! invoice (which marks it paid and posts to the cost spine) are answered by Python.
 
 use http::Method;
 use oe_core::{
@@ -9,14 +10,28 @@ use oe_core::{
     moment, new_id,
     num::Num,
     projects,
+    registry::Currencies,
     stored::{Id, Record},
 };
 use serde::Serialize;
 use serde_json::{Map, Value, json};
+use sqlx::PgConnection;
 
 use crate::{MISSING, budget_sync, committed::dec};
 
 pub(crate) fn routes(module: Module) -> Module {
+    let record = Access::NoProject {
+        permission: Some("finance.record_payment"),
+        reason: "the handler checks the project of the invoice",
+    };
+    let module = module.write_body(
+        "record_payment_with_withholding",
+        Method::POST,
+        "/api/v1/finance/invoices/{invoice_id}/record-payment/",
+        record,
+        State::On,
+        record_payment,
+    );
     module.write_body(
         "create_payment",
         Method::POST,
@@ -102,7 +117,7 @@ struct Recorded {
     reference: Option<String>,
     idempotency_key: Option<String>,
     is_refund: bool,
-    withholding_amount: &'static str,
+    withholding_amount: String,
     withholding_release_date: Option<String>,
     source_claim_id: Option<Id>,
     invoice_number: Option<String>,
@@ -208,7 +223,7 @@ async fn create_payment(ctx: Ctx, user: Principal, sent: NewPayment, mut change:
         reference: sent.reference,
         idempotency_key: sent.key,
         is_refund: sent.refund,
-        withholding_amount: "0",
+        withholding_amount: "0".to_owned(),
         withholding_release_date: None,
         source_claim_id: claim.map(Id),
         invoice_number: None,
@@ -218,4 +233,190 @@ async fn create_payment(ctx: Ctx, user: Principal, sent: NewPayment, mut change:
         updated_at,
     })?;
     Ok(change.done(reply.created(), history, Events::Silent("Python publishes none for a payment")))
+}
+
+struct Settlement {
+    date: String,
+    amount: Option<String>,
+    currency: String,
+    rate: String,
+    reference: Option<String>,
+    key: Option<String>,
+    withholding: Option<String>,
+    release: Option<String>,
+    metadata: Record,
+}
+
+/// A non-negative plain decimal of at most four places, which is rounded to the currency later.
+fn figure(value: &Value) -> Option<String> {
+    let text = value.as_str()?.trim();
+    let (whole, part) = text.split_once('.').unwrap_or((text, ""));
+    let digits = |part: &str| part.bytes().all(|b| b.is_ascii_digit());
+    (!whole.is_empty() && whole.len() <= 12 && part.len() <= 4 && digits(whole) && digits(part))
+        .then(|| text.to_owned())
+}
+
+impl Input for Settlement {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self {
+            date: fields.get("payment_date", dated)?.required()?,
+            amount: fields.get("amount", figure)?.optional(),
+            currency: fields.get("currency_code", stripped(0, 10))?.or(String::new())?,
+            rate: fields.get("exchange_rate_snapshot", positive(6))?.or("1".to_owned())?,
+            reference: fields.get("reference", stripped(0, 255))?.optional(),
+            key: fields.get("idempotency_key", stripped(0, 64))?.optional(),
+            withholding: fields.get("withholding_amount", figure)?.optional(),
+            release: fields.get("withholding_release_date", stripped(0, 40))?.optional(),
+            metadata: fields.get("metadata", body::record)?.or(Map::new())?,
+        })
+    }
+}
+
+/// `_settled_totals`: what the payments of an invoice settle, and how much of it was held back.
+async fn settled(db: &mut PgConnection, invoice: &str) -> Result<(Num, Num), Stop> {
+    let (total, held): (Option<String>, Option<String>) = sqlx::query_as(
+        "SELECT SUM(CASE WHEN is_refund THEN -amount ELSE amount + withholding_amount END)::text, \
+         SUM(CASE WHEN is_refund THEN 0 ELSE withholding_amount END)::text \
+         FROM oe_finance_payment WHERE invoice_id = $1",
+    )
+    .bind(invoice)
+    .fetch_one(db)
+    .await?;
+    Ok((dec(total.as_deref())?, dec(held.as_deref())?))
+}
+
+fn least(a: Num, b: Num) -> Result<Num, Stop> {
+    Ok(if b.compare(a)?.is_lt() { b } else { a })
+}
+
+fn floored(a: Num) -> Num {
+    if a.is_negative() { Num::ZERO } else { a }
+}
+
+async fn record_payment(ctx: Ctx, user: Principal, sent: Settlement, mut change: Change) -> Result<Written, Stop> {
+    let invoice = ctx.id("invoice_id")?.to_owned();
+    type Billed = (String, String, String, Option<String>, Option<String>, Option<String>, Option<String>);
+    let found: Option<Billed> = sqlx::query_as(
+        "SELECT project_id, status, invoice_direction, currency_code, amount_total::text, retention_amount::text, \
+         source_claim_id::text FROM oe_finance_invoice WHERE id = $1",
+    )
+    .bind(&invoice)
+    .fetch_optional(change.db())
+    .await?;
+    let (project, status, direction, currency, total, retention, claim) = found.ok_or(MISSING)?;
+    projects::check(&ctx.pool, &project, &user, Rule::Shared).await?;
+    if let Some(key) = sent.key.as_deref().filter(|key| !key.is_empty()) {
+        let used: bool =
+            sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM oe_finance_payment WHERE idempotency_key = $1)")
+                .bind(key)
+                .fetch_one(change.db())
+                .await?;
+        if used {
+            return Err(Stop::Forward("a replayed idempotency key"));
+        }
+    }
+    if status == "cancelled" {
+        return Err(Stop::Forward("a cancelled invoice takes no payment"));
+    }
+    let currency = currency.unwrap_or_default();
+    if !sent.currency.is_empty() && !currency.is_empty() && sent.currency != currency {
+        return Err(Stop::Forward("another currency than the invoice's"));
+    }
+    let total = dec(total.as_deref())?;
+    let retention = dec(retention.as_deref())?;
+    let (settled_gross, held) = settled(change.db(), &invoice).await?;
+    let retention_left = floored(retention.minus(held)?);
+    let explicit = sent.withholding.as_deref().map(|text| dec(Some(text))).transpose()?;
+    let (gross, withheld) = if let Some(cash) = &sent.amount {
+        let cash = dec(Some(cash))?;
+        let withheld = match explicit {
+            Some(withheld) => withheld,
+            None if total.compare(retention)?.is_gt() => {
+                least(retention_left, cash.times(retention)?.over(total.minus(retention)?)?)?
+            }
+            None => retention_left,
+        };
+        (cash.plus(withheld)?, withheld)
+    } else {
+        (floored(total.minus(settled_gross)?), explicit.unwrap_or(retention_left))
+    };
+    // `compute_payment_withholding`
+    let gross = floored(gross);
+    let withheld = least(floored(withheld), gross)?;
+    let places = ctx.registry::<Currencies>(Currencies::FILE)?.minor_units(&currency);
+    let withheld = withheld.round(places)?;
+    let cash = gross.round(places)?.minus(withheld)?;
+    if cash.is_zero() && withheld.is_zero() {
+        return Err(Stop::Forward("a payment that settles nothing"));
+    }
+    let currency = if sent.currency.is_empty() { currency } else { sent.currency.clone() };
+    let (cash, withheld) = (cash.to_string(), withheld.to_string());
+    let payment = new_id();
+    let (created_at, updated_at): (String, String) = sqlx::query_as(concat!(
+        "INSERT INTO oe_finance_payment (id, invoice_id, payment_date, amount, currency_code, \
+         exchange_rate_snapshot, reference, idempotency_key, is_refund, withholding_amount, \
+         withholding_release_date, source_claim_id, metadata) \
+         SELECT $1, $2, $3, $4::numeric, $5, $6::numeric, $7, $8, false, $9::numeric, $10, source_claim_id, \
+         $11::text::json FROM oe_finance_invoice WHERE id = $2 RETURNING ",
+        moment!("created_at"),
+        ", ",
+        moment!("updated_at")
+    ))
+    .bind(&payment)
+    .bind(&invoice)
+    .bind(&sent.date)
+    .bind(&cash)
+    .bind(&currency)
+    .bind(&sent.rate)
+    .bind(&sent.reference)
+    .bind(&sent.key)
+    .bind(&withheld)
+    .bind(&sent.release)
+    .bind(Value::Object(sent.metadata.clone()).to_string())
+    .fetch_one(change.db())
+    .await?;
+    if matches!(status.as_str(), "approved" | "sent") && total.is_positive() {
+        let (settled_now, _) = settled(change.db(), &invoice).await?;
+        if !settled_now.compare(total)?.is_lt() {
+            return Err(Stop::Forward("the invoice is settled and Python marks it paid"));
+        }
+    }
+    if direction == "payable" {
+        budget_sync::sync(change.db(), &project).await?;
+    }
+    let metadata = json!({
+        "invoice_id": invoice,
+        "amount": cash,
+        "withholding_amount": withheld,
+        "currency_code": currency,
+        "source_claim_id": claim.clone().unwrap_or_default(),
+    });
+    let history = History::Rows(vec![Activity {
+        entity_type: "payment",
+        entity_id: payment.clone(),
+        action: "created_with_withholding",
+        module: None,
+        metadata: metadata.as_object().cloned().unwrap_or_default(),
+        reason: Some("Claim payment recorded with retainage withholding".to_owned()),
+    }]);
+    let reply = Reply::json(&Recorded {
+        id: payment,
+        invoice_id: invoice,
+        payment_date: sent.date,
+        amount: cash,
+        currency_code: currency,
+        exchange_rate_snapshot: sent.rate,
+        reference: sent.reference,
+        idempotency_key: sent.key,
+        is_refund: false,
+        withholding_amount: withheld,
+        withholding_release_date: sent.release,
+        source_claim_id: claim.map(Id),
+        invoice_number: None,
+        status: "completed",
+        metadata: sent.metadata,
+        created_at,
+        updated_at,
+    })?;
+    Ok(change.done(reply.created(), history, Events::Silent("Python publishes none for a part payment")))
 }

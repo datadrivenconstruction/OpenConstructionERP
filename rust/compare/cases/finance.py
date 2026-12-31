@@ -2015,3 +2015,35 @@ CASES += [
         leaves=None,
     ),
 ]
+
+
+def held(name: str, at: int, sent: dict[str, Any], rows: int = 1, **how: Any) -> Case:
+    """A payment with retainage against the approved (0) or the pending (1) CHF invoice."""
+    how.setdefault("before", open_books)
+    how.setdefault("expect", 201)
+    how.setdefault("who", "lead")
+    leaves = {"INSERT oe_finance_payment": rows, LOG_ROW: rows} if rows else {}
+    path = f"{ROOT}invoices/{PAYABLES[at]}/record-payment/"
+    body = {"payment_date": "2026-03-05", **sent}
+    return Case(
+        f"held back: {name}", path, method="POST", body=body, leaves=leaves, **how
+    )
+
+
+def not_held(name: str, sent: dict[str, Any], expect: int, **how: Any) -> Case:
+    return held(name, 0, sent, rows=0, expect=expect, by="python", **how)
+
+
+CASES += [
+    held("the share of the retainage", 0, {"amount": "95", "currency_code": "CHF"}),
+    held("a share that rounds", 0, {"amount": "100.01", "reference": " R-2 "}),
+    held("the retainage stated", 0, {"amount": "10", "withholding_amount": "0.0050"}),
+    held("all that is open, not yet approved", 1, {}),
+    held("a key sent twice", 1, {"amount": "1", "idempotency_key": "H-1"}, again=201),
+    held("what settles it", 0, {}, by="python"),
+    not_held("another currency", {"amount": "1", "currency_code": "EUR"}, 422),
+    not_held("nothing", {"amount": "0"}, 409),
+    not_held("a negative amount", {"amount": "-1"}, 422),
+    not_held("by an editor", {"amount": "1"}, 403, who="ann"),
+    not_held("somebody outside", {"amount": "1"}, 404, who="stranger"),
+]
