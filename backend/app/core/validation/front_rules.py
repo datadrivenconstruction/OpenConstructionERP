@@ -19,6 +19,7 @@ from app.core.validation.engine import ValidationRule, rule_registry
 #: Rule set, the module with its rules, and the name of the rule classes in the order of registration.
 SETS: dict[str, tuple[str, str] | list[tuple[str, str]]] = {
     "accommodation": ("app.modules.accommodation.validators", "ACCOMMODATION_RULES"),
+    "ai_agent_drafts": ("app.modules.ai_agents.validators", "AI_AGENT_DRAFTS_RULES"),
     "allowances": ("app.modules.allowances.validators", "ALLOWANCES_RULES"),
     "bundle": ("app.modules.central_purchasing.validators", "RULES"),
     "bid_day": ("app.modules.bid_day.validators", "RULES"),

@@ -43,6 +43,14 @@ def _currencies() -> dict[str, Any]:
     return CURRENCIES
 
 
+def _agent_catalogue() -> list[dict[str, Any]]:
+    """The agents a project can switch on, with the one another core module adds."""
+    from app.modules.ai_agents.catalogue import CATALOGUE
+    from app.modules.project_skills.document_controller import SPEC
+
+    return [spec.to_dict() for spec in (CATALOGUE | {SPEC.name: SPEC}).values()]
+
+
 def _certificate_types() -> list[dict[str, Any]]:
     from app.modules.procurement.certificates import certificate_types
     from app.modules.procurement.schemas import CertificateTypeResponse
@@ -279,6 +287,7 @@ def _validation_rules() -> dict[str, Any]:
 #: Name of the file and what makes its content.
 TABLES: dict[str, Callable[[], Any]] = {
     "abort_parameter_fields": _abort_parameter_fields,
+    "agent_catalogue": _agent_catalogue,
     "certificate_types": _certificate_types,
     "condition_scales": _condition_scales,
     "contract_templates": _contract_templates,

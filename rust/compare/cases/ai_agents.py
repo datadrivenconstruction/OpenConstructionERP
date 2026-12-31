@@ -13,6 +13,8 @@ TABLES = [
     "oe_ai_agents_run",
     "oe_ai_agents_custom",
     "oe_ai_feedback",
+    "oe_ai_agents_project_setting",
+    "oe_ai_agents_project_guard",
 ]
 ROOT = "/api/v1/ai-agents/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
@@ -139,6 +141,8 @@ async def seed(world: World) -> None:
             created_at=at(-100),
         )
     world.objects["draft_id_unknown"] = UNKNOWN
+    await configured(world)
+    await run(60, agent_name="document_controller", project_id=world.projects["own"], user_id=world.people["manager"])
     # A kind nobody applies, so that Python accepts it "with apply" without creating a record.
     world.objects["draft_id_note"] = await world.add(
         "oe_ai_agents_draft",
@@ -153,6 +157,52 @@ async def seed(world: World) -> None:
         created_by=ann,
         created_at=at(-101),
     )
+
+
+async def configured(world: World) -> None:
+    """Two projects with settings and drafts that wait: short of their limit, past it, and one of no agent."""
+    mine, own, ann = world.projects["mine"], world.projects["own"], world.people["ann"]
+    for project, agent, enabled, config in (
+        (mine, "rfi_drafter", True, {"extra": "ä", "review_after_days": 30}),
+        (mine, "clause_reviewer", False, {"review_after_days": 0, "checklist": []}),
+        (mine, "document_controller", True, {}),
+        (mine, "gone", True, {"a": 1}),
+        (own, "rfi_drafter", True, {"review_after_days": "3"}),
+    ):
+        await world.add(
+            "oe_ai_agents_project_setting",
+            project_id=project,
+            agent_name=agent,
+            enabled=enabled,
+            config=json.dumps(config),
+            max_tokens_per_run=12_000,
+        )
+    await world.add("oe_ai_agents_project_guard", project_id=mine, halted=True, reason="Prüfung läuft", set_by=ann)
+    now = datetime.now(UTC)
+    for n, (agent, days, status) in enumerate(
+        (
+            ("rfi_drafter", 29.9, "pending"),
+            ("rfi_drafter", 30.1, "pending"),
+            ("clause_reviewer", 7.1, "pending"),
+            ("clause_reviewer", 6.9, "pending"),
+            ("document_controller", 3.5, "pending"),
+            ("daily_reporter", 9.5, "accepted"),
+            ("gone", 90, "pending"),
+        )
+    ):
+        await world.add(
+            "oe_ai_agents_draft",
+            project_id=mine,
+            agent_name=agent,
+            draft_kind="rfi",
+            title=f"Entwurf {{{n}}}",
+            payload="{}",
+            confidence=0.5,
+            sources="[]",
+            status=status,
+            created_by=ann,
+            created_at=now - timedelta(days=days),
+        )
 
 
 KIND = "boq_position_proposal"
@@ -226,7 +276,19 @@ def refused(path: str) -> Case:
 DRAFTS = "catalogue/projects/{shared}/drafts"
 HISTORY = "catalogue/projects/{shared}/runs"
 INSIGHTS = "insights?project_id={shared}"
-LISTS = ("runs/", "runs/automated", "custom/", "feedback/summary", "accuracy/", INSIGHTS, DRAFTS, HISTORY)
+CATALOGUE = "catalogue/projects/{shared}"
+LISTS = (
+    "runs/",
+    "runs/automated",
+    "custom/",
+    "feedback/summary",
+    "accuracy/",
+    INSIGHTS,
+    DRAFTS,
+    HISTORY,
+    CATALOGUE,
+    CATALOGUE + "/validation",
+)
 
 # A row of this module has one reader, so no address of a single row answers every person and role
 # alike. The general cases use the lists instead, and who may read a row is spelled out below.
@@ -292,6 +354,44 @@ CASES = [
     *(refused(path) for path in (DRAFTS + "?limit=501", HISTORY + "?offset=-1")),
 ]
 CASES += shipped.cases("/api/v1/ai-agents/triggers/")
+
+
+def agents_of_mine(body) -> bool:
+    agents = {agent["name"]: agent for agent in body["agents"]}
+    return (
+        body["halted"]
+        and len(agents) == 5
+        and agents["rfi_drafter"]["config"] == {"review_after_days": 30, "extra": "ä"}
+        and agents["clause_reviewer"]["config"]["checklist"] == []
+        and not agents["daily_reporter"]["enabled"]
+    )
+
+
+WAITING = "catalogue/projects/{mine}/validation"
+CASES += [
+    case("agents of a project with settings", "catalogue/projects/{mine}", check=agents_of_mine),
+    case("agents of a foreign project", "catalogue/projects/{foreign}", 404),
+    *(
+        case(
+            f"drafts that wait{query}",
+            WAITING + query,
+            check=lambda body: body["checked"] == 5 and len(body["findings"]) == 3,
+        )
+        for query in ("", "?locale=de", "?locale=fr")
+    ),
+    case("drafts that wait, the header says nothing", WAITING, headers={"Accept-Language": "de"}),
+    case("drafts that wait, unknown language", WAITING + "?locale=xx", by="python"),
+    case("drafts that wait, no language", WAITING + "?locale=", by="python"),
+    case("drafts that wait, a limit as text", "catalogue/projects/{own}/validation", who="lead", by="python"),
+    case("drafts that wait in a foreign project", "catalogue/projects/{foreign}/validation", 404),
+    refused(WAITING + "?locale=" + "e" * 13),
+    case(
+        "history of an agent of another module",
+        "catalogue/projects/{own}/runs",
+        who="lead",
+        check=lambda body: [row["agent_name"] for row in body["items"]] == ["document_controller"],
+    ),
+]
 
 
 AGENT = "custom/{agent_id}"

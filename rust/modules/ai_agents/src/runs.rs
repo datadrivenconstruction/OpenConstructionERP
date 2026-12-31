@@ -7,6 +7,8 @@ use oe_core::{
 use serde::Serialize;
 use serde_json::Value;
 
+use crate::catalogue::names;
+
 /// `AgentRunListItem`.
 #[derive(Serialize, sqlx::FromRow)]
 struct Listed {
@@ -229,23 +231,24 @@ struct Past {
     finished_at: Option<String>,
 }
 
-/// The names in `catalogue.CATALOGUE`.
-const OF_THE_CATALOGUE: &str = " WHERE project_id = $1 \
-    AND agent_name IN ('rfi_drafter', 'daily_reporter', 'clause_reviewer', 'submittal_checker')";
+const OF_THE_CATALOGUE: &str = " WHERE project_id = $1 AND agent_name = ANY($2)";
 
 pub(crate) async fn history(ctx: Ctx, _: Principal) -> Outcome {
     let project = ctx.project()?;
     let offset = ask::whole(&ctx, "offset", 0, i64::MAX)?.unwrap_or(0);
     let limit = ask::whole(&ctx, "limit", 1, 500)?.unwrap_or(50);
+    let agents = names(&ctx)?;
     let count = format!("SELECT count(*) FROM oe_ai_agents_run{OF_THE_CATALOGUE}");
-    let total: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(count)).bind(project).fetch_one(&ctx.pool).await?;
+    let total: i64 =
+        sqlx::query_scalar(sqlx::AssertSqlSafe(count)).bind(project).bind(&agents).fetch_one(&ctx.pool).await?;
     let page = format!(
         "SELECT id, agent_name, status, failure_reason, trigger_source, user_id, total_tokens, iterations, \
          final_output, started_at, finished_at FROM oe_ai_agents_run{OF_THE_CATALOGUE} \
-         ORDER BY created_at DESC, id LIMIT $2 OFFSET $3"
+         ORDER BY created_at DESC, id LIMIT $3 OFFSET $4"
     );
     let items: Vec<Past> = sqlx::query_as(sqlx::AssertSqlSafe(page))
         .bind(project)
+        .bind(&agents)
         .bind(limit)
         .bind(offset)
         .fetch_all(&ctx.pool)

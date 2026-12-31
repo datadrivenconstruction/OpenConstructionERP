@@ -89,7 +89,8 @@ class DraftReviewOverdue(ValidationRule):
         return results
 
 
-_RULES: list[ValidationRule] = [DraftReviewOverdue()]
+AI_AGENT_DRAFTS_RULES: tuple[type[ValidationRule], ...] = (DraftReviewOverdue,)
+_RULES: list[ValidationRule] = [rule() for rule in AI_AGENT_DRAFTS_RULES]
 
 
 def register_ai_agent_rules() -> None:

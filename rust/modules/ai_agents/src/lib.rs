@@ -1,8 +1,9 @@
 //! AI agents: the run history, what the runs say, how sure they rightly were, the user's own
 //! agents, the drafts waiting for review and the feedback counts. Nothing here calls a model. What
-//! reads the registries of agents and tools or the keys of a provider stays in Python.
+//! reads the registry of tools, the agents of the modules that have started or the keys of a provider stays in Python.
 
 mod accuracy;
+mod catalogue;
 mod custom;
 mod feedback;
 mod results;
@@ -56,6 +57,20 @@ pub fn module() -> Module {
             of_project,
             State::On,
             runs::history,
+        )
+        .get(
+            "get_catalogue",
+            "/api/v1/ai-agents/catalogue/projects/{project_id}",
+            of_project,
+            State::On,
+            catalogue::of_project,
+        )
+        .get(
+            "validate_drafts",
+            "/api/v1/ai-agents/catalogue/projects/{project_id}/validation",
+            of_project,
+            State::On,
+            catalogue::validate_drafts,
         )
         .get("feedback_summary", "/api/v1/ai-agents/feedback/summary", own_rows, State::On, feedback::summary)
         .write_body(
