@@ -76,6 +76,7 @@ fn edge(machine: Machine, from: &str, to: &str) -> Result<&'static str, Stop> {
 }
 
 pub fn routes(module: Module) -> Module {
+    let module = permits::routes(module);
     let of_project = |permission| Access::Project { permission: Some(permission), rule: Rule::Shared };
     let read = of_project("design.read");
     let edit = of_project("design.edit");
@@ -169,8 +170,9 @@ fn audit(entity_type: &'static str, id: &str, action: &'static str, metadata: Va
 }
 
 /// The row `EntityFSM.apply` adds for one move.
-fn moved(entity_type: &'static str, id: &str, from: &str, to: &str, description: &str) -> History {
+fn moved(entity_type: &'static str, id: &str, project: &str, from: &str, to: &str, description: &str) -> History {
     let mut metadata = Map::new();
+    metadata.insert("project_id".to_owned(), Value::from(project));
     metadata.insert("transition_description".to_owned(), Value::from(description));
     let row = Activity { entity_type, entity_id: id.to_owned(), action: "status_changed", module: None, metadata };
     History::Moved { row, from: from.to_owned(), to: to.to_owned() }
@@ -224,6 +226,8 @@ async fn next_code(db: &mut PgConnection, table: &'static str, project: &str, pr
         "oe_design_role" => "SELECT code FROM oe_design_role WHERE project_id = $1",
         "oe_design_approval_point" => "SELECT code FROM oe_design_approval_point WHERE project_id = $1",
         "oe_design_review" => "SELECT code FROM oe_design_review WHERE project_id = $1",
+        "oe_design_permit" => "SELECT code FROM oe_design_permit WHERE project_id = $1",
+        "oe_design_deliverable" => "SELECT code FROM oe_design_deliverable WHERE project_id = $1",
         _ => "SELECT code FROM oe_design_report WHERE project_id = $1",
     })
     .bind(project)
@@ -250,6 +254,12 @@ async fn unique(db: &mut PgConnection, table: &'static str, project: &str, code:
         }
         "oe_design_review" => {
             "SELECT EXISTS (SELECT 1 FROM oe_design_review WHERE project_id = $1 AND code = $2 AND id <> $3)"
+        }
+        "oe_design_permit" => {
+            "SELECT EXISTS (SELECT 1 FROM oe_design_permit WHERE project_id = $1 AND code = $2 AND id <> $3)"
+        }
+        "oe_design_deliverable" => {
+            "SELECT EXISTS (SELECT 1 FROM oe_design_deliverable WHERE project_id = $1 AND code = $2 AND id <> $3)"
         }
         _ => "SELECT EXISTS (SELECT 1 FROM oe_design_report WHERE project_id = $1 AND code = $2 AND id <> $3)",
     })
@@ -523,7 +533,7 @@ async fn roles_patch(ctx: Ctx, user: Principal, new: RoleBody, mut change: Chang
     let mut update = Update::new("oe_design_role");
     if let Some(state) = new.state.filter(|state| *state != held.status) {
         let description = edge(ROLE, &held.status, &state)?;
-        history.push(moved("design_role", id, &held.status, &state, description));
+        history.push(moved("design_role", id, project, &held.status, &state, description));
         update.put("status", state, "");
     }
     if let Some(title) = new.title {
@@ -852,7 +862,7 @@ async fn ap_reopen(ctx: Ctx, user: Principal, mut change: Change) -> Result<Writ
     let reply = point_reply(&ctx, &user, change.db(), id).await?;
     let history = History::Because {
         reason: "reopened after rejection".to_owned(),
-        history: Box::new(moved("design_approval_point", id, &held.status, "open", description)),
+        history: Box::new(moved("design_approval_point", id, project, &held.status, "open", description)),
     };
     let events = event(
         "design_management.approval_point.open",
@@ -1062,7 +1072,7 @@ async fn rev_transition(ctx: Ctx, user: Principal, new: Move, mut change: Change
     }
     set_status(change.db(), "oe_design_review", id, &new.target).await?;
     let reply = review_reply(&ctx, &user, change.db(), id).await?;
-    let history = moved("design_review", id, &status, &new.target, description);
+    let history = moved("design_review", id, project, &status, &new.target, description);
     Ok(change.done(reply, history, quiet()))
 }
 
@@ -1090,7 +1100,7 @@ async fn rev_conclude(ctx: Ctx, user: Principal, new: Verdict, mut change: Chang
     .execute(change.db())
     .await?;
     let reply = review_reply(&ctx, &user, change.db(), id).await?;
-    let history = moved("design_review", id, &status, "concluded", description);
+    let history = moved("design_review", id, project, &status, "concluded", description);
     let events = event(
         "design_management.review.concluded",
         format!("design_review:{id}"),
@@ -1194,7 +1204,7 @@ async fn comment_add(ctx: Ctx, user: Principal, new: NewComment, mut change: Cha
     if status == "planned" {
         let description = edge(REVIEW, &status, "open")?;
         set_status(change.db(), "oe_design_review", review, "open").await?;
-        history = moved("design_review", review, &status, "open", description);
+        history = moved("design_review", review, project, &status, "open", description);
     }
     let id = new_id();
     sqlx::query(
@@ -1264,7 +1274,7 @@ async fn comment_move(ctx: Ctx, user: Principal, new: Answer, mut change: Change
     update.put("status", new.target.clone(), "");
     update.run(id, change.db()).await?;
     let reply = comment_reply(&ctx, &user, change.db(), id).await?;
-    let history = moved("design_review_comment", id, &held.status, &new.target, description);
+    let history = moved("design_review_comment", id, project, &held.status, &new.target, description);
     Ok(change.done(reply, history, quiet()))
 }
 
@@ -1681,7 +1691,7 @@ async fn rpt_transition(ctx: Ctx, user: Principal, new: Move, mut change: Change
     update.put("status", new.target.clone(), "");
     update.run(id, change.db()).await?;
     let reply = report_reply(&ctx, &user, change.db(), id).await?;
-    let mut history = moved("design_report", id, &held.status, &new.target, description);
+    let mut history = moved("design_report", id, project, &held.status, &new.target, description);
     if !new.rationale.is_empty() {
         history = History::Because { reason: new.rationale, history: Box::new(history) };
     }
@@ -1689,14 +1699,14 @@ async fn rpt_transition(ctx: Ctx, user: Principal, new: Move, mut change: Change
 }
 
 /// `permit_path`: the shortest chain of moves, empty when there is none.
-fn path(from: &str, to: &str) -> Vec<&'static str> {
+fn path(machine: Machine, from: &str, to: &str) -> Vec<&'static str> {
     let mut frontier: Vec<(Option<&'static str>, Vec<&'static str>)> = vec![(None, Vec::new())];
     let mut seen = vec![from.to_owned()];
     let mut at = 0;
     while at < frontier.len() {
         let (end, steps) = frontier[at].clone();
         at += 1;
-        for next in targets(REPORT, end.unwrap_or(from)) {
+        for next in targets(machine, end.unwrap_or(from)) {
             if seen.iter().any(|state| state == next) {
                 continue;
             }
@@ -1727,9 +1737,11 @@ async fn rpt_sync(ctx: Ctx, user: Principal, mut change: Change) -> Result<Writt
     let mut history = Vec::new();
     let mut events = quiet();
     let mut status = held.status.clone();
-    for step in target.filter(|target| *target != held.status).map_or_else(Vec::new, |to| path(&held.status, to)) {
+    for step in
+        target.filter(|target| *target != held.status).map_or_else(Vec::new, |to| path(REPORT, &held.status, to))
+    {
         let description = edge(REPORT, &status, step)?;
-        let row = moved("design_report", id, &status, step, description);
+        let row = moved("design_report", id, project, &status, step, description);
         if step == "accepted" {
             accept_or_refuse(change.db(), project, id).await?;
             history.push(row);
@@ -1746,3 +1758,5 @@ async fn rpt_sync(ctx: Ctx, user: Principal, mut change: Change) -> Result<Writt
     let history = if history.is_empty() { silent() } else { History::Several(history) };
     Ok(change.done(reply, history, events))
 }
+
+mod permits;

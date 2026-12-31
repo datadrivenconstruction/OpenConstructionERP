@@ -13,7 +13,10 @@ DELIVERABLE, DRAWING, ITEM = "oe_design_deliverable", "oe_design_drawing", "oe_d
 NODE = "oe_projects_wbs"
 ROLE, POINT, REVIEW = "oe_design_role", "oe_design_approval_point", "oe_design_review"
 COMMENT, REPORT = "oe_design_review_comment", "oe_design_report"
-TABLES = [RULE, SETUP, DELIVERABLE, DRAWING, ITEM, NODE, ROLE, POINT, REVIEW, COMMENT, REPORT, "oe_activity_log"]
+TABLES = [
+    RULE, SETUP, DELIVERABLE, DRAWING, ITEM, NODE, ROLE, POINT, REVIEW, COMMENT, REPORT, "oe_design_permit",
+    "oe_activity_log",
+]  # fmt: skip
 ROOT = "/api/v1/design-management/projects/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 LIST = ROOT + "{shared}/distribution-rules"
@@ -72,6 +75,7 @@ async def seed(world: World) -> None:
     await rule(3, "foreign")
     await to_change(world)
     await registers(world)
+    await packages(world)
     for project in ("shared", "own", "company", "foreign", "archived", "mine"):
         await world.fill(
             SETUP,
@@ -549,3 +553,117 @@ BODY |= {
     "POST " + REGISTERS + "reports/{rid}/transition": {"target": "commissioned"},
 }
 CASES += register_cases()
+
+
+async def packages(world: World) -> None:
+    """Permit packages of the shared project in the states their writes start from."""
+    shared = world.projects["shared"]
+    container = await world.fill(
+        "oe_cde_container", project_id=world.projects["mine"], container_code="PK-001", cde_state="shared",
+        current_revision_id="7c2e0000-0000-4000-8014-0000000000c1",
+    )  # fmt: skip
+    cycle = await world.fill("oe_review_authority_cycle", project_id=world.projects["mine"], status="approved")
+
+    async def permit(key: str, code: str, state: str, item: bool = True, **values: object) -> None:
+        world.objects[key] = made = await world.fill(
+            "oe_design_permit", project_id=shared, code=code, title="Antrag", profile_code="neutral",
+            status=state, superseded_content=False, conditions="[]", **values,
+        )  # fmt: skip
+        if item:
+            await world.fill(
+                ITEM, project_id=shared, permit_id=made, kind="drawing", title="Plan", container_id=container,
+                required=True, included_revision_id=None,
+            )  # fmt: skip
+
+    await permit("pp_full", "PK-1", "assembling")
+    await permit("pp_empty", "PK-2", "assembling", item=False)
+    await permit("pp_ready", "PK-3", "ready")
+    await permit("pp_cycle", "PK-4", "submitted", review_cycle_id=cycle, submitted_at=START)
+    await permit("pp_approved", "PK-5", "approved", item=False)
+
+
+def package_cases() -> list[Case]:
+    permit, item, activity = "oe_design_permit", ITEM, "INSERT oe_activity_log"
+    one = PROJECT + "permits/{pp_full}"
+
+    def write(
+        name: str, method: str, path: str, body: Any, leaves: dict[str, int] | None, expect: int = 200, **how: Any
+    ) -> Case:
+        how = {"who": "manager", **how}
+        return Case(name, PROJECT + path, method=method, body=body, expect=expect, leaves=leaves, **how)
+
+    def listed(body: Any) -> bool:
+        return body["total"] >= 5 and body["items"][0]["state"] == body["items"][0]["status"]
+
+    return [
+        Case("permit packages", PROJECT + "permits", check=listed),
+        Case("permit packages, stranger", ROOT + "{foreign}/permits", who="stranger", expect=404),
+        Case("a package with items", one, check=lambda body: len(body["items"]) == 1 and body["missing"] == []),
+        write("an item with a container of another project", "POST", "permits/{pp_full}/items",
+              {"kind": "form", "container_id": UNKNOWN}, {}, 404, by="python"),
+        Case("a package without items", PROJECT + "permits/{pp_empty}"),
+        Case("a submitted package of a cycle", PROJECT + "permits/{pp_cycle}"),
+        Case("an unknown package", PROJECT + f"permits/{UNKNOWN}", expect=404, by="python"),
+        write("a package with every field", "POST", "permits",
+              {"profile_code": "de_bauantrag", "code": "PX-1", "title": "Bau", "target_submission_date": "2026-09-01"},
+              {f"INSERT {permit}": 1, activity: 1}, 201),
+        write("a package with defaults", "POST", "permits", {"profile_code": "neutral"},
+              {f"INSERT {permit}": 1, activity: 1}, 201),
+        write("a package of an unknown profile", "POST", "permits", {"profile_code": "nothing"}, {}, 422, by="python"),
+        write("a package without a profile", "POST", "permits", {}, {}, 422, by="python"),
+        write("a package with a used code", "POST", "permits", {"profile_code": "neutral", "code": "PK-1"}, {}, 409,
+              by="python"),
+        write("a package renamed", "PATCH", "permits/{pp_full}", {"title": "Neu"}, {f"UPDATE {permit}": 1}),
+        write("a package changed by nothing", "PATCH", "permits/{pp_full}", {"code": "other"}, {}),
+        write("a cycle swapped after submission", "PATCH", "permits/{pp_cycle}", {"review_cycle_id": None}, {}, 409,
+              by="python"),
+        write("an unknown package changed", "PATCH", f"permits/{UNKNOWN}", {"title": "x"}, {}, 404, by="python"),
+        write("an item added", "POST", "permits/{pp_full}/items",
+              {"kind": "form", "title": "Formblatt"}, {f"INSERT {item}": 1}, 201),
+        write("an item reopens a ready package", "POST", "permits/{pp_ready}/items", {"kind": "drawing"},
+              {f"INSERT {item}": 1, f"UPDATE {permit}": 1, activity: 1}, 201),
+        write("an item of a locked package", "POST", "permits/{pp_cycle}/items", {"kind": "form"}, {}, 409,
+              by="python"),
+        write("a report item without a report", "POST", "permits/{pp_full}/items", {"kind": "report"}, {}, 404,
+              by="python"),
+        write("a package ready", "POST", "permits/{pp_full}/transition", {"target": "ready"}, None),
+        write("a package submitted from assembling", "POST", "permits/{pp_full}/transition", {"target": "submitted"},
+              None),
+        write("an empty package ready", "POST", "permits/{pp_empty}/transition", {"target": "ready"}, {}, 422,
+              by="python"),
+        write("a decision typed beside a cycle", "POST", "permits/{pp_cycle}/transition", {"target": "approved"}, {},
+              409, by="python"),
+        write("a move that does not exist", "POST", "permits/{pp_full}/transition", {"target": "approved"}, {}, 409,
+              by="python"),
+        write("a package synced with its cycle", "POST", "permits/{pp_cycle}/sync", None,
+              {f"UPDATE {permit}": 1, activity: 2}),
+        write("a package without a cycle synced", "POST", "permits/{pp_full}/sync", None, {}),
+        write("an unknown package synced", "POST", f"permits/{UNKNOWN}/sync", None, {}, 404, by="python"),
+        write("conditions proposed", "POST", "permits/{pp_approved}/conditions",
+              {"conditions": [{"text": "Brandschutz", "due_date": "2026-10-01"}, {"text": "Lärm"}]},
+              {f"UPDATE {permit}": 1}),
+        write("conditions before approval", "POST", "permits/{pp_full}/conditions", {"conditions": [{"text": "x"}]},
+              {}, 409, by="python"),
+        write("no condition", "POST", "permits/{pp_approved}/conditions", {"conditions": []}, {}, 422, by="python"),
+        write("a deliverable with every field", "POST", "deliverables",
+              {"code": "LP-1", "title": "Pläne", "discipline_code": "ARC", "form_code": "DR", "planned_count": 3,
+               "required": False, "target_suitability": "S2"},
+              {f"INSERT {DELIVERABLE}": 1, activity: 1}, 201),
+        write("a deliverable with defaults", "POST", "deliverables", {"planned_count": 0},
+              {f"INSERT {DELIVERABLE}": 1, activity: 1}, 201,
+              check=lambda body: body["planned_count"] == 1 and body["can"]["waive"]["applies"]),
+        write("deliverables at once", "POST", "deliverables", {}, None, 201, together=3),
+        write("a deliverable of an unknown role", "POST", "deliverables", {"role_id": UNKNOWN}, {}, 404, by="python"),
+    ]
+
+
+PACKAGES = "/api/v1/design-management/projects/{project_id}/"
+BODY |= {
+    "POST " + PACKAGES + "permits": {"profile_code": "neutral"},
+    "PATCH " + PACKAGES + "permits/{pid}": {"title": "x"},
+    "POST " + PACKAGES + "permits/{pid}/items": {"kind": "form"},
+    "POST " + PACKAGES + "permits/{pid}/transition": {"target": "ready"},
+    "POST " + PACKAGES + "permits/{pid}/conditions": {"conditions": [{"text": "x"}]},
+    "POST " + PACKAGES + "deliverables": {},
+}
+CASES += package_cases()
