@@ -30,4 +30,6 @@ reads = [
     "backend/app/modules/finance/ageing.py",
     "backend/app/modules/finance/account_statement.py",
     "backend/app/modules/finance/commitment.py",
+    "backend/app/modules/finance/cost_position.py",
+    "backend/app/modules/finance/po_link.py",
 ]

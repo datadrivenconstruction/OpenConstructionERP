@@ -6,8 +6,10 @@ mod aged;
 mod write_more;
 mod books;
 mod committed;
+mod dashboard;
 mod ledger;
 mod lists;
+mod position;
 mod reads;
 mod runs;
 
@@ -43,7 +45,9 @@ pub fn module() -> Module {
             State::On,
             tr_fields,
         );
-    committed::routes(aged::routes(runs::routes(ledger::routes(lists::routes(books::routes(reads::routes(module)))))))
+    dashboard::routes(committed::routes(aged::routes(runs::routes(ledger::routes(lists::routes(books::routes(
+        reads::routes(module),
+    )))))))
 }
 
 /// The project named in the query, checked.

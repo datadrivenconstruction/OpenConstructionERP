@@ -26,7 +26,7 @@ pub(crate) fn routes(module: Module) -> Module {
     )
 }
 
-fn dec(text: Option<&str>) -> Result<Num, Stop> {
+pub(crate) fn dec(text: Option<&str>) -> Result<Num, Stop> {
     Ok(match text.filter(|text| !text.is_empty()) {
         Some(text) => Num::read(text)?.unwrap_or(Num::ZERO),
         None => Num::ZERO,
@@ -34,7 +34,7 @@ fn dec(text: Option<&str>) -> Result<Num, Stop> {
 }
 
 /// The id a stored value names. A spelling `uuid.UUID` also reads is left to Python.
-fn id_of(value: Option<&str>) -> Result<Option<String>, Stop> {
+pub(crate) fn id_of(value: Option<&str>) -> Result<Option<String>, Stop> {
     let Some(value) = value.filter(|value| !value.is_empty()) else { return Ok(None) };
     let canonical = value.len() == 36
         && value.bytes().enumerate().all(|(at, b)| match at {
@@ -51,7 +51,7 @@ fn id_of(value: Option<&str>) -> Result<Option<String>, Stop> {
     Ok(None)
 }
 
-fn json_of(text: Option<&str>) -> Result<Value, Stop> {
+pub(crate) fn json_of(text: Option<&str>) -> Result<Value, Stop> {
     match text {
         Some(text) => serde_json::from_str(text).map_err(|_| Stop::Forward("a stored value Python reads")),
         None => Ok(Value::Null),

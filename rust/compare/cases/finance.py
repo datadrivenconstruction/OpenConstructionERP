@@ -1535,3 +1535,37 @@ CASES += [
         by="python",
     ),
 ]
+
+
+DASHBOARD = ROOT + "dashboard/"
+
+BASE |= {DASHBOARD: DASHBOARD + MINE}
+
+
+async def rated(world: World) -> None:
+    """Rates for the project apart: one for USD, none for CAD."""
+    await world.db.execute(
+        "UPDATE oe_projects_project SET currency = 'EUR', fx_rates = $1::json WHERE id = $2",
+        json.dumps([{"code": "usd", "rate": "0.905"}]),
+        APART,
+    )
+
+
+CASES += [
+    Case("dashboard of a project", DASHBOARD + MINE, check=says(mixed_currencies=True)),
+    Case(
+        "dashboard with a missing rate",
+        DASHBOARD + MINE,
+        before=rated,
+        check=says(currency="EUR"),
+    ),
+    Case("dashboard of my projects", DASHBOARD),
+    Case("dashboard of all projects", DASHBOARD, who="admin"),
+    Case(
+        "dashboard of an empty project",
+        DASHBOARD + NOBODY,
+        who="admin",
+        check=says(overdue_count=0),
+    ),
+    Case("dashboard of others", DASHBOARD + MINE, who="stranger", expect=404),
+]
