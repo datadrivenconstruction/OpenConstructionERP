@@ -70,13 +70,13 @@ fn currency(value: &Value) -> Option<String> {
 }
 
 /// The status the window of cover makes of the dates; `$1` start, `$2` end, `$3` days of notice.
-const WINDOW: &str = "CASE WHEN (now() AT TIME ZONE 'UTC')::date > $2::text::date THEN 'expired' \
+const WINDOW: &str = "SELECT CASE WHEN (now() AT TIME ZONE 'UTC')::date > $2::text::date THEN 'expired' \
      WHEN (now() AT TIME ZONE 'UTC')::date < $1::text::date THEN 'not_yet_effective' \
      WHEN (now() AT TIME ZONE 'UTC')::date + $3::int8::int4 >= $2::text::date THEN 'expiring_soon' \
      ELSE 'active' END";
 
 async fn window(change: &mut Change, from: &str, to: &str, notice: i64) -> Result<String, Stop> {
-    sqlx::query_scalar(&*format!("SELECT {WINDOW}"))
+    sqlx::query_scalar(WINDOW)
         .bind(from)
         .bind(to)
         .bind(notice)
