@@ -39,7 +39,7 @@ macro_rules! uses {
 }
 
 const USE: &str = concat!(uses!(), "WHERE i.id = $3 AND ", oe_core::visible_costs!("i", "$1", "$2"));
-pub const USES: &str = concat!(uses!(), "WHERE i.id = ANY($1)");
+pub const USES: &str = concat!(uses!(), "WHERE i.id = ANY($1) AND ", oe_core::visible_costs!("i", "$2", "$3"));
 
 const NEVER_USED: i64 = 999_999;
 /// Days after which a price is due for a new look; a first hint comes after three quarters.

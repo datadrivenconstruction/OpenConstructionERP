@@ -19,6 +19,9 @@ const RULES: [Filtered; 2] = [
         without: &[
             ("costs/src/browse.rs", 1, "`read!` takes the condition as an argument"),
             ("costs/src/lib.rs", 1, "`counts!` takes the condition as an argument"),
+            ("costs/src/rates.rs", 1, "`USE` and `USES` add the condition to `uses!`"),
+            ("costs/src/saved.rs", 1, "a code is taken whoever may read the item that holds it"),
+            ("labor_rates/src/write_more.rs", 1, "an item found only hands the request to Python"),
         ],
     },
     Filtered {
@@ -42,7 +45,15 @@ const RULES: [Filtered; 2] = [
             ),
             ("bid_management/src/packages.rs", 1, "the package is looked up with the condition first"),
             ("bid_management/src/parity.rs", 1, "the package is looked up with the condition first"),
-            ("bid_management/src/records.rs", 5, "the package is looked up with the condition first"),
+            ("bid_management/src/reconcile.rs", 2, "compares the copies themselves"),
+            ("bid_management/src/records.rs", 6, "the package is looked up with the condition first"),
+            ("bid_management/src/tenders.rs", 5, "the tenders show the copies, chosen by their source"),
+            ("bid_management/src/write.rs", 28, "`held` locks the package with the condition first"),
+            (
+                "bid_management/src/write_more.rs",
+                18,
+                "`held` locks the package with the condition first; a line named in a body only has to be on file",
+            ),
         ],
     },
 ];

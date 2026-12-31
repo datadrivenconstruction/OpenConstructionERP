@@ -564,7 +564,8 @@ pub(crate) async fn delete(ctx: Ctx, user: Principal, mut change: Change) -> Res
     let (bids, links, linked): (i64, i64, i64) = sqlx::query_as(
         "SELECT (SELECT count(*) FROM oe_tendering_bid WHERE package_id = $1), \
                 (SELECT count(*) FROM oe_tendering_bid_invitation WHERE package_id = $1), \
-                (SELECT count(*) FROM oe_bid_management_package WHERE tender_id = $1)",
+                (SELECT count(*) FROM oe_bid_management_package WHERE tender_id = $1 \
+                    AND legacy_source IS NULL)",
     )
     .bind(&package.id)
     .fetch_one(change.db())
