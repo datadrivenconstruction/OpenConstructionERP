@@ -220,6 +220,8 @@ on:
       - "backend/app/modules/drawing_compare/router.py"
       - "backend/app/modules/drawing_compare/schemas.py"
       - "backend/app/modules/drawing_compare/service.py"
+      - "backend/app/modules/dwg_takeoff/**"
+      - "backend/app/modules/dwg_takeoff/models.py"
       - "backend/app/modules/eac/**"
       - "backend/app/modules/einvoice/**"
       - "backend/app/modules/einvoice/profiles.py"

@@ -1291,6 +1291,7 @@ version = "0.1.0"
 dependencies = [
  "oe-core",
  "serde",
+ "serde_json",
  "sqlx",
  "time",
 ]
@@ -1733,6 +1734,17 @@ dependencies = [
  "http",
  "oe-core",
  "serde",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-dwg_takeoff"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "serde_json",
  "sqlx",
 ]
 
@@ -2308,6 +2320,7 @@ dependencies = [
 name = "oe-mod-local_charges"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -3137,6 +3150,7 @@ dependencies = [
 name = "oe-mod-signing"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -3638,6 +3652,7 @@ dependencies = [
  "oe-mod-document_tables",
  "oe-mod-documents",
  "oe-mod-drawing_compare",
+ "oe-mod-dwg_takeoff",
  "oe-mod-eac",
  "oe-mod-einvoice",
  "oe-mod-einvoice_clearance",
