@@ -242,8 +242,8 @@ pub(crate) struct Party {
     #[sqlx(skip)]
     pub resolved_name: Option<String>,
     is_primary: bool,
-    contact_details: Stored<Record>,
-    metadata: Stored<Record>,
+    pub contact_details: Stored<Record>,
+    pub metadata: Stored<Record>,
     #[sqlx(rename = "created")]
     created_at: String,
     #[sqlx(rename = "updated")]

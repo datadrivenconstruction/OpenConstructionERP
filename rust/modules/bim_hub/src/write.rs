@@ -798,7 +798,7 @@ async fn group_reply(db: &mut PgConnection, id: &str) -> Result<Reply, Stop> {
     if !members.iter().all(|member| oe_core::text::is_id(member)) {
         return Err(Stop::Forward("a member id in another spelling"));
     }
-    Ok(Reply::json(&Group {
+    Reply::json(&Group {
         id: row.id,
         project_id: row.project_id,
         model_id: row.model_id,
@@ -815,7 +815,7 @@ async fn group_reply(db: &mut PgConnection, id: &str) -> Result<Reply, Stop> {
         metadata: row.metadata.0,
         created_at: row.created_at,
         updated_at: row.updated_at,
-    })?)
+    })
 }
 
 async fn create_group(ctx: Ctx, user: Principal, new: GroupBody, mut change: Change) -> Result<Written, Stop> {

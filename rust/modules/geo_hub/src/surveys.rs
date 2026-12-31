@@ -4,7 +4,9 @@
 use std::collections::HashMap;
 
 use oe_core::{
-    Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, State, Stop, moment, stored::failed, text::day,
+    Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, State, Stop, moment,
+    stored::{Stored, failed},
+    text::day,
 };
 use serde_json::{Value, json};
 use sqlx::FromRow;
@@ -43,7 +45,7 @@ const CAPTURES: &str = concat!(
     ", 'updated_at', ",
     moment!("t.updated_at"),
     ", 'warnings', CASE WHEN json_typeof(t.metadata::json -> 'warnings') = 'array' ",
-    "THEN t.metadata::json -> 'warnings' ELSE '[]'::json END, 'findings', '[]'::json) ",
+    "THEN t.metadata::json -> 'warnings' ELSE '[]'::json END, 'findings', '[]'::json)::text ",
     "FROM oe_geo_survey_capture t WHERE t.project_id = $1 ",
     "ORDER BY t.captured_on DESC, t.created_at DESC, t.id LIMIT $2 OFFSET $3"
 );
@@ -52,7 +54,7 @@ const CAPTURES: &str = concat!(
 async fn list(ctx: Ctx, user: Principal) -> Outcome {
     let page = PageQuery::read(ctx.query("limit"), ctx.query("offset"), 200, 500)?;
     let project = crate::asked_project(&ctx, &user).await?;
-    let items: Vec<Value> = sqlx::query_scalar(CAPTURES)
+    let items: Vec<Stored<Value>> = sqlx::query_scalar(CAPTURES)
         .bind(project)
         .bind(page.limit)
         .bind(page.offset)

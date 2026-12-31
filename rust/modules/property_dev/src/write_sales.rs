@@ -12,6 +12,7 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::{Value, json};
+use sqlx::{AssertSqlSafe, SqlSafeStr};
 
 use crate::{
     allowed,
@@ -195,13 +196,13 @@ pub(crate) fn event(name: &'static str, object: String, data: Value) -> Event {
 }
 
 /// Run one statement about the record `$1`.
-async fn run(change: &mut Change, sql: &str, id: &str) -> Result<(), Stop> {
+async fn run(change: &mut Change, sql: impl SqlSafeStr + Send, id: &str) -> Result<(), Stop> {
     sqlx::query(sql).bind(id).execute(change.db()).await?;
     Ok(())
 }
 
 /// One text the record `$1` leads to.
-async fn word(change: &mut Change, sql: &str, id: &str) -> Result<Option<String>, Stop> {
+async fn word(change: &mut Change, sql: &'static str, id: &str) -> Result<Option<String>, Stop> {
     let found: Option<Option<String>> = sqlx::query_scalar(sql).bind(id).fetch_optional(change.db()).await?;
     Ok(found.flatten())
 }
@@ -260,7 +261,12 @@ pub(crate) fn numbered(prefix: &'static str) -> impl Fn(&Value) -> Option<String
 }
 
 /// The next number of a plot; the plot is locked by the caller, so that two are not counted at once.
-pub(crate) async fn next_number(change: &mut Change, sql: &str, prefix: &str, plot: &str) -> Result<String, Stop> {
+pub(crate) async fn next_number(
+    change: &mut Change,
+    sql: &'static str,
+    prefix: &str,
+    plot: &str,
+) -> Result<String, Stop> {
     let code: String = sqlx::query_scalar(
         "SELECT upper(d.code) FROM oe_property_dev_plot l \
          JOIN oe_property_dev_development d ON d.id = l.development_id WHERE l.id = $1",
@@ -883,7 +889,7 @@ async fn issue_demand(ctx: Ctx, user: Principal, mut change: Change) -> Result<W
         "UPDATE oe_property_dev_instalment SET status = 'overdue', updated_at = now() \
          WHERE id = $1 AND status = 'due' AND due_date <> '' AND due_date < {UTC_TODAY}"
     );
-    run(&mut change, &late, key).await?;
+    run(&mut change, AssertSqlSafe(late), key).await?;
     let data = json!({
         "template": "INSTALMENT_DEMAND",
         "instalment_id": key,
@@ -1290,7 +1296,7 @@ async fn lock_selection(ctx: Ctx, user: Principal, mut change: Change) -> Result
         "UPDATE oe_property_dev_buyer_selection SET status = 'locked', locked_at = {UTC_TODAY}, \
          updated_at = now() WHERE id = $1"
     );
-    run(&mut change, &close, key).await?;
+    run(&mut change, AssertSqlSafe(close), key).await?;
     let row: BuyerSelectionResponse = stored(&mut change, SELECTION, key).await?;
     let value =
         word(&mut change, "SELECT total_options_value::text FROM oe_property_dev_buyer_selection WHERE id = $1", key)

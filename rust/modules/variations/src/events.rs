@@ -804,7 +804,7 @@ async fn create_disruption_claim(
     .await?;
     let mut made: Disruption = row(&mut change, _DISRUPTION_ONE, &claim).await?;
     let plain = |number: Num| Plain(number).to_string();
-    made.cost_amount = plain(new.cost);
+    made.cost_amount = Plain(new.cost).to_string();
     made.baseline_productivity = new.baseline.map(plain);
     made.impacted_productivity = new.impacted.map(plain);
     made.labour_hours_lost = hours.map(plain);

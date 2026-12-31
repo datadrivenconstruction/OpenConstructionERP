@@ -56,8 +56,6 @@ macro_rules! isoformat {
     };
 }
 
-pub(crate) use isoformat;
-
 mod registers;
 
 #[derive(Serialize, FromRow)]

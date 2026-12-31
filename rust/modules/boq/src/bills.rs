@@ -7,7 +7,7 @@ use std::{
 
 use oe_core::{
     Change, Ctx, Db, Fields as Sent, Input, Outcome, PageQuery, Principal, Reply, Stop, Written,
-    body::{id, list},
+    body::{self, id},
     json::{Writer, one_decimal, truthy},
     moment,
     num::{Num, Plain, float_of},
@@ -295,7 +295,7 @@ pub(crate) struct Projects(Vec<String>);
 
 impl Input for Projects {
     fn read(_: &Ctx, fields: &Sent) -> Result<Self, Stop> {
-        Ok(Self(fields.get("project_ids", list(0, 500, id))?.required()?))
+        Ok(Self(fields.get("project_ids", body::list(0, 500, id))?.required()?))
     }
 }
 

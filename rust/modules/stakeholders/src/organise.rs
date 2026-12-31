@@ -538,10 +538,10 @@ async fn put_role_holders(ctx: Ctx, user: Principal, sent: Holders, mut change: 
             if let Some(account) = found.ok_or(REFUSED)? {
                 require_member(&ctx, change.db(), &account).await?;
             }
-        } else if let Some(contact) = &held.holder_contact_id {
-            if !linked.contains(contact) {
-                assignable(&user, change.db(), contact).await?;
-            }
+        } else if let Some(contact) = &held.holder_contact_id
+            && !linked.contains(contact)
+        {
+            assignable(&user, change.db(), contact).await?;
         }
         if let Some(deputy) = &held.deputy_roster_member_id {
             let found: Option<Option<String>> =

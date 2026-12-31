@@ -151,7 +151,7 @@ async fn rules_pass(db: &mut PgConnection, assoc: &Association, payload: Payload
 }
 
 async fn lines_of(db: &mut PgConnection, budget: &str) -> Result<Vec<BudgetLine>, Stop> {
-    Ok(sqlx::query_as(LINES_OF_BUDGET).bind(vec![budget]).fetch_all(db).await.map_err(failed)?)
+    sqlx::query_as(LINES_OF_BUDGET).bind(vec![budget]).fetch_all(db).await.map_err(failed)
 }
 
 pub(crate) async fn approve_budget(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {

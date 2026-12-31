@@ -74,7 +74,7 @@ pub async fn remove(ctx: Ctx, user: Principal, mut change: Change) -> Result<Wri
         return Err(missing("Deduction not found on this payslip"));
     }
 
-    recompute(&mut change, batch, entry, &net_before, &old_deductions, &old_net).await?;
+    recompute(&mut change, batch, entry, (&gross, &net_before), &old_deductions, &old_net).await?;
     let reply = Reply::json(&detail(&mut change, batch).await?)?;
     Ok(change.done(reply, History::Silent(NOTHING), Events::Silent(NOTHING)))
 }
@@ -84,7 +84,7 @@ async fn recompute(
     change: &mut Change,
     batch: &str,
     entry: &str,
-    net_before: &str,
+    (gross, net_before): (&str, &str),
     old_deductions: &String,
     old_net: &String,
 ) -> Result<(), Stop> {
@@ -94,7 +94,7 @@ async fn recompute(
         .await
         .map_err(failed)?;
     let mut update = Update::new("oe_payroll_entry");
-    update.set("net_amount", &net_before.to_owned(), net(&gross, &left)?.to_string());
+    update.set("net_amount", &net_before.to_owned(), net(gross, &left)?.to_string());
     update.run(entry, change.db()).await?;
 
     let pay: Vec<(String, String)> =
@@ -220,7 +220,7 @@ pub async fn add(ctx: Ctx, user: Principal, new: NewDeduction, mut change: Chang
     .bind(currency.trim().to_uppercase())
     .execute(change.db())
     .await?;
-    recompute(&mut change, batch, entry, &net_before, &old_deductions, &old_net).await?;
+    recompute(&mut change, batch, entry, (&gross, &net_before), &old_deductions, &old_net).await?;
     let reply = Reply::json(&detail(&mut change, batch).await?)?.created();
     Ok(change.done(reply, History::Silent(ADDED), Events::Silent(ADDED)))
 }

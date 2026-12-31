@@ -9,7 +9,7 @@ use oe_core::{
     new_id,
     num::Num,
     projects,
-    stored::Record,
+    stored::{Record, Stored},
 };
 use serde_json::{Map, Value};
 use sqlx::PgConnection;

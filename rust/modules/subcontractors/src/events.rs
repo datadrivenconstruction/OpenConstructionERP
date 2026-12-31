@@ -7,7 +7,7 @@ use oe_core::{
     Access, Activity, Change, Ctx, Event, Events, Fields, History, Input, Module, Principal, Refusal, Reply, State,
     Stop, Update, Written, ask,
     body::{id as uuid, list, stripped},
-    stored::failed,
+    stored::{Id, failed},
     text::py_strip,
 };
 use serde_json::{Map, Value, json};

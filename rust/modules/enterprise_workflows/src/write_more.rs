@@ -96,7 +96,8 @@ fn step_allows(steps: &str, current: i32, user: &Principal) -> Result<(), Stop> 
         return refuse("Step is assigned to a different reviewer".to_owned());
     }
     let known = Role::parse(&user.role).is_some() && Role::parse(role).is_some();
-    if !role.is_empty() && !(known && meets(&user.role, role)) {
+    let held = known && meets(&user.role, role);
+    if !role.is_empty() && !held {
         return refuse(format!("Step requires role '{role}'"));
     }
     Ok(())

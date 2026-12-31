@@ -5,11 +5,11 @@
 use http::Method;
 use oe_core::{
     Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Reply, Rule, State, Stop, Update, Written,
-    body::flag, json::dumps, text::py_strip, write::Audit,
+    body::flag, json::dumps, stored::plain, text::py_strip, write::Audit,
 };
 use serde_json::{Map, Value, json};
 
-use crate::parts::{MATCH_SETTINGS, MatchSettings, plain};
+use crate::parts::{MATCH_SETTINGS, MatchSettings};
 
 const SOURCES: [&str; 4] = ["bim", "pdf", "dwg", "photo"];
 /// Python takes its defaults from these.

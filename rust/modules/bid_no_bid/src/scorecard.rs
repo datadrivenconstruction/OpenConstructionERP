@@ -474,7 +474,7 @@ async fn update(ctx: Ctx, user: Principal, sent: Ratings, mut change: Change) ->
                 .bind(&new)
                 .fetch_optional(change.db())
                 .await?;
-        if !project.is_some_and(|project| project.is_none_or(|project| project == card.project_id.0)) {
+        if project.is_none_or(|project| project.is_some_and(|project| project != card.project_id.0)) {
             return Err(Refusal::new(StatusCode::NOT_FOUND, "Opportunity not found").into());
         }
         update.put("opportunity_id", new, "");

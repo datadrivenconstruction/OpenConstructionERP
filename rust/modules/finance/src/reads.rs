@@ -453,7 +453,7 @@ pub(crate) struct Invoice {
     category: Option<String>,
     document_ids: Stored<Vec<String>>,
     created_by: Option<Id>,
-    metadata: Stored<Record>,
+    pub(crate) metadata: Stored<Record>,
     #[sqlx(skip)]
     pub(crate) line_items: Vec<Line>,
     created_at: String,

@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use http::Method;
 use oe_core::{
     Access, Change, Ctx, Events, Field, Fields, History, Input, Module, Principal, Reply, Rule, State, Stop, Written,
-    body::{self, id, stripped},
+    body::{id, stripped},
     num::Num,
     projects,
     rules::{Fail, Found, RuleSet},

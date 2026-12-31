@@ -17,7 +17,7 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 use sqlx::{FromRow, PgConnection};
 
-use crate::{NAMED, isoformat, write::not_binding};
+use crate::{NAMED, write::not_binding};
 
 const REFUSED: Stop = Stop::Forward("a refusal that Python translates");
 const PARTY_KINDS: [&str; 7] =

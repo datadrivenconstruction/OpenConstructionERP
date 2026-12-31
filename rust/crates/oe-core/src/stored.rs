@@ -19,7 +19,7 @@ pub type Record = Map<String, Value>;
 pub struct Stored<T>(pub T);
 
 /// An id in the one spelling both sides write.
-#[derive(Debug, Default, Serialize)]
+#[derive(Debug, Default, Clone, Serialize)]
 #[serde(transparent)]
 pub struct Id(pub String);
 
