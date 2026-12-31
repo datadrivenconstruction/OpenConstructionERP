@@ -11,6 +11,7 @@ use oe_core::{
 use serde::Serialize;
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgConnection};
+use time::Date;
 
 use crate::{activity::number, opened};
 
@@ -824,4 +825,193 @@ mod tests {
         assert!((labor(&all).unwrap() - 19.5).abs() < 1e-9);
         assert_eq!(cents(1.005).unwrap(), "1.0");
     }
+}
+
+// ── Plan against actual ──────────────────────────────────────────────────────
+
+/// `TOLERANCE_PCT`: how far off the plan an activity may be and still be on track.
+const TOLERANCE: f64 = 5.0;
+
+#[derive(FromRow)]
+struct Planned {
+    id: Id,
+    name: String,
+    wbs_code: String,
+    start_date: String,
+    end_date: String,
+    actual_start: Option<String>,
+    actual_end: Option<String>,
+    progress_pct: Option<String>,
+    total_float: Option<i32>,
+    is_critical: bool,
+}
+
+#[derive(Serialize)]
+struct Against {
+    id: Id,
+    name: String,
+    wbs_code: String,
+    planned_start: String,
+    planned_end: String,
+    actual_start: Option<String>,
+    actual_end: Option<String>,
+    planned_pct: f64,
+    actual_pct: f64,
+    variance_pct: f64,
+    state: &'static str,
+    critical: bool,
+    total_float: Option<i32>,
+    element_ids: [&'static str; 0],
+}
+
+#[derive(Serialize)]
+struct PlanActual<'a> {
+    schedule_id: &'a str,
+    as_of_date: &'a str,
+    model_version_id: Option<&'a str>,
+    has_cpm: bool,
+    activities: Vec<Against>,
+}
+
+/// `_parse_iso`: the day a text begins with. Python also reads week and unseparated dates, so what
+/// is not plainly a day goes there.
+fn begins(value: Option<&str>) -> Result<Option<Date>, Stop> {
+    match value {
+        None | Some("") => Ok(None),
+        Some(text) => text.get(..10).and_then(day).map(Some).ok_or(Stop::Forward("a date Python reads")),
+    }
+}
+
+/// `float(value or 0)`, for the texts both read alike.
+fn share(value: Option<&str>) -> Result<f64, Stop> {
+    let text = value.unwrap_or_default();
+    if text.is_empty() {
+        return Ok(0.0);
+    }
+    let simple = text.bytes().all(|b| b.is_ascii_digit() || b == b'.' || b == b'-');
+    simple.then(|| text.parse().ok()).flatten().ok_or(Stop::Forward("a progress Python reads"))
+}
+
+fn planned_share(start: Option<Date>, end: Option<Date>, as_of: Date) -> f64 {
+    match (start, end) {
+        (Some(start), Some(end)) if end >= start => {
+            if as_of < start {
+                0.0
+            } else if as_of >= end {
+                100.0
+            } else {
+                let days = |to: Date| f64::from(to.to_julian_day() - start.to_julian_day() + 1);
+                days(as_of) / days(end) * 100.0
+            }
+        }
+        _ if end.is_some_and(|end| as_of >= end) => 100.0,
+        _ => 0.0,
+    }
+}
+
+/// `round(value, 2)`.
+fn two_places(value: f64) -> Result<f64, Stop> {
+    let rounded: f64 = format!("{value:.2}").parse().map_err(|_| Stop::Forward("a share that is no number"))?;
+    if rounded == 0.0 || oe_core::stored::plain(rounded) {
+        Ok(rounded)
+    } else {
+        Err(Stop::Forward("a number Python writes otherwise"))
+    }
+}
+
+pub async fn plan_actual(ctx: Ctx, user: Principal) -> Outcome {
+    let schedule = ctx.id("schedule_id")?;
+    let project: Option<String> = sqlx::query_scalar("SELECT project_id FROM oe_schedule_schedule WHERE id = $1")
+        .bind(schedule)
+        .fetch_optional(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    projects::check(&ctx.pool, &project.ok_or(GONE)?, &user, Rule::Shared).await?;
+    // Without a day Python takes the day of its own clock and zone.
+    let asked = ctx.query("as_of_date").unwrap_or_default();
+    let (Some(target), None) = (day(asked), ctx.query("model_version_id")) else {
+        return Err(Stop::Forward("today, a model or a day Python words"));
+    };
+    let linked: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM oe_schedule_eac_link l JOIN oe_schedule_activity a ON a.id = l.task_id \
+          WHERE a.schedule_id = $1 AND l.mode <> 'excluded')",
+    )
+    .bind(schedule)
+    .fetch_one(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    if linked {
+        return Err(Stop::Forward("model elements are resolved by Python"));
+    }
+    let rows: Vec<Planned> = sqlx::query_as(
+        "SELECT id, name, wbs_code, start_date, end_date, actual_start, actual_end, progress_pct, total_float, \
+         is_critical FROM oe_schedule_activity WHERE schedule_id = $1 ORDER BY sort_order, wbs_code",
+    )
+    .bind(schedule)
+    .fetch_all(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    let ids: Vec<&str> = rows.iter().map(|row| row.id.0.as_str()).collect();
+    // Per activity the newest day up to the target and what was reported on it, one value only when
+    // the reports of that day agree. An activity with reports but none that early counts as zero.
+    type Reported = (String, Option<f64>, Option<f64>);
+    let reported: HashMap<String, (Option<f64>, Option<f64>)> = sqlx::query_as::<_, Reported>(
+        "WITH e AS (SELECT task_id, (recorded_at AT TIME ZONE 'UTC')::date AS day, progress_percent::float8 AS share \
+           FROM oe_schedule_progress_entry WHERE task_id = ANY($1)) \
+         SELECT t.task_id, min(e.share), max(e.share) FROM (SELECT task_id, max(day) FILTER (WHERE day <= $2::date) \
+           AS newest FROM e GROUP BY task_id) t LEFT JOIN e ON e.task_id = t.task_id AND e.day = t.newest \
+         GROUP BY t.task_id",
+    )
+    .bind(&ids)
+    .bind(asked)
+    .fetch_all(&ctx.pool)
+    .await
+    .map_err(failed)?
+    .into_iter()
+    .map(|(task, least, most)| (task, (least, most)))
+    .collect();
+    let has_cpm = rows.iter().any(|row| row.total_float.is_some());
+    let mut activities = Vec::with_capacity(rows.len());
+    for row in rows {
+        let (start, end) = (begins(Some(&row.start_date))?, begins(Some(&row.end_date))?);
+        let stored = share(row.progress_pct.as_deref())?;
+        let began = begins(row.actual_start.as_deref())?;
+        let ended = begins(row.actual_end.as_deref())?;
+        let planned = planned_share(start, end, target);
+        let actual = match reported.get(&row.id.0) {
+            Some((least, most)) if least == most => most.unwrap_or(0.0),
+            Some(_) => return Err(Stop::Forward("two reports of one day, of which Python takes the first it gets")),
+            None if ended.is_some_and(|ended| target >= ended) && stored >= 100.0 => 100.0,
+            None if began.is_some_and(|began| target < began) => 0.0,
+            None if ended.is_some_and(|ended| target < ended) && stored >= 100.0 => 0.0,
+            None => stored,
+        };
+        let variance = actual - planned;
+        let state = if planned <= 0.0 && actual <= 0.0 {
+            "not_started"
+        } else if variance <= -TOLERANCE {
+            "late"
+        } else if variance >= TOLERANCE {
+            "ahead"
+        } else {
+            "on_track"
+        };
+        activities.push(Against {
+            id: row.id,
+            name: row.name,
+            wbs_code: row.wbs_code,
+            planned_start: row.start_date,
+            planned_end: row.end_date,
+            actual_start: row.actual_start,
+            actual_end: row.actual_end,
+            planned_pct: two_places(planned)?,
+            actual_pct: two_places(actual)?,
+            variance_pct: two_places(variance)?,
+            state,
+            critical: row.is_critical,
+            total_float: row.total_float,
+            element_ids: [],
+        });
+    }
+    Reply::json(&PlanActual { schedule_id: schedule, as_of_date: asked, model_version_id: None, has_cpm, activities })
 }

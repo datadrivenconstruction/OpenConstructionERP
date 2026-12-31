@@ -39,6 +39,7 @@ START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 DICTIONARY, FOREIGN_DICTIONARY, LIBRARY, CODED, FOREIGN_CODED = (ID.format(i) for i in range(90, 95))
 WIDE = "5c4ed000-0000-4000-8000-0000000020{:02d}"
 RING, IMPORTED, BILL, CONTRACT, LINK, FOREIGN_LINK, PROFILE = (WIDE.format(i) for i in range(1, 8))
+PLAN, PLAN_LINKED = WIDE.format(79), WIDE.format(80)
 PATHS = {
     "schedule": f"{API}/schedules/{{}}",
     "activities": f"{API}/schedules/{{}}/activities/",
@@ -377,6 +378,32 @@ async def around(world: World, schedule: Any, activity: Any) -> None:
         "oe_schedule_baseline", id=WIDE.format(9), schedule_id=LATE, project_id=world.projects["company"], name="first",
         baseline_date="2026-03-02", snapshot_data="{}", is_active=True, metadata="{}",
     )  # fmt: skip
+    await schedule(PLAN, "company", 11)
+    await schedule(PLAN_LINKED, "company", 12)
+    for at, (start, end, pct, actual, floating) in enumerate(
+        (
+            ("2026-03-02", "2026-03-13", "33.3", None, None),
+            ("2026-03-02T00:00:00", "2026-03-31", "0", "2026-03-20", 0),
+            ("2026-02-02", "2026-02-13", "100", None, -2),
+            ("2026-04-01", "2026-03-01", "", None, None),
+        )
+    ):
+        planned = WIDE.format(81 + at)
+        await activity(
+            of=PLAN, id=planned, wbs_code=f"P{at}", start_date=start, end_date=end, progress_pct=pct,
+            actual_start=actual, actual_end="2026-02-13" if at == 2 else None, total_float=floating, sort_order=at % 2,
+            is_critical=floating == 0,
+        )  # fmt: skip
+    for day, share in ((1, "10.5"), (6, "45.125"), (20, "90")):
+        await world.add(
+            "oe_schedule_progress_entry", task_id=WIDE.format(81), recorded_at=START.replace(month=3, day=day),
+            progress_percent=Decimal(share), photo_attachment_ids="[]", device="mobile",
+        )  # fmt: skip
+    for key, of, mode in ((WIDE.format(85), WIDE.format(82), "excluded"), (WIDE.format(86), None, "exact_match")):
+        task = of or await activity(of=PLAN_LINKED, id=WIDE.format(87))
+        await world.add(
+            "oe_schedule_eac_link", id=key, task_id=task, predicate_json="{}", mode=mode, matched_element_count=0,
+        )  # fmt: skip
 
 
 async def arrive(world: World) -> None:
@@ -1116,6 +1143,38 @@ AROUND = [
     Case("history, someone else's", f"{V2}schedules/tasks/{FOREIGN_CODED}/progress-history", expect=404),
     Case("history, unknown", f"{V2}schedules/tasks/{UNKNOWN}/progress-history", expect=404, by="python"),
     Case("history of nothing", f"{V2}schedules/tasks/{WIDE.format(52)}/progress-history", check=nothing),
+    Case(
+        "plan against actual",
+        f"{V2}schedules/{PLAN}/plan-actual?as_of_date=2026-03-07",
+        who="lead",
+        check=lambda body: (
+            body["has_cpm"]
+            and {row["wbs_code"]: row["actual_pct"] for row in body["activities"]}["P0"] == 45.12
+            and len(body["activities"]) == 4
+        ),
+    ),
+    Case("plan against actual, before anything", f"{V2}schedules/{PLAN}/plan-actual?as_of_date=2026-01-01", who="lead"),
+    Case("plan against actual, after all", f"{V2}schedules/{PLAN}/plan-actual?as_of_date=2027-01-01", who="lead"),
+    Case("plan against actual today", f"{V2}schedules/{PLAN}/plan-actual", who="lead", by="python"),
+    Case("plan against actual on no day", f"{V2}schedules/{PLAN}/plan-actual?as_of_date=soon", expect=422, by="python"),
+    Case(
+        "plan against actual with model links",
+        f"{V2}schedules/{PLAN_LINKED}/plan-actual?as_of_date=2026-03-07",
+        who="lead",
+        by="python",
+    ),
+    Case(
+        "plan against actual, stranger",
+        f"{V2}schedules/{PLAN}/plan-actual?as_of_date=2026-03-07",
+        who="stranger",
+        expect=404,
+    ),
+    Case(
+        "plan against actual, unknown",
+        f"{V2}schedules/{UNKNOWN}/plan-actual?as_of_date=2026-03-07",
+        expect=404,
+        by="python",
+    ),
     Case("link", f"{V2}eac/schedule-links/{LINK}", check=lambda body: body["predicate_json"]["kind"] == "eq"),
     Case("link of a rule", f"{V2}eac/schedule-links/{FOREIGN_LINK}", who="admin"),
     Case("link, someone else's", f"{V2}eac/schedule-links/{FOREIGN_LINK}", expect=404),

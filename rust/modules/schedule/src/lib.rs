@@ -170,6 +170,13 @@ pub fn module() -> Module {
             by_record,
             State::On,
             reads::progress_history,
+        )
+        .get(
+            "get_plan_actual",
+            "/api/v2/schedules/{schedule_id}/plan-actual",
+            by_record,
+            State::On,
+            reads::plan_actual,
         );
     changes(writes(module))
 }
