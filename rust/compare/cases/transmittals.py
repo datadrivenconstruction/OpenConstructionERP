@@ -4,7 +4,11 @@ import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from kit import Case, World
+from kit import (
+    Case,
+    World,
+    as_sent,
+)
 
 PREFIX = "oe_transmittals_"
 TABLES = [
@@ -219,9 +223,14 @@ CASES += [
         ),
     ),
     edit("nothing", {}, leaves={}),
-    edit("no recipients and no items", {"recipients": [], "items": []}, leaves={
-        f"DELETE {RECIPIENT}": 1, f"DELETE {ITEMS}": 1,
-    }),  # fmt: skip
+    edit(
+        "no recipients and no items",
+        {"recipients": [], "items": []},
+        leaves={
+            f"DELETE {RECIPIENT}": 1,
+            f"DELETE {ITEMS}": 1,
+        },
+    ),  # fmt: skip
     edit("a null for the lists", {"recipients": None, "items": None}, leaves={}),
     edit("a day taken away", {"issued_date": None, "sender_org_id": None}),
     edit(
@@ -274,10 +283,15 @@ CASES += [
     draft(
         "every field",
         {
-            "subject": " Pl\u00e4ne ", "sender_org_id": UNKNOWN, "purpose_code": "for_tender",
-            "issued_date": "2026-05-06", "response_due_date": "2026-05-06", "cover_note": " a\nb ",
+            "subject": " Pl\u00e4ne ",
+            "sender_org_id": UNKNOWN,
+            "purpose_code": "for_tender",
+            "issued_date": "2026-05-06",
+            "response_due_date": "2026-05-06",
+            "cover_note": " a\nb ",
             "metadata": {"numbering_prefix": " P1 ", "numbering_pad": 5, "z": [1.5]},
-            "recipients": [EVERY, {}], "items": [{"item_number": 2, "description": " x "}, {"item_number": 1}],
+            "recipients": [EVERY, {}],
+            "items": [{"item_number": 2, "description": " x "}, {"item_number": 1}],
         },
         check=numbered("P1-00001"),
     ),  # fmt: skip
@@ -311,4 +325,10 @@ CASES += [
     issue("no such one", UNKNOWN, 404, by="python"),
     issue("by a viewer", BARE, 403, who="viewer"),
     issue("twice", READY, again=409),
+]
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "new: the least", "metadata"),
 ]

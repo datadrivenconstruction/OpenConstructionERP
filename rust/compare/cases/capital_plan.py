@@ -5,7 +5,12 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
-from kit import UNKNOWN, Case, World
+from kit import (
+    UNKNOWN,
+    Case,
+    World,
+    as_sent,
+)
 
 TABLES = [
     "oe_capital_plan_item",
@@ -423,3 +428,9 @@ BODY = {
     f"PATCH {API}scenarios/{{scenario_id}}/items/": FUND,
     f"PATCH {API}items/{{item_id}}/": {"priority": 4},
 }
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "new plan", "metadata"),
+]

@@ -5,7 +5,12 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from kit import Case, Reader, World
+from kit import (
+    Case,
+    Reader,
+    World,
+    as_sent,
+)
 
 API = "/api/v1/issues"
 ID = "155e0000-0000-4000-8000-{:012}"
@@ -49,10 +54,18 @@ async def seed(world: World) -> None:
                     project_id=world.projects["mine"])  # fmt: skip
     for project in ("own", "company", "foreign", "archived"):
         world.objects[f"response_id_{project}"] = await world.add(
-            "oe_issues_guest_response", project_id=world.projects[project], share_link_id=link, source="ncr",
-            source_id="1", kind="comment", guest_name="Gast", guest_email="a@example.com", body="x",
-            acknowledged=False, created_at=START,
-)
+            "oe_issues_guest_response",
+            project_id=world.projects[project],
+            share_link_id=link,
+            source="ncr",
+            source_id="1",
+            kind="comment",
+            guest_name="Gast",
+            guest_email="a@example.com",
+            body="x",
+            acknowledged=False,
+            created_at=START,
+        )
     links = {"issue_link": ("mine", "issue_set"), "bare_link": ("mine", "issue_set"),
              "document_link": ("mine", "document"), "foreign_link": ("foreign", "issue_set")}  # fmt: skip
     for at, (key, (project, scope)) in enumerate(links.items()):
@@ -199,4 +212,10 @@ CASES = [
     Case("events, no sign-in", EVENTS.format(link="{issue_link}"), who=None, expect=401),
     Case("answers, someone else's", f"{API}/guest-responses/?project_id={{foreign}}", expect=404),
     *WRITES,
+]
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "a view", "filters"),
 ]

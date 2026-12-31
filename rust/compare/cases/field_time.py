@@ -6,7 +6,11 @@ from decimal import Decimal
 from typing import Any
 
 import shipped
-from kit import Case, World
+from kit import (
+    Case,
+    World,
+    as_sent,
+)
 
 SHEET, LINE, FENCE, SETTINGS, CONSENT, EVENT, PROFILE, RUN, RUN_LINE = TABLES = [
     "oe_field_time_timesheet",
@@ -948,17 +952,37 @@ CASES[:0] = [
     Case("the working-time record under the German rule", RECORD + "{shared}&regime=%20MiLoG"),
     Case("the working-time record of an empty period", RECORD.replace("2026-", "2023-") + "{shared}"),
     Case("the working-time record, a project of others", RECORD + "{foreign}", who="stranger", expect=404),
-    Case("the working-time record without dates", SHEETS + "working-time/?project_id={shared}", expect=422,
-         by="python"),
+    Case(
+        "the working-time record without dates", SHEETS + "working-time/?project_id={shared}", expect=422, by="python"
+    ),
     Case("a payroll preview", PREVIEW + LAYOUT + "&project_id={shared}", who="manager"),
     Case("a payroll preview of every project the user reaches", PREVIEW + LAYOUT, who="manager"),
     Case("a payroll preview of an administrator", PREVIEW + LAYOUT, who="admin"),
     Case("a payroll preview of no layout", PREVIEW + UNKNOWN, who="manager", expect=404),
     Case("a payroll preview without the right", PREVIEW + LAYOUT, who="viewer", expect=403),
-    Case("a payroll preview of a project of others", PREVIEW + LAYOUT + "&project_id={foreign}", who="manager",
-         expect=404),
-    Case("a payroll preview that ends before it starts",
-         PREVIEW.replace("2027-05-31", "2026-04-01") + LAYOUT, who="manager", expect=422),
-    Case("a payroll preview of too long a period",
-         PREVIEW.replace("2026-05-01", "2024-05-01") + LAYOUT, who="manager", expect=422),
+    Case(
+        "a payroll preview of a project of others",
+        PREVIEW + LAYOUT + "&project_id={foreign}",
+        who="manager",
+        expect=404,
+    ),
+    Case(
+        "a payroll preview that ends before it starts",
+        PREVIEW.replace("2027-05-31", "2026-04-01") + LAYOUT,
+        who="manager",
+        expect=422,
+    ),
+    Case(
+        "a payroll preview of too long a period",
+        PREVIEW.replace("2026-05-01", "2024-05-01") + LAYOUT,
+        who="manager",
+        expect=422,
+    ),
+]
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "save a layout with every field", "config"),
+    as_sent(CASES, "enter a day: every field", "metadata"),
 ]

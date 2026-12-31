@@ -5,7 +5,11 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import shipped
-from kit import Case, World
+from kit import (
+    Case,
+    World,
+    as_sent,
+)
 
 ROOT = "/api/v1/methodology/"
 ACTIVE, DIMENSIONS, SOURCES = ROOT + "active", ROOT + "dimensions", ROOT + "funding-sources"
@@ -312,3 +316,9 @@ WRITES = [
 ]
 
 CASES += WRITES
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "add a source", "metadata"),
+]

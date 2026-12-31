@@ -3,7 +3,11 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from kit import Case, World
+from kit import (
+    Case,
+    World,
+    as_sent,
+)
 
 TABLES = ["oe_portfolio_cross_link", "oe_portfolio_membership", "oe_portfolio_node"]
 TREE = "/api/v1/portfolio/tree/"
@@ -170,3 +174,9 @@ WRITES = [
     write("DELETE", "link: unknown", LINK_AT.format(UNKNOWN), 404, {}),
 ]
 CASES += WRITES
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "node: every field", "metadata"),
+]

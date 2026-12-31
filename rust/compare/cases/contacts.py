@@ -3,7 +3,12 @@
 import json
 from datetime import UTC, datetime, timedelta
 
-from kit import Case, Reader, World
+from kit import (
+    Case,
+    Reader,
+    World,
+    as_sent,
+)
 
 TABLES = ["oe_contacts_contact", "oe_core_audit_log"]
 TABLES = ["oe_contacts_party_review", "oe_contacts_contact"]
@@ -31,13 +36,15 @@ async def reviews(world: World) -> None:
     bid = await world.fill(
         "oe_tendering_bid", package_id=package, company_name="Gerüst", contact_email="", metadata="{}"
     )
-    for at, (kind, record, contact, state) in enumerate((
-        ("tender_invitation", invitation, 1, "pending"),
-        ("tender_bid", bid, 3, "pending"),
-        ("tender_bid", ID.format(900), 4, "pending"),
-        ("portal_user", ID.format(901), 2, "pending"),
-        ("tender_invitation", invitation, 2, "confirmed"),
-    )):
+    for at, (kind, record, contact, state) in enumerate(
+        (
+            ("tender_invitation", invitation, 1, "pending"),
+            ("tender_bid", bid, 3, "pending"),
+            ("tender_bid", ID.format(900), 4, "pending"),
+            ("portal_user", ID.format(901), 2, "pending"),
+            ("tender_invitation", invitation, 2, "confirmed"),
+        )
+    ):
         await world.fill(
             REVIEW, id=REVIEWS[at], entity_type=kind, entity_id=record, contact_id=ID.format(contact),
             method="name", confidence=0.6, reason="weak", status=state, owner_id=world.people["ann"],
@@ -100,7 +107,6 @@ async def seed(world: World) -> None:
             created_at=START + timedelta(days=number),
         )
     await reviews(world)
-
 
     await seed_picker(world)
     await seed_reviews(world)
@@ -276,6 +282,8 @@ CASES += [
     drop("put no contact away", 99, 404, leaves={}),
     drop("put away, no sign-in", 1, 401, who=None),
 ]
+
+
 def groups(team: tuple[int, ...], company: tuple[int, ...]):  # noqa: ANN201
     def same(body: dict[str, list[dict[str, str]]]) -> bool:
         found = [[row["id"] for row in body[name] if row["id"][:8] == ID[:8]] for name in ("team", "company")]
@@ -315,4 +323,19 @@ CASES += [
     Case("links to review, as an admin", REVIEW, who="admin", check=listed(5, 2, 3, 1)),
     Case("links to review of ben", REVIEW, who="ben", check=listed(5)),
     Case("links in a state that is none", REVIEW + "?status=open", expect=422, by="python"),
+]
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(
+        CASES,
+        "a contact with every field",
+        "address",
+        "billing_address",
+        "certifications",
+        "insurance",
+        "metadata",
+        "name_translations",
+    ),
 ]

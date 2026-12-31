@@ -5,7 +5,12 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import shipped
-from kit import UNKNOWN, Case, World
+from kit import (
+    UNKNOWN,
+    Case,
+    World,
+    as_sent,
+)
 
 TABLES = [
     "oe_bi_dashboards_alert_rule",
@@ -504,3 +509,11 @@ CASES += shipped.cases(
     "/api/v1/bi-dashboards/kpis/spec-catalog",
     "/api/v1/bi-dashboards/performance/presets",
 )
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "create dashboard: the least", "layout"),
+    as_sent(CASES, "create alert: the least", "expression"),
+    as_sent(CASES, "create filter: the least", "filter"),
+]

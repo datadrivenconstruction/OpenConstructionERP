@@ -4,7 +4,11 @@ import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from kit import Case, World
+from kit import (
+    Case,
+    World,
+    as_sent,
+)
 
 TABLES = [
     "oe_commissioning_issue",
@@ -550,4 +554,13 @@ CASES += [
         check=refused(UNSAID),
     ),
     write("PATCH", "issue: made high and closed", ISSUE_SHARED, 422, {}, {"severity": "high", "status": "closed"}),
+]
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "new issue: every field", "metadata"),
+    as_sent(CASES, "item: every field", "metadata"),
+    as_sent(CASES, "a system with the defaults", "metadata"),
+    as_sent(CASES, "a checklist with the defaults", "metadata"),
 ]

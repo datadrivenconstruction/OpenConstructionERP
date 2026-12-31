@@ -5,7 +5,12 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from kit import Case, Reader, World
+from kit import (
+    Case,
+    Reader,
+    World,
+    as_sent,
+)
 
 API = "/api/v1/file-saved-views/"
 SHARED = f"{API}?project_id={{shared}}"
@@ -162,4 +167,10 @@ CASES += [
     write("POST", "by a stranger", TEAM + "duplicate/", None, 404, who="stranger"),
     write("POST", "by a viewer", TEAM + "duplicate/", None, 403, who="viewer"),
     write("POST", "of an unknown one, German", API + "{nothing}/duplicate/", None, 404, headers=GERMAN),
+]
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "POST a view, defaults", "filter"),
 ]

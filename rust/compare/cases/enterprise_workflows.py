@@ -5,7 +5,12 @@ from typing import Any
 import shipped
 from generated.enterprise_workflows import CASES as WRITTEN
 from generated.enterprise_workflows import ROWS
-from kit import Case, World, put
+from kit import (
+    Case,
+    World,
+    as_sent,
+    put,
+)
 
 TABLES = ["oe_workflows_request", "oe_workflows_approval"]
 LIST = "/api/v1/enterprise-workflows/"
@@ -217,4 +222,11 @@ CASES += [
     _cancel("withdraw somebody else's", "anns_0", 403, who="ben", by="python", leaves={}),
     _cancel("withdraw, a foreign project", "open_1", 404, who="stranger", leaves={}),
     _cancel("withdraw, viewer", "open_0", 403, who="viewer", leaves={}),
+]
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "a new route", "metadata", "steps"),
+    as_sent(CASES, "submit a bill", "metadata"),
 ]

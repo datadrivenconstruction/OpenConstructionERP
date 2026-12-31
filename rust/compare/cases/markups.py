@@ -3,7 +3,11 @@
 import json
 from datetime import UTC, datetime, timedelta
 
-from kit import Case, World
+from kit import (
+    Case,
+    World,
+    as_sent,
+)
 
 ROOT = "/api/v1/markups/stamps/templates/"
 OF_SHARED = ROOT + "?project_id={shared}"
@@ -207,4 +211,10 @@ CASES[:0] = [
     Case("comments from outside", LIST + "{markup_open}/comments/", who="stranger", expect=404),
     Case("the counts", COUNTS, check=lambda b: b["total_markups"] >= 1),
     Case("the counts from outside", COUNTS, who="stranger", expect=404),
+]
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "a new stamp", "metadata"),
 ]

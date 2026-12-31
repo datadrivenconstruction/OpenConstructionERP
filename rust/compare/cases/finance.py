@@ -5,7 +5,11 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from kit import Case, World
+from kit import (
+    Case,
+    World,
+    as_sent,
+)
 
 ID = "8a6f0000-0000-4000-8000-{:012}"
 APART = ID.format(950)
@@ -1956,4 +1960,10 @@ CASES += [
     not_held("a negative amount", {"amount": "-1"}, 422),
     not_held("by an editor", {"amount": "1"}, 403, who="ann"),
     not_held("somebody outside", {"amount": "1"}, 404, who="stranger"),
+]
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "account: every field", "metadata"),
 ]

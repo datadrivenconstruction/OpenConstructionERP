@@ -2,7 +2,12 @@
 
 from datetime import UTC, datetime, timedelta
 
-from kit import UNKNOWN, Case, World
+from kit import (
+    UNKNOWN,
+    Case,
+    World,
+    as_sent,
+)
 
 PHOTO, LINK, FILE = "oe_documents_photo", "oe_documents_bim_link", "oe_documents_document"
 MODEL, ELEMENT = "oe_bim_model", "oe_bim_element"
@@ -193,7 +198,12 @@ CASES += [
     Case("photos, a page with a tag", PHOTOS.format("") + OF_COMPANY + "&tag=roof&limit=2", check=total(5), who="lead"),
     Case("photos with an empty tag", PHOTOS.format("") + OF_COMPANY + "&tag=", check=total(5), who="lead"),
     Case("photos searched", PHOTOS.format("") + OF_COMPANY + "&search=ROHBAU", check=total(2), who="lead"),
-    Case("photos searched by a pattern", PHOTOS.format("") + OF_COMPANY + "&search=50%25_company", check=total(1), who="lead"),
+    Case(
+        "photos searched by a pattern",
+        PHOTOS.format("") + OF_COMPANY + "&search=50%25_company",
+        check=total(1),
+        who="lead",
+    ),
     Case("photos searched for nothing", PHOTOS.format("") + OF_COMPANY + "&search=", check=total(5), who="lead"),
     Case("photos of a place", PHOTOS.format("") + OF_COMPANY + "&location_id=" + UNKNOWN, check=total(0), who="lead"),
     Case("photos with empty days", PHOTOS.format("") + OF_COMPANY + "&date_from=&date_to=", check=total(5), who="lead"),
@@ -271,4 +281,10 @@ EMPTY = [
     Case("no sheets", SHEETS.format("") + OF_SHARED, check=total(0)),
     Case("no recent photos", PHOTOS.format("recent/"), check=lambda body: body == []),
     Case("no documents", FIRST + "summary/" + OF_SHARED, check=total(0)),
+]
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "link, bare", "metadata"),
 ]

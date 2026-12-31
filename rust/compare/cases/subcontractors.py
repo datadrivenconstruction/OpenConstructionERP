@@ -7,7 +7,13 @@ from typing import Any
 
 from generated.subcontractors import CASES as WRITTEN
 from generated.subcontractors import ROWS
-from kit import UNKNOWN, Case, World, put
+from kit import (
+    UNKNOWN,
+    Case,
+    World,
+    as_sent,
+    put,
+)
 
 ROOT = "/api/v1/subcontractors/"
 AGREEMENTS = ROOT + "agreements/"
@@ -137,11 +143,7 @@ def policy_cases() -> list[Case]:
             "document policy of the company",
             POLICY,
             before=policy(signed),
-            check=lambda b: (
-                not b["is_default"]
-                and b["enforcement"] == "block"
-                and not b["required"][1]["signed"]
-            ),
+            check=lambda b: not b["is_default"] and b["enforcement"] == "block" and not b["required"][1]["signed"],
         ),
         Case(
             "document policy without documents",
@@ -214,14 +216,10 @@ async def seed(world: World) -> None:
             period=period,
             quality_score=Decimal("0"),
             overall_score=Decimal("87.50"),
-            basis='{"ncr_count": 2, "sources": {"ncr": {"direct": 1}}, "note": "ü"}'
-            if i
-            else "{}",
+            basis='{"ncr_count": 2, "sources": {"ncr": {"direct": 1}}, "note": "ü"}' if i else "{}",
         )
     for i, name in enumerate(("shared", "mine", "foreign", "tr", "preset", "linked")):
-        project = {"shared": "shared", "mine": "mine", "foreign": "foreign"}.get(
-            name, "shared"
-        )
+        project = {"shared": "shared", "mine": "mine", "foreign": "foreign"}.get(name, "shared")
         extra: dict[str, object] = {}
         if name == "preset":
             extra["metadata"] = '{"hakedis": {"preset": "tr"}}'
@@ -265,14 +263,10 @@ async def seed(world: World) -> None:
                 completion_percent=Decimal(done),
                 created_at=at + timedelta(minutes=i),
             )
-            for i, (value, done) in enumerate(
-                (("1000.00", "12.50"), ("0", "0"), ("50.00", "100"))
-            )
+            for i, (value, done) in enumerate((("1000.00", "12.50"), ("0", "0"), ("50.00", "100")))
         ]
         applications = []
-        for i, (status, net) in enumerate(
-            (("submitted", "950.00"), ("paid", "0"), ("foreman_approved", "10.01"))
-        ):
+        for i, (status, net) in enumerate((("submitted", "950.00"), ("paid", "0"), ("foreman_approved", "10.01"))):
             applications.append(
                 await world.add(
                     "oe_subcontractors_payment_application",
@@ -332,9 +326,7 @@ async def seed(world: World) -> None:
             world.objects[f"waiver_{name}_{i}"] = await world.add(
                 "oe_subcontractors_lien_waiver",
                 subcontractor_id=FIRM,
-                payment_application_id=None
-                if i == 1
-                else applications[0 if i == 0 else 2],
+                payment_application_id=None if i == 1 else applications[0 if i == 0 else 2],
                 invoice_id=invoice,
                 waiver_type=kind,
                 document_url="/files/waiver.pdf",
@@ -399,9 +391,7 @@ async def seed(world: World) -> None:
         ),
     )
     for trade in ("roofing", "concrete"):
-        await world.add(
-            "oe_subcontractors_favourite", subcontractor_id=FIRM, trade=trade
-        )
+        await world.add("oe_subcontractors_favourite", subcontractor_id=FIRM, trade=trade)
     # What only the writes ask for.
     world.objects["wp_free"] = await world.add(
         "oe_subcontractors_work_package",
@@ -545,9 +535,7 @@ async def firm(world: World, name: str, **values: object) -> str:
     """A firm of the eligibility and dashboard cases, filed under its name."""
     values.setdefault("legal_name", f"{name} firm")
     values.setdefault("is_active", True)
-    world.objects[f"firm_{name}"] = await world.fill(
-        "oe_subcontractors_subcontractor", **values
-    )
+    world.objects[f"firm_{name}"] = await world.fill("oe_subcontractors_subcontractor", **values)
     return world.objects[f"firm_{name}"]
 
 
@@ -573,9 +561,7 @@ async def awards(world: World, today: date) -> None:
         today + timedelta(days=14),
         today + timedelta(days=400),
     )
-    world.objects["contact_known"] = await world.fill(
-        "oe_contacts_contact", company_name="Known Vendor GmbH"
-    )
+    world.objects["contact_known"] = await world.fill("oe_contacts_contact", company_name="Known Vendor GmbH")
     ready = await firm(
         world,
         "ready",
@@ -604,9 +590,7 @@ async def awards(world: World, today: date) -> None:
     await paper(world, barred, "license", late, is_mandatory=True)
     await paper(world, barred, "license", today - timedelta(days=40))
     await paper(world, barred, "bond", far, is_mandatory=True, revoked=True)
-    portal = await firm(
-        world, "portal", prequalification_status="suspended", insurance_expiry_date=late
-    )
+    portal = await firm(world, "portal", prequalification_status="suspended", insurance_expiry_date=late)
     await paper(world, portal, "insurance", far, metadata='{"source": "bid_portal"}')
     await paper(world, portal, "license", soon, revoked=True)
     await paper(
@@ -665,12 +649,8 @@ async def money(world: World, at: datetime) -> None:
 
 async def twins(world: World, at: datetime) -> None:
     """Agreements and subcontracts of one project that do or do not look alike."""
-    contact = await world.fill(
-        "oe_contacts_contact", company_name="Suhi Zid d.o.o.", legal_name="Suhi Zid"
-    )
-    named = await firm(
-        world, "twin", legal_name="SUHI ZID", trade_name="Zid & Co.", contact_id=contact
-    )
+    contact = await world.fill("oe_contacts_contact", company_name="Suhi Zid d.o.o.", legal_name="Suhi Zid")
+    named = await firm(world, "twin", legal_name="SUHI ZID", trade_name="Zid & Co.", contact_id=contact)
     other = await firm(world, "other", legal_name="Müller Straßenbau GmbH")
     for i, (party, value, currency, status, extra) in enumerate(
         (
@@ -842,9 +822,7 @@ CASES = [
         "agreements of a firm by status",
         AGREEMENTS + f"?subcontractor_id={FIRM}&status=active",
     ),
-    Case(
-        "agreements of a project", AGREEMENTS + "?project_id={shared}", check=count(4)
-    ),
+    Case("agreements of a project", AGREEMENTS + "?project_id={shared}", check=count(4)),
     Case(
         "agreements of a project by status",
         AGREEMENTS + "?project_id={shared}&status=draft",
@@ -985,9 +963,7 @@ CASES = [
         "award, awaiting review",
         ROOT + "subcontractors/{firm_waiting}/award-eligibility",
     ),
-    Case(
-        "award, no certificates", ROOT + "subcontractors/{firm_bare}/award-eligibility"
-    ),
+    Case("award, no certificates", ROOT + "subcontractors/{firm_bare}/award-eligibility"),
     Case(
         "award, unknown firm",
         ROOT + "subcontractors/{unknown}/award-eligibility",
@@ -1086,12 +1062,8 @@ BODY = {
 BASE = {"DELETE " + FAVOURITES: FAVOURED}
 
 
-def write(
-    method: str, name: str, path: str, body: Any = None, expect: int = 200, **how: Any
-) -> Case:
-    return Case(
-        name, path, method=method, expect=expect, body=body, **{"who": "manager", **how}
-    )
+def write(method: str, name: str, path: str, body: Any = None, expect: int = 200, **how: Any) -> Case:
+    return Case(name, path, method=method, expect=expect, body=body, **{"who": "manager", **how})
 
 
 def post(name: str, path: str, body: Any = None, expect: int = 200, **how: Any) -> Case:
@@ -1134,9 +1106,7 @@ def refused(what: str, path: str) -> list[Case]:
     """A removal that is not there for this person."""
     return [
         delete(f"delete {what}, not there", path, 404, leaves={}),
-        delete(
-            f"delete {what}, not there, German", path, 404, headers=GERMAN, leaves={}
-        ),
+        delete(f"delete {what}, not there, German", path, 404, headers=GERMAN, leaves={}),
     ]
 
 
@@ -1206,9 +1176,7 @@ WRITES = [
         {"document_url": "uploads/b.pdf"},
         check=is_(verified_by=None),
     ),
-    patch(
-        "a note keeps the review", CERT % 1, {"notes": "n"}, check=is_(verified_by="x")
-    ),
+    patch("a note keeps the review", CERT % 1, {"notes": "n"}, check=is_(verified_by="x")),
     patch("change nothing of a certificate", CERT % 1, {}, leaves={}),
     patch(
         "change an unknown certificate",
@@ -1231,9 +1199,7 @@ WRITES = [
         422,
         by="python",
     ),
-    patch(
-        "a certificate without a kind", CERT % 1, {"cert_type": None}, 0, by="python"
-    ),
+    patch("a certificate without a kind", CERT % 1, {"cert_type": None}, 0, by="python"),
     patch(
         "change a certificate without the right",
         CERT % 1,
@@ -1250,9 +1216,7 @@ WRITES = [
         check=is_(review_status="verified"),
     ),
     post("verify a certificate again", (CERT % 1) + "/verify", again=200),
-    post(
-        "verify an expired certificate", (CERT % 0) + "/verify", expect=409, leaves={}
-    ),
+    post("verify an expired certificate", (CERT % 0) + "/verify", expect=409, leaves={}),
     post("verify a revoked certificate", (CERT % 4) + "/verify", expect=409, leaves={}),
     post(
         "verify a revoked certificate, German",
@@ -1316,9 +1280,7 @@ WRITES = [
         leaves={},
     ),
     patch("change nothing of a prequalification", PREQUALS + PREQUAL, {}, leaves={}),
-    patch(
-        "a prequalification twice", PREQUALS + PREQUAL, {"answers": {"q": 2}}, again=200
-    ),
+    patch("a prequalification twice", PREQUALS + PREQUAL, {"answers": {"q": 2}}, again=200),
     patch(
         "change an unknown prequalification",
         PREQUALS + UNKNOWN,
@@ -1349,9 +1311,7 @@ WRITES = [
         together=3,
     ),
     # Work packages.
-    delete(
-        "delete a work package", WPS + "{wp_free}", leaves=one("DELETE", "work_package")
-    ),
+    delete("delete a work package", WPS + "{wp_free}", leaves=one("DELETE", "work_package")),
     delete("delete a billed work package", WPS + "{wp_shared}", 409, leaves={}),
     delete(
         "delete a billed work package, German",
@@ -1368,9 +1328,7 @@ WRITES = [
     ),
     delete("delete an unknown work package", WPS + UNKNOWN, leaves={}),
     delete("delete a work package twice", WPS + "{wp_free}", again=204),
-    delete(
-        "delete a work package at once", WPS + "{wp_free}", together=4, statuses=(204,)
-    ),
+    delete("delete a work package at once", WPS + "{wp_free}", together=4, statuses=(204,)),
     delete(
         "delete a work package without the right",
         WPS + "{wp_free}",
@@ -1384,12 +1342,8 @@ WRITES = [
         FIRM_WAIVERS + "/{waiver_shared_0}",
         leaves=one("DELETE", "lien_waiver"),
     ),
-    delete(
-        "delete a lien waiver of no application", FIRM_WAIVERS + "/{waiver_shared_1}"
-    ),
-    delete(
-        "delete a lien waiver twice", FIRM_WAIVERS + "/{waiver_shared_0}", again=404
-    ),
+    delete("delete a lien waiver of no application", FIRM_WAIVERS + "/{waiver_shared_1}"),
+    delete("delete a lien waiver twice", FIRM_WAIVERS + "/{waiver_shared_0}", again=404),
     delete(
         "delete a lien waiver at once",
         FIRM_WAIVERS + "/{waiver_shared_0}",
@@ -1403,9 +1357,7 @@ WRITES = [
         who="ann",
         leaves={},
     ),
-    *refused(
-        "a lien waiver of a foreign project", FIRM_WAIVERS + "/{waiver_foreign_0}"
-    ),
+    *refused("a lien waiver of a foreign project", FIRM_WAIVERS + "/{waiver_foreign_0}"),
     *refused("an unknown lien waiver", FIRM_WAIVERS + "/" + UNKNOWN),
     *refused(
         "a lien waiver of another firm",
@@ -1564,9 +1516,7 @@ WRITES = [
         who="ann",
         leaves={},
     ),
-    delete(
-        "delete a levy", CATALOGUE + "/{levy_a}", leaves=one("DELETE", "levy_catalogue")
-    ),
+    delete("delete a levy", CATALOGUE + "/{levy_a}", leaves=one("DELETE", "levy_catalogue")),
     delete("delete an unknown levy", CATALOGUE + "/" + UNKNOWN, 404, by="python"),
     delete("delete a levy twice", CATALOGUE + "/{levy_a}", again=404),
     delete(
@@ -1642,9 +1592,7 @@ WRITES = [
     ),
     delete("remove a favourite twice", FAVOURED, again=204),
     delete("remove a favourite at once", FAVOURED, together=3, statuses=(204,)),
-    delete(
-        "remove a favourite without the right", FAVOURED, 403, who="viewer", leaves={}
-    ),
+    delete("remove a favourite without the right", FAVOURED, 403, who="viewer", leaves={}),
 ]
 CASES += WRITES
 PLACE = ROOT + "subcontractors/{}/location"
@@ -2180,18 +2128,14 @@ CASES += [
         who="viewer",
         leaves={},
     ),
-    post(
-        "submit no change", ROOT + f"changes/{UNKNOWN}/submit/", None, 404, by="python"
-    ),
+    post("submit no change", ROOT + f"changes/{UNKNOWN}/submit/", None, 404, by="python"),
     post("reject a draft", STEP % "reject", {}, 409, leaves={}),
     post("submit a change", STEP % "submit", leaves=CHANGED),
     post("submit a change twice", STEP % "submit", None, 409, leaves={}),
     post("reject a change", STEP % "reject", {"note": "zu teuer"}, leaves=CHANGED),
     post("reject without a body", STEP % "reject", None, 409, by="python"),
     post("withdraw a rejected change", STEP % "withdraw", None, 409, leaves={}),
-    post(
-        "a work package", PACKAGES, PACKAGE, 201, leaves=one("INSERT", "work_package")
-    ),
+    post("a work package", PACKAGES, PACKAGE, 201, leaves=one("INSERT", "work_package")),
     post(
         "a bare work package",
         PACKAGES,
@@ -2246,4 +2190,10 @@ CASES += [
     Case("the valuation grid of a locked application", GRID.format("{pa_wlocked}")),
     Case("the valuation grid of a stranger", GRID.format("{pa_wfree}"), who="stranger", expect=404),
     Case("the valuation grid of no application", GRID.format(FIRM), expect=404, by="python"),
+]
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "a new prequalification", "answers"),
 ]

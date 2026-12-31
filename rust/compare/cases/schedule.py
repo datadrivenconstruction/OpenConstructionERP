@@ -8,7 +8,13 @@ from typing import Any
 
 from generated.schedule import CASES as WRITTEN
 from generated.schedule import ROWS
-from kit import Case, Reader, World, put
+from kit import (
+    Case,
+    Reader,
+    World,
+    as_sent,
+    put,
+)
 
 TABLES = [
     "oe_activity_log",
@@ -1297,4 +1303,10 @@ CASES += [
     Case("dependencies, page too long", LINKS.format(RING) + "?limit=501", expect=422, by="python"),
     Case("dependencies of a stranger", LINKS.format(RING), who="stranger", expect=404, by="python"),
     Case("dependencies of no schedule", LINKS.format(UNKNOWN), expect=404, by="python"),
+]
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "baseline POST: every field", "metadata", "snapshot_data"),
 ]

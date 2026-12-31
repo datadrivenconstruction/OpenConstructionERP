@@ -3,7 +3,11 @@
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from kit import Case, World
+from kit import (
+    Case,
+    World,
+    as_sent,
+)
 
 TABLES = ["oe_forms_submission", "oe_forms_template"]
 ROOT = "/api/v1/forms/"
@@ -179,4 +183,10 @@ CASES += [
     fill_in("a form in a project of others", NEW, 404, {}, who="stranger"),
     fill_in("a form without a template", {"project_id": "{shared}"}, 422, {}, by="python"),
     fill_in("a form started twice", NEW, again=201, leaves={"INSERT oe_forms_submission": 2}),
+]
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "a form from the library", "answers", "metadata"),
 ]

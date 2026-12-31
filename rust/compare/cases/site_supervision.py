@@ -6,7 +6,13 @@ from datetime import UTC, datetime, timedelta
 
 from generated.site_supervision import CASES as GENERATED
 from generated.site_supervision import ROWS
-from kit import UNKNOWN, Case, World, put
+from kit import (
+    UNKNOWN,
+    Case,
+    World,
+    as_sent,
+    put,
+)
 
 ROOT = "/api/v1/site-supervision/"
 VISIT, ENTRY = "oe_site_supervision_visit", "oe_site_supervision_entry"
@@ -449,3 +455,9 @@ WRITES = [
 ]
 
 CASES += WRITES
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "plan a visit with every field", "metadata"),
+]

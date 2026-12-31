@@ -548,3 +548,23 @@ def project_path(route: dict[str, Any], project: str | None = None) -> str:
     if "{project_id}" in path or route.get("record") or route.get("project_in_body"):
         return for_project(path, project) + route.get("query", "")
     return f"{path}?project_id={project}{route.get('query', '')}"
+
+
+#: Keys that jsonb keeps in another order than this one.
+MIXED = {"zz": 1, "a": "ü"}
+
+
+def as_sent(cases: list[Case], name: str, *fields: str) -> Case:
+    """The successful write `name` again, with objects whose keys a jsonb column would sort.
+
+    A create answers them in the order they were sent in, so the answers differ when a server reads the row again.
+    """
+    source = next(case for case in cases if case.name == name)
+    body = dict(source.body)
+    for key in fields:
+        value = body.get(key)
+        if isinstance(value, list):
+            body[key] = [{**item, **MIXED} if isinstance(item, dict) else item for item in value]
+        elif value is None or isinstance(value, dict):
+            body[key] = {**(value or {}), **MIXED}
+    return replace(source, name=f"{name}, keys in the order sent", body=body, check=None)

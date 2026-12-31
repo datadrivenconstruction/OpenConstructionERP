@@ -5,7 +5,12 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from kit import UNKNOWN, Case, World
+from kit import (
+    UNKNOWN,
+    Case,
+    World,
+    as_sent,
+)
 
 TABLES: list[str] = ["oe_projects_wbs", "oe_projects_milestone", "oe_core_audit_log"]
 LIST = "/api/v1/projects/"
@@ -628,4 +633,11 @@ CASES += [
     delete("a milestone of another project removed", MILESTONES + "{milestone_id_foreign}", {}),
     delete("a milestone removed twice", STONE, {DROP_STONE: 1}, again=204),
     delete("a milestone removed at once", STONE, {DROP_STONE: 1}, together=2),
+]
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "a node with every field", "metadata"),
+    as_sent(CASES, "a milestone with every field", "metadata"),
 ]

@@ -5,7 +5,11 @@ from decimal import Decimal
 from typing import Any
 
 import catalogues
-from kit import Case, World
+from kit import (
+    Case,
+    World,
+    as_sent,
+)
 
 TABLES = [
     "oe_site_logistics_concept",
@@ -667,4 +671,10 @@ CASES += [
     rezone("by a viewer", {"name": "x"}, 403, who="viewer"),
     rezone("changed twice", {"name": "x"}, again=200, leaves={f"UPDATE {ZONE_TABLE}": 2}),
     rezone("changed four times at once", {"name": "x"}, together=4),
+]
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "zone: every field", "metadata"),
 ]

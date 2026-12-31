@@ -5,7 +5,13 @@ from dataclasses import replace
 
 from generated.authority_submission import CASES as WRITTEN
 from generated.authority_submission import ROWS
-from kit import UNKNOWN, Case, World, put
+from kit import (
+    UNKNOWN,
+    Case,
+    World,
+    as_sent,
+    put,
+)
 
 ROOT = "/api/v1/authority-submission/"
 PROFILE = ROWS["oe_authority_submission_profile"][0]["id"]
@@ -210,4 +216,10 @@ CASES += [
     delete("delete twice", DRAFT, again=404),
     delete("delete an unknown one", MISSING, 404, by="python"),
     post("validate, an outsider", DRAFT + "validate", None, 404, who="stranger", leaves={}),
+]
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "a new submission", "metadata", "payload"),
 ]

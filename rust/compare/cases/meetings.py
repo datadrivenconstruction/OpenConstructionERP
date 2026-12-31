@@ -4,7 +4,11 @@ import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from kit import Case, World
+from kit import (
+    Case,
+    World,
+    as_sent,
+)
 
 TABLES = [
     "oe_meetings_attendance",
@@ -660,8 +664,14 @@ def amend(name: str, body: Any, expect: int = 200, meeting: str = DRAFT, who: st
 CASES += [
     record("a meeting with every field", RECORD),
     record("a meeting with its defaults", SHORT, leaves=ADDED),
-    record("a meeting that tells its attendee", SHORT | {"status": "scheduled", "attendees": [
-        {"name": "Ben", "user_id": "{ben}"}, {"name": "Ben again", "user_id": "{ben}"}]}),
+    record(
+        "a meeting that tells its attendee",
+        SHORT
+        | {
+            "status": "scheduled",
+            "attendees": [{"name": "Ben", "user_id": "{ben}"}, {"name": "Ben again", "user_id": "{ben}"}],
+        },
+    ),
     record("a meeting twice", SHORT, again=201),
     record("a meeting with a document that is none", SHORT | {"document_ids": [UNKNOWN]}, 422, by="python"),
     record("a meeting of no kind", SHORT | {"meeting_type": "party"}, 422, by="python"),
@@ -688,4 +698,10 @@ CASES += [
     amend("changed by a viewer", {"title": "x"}, 403, who="viewer", leaves={}),
     amend("changed from outside", {"title": "x"}, 404, who="stranger", leaves={}),
     amend("changed four times at once", {"title": "x"}, together=4),
+]
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "a meeting with every field", "attendees", "metadata"),
 ]

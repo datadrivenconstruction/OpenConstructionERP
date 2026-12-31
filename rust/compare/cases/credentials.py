@@ -4,7 +4,13 @@ from datetime import UTC, datetime, timedelta
 
 from generated.credentials import CASES as GENERATED
 from generated.credentials import ROWS
-from kit import UNKNOWN, Case, World, put
+from kit import (
+    UNKNOWN,
+    Case,
+    World,
+    as_sent,
+    put,
+)
 
 ROOT = "/api/v1/credentials/"
 CREDENTIAL, REQUIREMENT = "oe_credentials_credential", "oe_credentials_requirement"
@@ -216,4 +222,10 @@ CASES += [
     refused("DELETE", "delete a credential as editor", ONE.format(CREDENTIALS[0]), None, 403),
     refused("DELETE", "delete a credential from outside", ONE.format(MADE.format(40)), None, 404, who="manager"),
     refused("DELETE", "delete no credential", ONE.format(UNKNOWN), None, 404, who="manager"),
+]
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "new requirement", "metadata"),
 ]

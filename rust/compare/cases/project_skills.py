@@ -7,7 +7,12 @@ from typing import Any
 import shipped
 from generated.project_skills import CASES as WRITTEN
 from generated.project_skills import ROWS
-from kit import Case, World, put
+from kit import (
+    Case,
+    World,
+    as_sent,
+    put,
+)
 
 ROOT = "/api/v1/project-skills/"
 SKILL = ROOT + ROWS["oe_project_skills_skill"][0]["id"]
@@ -132,4 +137,10 @@ CASES = [
     remove("an unknown skill deleted", UNKNOWN_SKILL, 404, by="python"),
     remove("deleted twice", again=404),
     remove("deleted at once", expect=0, together=4, statuses=(204, 404), leaves=None),
+]
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "a skill with every field", "examples", "rule"),
 ]

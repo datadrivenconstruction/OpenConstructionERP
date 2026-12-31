@@ -6,7 +6,12 @@ table is emptied and only people who already belong to a company are added to an
 
 from __future__ import annotations
 
-from kit import Case, Reader, World
+from kit import (
+    Case,
+    Reader,
+    World,
+    as_sent,
+)
 
 API = "/api/v1/legal-entities"
 ID = "1e9a0000-0000-4000-8000-{:012}"
@@ -218,7 +223,11 @@ CASES += [
             "subdivision_code": "AT-9",
             "address": FULL,
             "bank": {"iban": "at61 1904 3002 3457 3201", "holder": " us "},
-            "tax_ids": [{"scheme": " VAT ", "value": " atu 12345678 "}, {"scheme": "vat", "value": "second"}, {"scheme": "x"}],
+            "tax_ids": [
+                {"scheme": " VAT ", "value": " atu 12345678 "},
+                {"scheme": "vat", "value": "second"},
+                {"scheme": "x"},
+            ],
             "legal_name": " New Co GmbH ",
             "registration_number": "FN 1",
             "metadata": {"a": [1]},
@@ -231,9 +240,7 @@ CASES += [
     entered("with a logo", {"logo_data_url": "data:image/png;base64,AAAA"}, 422, by="python"),
     entered("with a taken code", {"code": "zz-cases"}, 409, by="python"),
     entered("with a code with a blank", {"code": "a b"}, 422, by="python"),
-    Case(
-        "company: entered by a manager", ENTITIES, who="manager", method="POST", body=FRESH, expect=403, leaves={}
-    ),
+    Case("company: entered by a manager", ENTITIES, who="manager", method="POST", body=FRESH, expect=403, leaves={}),
     entered("entered at once", {}, 0, together=3, statuses=(201, 409), leaves=ENTERED),
     edited("name and code", {"name": "Renamed", "code": "zz-renamed"}),
     edited("closed", {"is_active": False, "address": None, "tax_ids": [{"scheme": "vat", "value": "ATU12345678"}]}),
@@ -246,5 +253,13 @@ CASES += [
     edited("an unknown one", {"name": "x"}, 404, path=f"{API}/entities/{NOBODY}"),
     edited("twice", {"name": "Twice"}, again=200),
     edited("at once", {"name": "Together"}, together=3, python_repeats=True),
-    Case("company changed: by a manager", MINE, who="manager", method="PATCH", body={"name": "x"}, expect=403, leaves={}),
+    Case(
+        "company changed: by a manager", MINE, who="manager", method="PATCH", body={"name": "x"}, expect=403, leaves={}
+    ),
+]
+
+
+# A create answers its objects as they were written, not in the order jsonb keeps.
+CASES += [
+    as_sent(CASES, "site: every field", "address"),
 ]
