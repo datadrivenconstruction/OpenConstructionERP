@@ -1,5 +1,6 @@
 """Procurement: the orders of a project, one order, its retention releases, the goods receipts."""
 
+import base64
 import json
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -19,9 +20,17 @@ TABLES = [
     "oe_contacts_contact",
     "oe_schedule_activity",
     "oe_schedule_schedule",
+    "oe_procurement_req_item_source",
+    "oe_procurement_req_item",
+    "oe_procurement_requisition",
+    "oe_procurement_req_change",
+    "oe_procurement_project_settings",
+    "oe_boq_position",
+    "oe_boq_boq",
 ]
 ROOT = "/api/v1/procurement"
 START = datetime(2026, 3, 4, 5, 6, 7, tzinfo=UTC)
+LATER = START + timedelta(microseconds=1500)
 ID = "b0b0b0b0-0000-4000-8000-0000000000{:02}"
 FULL, BARE, FOREIGN, ARCHIVED, ODD = (ID.format(i) for i in range(5))
 RECEIPT, BARE_RECEIPT, FOREIGN_RECEIPT = (ID.format(i) for i in range(10, 13))
@@ -263,8 +272,84 @@ async def seed(world: World) -> None:
     await receipts(world, lines[0])
     await draft_certificate(world)
     await rollups(world)
+    await requisition_trail(world, lines)
     for table in TABLES:
         await world.db.execute(f"ANALYZE {table}")
+
+
+REQUIRED, TRAIL_BILL, TRAIL_LINE = ID.format(80), ID.format(81), ID.format(82)
+
+
+async def requisition_trail(world: World, order_lines: list[str]) -> None:
+    """Requisitions of the shared project: their settings, what they hold, their feed and their orders."""
+    shared = world.projects["shared"]
+    ann, ben, lead = (world.people[name] for name in ("ann", "ben", "lead"))
+    bands = {"currency": "EUR", "bands": [{"from_amount": "1000.00", "approvers": [lead], "roles": ["manager"]}]}
+    await world.fill(
+        "oe_procurement_project_settings",
+        project_id=shared,
+        order_owner="external",
+        default_approval_chain=json.dumps([ann, ben, UNKNOWN]),
+        approval_bands=json.dumps(bands),
+    )
+    await world.fill("oe_boq_boq", id=TRAIL_BILL, project_id=world.projects["mine"], name="trail")
+    position = {"ordinal": "1.2", "description": "Wall", "unit": "m3"}
+    await world.fill("oe_boq_position", id=REQUIRED, boq_id=TRAIL_BILL, **position)
+    heads = (
+        ("REQ-1", "submitted", None, (("t", "10.00", (("0:ST", "t", "2.50"), ("0:ST", " T", "1.2500"))),)),
+        ("REQ-2", "draft", None, (("t", "1", (("0:ST", "t", "99"),)),)),
+        ("REQ-3", "ordered", FULL, (("t", "7.5000", (("0:ST", "kg", "100"), ("1", None, "a lot"))),)),
+    )
+    for at, (number, status, po, items) in enumerate(heads):
+        head = await world.fill(
+            "oe_procurement_requisition",
+            project_id=shared,
+            req_number=number,
+            status=status,
+            title="Stahl" if po else None,
+            po_id=po,
+            **when(at),
+        )
+        for unit, quantity, sources in items:
+            item = await world.fill(
+                "oe_procurement_req_item",
+                requisition_id=head,
+                description=f"Bewehrung {number}",
+                unit=unit,
+                quantity_requested=quantity,
+                quantity_ordered="0",
+                sort_order=0,
+            )
+            for order_at, (key, of_unit, held) in enumerate(sources):
+                await world.fill(
+                    "oe_procurement_req_item_source",
+                    item_id=item,
+                    boq_position_id=REQUIRED,
+                    resource_key=key,
+                    unit=of_unit,
+                    quantity=held,
+                    sort_order=order_at,
+                )
+            if at != 1:
+                await world.db.execute(
+                    "UPDATE oe_procurement_po_item SET requisition_item_id = $2 WHERE id = $1",
+                    order_lines[at // 2],
+                    item,
+                )
+    for at, (event, moment) in enumerate((("created", START), ("submitted", START), ("edited", LATER))):
+        await world.fill(
+            "oe_procurement_req_change",
+            id=ID.format(90 + at),
+            project_id=shared,
+            requisition_id=TRAIL_LINE,
+            req_number="REQ-1" if at else None,
+            event=event,
+            status="draft",
+            row_version=at + 1,
+            actor_id=ann if at else None,
+            payload=json.dumps({"z": 2.50, "a": "Grund", "lines": [{"quantity": "1.00"}]} if at else {}),
+            created_at=moment,
+        )
 
 
 async def rollups(world: World) -> None:
@@ -506,4 +591,65 @@ CASES += [
     take_off("certificate of a foreign receipt", f"{GOODS}{FOREIGN_RECEIPT}/certificates/{DRAFT_CERT}/", 404,
              who="stranger"),
     take_off("certificate taken off by a viewer", OF_DRAFT + DRAFT_CERT + "/", 403, who="viewer"),
+]
+
+REQUISITIONS = ROOT + "/requisitions/"
+SETTINGS = REQUISITIONS + "settings?project_id="
+COVERAGE = REQUISITIONS + "coverage?project_id="
+FEED = REQUISITIONS + "feed"
+OF_SHARED = FEED + "?project_id={shared}"
+AT_POSITION = REQUISITIONS + "trace/position/"
+AT_ORDER = REQUISITIONS + "trace/purchase-order/"
+MOMENTS = {FEED: "settled_before"}
+
+
+def cursor(moment: datetime, row: str) -> str:
+    return base64.urlsafe_b64encode(f"{moment.isoformat()}|{row}".encode()).decode().rstrip("=")
+
+
+CASES += [
+    Case("requisition settings", SETTINGS + "{shared}", check=lambda body: len(body["default_approvers"]) == 3),
+    Case("requisition settings never set", SETTINGS + "{own}", who="lead", check=lambda b: b["order_owner"] == "ocerp"),
+    Case("settings of a foreign project", SETTINGS + "{foreign}", who="stranger", expect=404, by="python"),
+    Case("settings without the permission", SETTINGS + "{shared}", who="nobody", expect=403),
+    Case(
+        "coverage",
+        COVERAGE + "{shared}",
+        check=lambda body: [row["covered_quantity"] for row in body["sources"]] == ["100", "3.7500", "0"],
+    ),
+    Case("coverage of a project without", COVERAGE + "{own}", who="lead", check=lambda body: body["sources"] == []),
+    Case("coverage of a foreign project", COVERAGE + "{foreign}", who="stranger", expect=404, by="python"),
+    Case("coverage without the permission", COVERAGE + "{shared}", who="nobody", expect=403),
+    Case("the feed", OF_SHARED, check=lambda body: len(body["items"]) == 3 and not body["has_more"]),
+    Case("the feed, a page", OF_SHARED + "&limit=1", check=lambda body: body["has_more"]),
+    Case("the feed after the first", OF_SHARED + "&after=" + cursor(START, ID.format(90)), check=items(2)),
+    Case("the feed after a fraction", OF_SHARED + "&after=" + cursor(LATER, ID.format(92)), check=items(0)),
+    Case("the feed of one requisition", OF_SHARED + "&requisition_id=" + TRAIL_LINE, check=items(3)),
+    Case("the feed of another requisition", OF_SHARED + "&requisition_id=" + UNKNOWN, check=items(0)),
+    Case("the feed with an empty cursor", OF_SHARED + "&after=&settle_seconds=30", check=items(3)),
+    Case("an empty feed", FEED + "?project_id={own}", who="lead", check=lambda body: body["next_cursor"] is None),
+    Case("a cursor nobody issued", OF_SHARED + "&after=abc", expect=422, by="python"),
+    Case("the feed with a page too large", OF_SHARED + "&limit=501", expect=422, by="python"),
+    Case("the feed settled for too long", OF_SHARED + "&settle_seconds=601", expect=422, by="python"),
+    Case("the feed of a foreign project", FEED + "?project_id={foreign}", who="stranger", expect=404, by="python"),
+    Case("the feed without the permission", OF_SHARED, who="nobody", expect=403),
+    Case("what a position became", AT_POSITION + REQUIRED + "?project_id={shared}", check=items(5)),
+    Case("a position nothing was asked for", AT_POSITION + UNKNOWN + "?project_id={shared}", check=items(0)),
+    Case("a position, another project", AT_POSITION + REQUIRED + "?project_id={own}", who="lead", check=items(0)),
+    Case(
+        "a position of a foreign project",
+        AT_POSITION + REQUIRED + "?project_id={foreign}",
+        who="stranger",
+        expect=404,
+        by="python",
+    ),
+    Case(
+        "where an order came from",
+        AT_ORDER + FULL,
+        check=lambda body: len(body["requisitions"]) == 2 and len(body["lines"]) == 2,
+    ),
+    Case("an order without requisitions", AT_ORDER + BARE, check=lambda body: body["requisitions"] == []),
+    Case("the trace of an unknown order", AT_ORDER + UNKNOWN, expect=404),
+    Case("the trace of a foreign order", AT_ORDER + FOREIGN, who="stranger", expect=404),
+    Case("an order traced without the permission", AT_ORDER + FULL, who="nobody", expect=403),
 ]

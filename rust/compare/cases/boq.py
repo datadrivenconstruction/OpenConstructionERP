@@ -19,6 +19,7 @@ TABLES = [
     "oe_boq_markup",
     "oe_boq_position",
     "oe_boq_boq",
+    "oe_supplier_catalogs_vendor",
     "oe_boq_template",
     "oe_boq_rate_card",
     "oe_boq_snapshot",
@@ -298,6 +299,8 @@ async def seed(world: World) -> None:
     await change_flags(add)
     await kept_versions(add)
     await odd_numbers(add)
+    await two_alternatives(add)
+    await suggestions(add)
     await cards_in_force(add)
     await world.db.execute("ANALYZE oe_boq_position")
 
@@ -431,6 +434,58 @@ async def cards_in_force(add: Seed) -> None:
             valid_to=end,
             reviewed_at=START,
         )
+
+
+async def two_alternatives(add: Seed) -> None:
+    """Two bills that share some lines by lineage, and a third whose classification holds a number."""
+    for name in ("left", "right", "numbered"):
+        await add.bill(name, "foreign", name=name)
+    header = {"unit": "Section", "quantity": "0", "unit_rate": "0", "total": "0"}
+    for side in ("left", "right"):
+        top = {"branch_lineage": "top"}
+        await add.line(f"{side}.top", side, ordinal="01", sort_order=1, metadata=top, **header)
+    both = {"parent_id": fixed("left.top"), "classification": {"nrm": "2.1", "din276": " 330 "}}
+    await add.line(
+        "left.wall", "left", sort_order=2, metadata={"branch_lineage": " wall "}, quantity="10.0", total="100.00", **both
+    )
+    both["parent_id"] = fixed("right.top")
+    await add.line(
+        "right.wall",
+        "right",
+        sort_order=2,
+        metadata={"branch_lineage": "wall"},
+        quantity="10",
+        unit_rate="12.50",
+        total="125.000",
+        **both,
+    )
+    await add.line("left.gone", "left", sort_order=3, total="0.0000001", classification={"masterformat": "03"})
+    await add.line("right.new", "right", sort_order=3, total="-3.3", unit_rate="", quantity="007")
+    for side in ("left", "right"):
+        twin = {"branch_lineage": "twin"}
+        await add.line(f"{side}.twin", side, sort_order=4, metadata=twin, total="1", ordinal="T", description="t")
+        await add.line(f"{side}.twin2", side, sort_order=5, metadata=twin, total="2", ordinal="T", description="t")
+    await add.line("numbered.line", "numbered", classification={"din276": 330})
+
+
+async def suggestions(add: Seed) -> None:
+    """Positions that name suppliers, as the default and per material."""
+    vendors = (("steel", "Stahl AG", "approved"), ("wood", "Holz GmbH", "suspended"))
+    for name, title, status in vendors:
+        await add.world.fill("oe_supplier_catalogs_vendor", id=fixed(name), name=title, status=status, code=name)
+    await add.bill("sourced", "foreign")
+    resources = [
+        {"type": "Material", "name": " Rebar ", "code": "R-1", "unit": "kg", "suggested_vendor_id": fixed("wood")},
+        {"type": "labor", "name": "Fixer"},
+        {"resource_type": "Baustoff", "id": "own-id", "description": "Ties"},
+        {"kind": "materiali", "code": 17, "suggested_vendor_id": fixed("no vendor")},
+        {"type": "", "kind": "material"},
+        "not a resource",
+    ]
+    metadata = {"suggested_vendor_id": fixed("steel"), "resources": resources}
+    await add.line("sourced.line", "sourced", metadata=metadata)
+    await add.line("sourced.bare", "sourced", metadata={"resources": [{"type": "material", "name": "Sand"}]})
+    await add.line("sourced.odd", "sourced", metadata={"suggested_vendor_id": fixed("steel").upper()})
 
 
 async def rows_to_write(add: Seed) -> None:
@@ -978,4 +1033,69 @@ CASES += [
     card_write("draft withdrawn", "draft card", WITHDRAW, 409, {}, who="lead", by="python"),
     card_write("card of nothing withdrawn", "no card", WITHDRAW, 404, {}, who="lead", by="python"),
     card_write("card withdrawn by a viewer", "dated card 1", WITHDRAW, 403, {}, who="viewer", by="python"),
+]
+
+
+
+def against(left: str, right: str) -> str:
+    return bill(left, f"/branches/compare/{fixed(right)}")
+
+
+def supplier(of: str) -> str:
+    return line(of, "/suggested-supplier")
+
+
+CASES += [
+    Case(
+        "two bills compared",
+        against("left", "right"),
+        who="admin",
+        check=lambda b: b["summary"]["added"] == 2 and b["summary"]["removed"] == 2 and b["summary"]["changed"] == 1,
+    ),
+    Case("two bills compared the other way", against("right", "left"), who="admin"),
+    Case(
+        "a bill against itself",
+        against("left", "left"),
+        who="admin",
+        check=lambda b: b["summary"]["delta_percent"] == 0,
+    ),
+    Case("a bill against nothing", bill("left", f"/branches/compare/{NOTHING}"), expect=404, who="admin", by="python"),
+    Case("bills of a foreign project", against("left", "right"), expect=404, by="python"),
+    Case("against a bill one may not open", against("base", "left"), expect=404, by="python"),
+    Case("compared without the permission", against("left", "right"), expect=403, who="nobody"),
+    Case("a classification that is a number", against("left", "numbered"), who="admin", by="python"),
+    Case(
+        "suggested suppliers",
+        supplier("sourced.line"),
+        who="admin",
+        check=lambda b: len(b["resources"]) == 4 and b["default_vendor_name"] == "Stahl AG",
+    ),
+    Case("no supplier suggested", supplier("sourced.bare"), who="admin", check=lambda b: b["default_vendor_id"] is None),
+    Case("a supplier id in capitals", supplier("sourced.odd"), who="admin", by="python"),
+    Case("suppliers of a foreign position", supplier("sourced.line"), expect=404, by="python"),
+    Case("suppliers of no position", f"{ROOT}/positions/{NOTHING}/suggested-supplier", expect=404, who="admin", by="python"),
+    Case("suppliers without the permission", supplier("sourced.line"), expect=403, who="nobody"),
+]
+
+
+def saving(name: str, title: str = "site", expect: int = 201, who: str = "ann", of: str = "base", **how: Any) -> Case:
+    how.setdefault("body", {"name": title, "boq_id": fixed(of)})
+    how.setdefault("leaves", {"INSERT oe_boq_layout": 1} if expect == 201 else {})
+    how.setdefault("by", "rust" if expect == 201 else "python")
+    return Case(name, LAYOUTS, method="POST", expect=expect, who=who, **how)
+
+
+REPLACED = {"UPDATE oe_boq_layout": 1}
+CASES += [
+    saving("layout saved", check=lambda b: b["columns"][0]["name"] == "zone" and not b["shared"]),
+    saving("layout saved and shared", body={"name": "  s  ", "boq_id": fixed("base"), "shared": True}),
+    saving("layout replaced", "b mine", leaves=REPLACED),
+    saving("layout of another's name", "a shared"),
+    saving("layout saved twice", again=201),
+    saving("layout saved at once", together=3, python_repeats=True),
+    saving("layout of a bill without columns", of="empty", expect=422),
+    saving("layout with no name", "  ", expect=422),
+    saving("layout of no bill", body={"name": "x", "boq_id": NOTHING}, expect=404),
+    saving("layout saved by a viewer", who="viewer", expect=403),
+    saving("layout of a foreign bill", who="stranger", expect=404),
 ]

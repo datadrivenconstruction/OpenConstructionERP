@@ -4,6 +4,7 @@ mod money;
 mod orders;
 mod otif;
 mod receipts;
+mod requisitions;
 mod rollups;
 
 use http::Method;
@@ -39,6 +40,35 @@ pub fn module() -> Module {
             of_project,
             State::On,
             rollups::activities,
+        )
+        .get(
+            "requisition_settings",
+            "/api/v1/procurement/requisitions/settings",
+            of_project,
+            State::On,
+            requisitions::settings,
+        )
+        .get(
+            "requisition_coverage",
+            "/api/v1/procurement/requisitions/coverage",
+            of_project,
+            State::On,
+            requisitions::coverage,
+        )
+        .get("requisition_feed", "/api/v1/procurement/requisitions/feed", of_project, State::On, requisitions::feed)
+        .get(
+            "trace_position",
+            "/api/v1/procurement/requisitions/trace/position/{boq_position_id}",
+            of_project,
+            State::On,
+            requisitions::trace_position,
+        )
+        .get(
+            "trace_purchase_order",
+            "/api/v1/procurement/requisitions/trace/purchase-order/{po_id}",
+            by_order,
+            State::On,
+            requisitions::trace_order,
         )
         .get("delivery_performance", "/api/v1/procurement/delivery-performance/", of_project, State::On, otif::delivery)
         .get("stats", "/api/v1/procurement/stats/", of_project, State::On, rollups::stats)

@@ -3,6 +3,7 @@
 
 mod access;
 mod bills;
+mod branches;
 mod cards;
 mod columns;
 mod composition;
@@ -21,6 +22,7 @@ mod positions;
 mod remove;
 mod state;
 mod stored;
+mod supplier;
 mod totals;
 mod versions;
 mod widgets;
@@ -78,6 +80,20 @@ pub fn module() -> Module {
         .get("client_view", "/api/v1/boq/boqs/{boq_id}/client-view/", BILL, State::On, widgets::client_view)
         .get("get_line_items", "/api/v1/boq/line-items/", PROJECT_SHARED, State::On, widgets::line_items)
         .get("get_anomalies", "/api/v1/boq/anomalies/", PROJECT_SHARED, State::On, widgets::anomalies)
+        .get(
+            "compare_branches",
+            "/api/v1/boq/boqs/{boq_id}/branches/compare/{other_id}",
+            BILL,
+            State::On,
+            branches::compare,
+        )
+        .get(
+            "get_suggested_supplier",
+            "/api/v1/boq/positions/{position_id}/suggested-supplier",
+            BILL,
+            State::On,
+            supplier::suggested,
+        )
         .get("change_flags", "/api/v1/boq/boqs/{boq_id}/change-flags/", BILL, State::On, flags::list)
         .get("change_flag_summary", "/api/v1/boq/boqs/{boq_id}/change-flags/summary/", BILL, State::On, flags::summary)
         .get("columns", "/api/v1/boq/boqs/{boq_id}/columns/", BILL, State::On, bills::columns)

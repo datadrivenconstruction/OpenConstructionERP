@@ -53,6 +53,11 @@ pub async fn bill<'a>(ctx: &'a Ctx, user: &Principal) -> Result<&'a str, Stop> {
     Ok(id)
 }
 
+/// A bill that is not the one in the path, or named in a body, after the same check.
+pub async fn named_bill(ctx: &Ctx, user: &Principal, id: &str) -> Result<(), Stop> {
+    check(ctx, user, BILL, id).await.map(drop)
+}
+
 /// The position in the path and its project, after the check.
 pub async fn position<'a>(ctx: &'a Ctx, user: &Principal) -> Result<(&'a str, String), Stop> {
     let id = ctx.id("position_id")?;

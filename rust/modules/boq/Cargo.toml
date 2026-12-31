@@ -11,11 +11,14 @@ reads = [
     "backend/app/core/country_data/boq_trade_templates.json",
     "backend/app/core/currency_registry.py",
     "backend/app/core/sanitize.py",
+    "backend/app/modules/boq/branch_diff.py",
     "backend/app/modules/boq/estimate_tools_router.py",
     "backend/app/modules/boq/quantity_history_models.py",
     "backend/app/modules/boq/trade_templates.py",
     "backend/app/modules/costs/resource_pricing.py",
+    "backend/app/modules/price_breakdown/model.py",
     "backend/app/modules/projects/access.py",
+    "backend/app/modules/supplier_catalogs/models.py",
 ]
 
 [lints]

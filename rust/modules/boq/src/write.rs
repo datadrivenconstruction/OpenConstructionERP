@@ -5,7 +5,7 @@
 use http::Method;
 use oe_core::{Access, Change, Events, History, Module, Reply, Rule, State, Stop, Written};
 
-use crate::{cards, columns, edit, flags, remove, state};
+use crate::{cards, columns, edit, flags, layouts, remove, state};
 
 /// The project is found through the row in the path, and checked by the handler.
 const fn by_row(permission: &'static str) -> Access {
@@ -84,6 +84,7 @@ pub(crate) fn declare(module: Module) -> Module {
             State::On,
             state::create_snapshot,
         )
+        .write_body("save_layout", Method::POST, "/api/v1/boq/boq-layouts/", update, State::On, layouts::save)
         .write(
             "delete_layout",
             Method::DELETE,
