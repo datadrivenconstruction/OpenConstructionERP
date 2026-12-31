@@ -183,7 +183,7 @@ async def leave(world: World) -> None:
 
 NEW = ROOT + "submissions/"
 DRAFT, PASSED = ROOT + "submissions/{draft}/", ROOT + "submissions/{passed}/"
-MISSING = f"{ROOT}submissions/{UNKNOWN}/"
+NOWHERE = f"{ROOT}submissions/{UNKNOWN}/"
 BODY = {
     "POST /api/v1/authority-submission/submissions/": {
         "project_id": "{shared}",
@@ -220,7 +220,7 @@ CASES += [
     patch("back to draft", PASSED, {"status": "draft"}),
     patch("accept a draft", DRAFT, {"status": "accepted"}, 400, by="python"),
     patch("a status nobody sets", DRAFT, {"status": "submitted"}, 422, by="python"),
-    patch("an unknown one", MISSING, {"title": "x"}, 404, by="python"),
+    patch("an unknown one", NOWHERE, {"title": "x"}, 404, by="python"),
     post("validate a draft", DRAFT + "validate"),
     post("validate what passes", PASSED + "validate"),
     post("validate twice", DRAFT + "validate", again=200),
@@ -229,10 +229,10 @@ CASES += [
     post("xml twice", PASSED + "generate-xml", again=200),
     post("submit what passed", PASSED + "submit", again=400),
     post("submit a draft", DRAFT + "submit", None, 400, by="python"),
-    post("validate an unknown one", MISSING + "validate", None, 404, by="python"),
+    post("validate an unknown one", NOWHERE + "validate", None, 404, by="python"),
     delete("delete a submission", DRAFT, leaves={f"DELETE {ONE}": 1}),
     delete("delete twice", DRAFT, again=404),
-    delete("delete an unknown one", MISSING, 404, by="python"),
+    delete("delete an unknown one", NOWHERE, 404, by="python"),
     post("validate, an outsider", DRAFT + "validate", None, 404, who="stranger", leaves={}),
 ]
 

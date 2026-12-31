@@ -821,8 +821,9 @@ BREAKDOWN_CASES = [
     preview("a preview for a stranger", {}, 404, who="stranger"),
 ]
 # States a contract moves through, one to copy from, and clause templates.
-SUSPENDED, RUNNING, ENDED, WHOLE, WHOLE_LINE, PART_LINE, SHARED_LINE = (ID.format(i) for i in range(72, 79))
-TAKEN_OVER, WRITTEN, PUBLISHED, RETIRED = (ID.format(i) for i in range(79, 83))
+STATE_ID = "c0417ac7-0000-4000-8000-0000000001{:02}"
+SUSPENDED, RUNNING, ENDED, WHOLE, WHOLE_LINE, PART_LINE, SHARED_LINE = (STATE_ID.format(i) for i in range(7))
+TAKEN_OVER, WRITTEN, PUBLISHED, RETIRED = (STATE_ID.format(i) for i in range(7, 11))
 
 
 async def to_move(world: World) -> None:
