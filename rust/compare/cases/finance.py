@@ -402,6 +402,10 @@ async def arrive(world: World) -> None:
 
 
 async def leave(world: World) -> None:
+    await world.db.execute(
+        "DELETE FROM oe_finance_payment_run WHERE id = ANY($1)",
+        [ID.format(at) for at in range(880, 884)],
+    )
     await world.db.execute("DELETE FROM oe_finance_ledger WHERE id = ANY($1)", BOOKS)
     await world.db.execute("DELETE FROM oe_finance_payment WHERE id = ANY($1)", BOOKS)
     await world.db.execute("DELETE FROM oe_finance_invoice WHERE id = ANY($1)", BOOKS)
@@ -1246,4 +1250,76 @@ CASES += [
     snapshot("a negative figure", {"bac": "-1"}, expect=422, by="python"),
     snapshot("somebody outside", FIGURES, expect=404, who="stranger"),
     snapshot("a viewer", FIGURES, expect=403, who="viewer"),
+]
+
+
+RUNS = ROOT + "payment-runs/"
+RUN_IDS = [ID.format(at) for at in range(880, 884)]
+
+BASE |= {RUNS + "{run_id}": RUNS + RUN_IDS[0]}
+
+
+async def payment_runs(world: World) -> None:
+    """A paid run in two currencies' invoices, a draft, an empty one of ann's and one of another project."""
+    for table in ("oe_finance_payment_run_item", "oe_finance_payment_run"):
+        await world.db.execute(
+            f"DELETE FROM {table} WHERE id = ANY($1)", [*RUN_IDS, *BOOKS]
+        )
+    runs = (
+        ("executed", "EUR", APART),
+        ("draft", "CAD", APART),
+        ("cancelled", "JPY", None),
+        ("executed", "EUR", world.projects["foreign"]),
+    )
+    for at, (status, currency, project) in enumerate(runs):
+        await world.fill(
+            "oe_finance_payment_run",
+            id=RUN_IDS[at],
+            run_number=f"PAY-W9{at}",
+            currency_code=currency,
+            payment_date="2026-05-01",
+            due_by="2026-05-31",
+            status=status,
+            created_by=world.people["ann"],
+            created_at=START + timedelta(minutes=at),
+            metadata="{}",
+        )
+        for line, amount in enumerate(("200.10", "0.05") if project else ()):
+            await world.fill(
+                "oe_finance_payment_run_item",
+                id=BOOKS[at * 2 + line],
+                run_id=RUN_IDS[at],
+                invoice_id=BOOKS[15 + line],
+                project_id=project,
+                contact_id=CONTACT,
+                amount=Decimal(amount),
+                open_at_proposal=Decimal(amount),
+            )
+
+
+def run_case(name: str, path: str, **how: Any) -> Case:
+    how.setdefault("unordered", True)
+    return Case(f"payment runs: {name}", path, before=payment_runs, **how)
+
+
+CASES += [
+    run_case(
+        "all of mine",
+        RUNS,
+        check=lambda b: {r["total"] for r in b["items"]} >= {"200.15", "0.00"},
+    ),
+    run_case("of one status", RUNS + "?status=executed"),
+    run_case("of one entity", RUNS + f"?legal_entity_id={UNKNOWN}", check=total(0)),
+    run_case("for the administrator", RUNS, who="admin"),
+    run_case("somebody outside", RUNS, who="stranger", check=total(0)),
+    run_case("no such status", RUNS + "?status=paid", expect=422, by="python"),
+    run_case(
+        "a paid one",
+        RUNS + RUN_IDS[0],
+        check=says(total="200.15", item_count=2, issues=[]),
+    ),
+    run_case("an empty one", RUNS + RUN_IDS[2], check=says(total="0.00", items=[])),
+    run_case("an open one", RUNS + RUN_IDS[1], by="python"),
+    run_case("of others", RUNS + RUN_IDS[3], expect=404, by="python"),
+    run_case("unknown", RUNS + UNKNOWN, expect=404, by="python"),
 ]

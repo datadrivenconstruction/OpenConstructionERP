@@ -8,6 +8,7 @@ mod books;
 mod ledger;
 mod lists;
 mod reads;
+mod runs;
 
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
@@ -41,7 +42,7 @@ pub fn module() -> Module {
             State::On,
             tr_fields,
         );
-    ledger::routes(lists::routes(books::routes(reads::routes(module))))
+    runs::routes(ledger::routes(lists::routes(books::routes(reads::routes(module)))))
 }
 
 /// The project named in the query, checked.
