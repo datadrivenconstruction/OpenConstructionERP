@@ -476,7 +476,7 @@ def at(path: str, key: str, rest: str = "") -> str:
     return path.replace("{measurement_id}", "{" + key + "}").replace("{run_id}", "{" + key + "}") + rest
 
 
-BASE = {
+BASE |= {
     DRAWINGS: DRAWINGS + "?project_id={shared}",
     SAVED: SAVED + "?project_id=" + APART,
     SUMMARY: SUMMARY + "?project_id=" + APART,

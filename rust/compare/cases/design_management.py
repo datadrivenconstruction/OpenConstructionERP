@@ -10,9 +10,8 @@ from kit import UNKNOWN, Case, World
 RULE = "oe_design_dist_rule"
 SETUP = "oe_design_setup"
 DELIVERABLE, DRAWING, ITEM = "oe_design_deliverable", "oe_design_drawing", "oe_design_permit_item"
-TABLES = [RULE, SETUP, DELIVERABLE, DRAWING, ITEM, "oe_activity_log"]
 NODE = "oe_projects_wbs"
-TABLES = [RULE, NODE]
+TABLES = [RULE, SETUP, DELIVERABLE, DRAWING, ITEM, NODE, "oe_activity_log"]
 ROOT = "/api/v1/design-management/projects/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 LIST = ROOT + "{shared}/distribution-rules"
@@ -47,6 +46,7 @@ def close(name: str, node: str, body: dict, expect: int = 200, changed: int = 0,
 
 async def seed(world: World) -> None:
     await breakdown(world)
+
     async def rule(at: int, project: str = "shared", **values: object) -> None:
         row = {
             "project_id": world.projects[project],

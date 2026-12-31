@@ -10,10 +10,15 @@ from kit import (
     as_sent,
 )
 
-TABLES = ["oe_contacts_contact", "oe_core_audit_log"]
-TABLES = ["oe_contacts_party_review", "oe_contacts_contact"]
 REVIEW = "oe_contacts_party_review"
-TABLES = [REVIEW, "oe_tendering_bid_invitation", "oe_tendering_bid", "oe_tendering_package", "oe_contacts_contact"]
+TABLES = [
+    REVIEW,
+    "oe_tendering_bid_invitation",
+    "oe_tendering_bid",
+    "oe_tendering_package",
+    "oe_contacts_contact",
+    "oe_core_audit_log",
+]
 ROOT = "/api/v1/contacts/"
 SEARCH, COMPANY, STATS, TAGS = ROOT + "search/", ROOT + "by-company/", ROOT + "stats/", ROOT + "tags/"
 START = datetime(2026, 3, 2, 7, 0, 0, 340000, tzinfo=UTC)
