@@ -1,6 +1,7 @@
 //! Condition assessments of a project's elements, the scales they are rated on and the actions that
-//! follow from them.
+//! follow from them, with the plan of what they cost.
 
+mod plan;
 mod records;
 mod write;
 mod write_more;
@@ -48,6 +49,8 @@ pub fn module() -> Module {
         .reading(|ctx| asked(ctx).map(drop))
         .get("actions", "/api/v1/condition/actions", of_project, State::On, actions)
         .reading(|ctx| wanted_status(ctx).map(drop))
+        .get("get_plan", "/api/v1/condition/plan", of_project, State::On, plan::read)
+        .reading(|ctx| plan::asked(ctx).map(drop))
         .write(
             "delete_assessment",
             Method::DELETE,

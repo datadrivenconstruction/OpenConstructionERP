@@ -5,7 +5,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from kit import Case, World
+from kit import UNKNOWN, Case, World
 
 TABLES = ["oe_condition_action", "oe_condition_assessment", "oe_condition_scale"]
 SCALES = "/api/v1/condition/scales?project_id={shared}"
@@ -212,6 +212,32 @@ async def seed_edits(world: World) -> None:
             action_threshold=3,
             levels='[{"level": 1, "label": "gut"}, {"level": 2, "label": "schlecht"}]',
         )
+    await planned(world)
+
+
+async def planned(world: World) -> None:
+    """Actions of every kind in a project of its own: overdue, recurring, unpriced and out of reach."""
+    for number, (first, interval, quantity, cost, status, asset) in enumerate(
+        (
+            (2020, None, "12.5000", "80.10", "approved", "A-1"),
+            (2027, 3, "1", "1000.01", "approved", "A-1"),
+            (2019, 4, None, "333.33", "approved", ""),
+            (2028, 0, "0", "10", "approved", None),
+            (2029, None, "2", None, "approved", "Ä-3"),
+            (2150, None, "2", "5", "approved", "A-4"),
+            (2030, 1, "0.3333", "0.05", "proposed", "A-5"),
+            (2026, None, "1", "5", "rejected", "A-6"),
+        )
+    ):
+        await world.add(
+            "oe_condition_action", project_id=world.projects["mine"], element_name=f"Dach {number}",
+            action_type="replace", description="Größe", first_year=first, interval_years=interval, priority=number,
+            quantity=quantity and Decimal(quantity), unit_cost=cost and Decimal(cost), status=status, asset_ref=asset,
+            unit="m2", area="Nord" if number % 2 else None, currency=("CHF", "EUR", "", None)[number % 4],
+        )  # fmt: skip
+
+
+PLAN = "/api/v1/condition/plan?project_id={mine}&start_year=2026"
 
 
 #: Nothing here can be asked before there are rows to name.
@@ -251,6 +277,31 @@ CASES = [
     ),
     Case("actions by year", ACTIONS, check=lambda body: body["total"] == 3),
     Case("approved actions", ACTIONS + "&status=approved", check=lambda body: body["total"] == 1),
+    Case("plan", PLAN, check=lambda body: len(body["years"]) == 10 and body["totals"]["unpriced_actions"] == 1),
+    Case("plan from this year", "/api/v1/condition/plan?project_id={shared}"),
+    Case("plan with proposals", PLAN + "&include_proposed=true&horizon_years=100&inflation_rate=0.02"),
+    Case("plan with every rate", PLAN + "&horizon_years=40&inflation_rate=0.035&discount_rate=0.0125"),
+    Case("plan with falling prices", PLAN + "&horizon_years=20&inflation_rate=-0.015&discount_rate=0.050"),
+    Case("plan with zero rates", PLAN + "&inflation_rate=0.00&discount_rate=0.0"),
+    Case("plan of one year and half as much again", PLAN + "&horizon_years=2&inflation_rate=0.5"),
+    Case("plan of an area", PLAN + "&area=Nord&asset_ref=A-1", check=lambda body: list(body["by_asset"]) == ["A-1"]),
+    Case("plan with empty filters", PLAN + "&area=&asset_ref="),
+    Case("plan of nothing", PLAN + "&area=nowhere", check=lambda body: body["currencies"] == []),
+    Case("plan of an unknown series", PLAN + f"&index_series_id={UNKNOWN}", expect=422, by="python"),
+    Case("plan with a rate and a series", PLAN + f"&inflation_rate=0.01&index_series_id={UNKNOWN}"),
+    Case("plan with a rate in another spelling", PLAN + "&inflation_rate=2e-2", by="python"),
+    *(
+        Case(f"plan with {query}", f"{PLAN}&{query}", expect=422, by="python")
+        for query in (
+            "inflation_rate=1.1",
+            "inflation_rate=-0.6",
+            "discount_rate=-0.1",
+            "horizon_years=0",
+            "horizon_years=101",
+            "start_year=1899",
+            "index_series_id=x",
+        )
+    ),
     Case("an unknown status", ACTIONS + "&status=nothing", expect=422, by="python"),
     *WRITES,
 ]
