@@ -8,6 +8,8 @@ from typing import Any
 from kit import Case, World
 
 TABLES = ["oe_tasks_task"]
+#: Contacts, of which the last is out of use and the one before somebody else's.
+WORKER, FIRM, THEIRS, GONE = (f"5e6f2222-0000-4000-8000-00000000000{i}" for i in range(4))
 LIST = "/api/v1/tasks/"
 MINE = "/api/v1/tasks/my-tasks/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
@@ -15,12 +17,15 @@ START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 ID = "5e6f0000-0000-4000-8000-00000000000{}"
 FULL, PRIVATE, FOREIGN, FRACTION, PLAIN, ODD = (ID.format(i) for i in range(6))
 UNKNOWN = ID.format(9)
+WAITING, DONE, DECISION, READY, OPEN = ("5e6f3333-0000-4000-8000-00000000000" + str(i) for i in range(5))
 MEETING = "5e6f1111-0000-4000-8000-000000000001"
 BATCH = LIST + "batch/"
 BODY = {
     "POST /api/v1/tasks/batch/delete/": {"ids": [FULL]},
     "PATCH /api/v1/tasks/batch/status/": {"ids": [FULL], "status": "completed"},
     "POST /api/v1/tasks/batch/assign/": {"ids": [FULL], "assignee_id": "Polier"},
+    "PATCH /api/v1/tasks/{task_id}": {"title": "x"},
+    "POST /api/v1/tasks/{task_id}/complete/": {},
 }
 
 _MANY = """
@@ -100,7 +105,32 @@ async def seed(world: World) -> None:
     await task(10, due_date="demnächst", responsible_id="Architect")
     await task(11, id=FOREIGN, project_id=world.projects["foreign"], responsible_id=people["ann"])
     await task(12, project_id=world.projects["archived"], responsible_id=people["ann"])
+    old = {"created_at": START - timedelta(days=400), "updated_at": START - timedelta(days=400)}
+    steps = [{"id": "1", "text": "a", "completed": True}, {"id": "2", "text": "b"}]
+    await task(20, id=OPEN, description="x", metadata=json.dumps({"assignee_name": "Kolonne", "a": 1}), **old)
+    await task(21, id=WAITING, depends_on=OPEN, status="in_progress", **old)
+    await task(22, id=DONE, status="completed", result="ok", responsible_id=people["ben"], **old)
+    await task(23, id=DECISION, task_type="decision", status="draft", checklist=json.dumps(steps), **old)
+    await task(24, id=READY, depends_on=DONE, responsible_id=people["ben"], **old)
     await world.db.execute("UPDATE oe_users_user SET full_name = ' ' WHERE id = $1", people["viewer"])
+
+
+async def arrive(world: World) -> None:
+    for key, owner, values in (
+        (WORKER, "ann", {"first_name": "Jörg", "last_name": "Maier", "user_id": world.people["ben"]}),
+        (FIRM, "ann", {"company_name": "Bau GmbH"}),
+        (THEIRS, "stranger", {"company_name": "x"}),
+        (GONE, "ann", {"company_name": "x", "is_active": False}),
+    ):
+        keeper = world.people[owner]
+        await world.fill("oe_contacts_contact", **{
+            "id": key, "tenant_id": keeper, "created_by": keeper, "is_active": True, "first_name": None,
+            "last_name": None, "company_name": None, "user_id": None, **values,
+        })  # fmt: skip
+
+
+async def leave(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_contacts_contact WHERE id = ANY($1)", [WORKER, FIRM, THEIRS, GONE])
 
 
 def titles(*wanted: str):  # noqa: ANN201
@@ -125,7 +155,7 @@ CASES = [
     Case("the largest page", SHARED + "&limit=100"),
     Case("a page after the end", SHARED + "&offset=1000000", check=lambda body: body["items"] == []),
     Case("by type", SHARED + "&type=topic", check=titles("Tür Süd \u2013 prüfen")),
-    Case("by status", SHARED + "&status=completed", check=titles("task 6", "task 5")),
+    Case("by status", SHARED + "&status=completed", check=titles("task 6", "task 5", "task 22")),
     Case("by an unknown status", SHARED + "&status=nothing", check=titles()),
     Case("by an empty status", SHARED + "&status=", check=titles()),
     Case("by priority", SHARED + "&priority=high", check=titles("Tür Süd \u2013 prüfen")),
@@ -148,7 +178,7 @@ CASES = [
     Case("no project", LIST, expect=422, by="python"),
     Case("a bad page of a foreign project", LIST + "?project_id={foreign}&limit=0", expect=422, by="python"),
     Case("own tasks", MINE, check=lambda body: body["items"][0]["title"] == "task 12"),
-    Case("own tasks by status", MINE + "?status=completed", who="ben", check=titles("task 6", "task 5")),
+    Case("own tasks by status", MINE + "?status=completed", who="ben", check=titles("task 6", "task 5", "task 22")),
     Case("own tasks, a page", MINE + "?limit=1&offset=1", check=lambda body: body["items"][0]["title"] == "task 11"),
     Case("own tasks after the end", MINE + "?offset=1000000", check=lambda body: body["items"] == []),
     Case("own tasks of nobody", MINE, who="manager", check=titles()),
@@ -276,3 +306,96 @@ CASES += [
     Case("counts of no project", LIST + "stats/", expect=422, by="python"),
     Case("counts of an id that is none", _STATS + "nothing", expect=422, by="python"),
 ]
+
+
+def heard(events: int) -> dict[str, int]:
+    """The deliveries of the webhook that the events of a change leave."""
+    return {"INSERT oe_integrations_delivery": events, "UPDATE oe_integrations_delivery": events}
+
+
+def one(name: str, method: str, path: str, expect: int = 200, body: Any = None, **how: Any) -> Case:
+    if expect >= 400:
+        how.setdefault("leaves", {})
+    return Case(name, LIST + path, method=method, expect=expect, body=body, **{"who": "ann", **how})
+
+
+def edit(name: str, body: Any, task: str = OPEN, expect: int = 200, **how: Any) -> Case:
+    if expect == 200:
+        how.setdefault("leaves", AUDITED | heard(1))
+    return one(f"edit: {name}", "PATCH", task, expect, body, **how)
+
+
+def complete(name: str, task: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    if expect == 200:
+        how.setdefault("leaves", AUDITED | heard(1))
+    return one(f"completed: {name}", "POST", f"{task}/complete/", expect, body, **how)
+
+
+def found(*rules: str) -> Callable[[Any], bool]:
+    """The rules a write warned of."""
+    return lambda body: [finding["rule_id"] for finding in body["validation_warnings"]] == [f"tasks.{r}" for r in rules]
+
+
+ALL = {
+    "metadata": {"b": 1, "a": {"z": None}}, "depends_on": DONE, "is_private": False, "result": " gut ",
+    "priority": "urgent", "status": "in_progress", "meeting_id": "", "milestone_id": " M-2 ", "due_date": "2027-02-28",
+    "persons_involved": [" Polier ", ""], "checklist": [{"completed": True, "text": " a ", "x": 1}, {"text": "b"}],
+    "description": " ü ", "title": " Neu ", "task_type": " Mängel ", "project_id": UNKNOWN,
+}  # fmt: skip
+CASES += [
+    edit("one field", {"title": "anders"}, check=found()),
+    edit("all of it", ALL),
+    edit("nothing", {}, leaves={}),
+    edit("nulls", {"description": None, "checklist": None, "persons_involved": None, "due_date": None,
+                   "milestone_id": None, "meeting_id": None, "result": None, "depends_on": None}),
+    edit("nobody is responsible", {"title": "x"}, WAITING, check=found("owner_assigned")),
+    edit("nobody is responsible, German", {"title": "x"}, WAITING, headers=GERMAN, check=found("owner_assigned")),
+    edit("open steps", {"status": "completed"}, DECISION, check=found("checklist_closed", "decision_recorded")),
+    edit("open steps, German", {"status": "completed"}, DECISION, headers=GERMAN),
+    edit("a day there is not", {"due_date": "2026-02-31"}, expect=422),
+    edit("a day there is not, German", {"due_date": "2026-02-31"}, expect=422, headers=GERMAN),
+    edit("a day of another shape", {"due_date": "31.12.2026"}, expect=422, by="python"),
+    edit("a person", {"responsible_id": "Polier"}, leaves=None),
+    edit("the same person", {"responsible_id": "Polier"}, READY, leaves=None, again=200),
+    edit("nobody", {"responsible_id": None}, READY, check=found("owner_assigned")),
+    edit("a contact with an account", {"title": "t", "assignee_contact_id": WORKER, "metadata": {"k": 1}},
+         leaves=None, check=lambda body: body["metadata"]["assignee_name"] == "Jörg Maier"),
+    edit("a contact in place of a person", {"responsible_id": "x", "assignee_contact_id": FIRM}, READY,
+         check=lambda body: body["responsible_id"] is None),
+    edit("no contact", {"assignee_contact_id": None}),
+    edit("a contact of another", {"assignee_contact_id": THEIRS}, expect=404, by="python"),
+    edit("a contact out of use", {"assignee_contact_id": GONE}, expect=422, by="python"),
+    edit("any contact for an administrator", {"assignee_contact_id": THEIRS}, who="admin"),
+    edit("waiting for itself", {"depends_on": OPEN}, expect=400, by="python"),
+    edit("a circle", {"depends_on": WAITING}, expect=400, by="python"),
+    edit("waiting for another project", {"depends_on": FOREIGN}, expect=400, by="python"),
+    edit("a move that is none", {"status": "draft"}, WAITING, 400, by="python"),
+    edit("the same status", {"status": "open"}),
+    edit("a completed one", {"title": "x"}, DONE, 400, by="python"),
+    edit("opened again", {"status": "open", "title": "x"}, DONE),
+    edit("no title", {"title": " "}, expect=422, by="python"),
+    edit("a step without words", {"checklist": [{"id": "1"}]}, expect=422, by="python"),
+    edit("a null status", {"status": None}, expect=0, by="python", leaves=None),
+    edit("the own private task", {"title": "x"}, PRIVATE, who="ben"),
+    edit("a private task of somebody else", {"title": "x"}, PRIVATE, 404),
+    edit("foreign", {"title": "x"}, FOREIGN, 404, who="stranger"),
+    edit("unknown", {"title": "x"}, UNKNOWN, 404),
+    edit("by a viewer", {"title": "x"}, expect=403, who="viewer"),
+    edit("four at once", {"title": "x"}, together=4, leaves=None),
+    complete("with a result", OPEN, {"result": " fertig "}),
+    complete("without one", READY, {}, check=found()),
+    complete("a decision not told", DECISION, {"result": ""}, check=found("checklist_closed", "decision_recorded")),
+    complete("no body", OPEN, None, by="python"),
+    complete("waiting", WAITING, {}, 409, by="python"),
+    complete("already", DONE, {}, 400, by="python"),
+    complete("a long result", OPEN, {"result": "x" * 2001}, 422, by="python"),
+    complete("a private task of somebody else", PRIVATE, {}, 404),
+    complete("foreign", FOREIGN, {}, 404, who="stranger"),
+    complete("by a viewer", OPEN, {}, 403, who="viewer"),
+    one("deleted", "DELETE", OPEN, 204, who="manager", leaves={f"DELETE {ROW}": 1, **heard(1)}),
+    one("deleted twice", "DELETE", READY, 204, who="manager", again=404, leaves=None),
+    one("deleted by an editor", "DELETE", OPEN, 403),
+    one("deleted, private of somebody else", "DELETE", PRIVATE, 404, who="manager"),
+    one("deleted, foreign", "DELETE", FOREIGN, 404, who="manager"),
+    one("deleted, unknown", "DELETE", UNKNOWN, 404, who="manager"),
+]  # fmt: skip

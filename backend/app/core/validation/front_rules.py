@@ -43,6 +43,7 @@ SETS: dict[str, tuple[str, str] | list[tuple[str, str]]] = {
     "mine_blast": ("app.modules.mine_survey.validators", "BLAST_RULES"),
     "surfaces_volumes": ("app.modules.surfaces_volumes.validators", "VOLUME_RULES"),
     "submittal": ("app.modules.submittals.rules", "SUBMITTAL_RULES"),
+    "tasks": ("app.modules.tasks.validators", "TASKS_RULES"),
     "temporary_works": ("app.modules.temporary_works.validators", "TEMPORARY_WORKS_RULES"),
     "transmittals": ("app.modules.transmittals.validators", "TRANSMITTALS_RULES"),
     "schedule_delay": ("app.modules.schedule_advanced.validators", "DELAY_RULES"),

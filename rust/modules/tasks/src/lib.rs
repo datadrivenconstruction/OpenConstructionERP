@@ -1,11 +1,13 @@
 //! Tasks: the list of a project, the user's own tasks and one task.
 
+mod one;
+mod rules;
 mod stats;
 mod write;
 
 use http::{Method, StatusCode};
 use oe_core::{
-    Access, Ctx, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop,
+    Access, Ctx, Finding, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop,
     json::{list, one_decimal, record, texts, truthy},
     moment, projects,
     text::{guid, id, py_strip, search},
@@ -25,7 +27,7 @@ pub fn module() -> Module {
         permission: Some(permission),
         reason: "the handler takes only the tasks of the user's projects",
     };
-    stats::add(Module::new("tasks"))
+    one::routes(stats::add(Module::new("tasks")))
         .write_body(
             "delete_many",
             Method::POST,
@@ -127,7 +129,7 @@ struct Task {
     /// Python has no value for it yet.
     blocked_by_count: u8,
     /// Filled only after a write.
-    validation_warnings: [&'static str; 0],
+    validation_warnings: Vec<Finding>,
 }
 
 /// The finished share of a checklist in percent.
@@ -176,7 +178,7 @@ impl Task {
             created_at: row.created_at,
             updated_at: row.updated_at,
             blocked_by_count: 0,
-            validation_warnings: [],
+            validation_warnings: Vec::new(),
         })
     }
 }
