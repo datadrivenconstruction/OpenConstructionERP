@@ -140,7 +140,8 @@ requests at once where Python loses a change.
 
 A push to `wip/rust-**` gets the quick check: every case of the modules the branch changed or can
 reach (`choose.py`), and the time of the routes of the changed ones. It says "QUICK ... not enough to
-join". `main`, `wip/rust-base-**` and a manual start without modules get the full comparison in parallel parts, and
+join". `main`, `wip/rust-base-**` and a manual start without modules get the full comparison in parallel parts
+(`workers.py` runs four on each machine, split by `seconds.json`; a part that is cut off still reports the modules it finished), and
 `complete.py` fails unless every route was compared and every read timed exactly once. The quick
 check of modules you name is `gh workflow run rust.yml --ref <branch> -f only=ncr,rfi`, or `--only
 ncr,rfi --rounds 12` on your own servers.
