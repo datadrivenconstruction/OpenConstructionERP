@@ -13,10 +13,10 @@ use serde_json::{Map, Value};
 
 use crate::{TYPES, generated::*};
 
-const MISSING: Stop = Stop::Forward("Python words this refusal");
+pub(crate) const MISSING: Stop = Stop::Forward("Python words this refusal");
 
 /// The types that only the staffing file takes.
-const PERSONNEL: [&str; 8] = [
+pub(crate) const PERSONNEL: [&str; 8] = [
     "employment_contract",
     "work_permit",
     "residence_permit",
@@ -32,18 +32,18 @@ fn done(change: Change, reply: Reply) -> Written {
 }
 
 /// A type that a requirement of the register may ask for.
-fn register_type(value: &Value) -> Option<String> {
+pub(crate) fn register_type(value: &Value) -> Option<String> {
     let sent = stripped(1, 64)(value)?;
     let known = TYPES.iter().any(|row| row[0] == sent) && !PERSONNEL.contains(&sent.as_str());
     known.then_some(sent)
 }
 
-fn holder_kind(value: &Value) -> Option<String> {
+pub(crate) fn holder_kind(value: &Value) -> Option<String> {
     stripped(1, 16)(value).filter(|kind| kind == "person" || kind == "company")
 }
 
 /// The project that the record `$1` of the path is filed under, locked, if the caller can reach it.
-async fn filed(
+pub(crate) async fn filed(
     ctx: &Ctx,
     user: &Principal,
     change: &mut Change,
@@ -57,7 +57,7 @@ async fn filed(
     Ok(project)
 }
 
-const CREDENTIAL_PROJECT: &str = concat!(
+pub(crate) const CREDENTIAL_PROJECT: &str = concat!(
     "SELECT t.project_id FROM oe_credentials_credential t WHERE t.id = $1 AND ",
     crate::in_register!(),
     " FOR UPDATE"

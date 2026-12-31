@@ -229,3 +229,47 @@ CASES += [
 CASES += [
     as_sent(CASES, "new requirement", "metadata"),
 ]
+
+
+# -- Registering, changing and bringing up to date --
+
+BRING_UP = ROOT + "refresh-statuses/"
+ONE_HELD = "/api/v1/credentials/{credential_id}/"
+NEW = {"project_id": "{shared}", "holder_name": " Greta Ü ", "credential_type": "certification"}
+BASE["PATCH " + ONE_HELD] = ONE.format(CREDENTIALS[0])
+BODY = {"POST " + ROOT: NEW, "PATCH " + ONE_HELD: {"holder_name": "Changed"}}
+QUERY = {"POST " + BRING_UP: "project_id={shared}"}
+ADDED = {f"INSERT {CREDENTIAL}": 1}
+EDITED = {f"UPDATE {CREDENTIAL}": 1}
+FULL = {
+    "holder_kind": "company", "holder_user_id": UNKNOWN, "discipline": "crane", "authority": "TÜV",
+    "identifier": "N 1", "jurisdiction": "DE", "issued_at": "2026-01-01", "valid_until": "2099-05-06",
+    "notify_days_before": 0, "notification_obligation_days": 5, "notification_trigger": "lapse",
+    "status": "suspended", "notes": "ü", "metadata": {"z": 1, "a": 2},
+}  # fmt: skip
+RUN_OUT = {"valid_until": "2020-01-01"}
+CASES += [
+    write("POST", "new credential", ROOT, NEW, 201, leaves=ADDED),
+    write("POST", "new credential with every field", ROOT, NEW | FULL, 201, leaves=ADDED),
+    write("POST", "new credential that has run out", ROOT, NEW | RUN_OUT, 201, leaves=None),
+    write("POST", "new credential twice", ROOT, NEW, 201, again=201, leaves={f"INSERT {CREDENTIAL}": 2}),
+    refused("POST", "new credential for a personnel document", ROOT, NEW | {"credential_type": "visa"}, 400),
+    refused("POST", "new credential of no status", ROOT, NEW | {"status": "expired"}, 422),
+    refused("POST", "new credential that ends before it starts", ROOT, NEW | RUN_OUT | {"issued_at": "2021-01-01"}, 422),
+    refused("POST", "new credential as viewer", ROOT, NEW, 403, who="viewer"),
+    refused("POST", "new credential from outside", ROOT, NEW | {"project_id": "{foreign}"}, 404, who="stranger"),
+    write("PATCH", "amend a credential", ONE.format(CREDENTIALS[0]), {"holder_name": "N", "metadata": {"b": 1}},
+          leaves=EDITED),  # fmt: skip
+    write("PATCH", "amend no field", ONE.format(CREDENTIALS[0]), {}, leaves=EDITED),
+    write("PATCH", "a credential that runs out", ONE.format(CREDENTIALS[0]), RUN_OUT | {"issued_at": None},
+          leaves=None),  # fmt: skip
+    refused("PATCH", "a revoked one reinstated", ONE.format(CREDENTIALS[7]), {"status": "active"}, 400),
+    refused("PATCH", "an end before the start", ONE.format(CREDENTIALS[0]), RUN_OUT, 400),
+    refused("PATCH", "a personnel document amended", ONE.format(CREDENTIALS[8]), {"holder_name": "N"}, 404),
+    refused("PATCH", "no such credential", ONE.format(UNKNOWN), {"holder_name": "N"}, 404),
+    refused("PATCH", "a foreign credential", ONE.format(MADE.format(40)), {"holder_name": "N"}, 404, who="stranger"),
+    write("POST", "statuses brought up to date", BRING_UP + "?project_id={shared}", leaves=None),
+    write("POST", "nothing left to bring up", BRING_UP + "?project_id={shared}", again=200, leaves=None),
+    refused("POST", "statuses as viewer", BRING_UP + "?project_id={shared}", None, 403, who="viewer"),
+    refused("POST", "statuses of a foreign project", BRING_UP + "?project_id={foreign}", None, 404, who="stranger"),
+]

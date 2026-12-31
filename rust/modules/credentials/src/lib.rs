@@ -69,6 +69,30 @@ pub fn module() -> Module {
             write::delete_credential,
         )
         .write_body(
+            "create_credential",
+            Method::POST,
+            "/api/v1/credentials/",
+            Access::ProjectInBody { permission: Some("credentials.create"), rule: Rule::Shared },
+            State::On,
+            alerts::create_credential,
+        )
+        .write_body(
+            "update_credential",
+            Method::PATCH,
+            "/api/v1/credentials/{credential_id}/",
+            by_record("credentials.update"),
+            State::On,
+            alerts::update_credential,
+        )
+        .write(
+            "refresh_statuses",
+            Method::POST,
+            "/api/v1/credentials/refresh-statuses/",
+            Access::Project { permission: Some("credentials.update"), rule: Rule::Shared },
+            State::On,
+            alerts::refresh_statuses,
+        )
+        .write_body(
             "verify_credential",
             Method::POST,
             "/api/v1/credentials/{credential_id}/verify/",
@@ -240,6 +264,7 @@ macro_rules! credential {
 }
 
 // After the macros it uses.
+mod alerts;
 mod left;
 
 #[derive(Debug, Serialize, FromRow)]
