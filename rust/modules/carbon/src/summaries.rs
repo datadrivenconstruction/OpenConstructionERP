@@ -12,7 +12,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::{
-    inventory,
+    alternatives, inventory,
     records::{ActivityOut, EPDRecordResponse, activity_out, epd_record_response},
 };
 
@@ -28,6 +28,13 @@ pub(crate) fn declare(module: Module) -> Module {
         .get("list_epd", "/api/v1/carbon/epd", signed, State::On, list_epd)
         .get("get_epd", "/api/v1/carbon/epd/{epd_id}", shared, State::On, get_epd)
         .get("inventory_totals", "/api/v1/carbon/inventories/{inventory_id}/totals", of_inventory, State::On, totals)
+        .get(
+            "inventory_alternatives",
+            "/api/v1/carbon/inventories/{inventory_id}/alternatives",
+            of_inventory,
+            State::On,
+            alternatives::read,
+        )
         .get("target_progress", "/api/v1/carbon/targets/{target_id}/progress", of_target, State::On, progress)
         .get("project_dashboard", "/api/v1/carbon/dashboard", of_project, State::On, dashboard)
         .get("limits", "/api/v1/carbon/limits", signed, State::On, limits)

@@ -49,6 +49,7 @@ LIMITS = ROOT + "limits"
 ACTIVITIES = ROOT + "company/activities"
 #: An inventory of the shared project with nothing booked on it.
 BARE = "6f1c0d0e-0000-4000-8000-000000000003"
+COMPARING = "6f1c0d0e-0000-4000-8000-000000000004"
 #: Spellings of a stage that only Python reads or refuses.
 ODD = ("stage=%C3%BC", "stage=no%20such%20text", "stage=%25", "stage=")
 
@@ -212,6 +213,53 @@ async def leave(world: World) -> None:
             world.objects[key] = id
 
 
+async def comparisons(world: World) -> None:
+    """A kind of material of its own: products of everybody, of ann and of ben, and entries that use one."""
+    start = datetime(2018, 1, 1, tzinfo=UTC)
+    await world.add(
+        "oe_carbon_inventory", id=COMPARING, project_id=world.projects["shared"], name="To compare",
+        scope="cradle_to_gate", status="draft", created_at=start,
+    )  # fmt: skip
+    products = (
+        ("used", "ice", None, "0.300000"),
+        ("lighter", "ice", None, "0.170000"),
+        ("heavier", "ec3", None, "0.700001"),
+        ("nothing", "ice", None, "0"),
+        ("twin", "ice", None, "0.170000"),
+        ("ann", "custom", "ann", "-0.250000"),
+        ("ben", "custom", "ben", "0.100000"),
+        ("nobody", "custom", None, "0.200000"),
+    )
+    for at, (name, source, who, weight) in enumerate(products):
+        made = await world.add(
+            "oe_carbon_epd_record", epd_id=f"CMP-{name}", source=source, tenant_id=who and world.people[who],
+            material_class="comparison", product_name=name, region="", declared_unit="kg",
+            gwp_a1a3=Decimal(weight), created_at=start + timedelta(days=at),
+        )  # fmt: skip
+        if name == "used":
+            used = made
+    factors = {
+        name: await world.add(
+            "oe_carbon_material_factor", epd_id=epd, unit_for_factor="kg", region="", confidence="low",
+            created_at=start,
+        )
+        for name, epd in (("declared", used), ("undeclared", None))
+    }  # fmt: skip
+    for name, factor, value, carbon in (
+        ("even", "declared", "0.300000", "4500"),
+        ("uneven", "declared", "0.300700", "1000.123457"),
+        ("weightless", "declared", "0.300000", "0"),
+        ("unfactored", "declared", "0", "12.5"),
+        ("undeclared", "undeclared", "0.3", "3"),
+        ("bare", None, "0.3", "3"),
+    ):
+        world.objects[f"compare_{name}"] = await world.add(
+            "oe_carbon_embodied_entry", inventory_id=COMPARING, factor_id=factor and factors[factor], stage="c2",
+            description=name, source="manual", unit="kg", quantity=Decimal(1), factor_value_used=Decimal(value),
+            carbon_kg=Decimal(carbon), created_at=start,
+        )  # fmt: skip
+
+
 async def seed(world: World) -> None:
     # Python sorts company reports by year alone, so two of one year come in no fixed order.
     for at, row in enumerate(ROWS["oe_carbon_company_report"]):
@@ -275,6 +323,7 @@ async def seed(world: World) -> None:
             created_at=start + timedelta(days=i),
             **row,
         )
+    await comparisons(world)
     for i, (who, status) in enumerate((("ann", "confirmed"), ("ann", "suggested"), ("ben", "confirmed"))):
         await world.add(
             "oe_carbon_company_activity",
@@ -1041,9 +1090,41 @@ ENTRY_WRITES = [
     post("activity: a bad month", ACTIVITIES, {**_PLAIN, "period": "2030-13"}, _ACTIVE, 422, by="python"),
     post("activity: without the right", ACTIVITIES, _PLAIN, _ACTIVE, 403, who="nobody"),
 ]
+ALTERNATIVES = ROOT + f"inventories/{COMPARING}/alternatives?entry_id="
+
+
+def savings(count: int) -> object:
+    return lambda body: (
+        len(body["options"]) == count
+        and [row["savings_pct"] for row in body["options"]]
+        == sorted((row["savings_pct"] for row in body["options"]), reverse=True)
+    )
+
+
+COMPARED = [
+    Case("products to choose from", ALTERNATIVES + "{compare_even}", check=savings(5)),
+    Case("products of an uneven amount", ALTERNATIVES + "{compare_uneven}", check=savings(5)),
+    Case("products for another user", ALTERNATIVES + "{compare_even}", who="ben", check=savings(5)),
+    Case("products for an entry without weight", ALTERNATIVES + "{compare_weightless}", by="python"),
+    Case("products for an entry without a factor", ALTERNATIVES + "{compare_unfactored}", check=savings(5)),
+    Case("no product declared", ALTERNATIVES + "{compare_undeclared}", check=savings(0)),
+    Case("no material", ALTERNATIVES + "{compare_bare}", check=savings(0)),
+    Case("an entry of another inventory", ALTERNATIVES + RECORD["shared"], expect=404),
+    Case("an unknown entry", ALTERNATIVES + UNKNOWN, expect=404),
+    Case("no entry named", ALTERNATIVES.partition("?")[0], expect=422, by="python"),
+    Case("an entry that is no id", ALTERNATIVES + "x", expect=422, by="python"),
+    Case(
+        "products of a foreign inventory",
+        ROOT + f"inventories/{RECORD['foreign']}/alternatives?entry_id={RECORD['foreign']}",
+        who="stranger",
+        expect=404,
+        by="python",
+    ),
+]
 
 CASES = [
     *COMPUTED,
+    *COMPARED,
     *WRITES,
     *ENTRY_WRITES,
     *(of_the_inventory(case) for case in WRITTEN if not case.path.endswith(ODD)),

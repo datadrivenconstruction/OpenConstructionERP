@@ -9,6 +9,7 @@ use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask::Select, projects, stored::failed,
 };
 
+mod alternatives;
 mod generated;
 mod records;
 mod summaries;
