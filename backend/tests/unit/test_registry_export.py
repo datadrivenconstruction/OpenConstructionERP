@@ -59,6 +59,7 @@ def test_every_file_is_json_and_listed(export: Path) -> None:
 def test_tables_say_what_python_says(export: Path) -> None:
     from app.core.regional_packs import resolve_progress_billing
     from app.core.tax import get_vat_rate
+    from app.core.vat_regimes import regimes_for
     from app.modules.condition.scales import builtin_scales
     from app.modules.guarantees.defaults import defaults_for
     from app.modules.hse_frame.catalogue import shipped_catalogues
@@ -78,6 +79,9 @@ def test_tables_say_what_python_says(export: Path) -> None:
     proposed = resolve_progress_billing(country_code="US")["sub_payment_requirements"]["document_presets"]
     assert table("subcontract_documents")["by_country"]["US"] == proposed
     assert table("vat_rates")["ZA"]["standard"] == str(get_vat_rate("ZA"))
+    egypt = table("vat_regimes")["countries"]["EG"]
+    assert {regime["code"] for regime in egypt} == {regime.code for regime in regimes_for("EG")}
+    assert {regime["tax_code"] for regime in egypt} == {"VAT_CONSTR"}
     assert table("hse_frame_catalogues").keys() == shipped_catalogues().keys()
     assert {body["body"]["id"] for body in table("site_logistics_catalogues").values()} >= {"neutral"}
     rules = table("validation_rules")["temporary_works"]

@@ -215,6 +215,49 @@ def _subcontract_documents() -> dict[str, Any]:
     }
 
 
+def _vat_regimes() -> dict[str, Any]:
+    """The VAT regimes of every country that ships some, in the order a project is offered them."""
+    from app.core.vat_regimes import countries_with_regimes, regimes_for
+    from app.modules.contracts.country_defaults import COUNTRY_ALIASES
+
+    def entry(regime: Any) -> dict[str, Any]:
+        rules = regime.eligibility
+
+        def day(value: Any) -> str | None:
+            return value.isoformat() if value else None
+
+        return {
+            **{
+                name: getattr(regime, name)
+                for name in ("code", "activity", "tax_code", "input_credit", "is_default", "review_status")
+            },
+            "legal_reference": regime.legal_reference,
+            "source_url": regime.source_url,
+            "labels": dict(regime.labels),
+            "conditions": dict(regime.conditions),
+            "base_fraction": str(regime.base_fraction),
+            "effective_from": day(regime.effective_from),
+            "effective_to": day(regime.effective_to),
+            "contract_signed_before": day(rules.contract_signed_before) if rules else None,
+            "required_evidence": list(rules.required_evidence) if rules else [],
+            "subcontract_evidence": list(rules.subcontract_evidence) if rules else [],
+            "evidence_dated_before": day(rules.evidence_dated_before) if rules else None,
+            "scope_increase_ends_regime": bool(rules and rules.scope_increase_ends_regime),
+        }
+
+    return {
+        "aliases": COUNTRY_ALIASES,
+        "countries": {
+            country: [
+                entry(regime)
+                for regime in sorted(regimes_for(country), key=lambda r: (r.activity, not r.is_default, r.code))
+                if regime.country_code.strip().upper() == country
+            ]
+            for country in countries_with_regimes()
+        },
+    }
+
+
 def _vat_rates() -> dict[str, dict[str, str]]:
     """The rates of every country by kind, as text."""
     from app.core import tax
@@ -253,6 +296,7 @@ TABLES: dict[str, Callable[[], Any]] = {
     "subcontract_documents": _subcontract_documents,
     "validation_rules": _validation_rules,
     "vat_rates": _vat_rates,
+    "vat_regimes": _vat_regimes,
 }
 
 

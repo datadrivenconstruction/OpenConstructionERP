@@ -1505,3 +1505,90 @@ CASES += [
     Case("forms, no country", f"{_P}/{VALUED}/payment-forms", check=size(0), before=stands("", '{"country": ""}')),
     Case("forms as the project stands", f"{_P}/{VALUED}/payment-forms", before=moved_back),
 ]
+
+# ── VAT regimes ─────────────────────────────────────────────────────────
+
+_VAT = f"{ROOT}/vat-regimes/?project_id={{shared}}"
+BASE[f"{ROOT}/vat-regimes/"] = _VAT
+_RATES = "oe_i18n_tax_config"
+_WAITS = '{"local_confirmation": {"required": true, "status": "%s"}}'
+
+
+def taxed(country: str | None, *rates: tuple[str, str | None, str | None, str]):  # noqa: ANN201
+    """The project moves to a country whose tax table holds these rates: percent, first day, last day, notes."""
+
+    async def move(world: World) -> None:
+        await stands(country, "{}")(world)
+        await world.db.execute(f"DELETE FROM {_RATES} WHERE tax_name LIKE 'compare %'")
+        for at, (rate, starts, ends, metadata) in enumerate(rates):
+            await world.add(
+                _RATES,
+                country_code="EG",
+                tax_name=f"compare {at}",
+                tax_code="VAT_CONSTR",
+                rate_pct=rate,
+                tax_type="vat",
+                combination="national",
+                effective_from=starts,
+                effective_to=ends,
+                is_default=False,
+                metadata=metadata,
+            )
+
+    return move
+
+
+async def untaxed(world: World) -> None:
+    await world.db.execute(f"DELETE FROM {_RATES} WHERE tax_name LIKE 'compare %'")
+    await moved_back(world)
+
+
+def offers(**rates: str | None):  # noqa: ANN201
+    """The regimes in their order, each with its rate on the whole price."""
+    return lambda body: (
+        [(row["code"].removeprefix("EG_CONSTR_"), row["effective_rate_pct"]) for row in body["regimes"]]
+        == [*rates.items()]
+    )
+
+
+_EGYPT = (("5.0", None, "2025-07-17", "{}"), ("14", "2025-07-18", None, "{}"))
+CASES += [
+    Case(
+        "regimes",
+        f"{_VAT}&on=2026-01-01",
+        check=offers(STANDARD="14", TRANSITIONAL_36="5.04"),
+        before=taxed("EG", *_EGYPT),
+    ),
+    Case("regimes, viewer", f"{_VAT}&on=2026-01-01", who="viewer"),
+    Case("regimes, German", f"{_VAT}&on=2026-01-01", headers={"Accept-Language": "de"}),
+    Case("regimes of today", _VAT, check=size(4)),
+    Case("regimes on the last day", f"{_VAT}&on=2025-07-17", check=offers(SCHEDULE_5="5.0")),
+    Case("regimes on the first day", f"{_VAT}&on=2025-07-18", check=offers(STANDARD="14", TRANSITIONAL_36="5.04")),
+    Case("regimes before all of them", f"{_VAT}&on=2016-09-07", check=offers()),
+    *(Case(f"regimes on {day!r}", f"{_VAT}&on={day}", expect=422, by="python") for day in ("", "2026-02-30", "x")),
+    Case("regimes of no project", f"{ROOT}/vat-regimes/", expect=422, by="python"),
+    Case("regimes of a foreign project", f"{ROOT}/vat-regimes/?project_id={{foreign}}", who="stranger", expect=404),
+    Case("regimes, a role without the permission", _VAT, who="nobody", expect=403),
+    Case(
+        "regimes with two rates",
+        f"{_VAT}&on=2026-01-01",
+        check=offers(STANDARD=None, TRANSITIONAL_36=None),
+        before=taxed("eg", *_EGYPT, ("15", None, None, "{}")),
+    ),
+    Case(
+        "regimes with a rate to be confirmed",
+        f"{_VAT}&on=2026-01-01",
+        check=offers(STANDARD="14.00", TRANSITIONAL_36="5.0400"),
+        before=taxed("EG", ("14.00", None, None, _WAITS % "confirmed"), ("15", None, None, _WAITS % "open")),
+    ),
+    Case(
+        "regimes with a rate that is no number",
+        f"{_VAT}&on=2026-01-01",
+        check=offers(STANDARD=None, TRANSITIONAL_36=None),
+        by="python",
+        before=taxed("EG", ("14 %", None, None, "{}")),
+    ),
+    Case("regimes of a country without any", _VAT, check=shows(country_code="GB", regimes=[]), before=taxed("UK")),
+    Case("regimes of no country", _VAT, check=shows(country_code=None, regimes=[]), before=taxed(None)),
+    Case("regimes as the project stands", _VAT, before=untaxed),
+]

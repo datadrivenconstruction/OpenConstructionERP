@@ -5,6 +5,7 @@
 mod payment;
 mod reads;
 mod records;
+mod regimes;
 mod schedule;
 mod settle;
 mod write;
@@ -30,7 +31,7 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission: PERMISSION, rule: Rule::Shared };
     let by_id = Access::NoProject { permission: PERMISSION, reason: "the handler checks the project of the contract" };
     let catalogue = Access::Permission("contracts.read");
-    reads::add(settling(writes(reads_of(of_project, by_id, catalogue))))
+    regimes::add(reads::add(settling(writes(reads_of(of_project, by_id, catalogue)))))
 }
 
 fn reads_of(of_project: Access, by_id: Access, catalogue: Access) -> Module {
