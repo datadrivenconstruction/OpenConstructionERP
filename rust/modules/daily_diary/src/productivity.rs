@@ -52,7 +52,7 @@ fn measure(body: &Fields, name: &'static str, least: f64, most: f64) -> Result<O
         let value: Num = amount(value)?;
         value.float().ok().filter(|value| (least..=most).contains(value))
     };
-    body.get(name, within)?.optional()?.map(sure).transpose()
+    body.get(name, within)?.optional().map(sure).transpose()
 }
 
 impl Input for Asked {
