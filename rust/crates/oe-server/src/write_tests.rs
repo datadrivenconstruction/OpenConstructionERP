@@ -22,7 +22,8 @@ const SCHEMA: &str = "
     CREATE TABLE oe_activity_log (
         id varchar(36) PRIMARY KEY, created_at timestamptz, updated_at timestamptz, actor_id varchar(36),
         entity_type text, entity_id text, action text, metadata jsonb, ip_address text, user_agent text,
-        request_id text, module text, before_state jsonb, after_state jsonb);
+        request_id text, module text, before_state jsonb, after_state jsonb, from_status text,
+        to_status text, reason text, parent_entity_type text, parent_entity_id text);
     CREATE TABLE oe_core_audit_log (
         id varchar(36) PRIMARY KEY, created_at timestamptz, updated_at timestamptz, action varchar(50),
         entity_type varchar(100), entity_id varchar(36), user_id varchar(36), ip_address varchar(50), details json);

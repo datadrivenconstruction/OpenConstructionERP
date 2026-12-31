@@ -211,8 +211,8 @@ async fn create_payment(ctx: Ctx, user: Principal, sent: NewPayment, mut change:
         action: "created",
         module: None,
         metadata: metadata.as_object().cloned().unwrap_or_default(),
-        reason: Some("Payment recorded via create_payment()".to_owned()),
-    }]);
+    }])
+    .because("Payment recorded via create_payment()".to_owned());
     let reply = Reply::json(&Recorded {
         id: payment,
         invoice_id: sent.invoice,
@@ -397,8 +397,8 @@ async fn record_payment(ctx: Ctx, user: Principal, sent: Settlement, mut change:
         action: "created_with_withholding",
         module: None,
         metadata: metadata.as_object().cloned().unwrap_or_default(),
-        reason: Some("Claim payment recorded with retainage withholding".to_owned()),
-    }]);
+    }])
+    .because("Claim payment recorded with retainage withholding".to_owned());
     let reply = Reply::json(&Recorded {
         id: payment,
         invoice_id: invoice,

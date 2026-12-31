@@ -330,8 +330,8 @@ fn finish(
         action,
         module: None,
         metadata,
-        reason: Some(format!("Payment run {} {action}", run.run_number)),
-    }]);
+    }])
+    .because(format!("Payment run {} {action}", run.run_number));
     Ok(change.done(reply, history, Events::Silent("payment runs publish none")))
 }
 

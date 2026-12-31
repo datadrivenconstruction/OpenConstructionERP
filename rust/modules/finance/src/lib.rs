@@ -3,7 +3,6 @@
 //! lists and the plain writes of the ledger. Files, sheets and approvals stay with Python.
 
 mod aged;
-mod write_more;
 mod books;
 mod budget_sync;
 mod committed;
@@ -15,6 +14,7 @@ mod payments;
 mod position;
 mod reads;
 mod runs;
+mod write_more;
 
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
