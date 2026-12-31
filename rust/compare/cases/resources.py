@@ -26,6 +26,8 @@ TABLES = [
     "oe_resources_certification",
     "oe_resources_skill",
     "oe_resources_resource",
+    "oe_contacts_contact",
+    "oe_tasks_task",
 ]
 ROOT = "/api/v1/resources/"
 EXPIRING, SKILLS = ROOT + "certifications/expiring", ROOT + "skills/"
@@ -62,6 +64,44 @@ async def bookings(world: World) -> None:
             metadata='{"z": 1, "a": [true, null]}',
         )
         world.objects.setdefault(("crane", "pool", "away")[i], unit)
+    # The dispatcher board of 2029: hours left, a task, a linked contact. Nothing else looks that far.
+    contact = await world.add(
+        "oe_contacts_contact",
+        contact_type="subcontractor",
+        first_name="Kim",
+        primary_phone=" +41 44 000 00 00 ",
+        created_by=world.people["ann"],
+        is_platform_user=False,
+        is_active=True,
+    )
+    booked = await world.add(
+        "oe_resources_resource", code="R-BOARD", name="Board", resource_type="crew", contact_id=contact
+    )
+    task = await world.add(
+        "oe_tasks_task",
+        project_id=world.projects["own"],
+        task_type="task",
+        title="Heben",
+        status="open",
+        priority="normal",
+        is_private=False,
+        bim_element_ids=[],
+    )
+    for i, (state, planned, remaining) in enumerate(
+        (("in_progress", "3", None), ("in_progress", "3", "4"), ("completed", "7", None), ("completed", "0", "2"))
+    ):
+        await world.add(
+            "oe_resources_assignment",
+            resource_id=booked,
+            project_id=world.projects["shared" if i < 3 else "foreign"],
+            task_id=task if i < 2 else None,
+            start_at=datetime(2029, 5, 1 + i, 8, tzinfo=UTC),
+            end_at=datetime(2029, 5, 20, 8, tzinfo=UTC),
+            status=state,
+            planned_effort_h=Decimal(planned),
+            remaining_effort_h=None if remaining is None else Decimal(remaining),
+            actual_override_h=Decimal("1.25") if i == 1 else None,
+        )
     crane = world.objects["crane"]
     for level in ("expert", "trainee"):
         await world.add(
@@ -878,4 +918,22 @@ CASES += [
     as_sent(CASES, "a new skill", "metadata"),
     as_sent(CASES, "a certificate that ran out", "metadata"),
     as_sent(CASES, "a new link", "metadata"),
+]
+
+DISPATCH = ROOT + "board/"
+BOARD_MAY, BOARD_2029 = DISPATCH + MAY, DISPATCH + "?start=2029-05-01T00:00:00Z&end=2029-06-01T00:00:00Z"
+CASES += [
+    Case("board", BOARD_MAY),
+    Case("board of figures", BOARD_2029),
+    Case("board of figures, administrator", BOARD_2029, who="admin"),
+    Case("board of figures, a stranger", BOARD_2029, who="stranger"),
+    Case("board of one project", BOARD_2029 + "&project_id={shared}"),
+    Case("board of a foreign project", BOARD_MAY + "&project_id={foreign}", who="stranger", expect=404),
+    Case("board of no project", BOARD_MAY + "&project_id={nowhere}", expect=404),
+    Case("board, an empty window", DISPATCH + "?start=2040-01-01T00:00:00Z&end=2040-02-01T00:00:00Z"),
+    Case(
+        "board, ends first", DISPATCH + "?start=2026-06-01T00:00:00Z&end=2026-05-01T00:00:00Z", expect=400, by="python"
+    ),
+    Case("board, no end", DISPATCH + "?start=2026-05-01T00:00:00Z", expect=422, by="python"),
+    Case("no sign-in board", BOARD_MAY, who=None, expect=401),
 ]

@@ -69,6 +69,8 @@ macro_rules! actual {
     };
 }
 
+pub(crate) use {actual, field_time, reachable};
+
 // ── Actual hours of one booking ──────────────────────────────────────────────
 
 #[derive(FromRow, Serialize)]

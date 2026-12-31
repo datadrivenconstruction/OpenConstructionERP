@@ -6,6 +6,7 @@
 use oe_core::{Ctx, Module, Outcome, Principal, Reply, Stop, ask::Select, stored::failed};
 use time::{Date, Duration, OffsetDateTime};
 
+mod board;
 mod figures;
 mod generated;
 mod histogram;

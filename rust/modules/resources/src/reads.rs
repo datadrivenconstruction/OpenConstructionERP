@@ -46,16 +46,17 @@ pub(crate) fn declare(module: Module) -> Module {
         .get("list_requests", "/api/v1/resources/requests/", project, State::On, list_requests)
         .get("get_request", "/api/v1/resources/requests/{request_id}", record, State::On, get_request)
         .get("get_link", "/api/v1/resources/links/{link_id}", company, State::On, get_link)
+        .get("board", "/api/v1/resources/board/", company, State::On, crate::board::board)
 }
 
 #[derive(Debug, Serialize, FromRow)]
 pub(crate) struct Resource {
-    id: Id,
+    pub(crate) id: Id,
     code: String,
     name: String,
     resource_type: String,
     home_project_id: Option<Id>,
-    contact_id: Option<Id>,
+    pub(crate) contact_id: Option<Id>,
     payroll_ref: Option<String>,
     default_cost_rate: Money,
     currency: String,
@@ -108,14 +109,24 @@ pub(crate) struct Window {
     updated_at: String,
 }
 
+#[derive(Debug, Serialize)]
+pub(crate) struct Effort {
+    pub(crate) actual_h: Money,
+    pub(crate) remaining_h: Option<Money>,
+    pub(crate) forecast_h: Option<Money>,
+    pub(crate) difference_h: Option<Money>,
+    pub(crate) difference_pct: Option<Money>,
+    pub(crate) warnings: Vec<&'static str>,
+}
+
 #[derive(Debug, Serialize, FromRow)]
 pub(crate) struct Assignment {
-    id: Id,
-    resource_id: Id,
+    pub(crate) id: Id,
+    pub(crate) resource_id: Id,
     project_id: Option<Id>,
-    project_name: String,
+    pub(crate) project_name: String,
     task_id: Option<Id>,
-    task_name: String,
+    pub(crate) task_name: String,
     activity_id: Option<Id>,
     work_order_id: Option<String>,
     start_at: String,
@@ -127,7 +138,7 @@ pub(crate) struct Assignment {
     actual_override_h: Option<Money>,
     /// Filled by the board only.
     #[sqlx(skip)]
-    effort: Option<()>,
+    pub(crate) effort: Option<Effort>,
     priority: i32,
     cost_rate: Money,
     currency: String,
