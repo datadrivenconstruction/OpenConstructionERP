@@ -24,9 +24,7 @@ BASE = {ROOT + "/stockpiles/{stockpile_id}": f"{ROOT}/stockpiles/{SAND}"}
 SHARED = ROOT + "/projects/{shared}"
 
 
-async def pile(
-    world: World, id: str, project: str, code: str, **values: object
-) -> None:
+async def pile(world: World, id: str, project: str, code: str, **values: object) -> None:
     row = {
         "name": "Pile",
         "material": "",
@@ -77,9 +75,7 @@ async def survey(
     )
 
 
-async def adjustment(
-    world: World, of: str, pile: str, minutes: int, **values: object
-) -> None:
+async def adjustment(world: World, of: str, pile: str, minutes: int, **values: object) -> None:
     row = {
         "delta_t": Decimal("-8.50"),
         "status": "proposed",
@@ -177,9 +173,7 @@ async def seed(world: World) -> None:
         **compared("200.000", "-40.00", "-20.00"),
         density_source="supplier",
     )
-    await survey(
-        world, SURVEYS[4], GRAVEL, "shared", 6, 0, **compared("150.000", "9.75", "6.50")
-    )
+    await survey(world, SURVEYS[4], GRAVEL, "shared", 6, 0, **compared("150.000", "9.75", "6.50"))
     await survey(world, SURVEYS[5], FOREIGN, "foreign", 6, 0)
     await survey(
         world,
@@ -211,9 +205,7 @@ async def seed(world: World) -> None:
     await adjustment(world, SURVEYS[4], GRAVEL, 1, id=ID.format(81))
     for number in range(200):
         id = ID.replace("5a5d5a5d", f"{number:08x}")
-        await pile(
-            world, id.format(70), "foreign", f"M-{number}", book_tonnes=Decimal("1.500")
-        )
+        await pile(world, id.format(70), "foreign", f"M-{number}", book_tonnes=Decimal("1.500"))
         await survey(
             world,
             id.format(71),
@@ -224,9 +216,11 @@ async def seed(world: World) -> None:
             **compared("1.500", "158.50", "9999.99"),
         )
     world.objects |= {"survey_id_shared": SURVEYS[2], "survey_id_foreign": SURVEYS[5]}
+    world.objects |= {"stockpile_id_shared": BARE, "stockpile_id_foreign": FOREIGN}
     for number, place in enumerate(("own", "company", "archived"), 60):
         await pile(world, ID.format(number), place, "SP-900")
         world.objects[f"survey_id_{place}"] = ID.format(number + 10)
+        world.objects[f"stockpile_id_{place}"] = ID.format(number)
         await survey(world, ID.format(number + 10), ID.format(number), place, 5, number)
     # A measured tonnage that is the book stock, for "nothing to adjust".
     await pile(world, ID.format(80), "own", "SP-901")
@@ -271,15 +265,11 @@ CASES = [
     Case("in German", SHARED + "/stockpiles?locale=de"),
     Case("in German without a finding", SHARED + "/stockpiles?locale=de&limit=1"),
     Case("in English", SHARED + "/stockpiles?locale=en"),
-    Case(
-        "a project of another user", ROOT + "/projects/{foreign}/stockpiles", who="ben"
-    ),
+    Case("a project of another user", ROOT + "/projects/{foreign}/stockpiles", who="ben"),
     Case(
         "one pile",
         f"{ROOT}/stockpiles/{SAND}",
-        check=lambda body: (
-            [len(row["findings"]) for row in body["surveys"]] == [1, 1, 1, 1]
-        ),
+        check=lambda body: [len(row["findings"]) for row in body["surveys"]] == [1, 1, 1, 1],
     ),
     Case(
         "a survey at the tolerance",
@@ -423,9 +413,7 @@ def creating(
     return write(f"new pile: {name}", PILES, body, expect, rows, "POST", **how)
 
 
-def surveying(
-    name: str, body: object, expect: int = 201, of: str = SAND, **how: Any
-) -> Case:
+def surveying(name: str, body: object, expect: int = 201, of: str = SAND, **how: Any) -> Case:
     return write(
         f"new survey: {name}",
         SURVEYS_OF.format(of),
@@ -439,9 +427,7 @@ def surveying(
 
 def cancelling(name: str, id: str, expect: int = 200, **how: Any) -> Case:
     rows = {"UPDATE oe_stockpile_adjustment": 1}
-    return write(
-        f"cancel: {name}", CANCEL.format(id), None, expect, rows, "POST", **how
-    )
+    return write(f"cancel: {name}", CANCEL.format(id), None, expect, rows, "POST", **how)
 
 
 CASES += [
@@ -460,9 +446,7 @@ CASES += [
         },
     ),
     creating("no name", {"material": "x"}, 422, by="python"),
-    creating(
-        "a negative book", {"name": "Kies", "book_tonnes": -0.0001}, 422, by="python"
-    ),
+    creating("a negative book", {"name": "Kies", "book_tonnes": -0.0001}, 422, by="python"),
     creating("a viewer", {"name": "Kies"}, 403, who="viewer"),
     creating("a stranger", {"name": "Kies"}, 404, who="stranger"),
     creating(
@@ -502,13 +486,9 @@ CASES += [
         PILE_SET,
     ),
     write("pile: a viewer", PILE.format(SAND), {"note": "x"}, 403, {}, who="viewer"),
-    write(
-        "pile: a stranger", PILE.format(SAND), {"note": "x"}, 404, {}, who="stranger"
-    ),
+    write("pile: a stranger", PILE.format(SAND), {"note": "x"}, 404, {}, who="stranger"),
     write("pile: of another project", PILE.format(FOREIGN), {"note": "x"}, 404, {}),
-    write(
-        "pile: unknown", PILE.format(ID.format(99)), {"note": "x"}, 404, {}, by="python"
-    ),
+    write("pile: unknown", PILE.format(ID.format(99)), {"note": "x"}, 404, {}, by="python"),
     surveying("typed", TYPED),
     surveying(
         "today, without a book",
@@ -524,13 +504,9 @@ CASES += [
         NEW_SURVEY,
         "POST",
     ),
-    surveying(
-        "two sources", {**TYPED, "pile_surface_id": ID.format(99)}, 422, by="python"
-    ),
+    surveying("two sources", {**TYPED, "pile_surface_id": ID.format(99)}, 422, by="python"),
     surveying("no density", {"volume_m3": 1}, 422, by="python"),
-    surveying(
-        "a volume of nothing", {"volume_m3": 0, "density_t_m3": 1.6}, 422, by="python"
-    ),
+    surveying("a volume of nothing", {"volume_m3": 0, "density_t_m3": 1.6}, 422, by="python"),
     surveying("a viewer", TYPED, 403, who="viewer"),
     surveying("a stranger", TYPED, 404, who="stranger"),
     surveying("of another project", TYPED, 404, of=FOREIGN),
@@ -555,12 +531,8 @@ CASES += [
         200,
         {**SURVEY_SET, "UPDATE oe_stockpile_adjustment": 1},
     ),
-    write(
-        "survey: booked", ONE.format(SURVEYS[1]), {"note": "x"}, 409, {}, by="python"
-    ),
-    write(
-        "survey: a viewer", ONE.format(SURVEYS[2]), {"note": "x"}, 403, {}, who="viewer"
-    ),
+    write("survey: booked", ONE.format(SURVEYS[1]), {"note": "x"}, 409, {}, by="python"),
+    write("survey: a viewer", ONE.format(SURVEYS[2]), {"note": "x"}, 403, {}, who="viewer"),
     write(
         "survey: a stranger",
         ONE.format(SURVEYS[2]),

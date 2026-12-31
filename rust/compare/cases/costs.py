@@ -237,6 +237,9 @@ async def lines(world: World) -> None:
 
 async def seed(world: World) -> None:
     await jobs(world)
+    # A price belongs to no project, so the standard cases use one for all.
+    for project in ("own", "shared", "company", "foreign", "archived"):
+        world.objects[f"item_id_{project}"] = fixed("variants")
     catalogs = {
         who: await world.add(
             "oe_costs_catalog", id=fixed(f"catalogue of {who}"), name=who, currency="EUR", created_by=world.people[who]

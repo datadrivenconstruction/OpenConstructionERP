@@ -105,11 +105,11 @@ async def seed(world: World) -> None:
             metadata="{}",
         )
 
-    await contract(BARE_GATE, "G-1", "guarantees_case", "{}")
-    await contract(NEEDS, "G-2", "guarantees_case", '{"performance_security_required": true}')
-    await contract(HELD, "G-3", "guarantees_case", '{"performance_security_required": false}')
-    await contract(LEGACY, "G-4", "guarantees_case", "{}")
-    await contract(FOREIGN_CONTRACT, "G-5", "foreign", "{}")
+    await contract(BARE_GATE, "GUA-1", "guarantees_case", "{}")
+    await contract(NEEDS, "GUA-2", "guarantees_case", '{"performance_security_required": true}')
+    await contract(HELD, "GUA-3", "guarantees_case", '{"performance_security_required": false}')
+    await contract(LEGACY, "GUA-4", "guarantees_case", "{}")
+    await contract(FOREIGN_CONTRACT, "GUA-5", "foreign", "{}")
     await add(
         "oe_contracts_security",
         ID.format(801),

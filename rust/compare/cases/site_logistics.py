@@ -56,7 +56,7 @@ async def board(world: World, name: str) -> None:
                 **limits,
             )
         )
-    world.objects[f"gate_{name}"] = gates[0]
+    world.objects[f"gate_{name}"] = world.objects[f"gate_id_{name}"] = gates[0]
     bill = await world.add(
         "oe_boq_boq", project_id=project, name="LV", description="", status="draft", is_locked=False, metadata="{}"
     )
@@ -313,11 +313,42 @@ async def seed(world: World) -> None:
                     "oe_site_logistics_laydown_zone", project_id=project, name=zone, site_area_id=area, metadata="{}"
                 )
                 world.objects.setdefault(f"zone_{name}", row)
+                world.objects.setdefault(f"zone_id_{name}", row)
         if name != "own":
             await board(world, name)
             await registers(world, name)
     await bill(world)
     await records(world)
+    await record_of_each(world)
+
+
+async def record_of_each(world: World) -> None:
+    """The records the standard cases delete, one of each kind in every project."""
+    objects = world.objects
+    for param, name in (
+        ("demand", "demand"),
+        ("transport", "transport_planned"),
+        ("permit", "permit_draft"),
+        ("case", "customs_open"),
+        ("issue", "complaint"),
+        ("entry", "entry"),
+    ):
+        objects[f"{param}_id_shared"] = objects[name]
+    for name in ("own", "foreign", "company", "archived"):
+        of = {"project_id": world.projects[name]}
+        if name == "own":
+            objects["gate_id_own"] = await world.fill("oe_site_logistics_gate", name="Tor", **of)
+        stage = await world.fill("oe_site_logistics_stage", code="S9", state="planned", **of)
+        booked = await world.fill("oe_site_logistics_transport", transport_kind="truck", state="planned", **of)
+        for param, table, values in (
+            ("demand", "media_demand", {"stage_id": stage, "media_kind": "gas"}),
+            ("transport", "transport", {"transport_kind": "truck", "state": "planned"}),
+            ("permit", "transport_permit", {"transport_id": booked, "permit_kind": "oversize", "state": "draft"}),
+            ("case", "customs_case", {"incoterm": "DAP", "state": "open"}),
+            ("issue", "neighbour_issue", {"kind": "noise", "reported_on": date(2026, 2, 2), "state": "closed"}),
+            ("entry", "coordination", {"entry_date": date(2026, 2, 2), "body": "police"}),
+        ):
+            objects[f"{param}_id_{name}"] = await world.fill(f"oe_site_logistics_{table}", **of, **values)
 
 
 def delete(name: str, area: str, expect: int, who: str = "manager", **how: Any) -> Case:
@@ -371,7 +402,7 @@ def reads() -> list[Case]:
     for path in LISTS:
         cases += [
             Case(path, path + "?project_id={shared}"),
-            Case(f"nothing planned, {path}", path + "?project_id={own}", who="lead"),
+            Case(f"nothing planned, {path}", path + "?project_id={mine}"),
             Case(f"no project, {path}", path, expect=422, by="python"),
         ]
     for tail in REGISTERS:
@@ -393,7 +424,7 @@ def reads() -> list[Case]:
         coverage = ROOT + "bill-coverage" + slash + "?project_id="
         cases += [
             Case(f"bill coverage{slash}", coverage + "{shared}", check=lambda body: body["detached_line_count"] >= 1),
-            Case(f"bill coverage, nothing planned{slash}", coverage + "{own}", who="lead"),
+            Case(f"bill coverage, nothing planned{slash}", coverage + "{mine}"),
             Case(f"bill coverage, foreign{slash}", coverage + "{foreign}", who="stranger", expect=404),
             Case(f"bill coverage, no permission{slash}", coverage + "{shared}", who="nobody", expect=403),
         ]

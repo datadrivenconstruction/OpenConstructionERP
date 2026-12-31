@@ -27,7 +27,8 @@ async def seed(world: World) -> None:
     for n, current in ((2, True), (1, True), (3, False)):
         await world.add(
             "oe_documents_sheet",
-            project_id=project,
+            # Not in the project whose sheets the cases of documents count.
+            project_id=world.projects["company"],
             document_id=UNKNOWN,
             page_number=n,
             is_current=current,
@@ -179,7 +180,10 @@ CASES = [
         "members/options with inspections",
         ROOT + "members/options?project_id={company}",
         who="lead",
-        check=lambda body: [row["inspection_number"] for row in body["inspections"]] == ["INS-002", "INS-001"],
+        check=lambda body: (
+            (len(body["sheets"]), [row["inspection_number"] for row in body["inspections"]])
+            == (2, ["INS-002", "INS-001"])
+        ),
     ),
     refused("members/options"),
     *both("imports", "?project_id={shared}"),

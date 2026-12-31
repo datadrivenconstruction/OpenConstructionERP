@@ -17,6 +17,8 @@ enterprise_workflows oe_boq_boq 1
 file_references oe_file_reference 1
 haul_tickets oe_site_logistics_delivery 6
 hse_advanced oe_safety_incident 1
+interface_management oe_interface_mgmt_interface 3
+issues oe_documents_share_link 1
 leasing oe_documents_document 2
 match_elements oe_bim_model 2
 measurement_book oe_boq_boq 1
