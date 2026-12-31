@@ -161,6 +161,8 @@ pub enum History {
     Full(Box<Entry>),
     /// Such a row for each of several parts of one change.
     Each(Vec<Entry>),
+    /// What one change adds in several steps, in this order.
+    Several(Vec<Self>),
     /// Python writes none for this change either. The text says so.
     Silent(&'static str),
 }
@@ -195,6 +197,7 @@ impl History {
             Self::Rows(rows) => rows.into_iter().map(Entry::of).collect(),
             Self::Moved { row, from, to } => vec![Entry { from: Some(from), to: Some(to), ..Entry::of(row) }],
             Self::Full(entry) => vec![*entry],
+            Self::Several(steps) => steps.into_iter().flat_map(Self::rows).collect(),
             Self::Under { kind, id, history } => with(history, &|row| row.parent = Some((kind, id.clone()))),
             Self::Because { reason, history } => with(history, &|row| row.reason = Some(reason.clone())),
             Self::Between { before, after, history } => with(history, &|row| {
@@ -479,6 +482,8 @@ mod tests {
         let full = Entry { reason: Some("sent".into()), ..Entry::of(row()) };
         assert_eq!(History::Full(Box::new(full)).rows()[0].reason.as_deref(), Some("sent"));
         assert!(History::Silent("none").rows().is_empty());
+        let steps = vec![History::Rows(vec![row()]), History::Silent("none"), History::Rows(vec![row()])];
+        assert_eq!(History::Several(steps).rows().len(), 2);
     }
 
     #[test]

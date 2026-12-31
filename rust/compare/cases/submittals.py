@@ -12,6 +12,20 @@ START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 ID = "7c2e0000-0000-4000-8007-00000000000{}"
 FULL, NULLS, FOREIGN, ODD, FIRM, WEEK = (ID.format(i) for i in range(6))
 UNKNOWN = ID.format(9)
+DRAFT, SENT, BACK, DONE, LISTED = ("7c2e1111-0000-4000-8007-00000000000" + str(i) for i in range(5))
+#: A route for submittals, one that is retired, one for requests, one without steps.
+ROUTE, RETIRED, OTHER, STEPLESS = ("7c2e2222-0000-4000-8007-00000000000" + str(i) for i in range(4))
+BASE = {
+    "POST /api/v1/submittals/{submittal_id}/submit/": LIST + DRAFT + "/submit/",
+    "POST /api/v1/submittals/{submittal_id}/review/": LIST + SENT + "/review/",
+    "POST /api/v1/submittals/{submittal_id}/route/": LIST + SENT + "/route/",
+}
+BODY = {
+    "POST /api/v1/submittals/": {"project_id": "{project_id}", "title": "x", "submittal_type": "sample"},
+    "PATCH /api/v1/submittals/{submittal_id}": {"title": "x"},
+    "POST /api/v1/submittals/{submittal_id}/review/": {"status": "approved"},
+    "POST /api/v1/submittals/{submittal_id}/route/": {"route_id": ROUTE},
+}
 
 _MANY = """
     INSERT INTO oe_submittals_submittal (id, created_at, updated_at, project_id, submittal_number, title,
@@ -144,6 +158,28 @@ async def seed(world: World) -> None:
     await submittal(8, status="submitted", date_submitted="1.5.2026 or so", review_period_days=-1, supplier=UNKNOWN)
     await submittal(9, supplier=ben, ball_in_court=ben, required_on_site_date=day(14), lead_time_weeks=2)
     await submittal(10, "foreign", id=FOREIGN)
+    old = {"created_at": START - timedelta(days=400), "updated_at": START - timedelta(days=400), "created_by": ann}
+    await submittal(11, id=DRAFT, reviewer_id=ben, ball_in_court=ann, metadata='{"b": 1, "description": "x"}', **old)
+    await submittal(12, id=SENT, status="submitted", date_submitted="2026-05-04T10:00", ball_in_court=ben, **old)
+    returned = {"review_outcome": "revise_and_resubmit", "review_code": "C", "review_history": json.dumps(noted[:1])}
+    await submittal(13, id=BACK, status="revise_and_resubmit", date_returned="2026-05-01", **returned, **old)
+    await submittal(14, id=DONE, status="approved", **old)
+    await submittal(15, id=LISTED, distribution_list=json.dumps([UNKNOWN, "typed"]), **old)
+
+
+async def arrive(world: World) -> None:
+    """Routes for an approval, which other modules list as well."""
+    for key, kind, active in (
+        (ROUTE, "submittal", True), (RETIRED, "submittal", False), (OTHER, "rfi", True), (STEPLESS, "submittal", True)
+    ):  # fmt: skip
+        await world.fill("oe_approval_routes_route", id=key, name="Prüfweg", target_kind=kind, is_active=active)
+    for order in (2, 3):
+        await world.fill("oe_approval_routes_step", route_id=ROUTE, ordinal=order, mode="all")
+
+
+async def leave(world: World) -> None:
+    routes = [ROUTE, RETIRED, OTHER, STEPLESS]
+    await world.db.execute("DELETE FROM oe_approval_routes_route WHERE id = ANY($1)", routes)
 
 
 def titles(*wanted: str):  # noqa: ANN201
@@ -172,7 +208,7 @@ CASES = [
     Case("a page after the end", SHARED + "&offset=1000000", check=titles()),
     Case("by type", SHARED + "&type=certificate", check=titles(FIRST)),
     Case("by discipline", SHARED + "&discipline=mechanical", check=titles(FIRST)),
-    Case("by status", SHARED + "&status=revise_and_resubmit", check=titles("submittal 6")),
+    Case("by status", SHARED + "&status=revise_and_resubmit", check=titles("submittal 6", "submittal 13")),
     Case("by the mark on the stamp", SHARED + "&review_code=%204%20", check=titles("submittal 5")),
     Case("by the decision, also of older rows", SHARED + "&outcome=approved_as_noted&limit=5"),
     Case("by the decision in the status only", SHARED + "&outcome=approved&limit=5"),
@@ -351,3 +387,146 @@ CASES += [
     validated("of a foreign project", FOREIGN, who="stranger", expect=404),
     validated("unknown", UNKNOWN, expect=404),
 ]
+def heard(events: int) -> dict[str, int]:
+    """The deliveries of the webhook that the events of a change leave."""
+    return {"INSERT oe_integrations_delivery": events, "UPDATE oe_integrations_delivery": events}
+
+
+MOVED = {f"UPDATE {SUBMITTAL}": 1, "INSERT oe_activity_log": 1}
+GERMAN = {"Accept-Language": "de"}
+
+
+def one(name: str, method: str, path: str, expect: int = 200, body: Any = None, **how: Any) -> Case:
+    if expect >= 400:
+        how.setdefault("leaves", {})
+    return Case(name, LIST + path, method=method, expect=expect, body=body, **{"who": "ann", **how})
+
+
+def new(name: str, body: dict[str, Any] | None = None, expect: int = 201, **how: Any) -> Case:
+    if expect == 201:
+        how.setdefault("leaves", {f"INSERT {SUBMITTAL}": 1, **heard(1)})
+    body = {"project_id": "{shared}", "title": " Tür ", "submittal_type": "sample", **(body or {})}
+    return one(f"new: {name}", "POST", "", expect, body, **how)
+
+
+def edit(name: str, body: Any, of: str = SENT, expect: int = 200, **how: Any) -> Case:
+    if expect == 200:
+        how.setdefault("leaves", {f"UPDATE {SUBMITTAL}": 1, **heard(1)})
+    return one(f"edit: {name}", "PATCH", of, expect, body, **how)
+
+
+def submit(name: str, of: str, expect: int = 200, **how: Any) -> Case:
+    if expect == 200:
+        how.setdefault("leaves", None)
+    return one(f"submit: {name}", "POST", f"{of}/submit/", expect, **how)
+
+
+def review(name: str, body: Any, of: str = SENT, expect: int = 200, **how: Any) -> Case:
+    if expect == 200:
+        how.setdefault("leaves", None)
+    return one(f"review: {name}", "POST", f"{of}/review/", expect, body, **{"who": "manager", **how})
+
+
+def route(name: str, of: str, body: Any, expect: int = 201, **how: Any) -> Case:
+    if expect == 201:
+        how.setdefault("leaves", None)
+    return one(f"approval: {name}", "POST", f"{of}/route/", expect, body, **{"who": "manager", **how})
+
+
+ALL = {
+    "description": " Маße ", "spec_section": " 08 11 ", "submittal_type": "warranty", "ball_in_court": " {ben} ",
+    "current_revision": 3, "submitted_by_org": " Bau AG ", "reviewer_id": "Ada", "approver_id": "",
+    "date_submitted": "2026-05-01", "date_required": "2026-06-30", "date_returned": "2026-05-09",
+    "linked_boq_item_ids": [" a ", ""], "long_lead": True, "linked_drawing_ids": [UNKNOWN], "discipline": " Fire-Safety ",
+    "metadata": {"b": 1, "a": {"z": None}}, "manufacturer": " Öz ", "model_reference": " ", "country_of_origin": "tr",
+    "supplier": FIRM, "review_period_days": 0, "required_on_site_date": "2026-08-01", "lead_time_weeks": 260,
+    "distribution_list": ["{ben}", None, " ", "{ann}", "{ben}"], "x": 1,
+}  # fmt: skip
+NULLS_SENT = dict.fromkeys(
+    (
+        "description", "spec_section", "ball_in_court", "submitted_by_org", "reviewer_id", "approver_id",
+        "date_submitted", "date_required", "date_returned", "discipline", "manufacturer", "model_reference",
+        "country_of_origin", "supplier", "review_period_days", "required_on_site_date", "lead_time_weeks",
+        "distribution_list",
+    )
+)  # fmt: skip
+CASES += [
+    new("a draft", check=lambda body: (body["submittal_number"], body["title"]) != ("SUB-001", " Tür ")),
+    new("all of it", ALL, check=lambda body: body["description"] == "Маße" and len(body["distribution_names"]) == 2),
+    new("nulls", NULLS_SENT, check=lambda body: body["ball_in_court"] is not None),
+    new("submitted, to its reviewer", {"status": "submitted", "reviewer_id": "{ben}"},
+        check=lambda body: body["ball_in_court"] == body["reviewer_id"]),
+    new("submitted, to nobody", {"status": "submitted"}),
+    new("the first of a project", {"project_id": "{own}"}, who="lead", check=lambda body: body["ball_in_court_name"]),
+    new("for somebody without access", {"distribution_list": ["{stranger}"]}, 422, by="python"),
+    new("for somebody without access, German", {"distribution_list": [UNKNOWN]}, 422, by="python", headers=GERMAN),
+    new("for no user", {"distribution_list": ["Ada"]}, 422, by="python"),
+    new("no title", {"title": " "}, 422, by="python"),
+    new("a type that is none", {"submittal_type": "x"}, 422, by="python"),
+    new("a country that is none", {"country_of_origin": "TUR"}, 422, by="python"),
+    new("a trade that is none", {"discipline": "1a"}, 422, by="python"),
+    new("a long review", {"review_period_days": 366}, 422, by="python"),
+    new("into a foreign project", {"project_id": "{foreign}"}, 404, who="stranger"),
+    new("by a viewer", None, 403, who="viewer"),
+    new("four at once", None, together=4, leaves=None),
+    edit("one field", {"title": " Fenster "}),
+    edit("all of it", ALL),
+    edit("nulls", NULLS_SENT, DRAFT),
+    edit("nothing", {}, leaves={}),
+    edit("the description only", {"description": " neu "}, DRAFT, check=lambda b: b["metadata"]["description"] == "neu"),
+    edit("metadata without the description", {"metadata": {"c": 3}}, DRAFT, check=lambda b: b["description"] == "x"),
+    edit("no description any more", {"description": " ", "metadata": {"c": 3}}, DRAFT),
+    edit("under review", {"status": "under_review"}),
+    edit("back to a draft", {"status": "draft"}, BACK),
+    edit("submitted by a change", {"status": "submitted"}, DRAFT, 400, by="python"),
+    edit("approved by a change", {"status": "approved"}, SENT, 403, by="python"),
+    edit("a move that is none", {"status": "under_review"}, DRAFT, 400, by="python"),
+    edit("for somebody without access", {"distribution_list": [UNKNOWN]}, expect=422, by="python"),
+    edit("a null title", {"title": None}, expect=0, by="python", leaves=None),
+    edit("foreign", {"title": "x"}, FOREIGN, 404, who="stranger"),
+    edit("unknown", {"title": "x"}, UNKNOWN, 404),
+    edit("by a viewer", {"title": "x"}, expect=403, who="viewer"),
+    edit("four at once", {"title": "x"}, together=4, leaves=None),
+    submit("a draft", DRAFT, check=lambda body: (body["status"], body["current_revision"]) == ("submitted", 1)),
+    submit("a new revision", BACK, check=lambda body: (body["current_revision"], body["review_outcome"]) == (2, None)),
+    submit("by somebody else than its author", DRAFT, who="manager"),
+    submit("with somebody without access", LISTED, 422, by="python"),
+    submit("under way", SENT, 400, by="python"),
+    submit("twice", DRAFT, again=400),
+    submit("foreign", FOREIGN, 404, who="stranger"),
+    submit("unknown", UNKNOWN, 404),
+    submit("by a viewer", DRAFT, 403, who="viewer"),
+    review("approved", {"status": "approved"}, check=lambda body: body["review_history"][-1]["code"] == "A"),
+    review("as noted, with all of it", {"status": "approved_as_noted", "notes": " Maß prüfen ", "code": " 2 ",
+                                        "resubmit_for_record": True}, check=lambda body: body["review_code"] == "2"),
+    review("rejected", {"status": "rejected", "notes": "nein", "resubmit_for_record": True}),
+    review("to be revised", {"status": "revise_and_resubmit", "notes": " ", "code": ""}),
+    review("the second revision", {"status": "approved"}, FULL, check=lambda body: len(body["review_history"]) == 2),
+    review("a draft", {"status": "approved"}, DRAFT, 400, by="python"),
+    review("a decision that is none", {"status": "closed"}, expect=422, by="python"),
+    review("twice", {"status": "approved"}, again=400),
+    review("by an editor", {"status": "approved"}, expect=403, who="ann", by="python"),
+    review("by a viewer", {"status": "approved"}, expect=403, who="viewer", by="python"),
+    review("foreign", {"status": "approved"}, FOREIGN, 404),
+    review("unknown", {"status": "approved"}, UNKNOWN, 404),
+    route("one that waits", SENT, {"route_id": ROUTE},
+          leaves={"INSERT oe_approval_routes_instance": 1, **MOVED, **heard(1)},
+          check=lambda body: body["current_step_ordinal"] == 2),
+    route("a draft", DRAFT, {"route_id": ROUTE}),
+    route("a returned one", BACK, {"route_id": ROUTE}),
+    route("a decided one", DONE, {"route_id": ROUTE}, 400, by="python"),
+    route("a retired route", SENT, {"route_id": RETIRED}, 422, by="python"),
+    route("a route for requests", SENT, {"route_id": OTHER}, 422, by="python"),
+    route("a route without steps", SENT, {"route_id": STEPLESS}, 422, by="python"),
+    route("no route", SENT, {"route_id": UNKNOWN}, 404, by="python"),
+    route("twice", SENT, {"route_id": ROUTE}, again=409),
+    route("foreign", FOREIGN, {"route_id": ROUTE}, 404),
+    route("by a viewer", SENT, {"route_id": ROUTE}, 403, who="viewer"),
+    one("deleted", "DELETE", DRAFT, 204, who="manager", leaves={f"DELETE {SUBMITTAL}": 1, **heard(1)}),
+    one("deleted twice", "DELETE", BACK, 204, who="manager", again=404, leaves=None),
+    one("deleted, approved", "DELETE", DONE, 409, who="manager"),
+    one("deleted, approved, German", "DELETE", DONE, 409, who="manager", headers=GERMAN),
+    one("deleted by an editor", "DELETE", DRAFT, 403),
+    one("deleted, foreign", "DELETE", FOREIGN, 404, who="manager"),
+    one("deleted, unknown", "DELETE", UNKNOWN, 404, who="manager"),
+]  # fmt: skip

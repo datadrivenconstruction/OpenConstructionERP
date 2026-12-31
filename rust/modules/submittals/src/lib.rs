@@ -1,5 +1,6 @@
 //! Submittals: the register of a project and one submittal, with what follows from their dates today.
 
+mod one;
 mod summary;
 mod tracking;
 mod validate;
@@ -31,7 +32,7 @@ pub fn module() -> Module {
         .get("summary", "/api/v1/submittals/summary/", of_project, State::On, register_summary)
         .get("attachments", "/api/v1/submittals/{submittal_id}/attachments/", by_id, State::On, attachments)
         .get("validate", "/api/v1/submittals/{submittal_id}/validate/", by_id, State::On, validate::report);
-    write::declare(reads)
+    one::declare(write::declare(reads))
 }
 
 async fn register_summary(ctx: Ctx, _: Principal) -> Outcome {
