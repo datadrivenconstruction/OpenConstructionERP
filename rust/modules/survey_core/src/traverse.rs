@@ -1,14 +1,17 @@
 //! Traverses and level runs with the share of the closure each leg takes.
 
 use oe_core::{
-    Ctx, Outcome, Principal, Reply, Stop, moment,
-    num::sure,
-    stored::{self, Fraction, Id, Record, failed},
+    Change, Ctx, Events, Fields, History, Input, Outcome, Principal, Reply, Stop, Written,
+    body::{one_of, text},
+    moment, new_id,
+    num::{Num, sure},
+    stored::{self, Fraction, Id, Record, failed, plain},
+    text::py_strip,
 };
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::{Sliced, sets_page};
+use crate::{Sliced, profile, sets_page};
 
 #[derive(sqlx::FromRow)]
 struct Stored {
@@ -39,17 +42,98 @@ struct Stored {
     observations: Option<String>,
 }
 
-const TRAVERSES: &str = concat!(
-    "SELECT t.id, t.project_id, t.name, t.kind, t.method, t.legs::text AS legs, t.length_m::float8 AS length_m, \
-     t.f_e::float8 AS f_e, t.f_n::float8 AS f_n, t.misclosure_m::float8 AS misclosure_m, t.ratio, t.profile_ratio, \
-     t.distance_km::float8 AS distance_km, t.misclosure_mm::float8 AS misclosure_mm, t.k_mm::float8 AS k_mm, \
-     t.allowed_mm::float8 AS allowed_mm, t.verdict, t.profile_label, t.note, ",
-    moment!("t.created_at"),
-    " AS created, t.angle_count, t.ang_misclosure_sec::float8 AS ang_misclosure_sec, \
-     t.ang_k_sec::float8 AS ang_k_sec, t.ang_allowed_sec::float8 AS ang_allowed_sec, \
-     t.observations::text AS observations FROM oe_survey_traverse t WHERE t.project_id = $1 \
-     ORDER BY t.created_at DESC, t.id LIMIT $2 OFFSET $3"
-);
+macro_rules! traverses {
+    ($clause:literal) => {
+        concat!(
+            "SELECT t.id, t.project_id, t.name, t.kind, t.method, t.legs::text AS legs, ",
+            "t.length_m::float8 AS length_m, t.f_e::float8 AS f_e, t.f_n::float8 AS f_n, ",
+            "t.misclosure_m::float8 AS misclosure_m, t.ratio, t.profile_ratio, ",
+            "t.distance_km::float8 AS distance_km, t.misclosure_mm::float8 AS misclosure_mm, ",
+            "t.k_mm::float8 AS k_mm, t.allowed_mm::float8 AS allowed_mm, t.verdict, t.profile_label, t.note, ",
+            moment!("t.created_at"),
+            " AS created, t.angle_count, t.ang_misclosure_sec::float8 AS ang_misclosure_sec, ",
+            "t.ang_k_sec::float8 AS ang_k_sec, t.ang_allowed_sec::float8 AS ang_allowed_sec, ",
+            "t.observations::text AS observations FROM oe_survey_traverse t WHERE ",
+            $clause
+        )
+    };
+}
+
+const TRAVERSES: &str = traverses!("t.project_id = $1 ORDER BY t.created_at DESC, t.id LIMIT $2 OFFSET $3");
+
+/// A level run from its misclosure. A traverse comes as a file of legs, which Python reads.
+pub(crate) struct LevelRun {
+    name: String,
+    distance_km: f64,
+    misclosure_mm: f64,
+    k_mm: Option<f64>,
+    note: String,
+}
+
+impl Input for LevelRun {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let within = |from: f64, to: f64| {
+            move |value: &Value| value.as_f64().filter(|number| plain(*number) && (from..=to).contains(number))
+        };
+        let kind = fields.get("kind", one_of(&["traverse", "level"]))?.or("traverse".to_owned())?;
+        fields.get("text", text(0, 500_000))?.optional();
+        let name = fields.get("name", text(1, 255))?.required()?;
+        let distance = fields.get("distance_km", within(0.0, 10_000.0))?.optional();
+        let misclosure = fields.get("misclosure_mm", within(-100_000.0, 100_000.0))?.optional();
+        let k_mm = fields.get("k_mm", within(0.0, 1_000.0))?.optional();
+        let note = fields.get("note", text(0, 2000))?.or(String::new())?;
+        if kind != "level" || k_mm == Some(0.0) {
+            return Err(Stop::Forward("a traverse file, or a figure Python refuses"));
+        }
+        let (Some(distance_km), Some(misclosure_mm)) = (distance, misclosure) else {
+            return Err(Stop::Forward("Python words this refusal"));
+        };
+        Ok(Self { name, distance_km, misclosure_mm, k_mm, note })
+    }
+}
+
+/// `_d`: the float as Python writes it, rounded half to even.
+fn placed(value: f64, places: u32) -> Result<String, Stop> {
+    Ok(Num::of_float(value)?.round_even(places)?.to_string())
+}
+
+pub(crate) async fn level_run(ctx: Ctx, user: Principal, new: LevelRun, mut change: Change) -> Result<Written, Stop> {
+    let project = ctx.project()?;
+    let held = profile(&ctx.pool, Some(project)).await?;
+    let k = new.k_mm.or_else(|| held.level_k_mm.map(|k| k.0)).filter(|k| *k != 0.0);
+    let allowed = k.map(|k| k * new.distance_km.max(0.0).sqrt());
+    let verdict = match allowed {
+        None => "no_profile",
+        Some(allowed) if new.misclosure_mm.abs() <= allowed => "pass",
+        Some(_) => "fail",
+    };
+    let id = new_id();
+    sqlx::query(
+        "INSERT INTO oe_survey_traverse (id, created_at, updated_at, project_id, name, kind, method, legs, \
+         length_m, distance_km, misclosure_mm, k_mm, allowed_mm, verdict, profile_label, note, created_by) \
+         SELECT $1, t, t, $2, $3, 'level', 'bowditch', '[]'::json, $4::text::numeric, $5::text::numeric, \
+         $6::text::numeric, $7::text::numeric, $8::text::numeric, $9, $10, $11, $12 FROM clock_timestamp() t",
+    )
+    .bind(&id)
+    .bind(project)
+    .bind(py_strip(&new.name))
+    .bind(placed(new.distance_km * 1000.0, 3)?)
+    .bind(placed(new.distance_km, 4)?)
+    .bind(placed(new.misclosure_mm, 2)?)
+    .bind(k.map(|k| placed(k, 2)).transpose()?)
+    .bind(allowed.map(|allowed| placed(allowed, 2)).transpose()?)
+    .bind(verdict)
+    .bind(&held.label)
+    .bind(&new.note)
+    .bind(&user.id)
+    .execute(change.db())
+    .await
+    .map_err(failed)?;
+    let row: Stored = sqlx::query_as(traverses!("t.id = $1")).bind(&id).fetch_one(change.db()).await.map_err(failed)?;
+    let reply = Reply::json(&traverse(row)?)?;
+    let history = History::Silent("Python logs no activity for this");
+    Ok(change.done(reply.created(), history, Events::Silent("nor does it publish an event")))
+}
 
 #[derive(Serialize)]
 struct Leg {

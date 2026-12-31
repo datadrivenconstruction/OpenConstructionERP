@@ -120,6 +120,14 @@ fn writes(module: Module) -> Module {
     let of_record = Access::NoProject { permission, reason: "the handler checks the project of the record" };
     module
         .write_body(
+            "create_traverse",
+            Method::POST,
+            "/api/v1/survey-core/projects/{project_id}/traverses",
+            of_project,
+            State::On,
+            traverse::level_run,
+        )
+        .write_body(
             "add_control_check",
             Method::POST,
             "/api/v1/survey-core/projects/{project_id}/control/checks",

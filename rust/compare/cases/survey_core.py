@@ -63,7 +63,12 @@ async def seed(world: World) -> None:
 
     async def point(point_id: str, e: str, n: str, **values: Any) -> str:
         return await add(
-            "oe_survey_point", point_set_id=values.pop("set", first), point_id=point_id, e=D(e), n=D(n), **values
+            "oe_survey_point",
+            point_set_id=values.pop("set", first),
+            point_id=point_id,
+            e=D(e),
+            n=D(n),
+            **values,
         )
 
     benchmark = await point(
@@ -77,19 +82,44 @@ async def seed(world: World) -> None:
         source_line=1,
         description="Höhenbolzen 100%",
     )
-    control = await point("CP1", "356100.0000", "5812300.0000", kind="control", source_line=2)
-    await point("CP2", "356200.1000", "5812300.2000", z=D("0.0000"), kind="control", source_line=3)
-    topo = await point(
-        "P_1", "356000.5000", "5812000.2500", z=D("-3.5000"), code="EDGE", source_line=4, description="kerb \\ edge"
+    control = await point(
+        "CP1", "356100.0000", "5812300.0000", kind="control", source_line=2
     )
-    await point("P%2", "0.0000", "-12.3400", z=D("999999.9999"), method="polar", inputs='{"a": 1}')
+    await point(
+        "CP2",
+        "356200.1000",
+        "5812300.2000",
+        z=D("0.0000"),
+        kind="control",
+        source_line=3,
+    )
+    topo = await point(
+        "P_1",
+        "356000.5000",
+        "5812000.2500",
+        z=D("-3.5000"),
+        code="EDGE",
+        source_line=4,
+        description="kerb \\ edge",
+    )
+    await point(
+        "P%2",
+        "0.0000",
+        "-12.3400",
+        z=D("999999.9999"),
+        method="polar",
+        inputs='{"a": 1}',
+    )
     await point("P1", "9999999999.9999", "0.0001", set=second, source_line=1)
 
     common = {"x": 1, "y": -2.5, "e": 356100, "n": 5812300.125}
     kept: tuple[tuple[str, list[dict[str, Any]], dict[str, Any]], ...] = (
         (
             "shared",
-            [{"point_id": "Süd 1", **common, "more": 1}, {"point_id": "b", **common, "use": False}],
+            [
+                {"point_id": "Süd 1", **common, "more": 1},
+                {"point_id": "b", **common, "use": False},
+            ],
             {
                 "linear_unit": "ftUS",
                 "local_grid_epsg": 25832,
@@ -101,30 +131,76 @@ async def seed(world: World) -> None:
         ),
         (
             "foreign",
-            [{"point_id": "a", **common}, {"point_id": "b", **common, "x": 9, "use": False}],
+            [
+                {"point_id": "a", **common},
+                {"point_id": "b", **common, "x": 9, "use": False},
+            ],
             {"apply_local_grid": True},
         ),
         ("archived", [{"point_id": "a", **common}], {}),
     )
     for name, points, values in kept:
-        await world.add("oe_survey_geodesy", project_id=world.projects[name], local_points=json.dumps(points), **values)
+        await world.add(
+            "oe_survey_geodesy",
+            project_id=world.projects[name],
+            local_points=json.dumps(points),
+            **values,
+        )
     await system("mine", 25832, local=True)(world)
-    for name, point_id in (("mine", "m"), ("own", "o"), ("company", "c"), ("foreign", "f"), ("foreign", "g")):
+    for name, point_id in (
+        ("mine", "m"),
+        ("own", "o"),
+        ("company", "c"),
+        ("foreign", "f"),
+        ("foreign", "g"),
+    ):
         of = world.projects[name]
         group = await world.add("oe_survey_point_set", project_id=of, name=name)
         await world.add(
-            "oe_survey_point", project_id=of, point_set_id=group, point_id=point_id, e=D("8.6821"), n=D("50.1109")
+            "oe_survey_point",
+            project_id=of,
+            point_set_id=group,
+            point_id=point_id,
+            e=D("8.6821"),
+            n=D("50.1109"),
         )
 
-    async def check(control_id: str, minutes: int, e: str, n: str, **values: Any) -> str:
+    async def check(
+        control_id: str, minutes: int, e: str, n: str, **values: Any
+    ) -> str:
         return await add(
-            "oe_survey_control_check", control_point_id=control_id, e=D(e), n=D(n), created_at=at(minutes), **values
+            "oe_survey_control_check",
+            control_point_id=control_id,
+            e=D(e),
+            n=D(n),
+            created_at=at(minutes),
+            **values,
         )
 
-    world.objects["check_id_shared"] = await check(control, 1, "356100.0030", "5812299.9960", note="first")
-    world.objects |= {"control_point_id_shared": control, "benchmark": benchmark, "topo": topo}
-    await check(control, 2, "356099.9999", "5812300.0000", z=D("5.0000"), created_by=world.people["ann"])
-    await check(benchmark, 3, "356123.4867", "5812345.0401", z=D("101.2300"), measured_point_id=control)
+    world.objects["check_id_shared"] = await check(
+        control, 1, "356100.0030", "5812299.9960", note="first"
+    )
+    world.objects |= {
+        "control_point_id_shared": control,
+        "benchmark": benchmark,
+        "topo": topo,
+    }
+    await check(
+        control,
+        2,
+        "356099.9999",
+        "5812300.0000",
+        z=D("5.0000"),
+        created_by=world.people["ann"],
+    )
+    await check(
+        benchmark,
+        3,
+        "356123.4867",
+        "5812345.0401",
+        z=D("101.2300"),
+        measured_point_id=control,
+    )
 
     profile = {
         "label": "Kataster",
@@ -145,11 +221,28 @@ async def seed(world: World) -> None:
     )
 
     legs = [
-        {"leg": "1", "from": "CP1", "to": "CP2", "length_m": 100.1, "d_e": 100.1, "d_n": 0.2},
-        {"leg": "2", "from": "CP2", "to": "BM1", "length_m": 76.655, "d_e": -76.6433, "d_n": 44.7},
+        {
+            "leg": "1",
+            "from": "CP1",
+            "to": "CP2",
+            "length_m": 100.1,
+            "d_e": 100.1,
+            "d_n": 0.2,
+        },
+        {
+            "leg": "2",
+            "from": "CP2",
+            "to": "BM1",
+            "length_m": 76.655,
+            "d_e": -76.6433,
+            "d_n": 44.7,
+        },
         {"leg": "3", "from": "BM1", "to": None, "length_m": 0, "d_e": -0.0, "d_n": 12},
     ]
-    observations = {"stations": [{"name": "CP1", "angle": 89.99972222222222}], "ok": True}
+    observations = {
+        "stations": [{"name": "CP1", "angle": 89.99972222222222}],
+        "ok": True,
+    }
     ring = await add(
         "oe_survey_traverse",
         name="Ring 1",
@@ -183,7 +276,11 @@ async def seed(world: World) -> None:
         created_at=at(6),
     )
     await add(
-        "oe_survey_traverse", name="no correction", legs=json.dumps(legs), length_m=D("176.755"), created_at=at(7)
+        "oe_survey_traverse",
+        name="no correction",
+        legs=json.dumps(legs),
+        length_m=D("176.755"),
+        created_at=at(7),
     )
 
     world.objects["point_id"] = benchmark
@@ -191,7 +288,14 @@ async def seed(world: World) -> None:
     await linked(world, project, first, ring)
     await records_to_link(world)
 
-    async def edit(entity_type: str, entity_id: str, rev: int, minutes: int, after: Any, before: Any = None) -> None:
+    async def edit(
+        entity_type: str,
+        entity_id: str,
+        rev: int,
+        minutes: int,
+        after: Any,
+        before: Any = None,
+    ) -> None:
         await add(
             "oe_survey_edit",
             entity_type=entity_type,
@@ -210,9 +314,22 @@ async def seed(world: World) -> None:
         return {"geometry": {"type": "Point", "coordinates": [e, n]}}
 
     await edit("point", control, 1, 1, shape(356100.0, 5812300.0))
-    await edit("point", control, 2, 2, shape(356100.25, 5812299.9), before=shape(356100.0, 5812300.0))
+    await edit(
+        "point",
+        control,
+        2,
+        2,
+        shape(356100.25, 5812299.9),
+        before=shape(356100.0, 5812300.0),
+    )
     line = {"type": "LineString", "coordinates": [[0, 0], [1.5, 2.25]]}
-    await edit("sketch", "s-b", 1, 3, {"layer": "walls", "geometry": line, "properties": {"z": 1, "a": "x"}})
+    await edit(
+        "sketch",
+        "s-b",
+        1,
+        3,
+        {"layer": "walls", "geometry": line, "properties": {"z": 1, "a": "x"}},
+    )
     await edit("sketch", "s-a", 1, 4, {"geometry": line, "layer": ""})
     await edit("sketch", "s-a", 2, 5, {"geometry": None, "properties": None})
     await edit("sketch", "s-c", 1, 6, {"geometry": line})
@@ -226,7 +343,13 @@ async def records_to_link(world: World) -> None:
     """
     for name in ("shared", "own", "company", "foreign", "archived"):
         project, record = world.projects[name], str(uuid.uuid4())
-        await world.add("oe_survey_point_set", id=record, project_id=project, name=name, created_at=at(0))
+        await world.add(
+            "oe_survey_point_set",
+            id=record,
+            project_id=project,
+            name=name,
+            created_at=at(0),
+        )
         await world.add(
             "oe_survey_traverse",
             id=record,
@@ -241,9 +364,13 @@ async def records_to_link(world: World) -> None:
         if name == "shared":
             continue
         of = {"project_id": project, "e": D("10.0000"), "n": D("20.0000")}
-        point = await world.add("oe_survey_point", **of, point_set_id=record, point_id="C1", kind="control")
+        point = await world.add(
+            "oe_survey_point", **of, point_set_id=record, point_id="C1", kind="control"
+        )
         world.objects[f"control_point_id_{name}"] = point
-        world.objects[f"check_id_{name}"] = await world.add("oe_survey_control_check", **of, control_point_id=point)
+        world.objects[f"check_id_{name}"] = await world.add(
+            "oe_survey_control_check", **of, control_point_id=point
+        )
 
 
 async def linked(world: World, project: str, point_set: str, traverse: str) -> None:
@@ -305,7 +432,9 @@ async def linked(world: World, project: str, point_set: str, traverse: str) -> N
         category="site",
         created_by=ann,
     )
-    for n, (kind, file_id) in enumerate((("document", document), ("photo", photo), ("document", "gone")), 1):
+    for n, (kind, file_id) in enumerate(
+        (("document", document), ("photo", photo), ("document", "gone")), 1
+    ):
         await world.add(
             "oe_file_reference",
             project_id=project,
@@ -323,10 +452,13 @@ async def linked(world: World, project: str, point_set: str, traverse: str) -> N
     await world.add(
         "oe_survey_plan_settings",
         project_id=world.projects["own"],
-        conventions=json.dumps({"axis": "NE", "linearUnit": "yard", "angleDecimals": 2, "other": 1}),
+        conventions=json.dumps(
+            {"axis": "NE", "linearUnit": "yard", "angleDecimals": 2, "other": 1}
+        ),
     )
     await world.db.execute(
-        "UPDATE oe_projects_project SET country_code = 'CH' WHERE id = $1", world.projects["company"]
+        "UPDATE oe_projects_project SET country_code = 'CH' WHERE id = $1",
+        world.projects["company"],
     )
 
 
@@ -335,8 +467,15 @@ def system(name: str, epsg: int, *, local: bool = False):
 
     async def change(world: World) -> None:
         project = world.projects[name]
-        await world.db.execute("DELETE FROM oe_survey_project_crs WHERE project_id = $1", project)
-        await world.add("oe_survey_project_crs", project_id=project, horizontal_epsg=epsg, is_local_grid=local)
+        await world.db.execute(
+            "DELETE FROM oe_survey_project_crs WHERE project_id = $1", project
+        )
+        await world.add(
+            "oe_survey_project_crs",
+            project_id=project,
+            horizontal_epsg=epsg,
+            is_local_grid=local,
+        )
 
     return change
 
@@ -359,7 +498,10 @@ def case(name: str, path: str, expect: int = 200, **how: Any) -> Case:
 
 
 def reads(path: str) -> list[Case]:
-    return [case(f"{path}", OF + path), case(f"{path}, nothing on file", ROOT + "projects/{mine}/" + path)]
+    return [
+        case(f"{path}", OF + path),
+        case(f"{path}, nothing on file", ROOT + "projects/{mine}/" + path),
+    ]
 
 
 def refused(path: str) -> Case:
@@ -380,8 +522,16 @@ def paged(path: str) -> list[Case]:
 SPOT = {"point_id": "a", "x": 1, "y": -2.5, "e": 356100, "n": 5812300.125}
 EMPTY = [
     case("no points yet", OF + "points"),
-    case("no profile anywhere", OF + "profile", check=lambda body: body["scope"] == "none"),
-    case("no default profile", ROOT + "profile", check=lambda body: body["scope"] == "none"),
+    case(
+        "no profile anywhere",
+        OF + "profile",
+        check=lambda body: body["scope"] == "none",
+    ),
+    case(
+        "no default profile",
+        ROOT + "profile",
+        check=lambda body: body["scope"] == "none",
+    ),
 ]
 CASES = [
     *reads("points"),
@@ -392,7 +542,11 @@ CASES = [
     *reads("plan-points"),
     *reads("sketch"),
     *reads("edits"),
-    case("default profile", ROOT + "profile", check=lambda body: body["scope"] == "workspace"),
+    case(
+        "default profile",
+        ROOT + "profile",
+        check=lambda body: body["scope"] == "workspace",
+    ),
     *(
         case(f"points, {query}", OF + "points?" + query)
         for query in (
@@ -412,7 +566,10 @@ CASES = [
             "offset=600",
         )
     ),
-    *(refused("points?" + query) for query in ("kind=other", "set_id=x", "limit=1001", "limit=0", "offset=-1")),
+    *(
+        refused("points?" + query)
+        for query in ("kind=other", "set_id=x", "limit=1001", "limit=0", "offset=-1")
+    ),
     *paged("point-sets"),
     *paged("traverses"),
     *(
@@ -427,25 +584,52 @@ CASES = [
     ),
     refused("edits?limit=1001"),
     refused("edits?entity_type=" + "x" * 33),
-    case("control verdicts", OF + "control", check=lambda body: body["failing"] >= 1 and body["total"] == 3),
-    case("sketch layers", OF + "sketch", check=lambda body: [f["id"] for f in body["features"]] == ["s-a", "s-b"]),
+    case(
+        "control verdicts",
+        OF + "control",
+        check=lambda body: body["failing"] >= 1 and body["total"] == 3,
+    ),
+    case(
+        "sketch layers",
+        OF + "sketch",
+        check=lambda body: [f["id"] for f in body["features"]] == ["s-a", "s-b"],
+    ),
     *reads("codes"),
     *reads("plan-settings"),
     case("own code library", ROOT + "projects/{own}/codes", who="lead"),
     case("own conventions", ROOT + "projects/{own}/plan-settings", who="lead"),
-    case("conventions of a country", ROOT + "projects/{company}/plan-settings", who="lead"),
-    case("codes of a country without its own", ROOT + "projects/{company}/codes", who="lead"),
+    case(
+        "conventions of a country",
+        ROOT + "projects/{company}/plan-settings",
+        who="lead",
+    ),
+    case(
+        "codes of a country without its own",
+        ROOT + "projects/{company}/codes",
+        who="lead",
+    ),
     case("one point", ROOT + "points/{point_id}", check=lambda body: body["locked"]),
     case("point, stranger", ROOT + "points/{point_id}", 404, who="stranger"),
     case("point, unknown", ROOT + f"points/{UNKNOWN}", 404, by="python"),
     case("links of a traverse", OF + "survey-links/traverse/{traverse_id}"),
     case("links of a point set", OF + "survey-links/point_set/{set_id}"),
-    case("links, no traverse", OF + f"survey-links/traverse/{UNKNOWN}", 404, by="python"),
-    case("links, no point set", OF + f"survey-links/point_set/{UNKNOWN}", 404, by="python"),
+    case(
+        "links, no traverse", OF + f"survey-links/traverse/{UNKNOWN}", 404, by="python"
+    ),
+    case(
+        "links, no point set",
+        OF + f"survey-links/point_set/{UNKNOWN}",
+        404,
+        by="python",
+    ),
     *reads("plan"),
     *reads("geodesy"),
     *reads("scale-factor"),
-    case("plan, the layers", OF + "plan", check=lambda body: body["properties"] == {"epsg": None, "local_grid": True}),
+    case(
+        "plan, the layers",
+        OF + "plan",
+        check=lambda body: body["properties"] == {"epsg": None, "local_grid": True},
+    ),
     case(
         "plan in degrees",
         ROOT + "projects/{company}/plan",
@@ -453,10 +637,31 @@ CASES = [
         before=system("company", 4326),
         check=lambda b: len(b["features"]) == 2,
     ),
-    case("plan on a national grid", ROOT + "projects/{own}/plan", who="lead", by="python", before=system("own", 25832)),
-    case("plan with two points of one name", ROOT + "projects/{foreign}/plan", who="ben", by="python", before=one_name),
-    case("geodesy with a point", OF + "geodesy", check=lambda body: body["effective_unit"] == "ftUS"),
-    case("geodesy on a national grid", ROOT + "projects/{own}/geodesy", who="lead", by="python"),
+    case(
+        "plan on a national grid",
+        ROOT + "projects/{own}/plan",
+        who="lead",
+        by="python",
+        before=system("own", 25832),
+    ),
+    case(
+        "plan with two points of one name",
+        ROOT + "projects/{foreign}/plan",
+        who="ben",
+        by="python",
+        before=one_name,
+    ),
+    case(
+        "geodesy with a point",
+        OF + "geodesy",
+        check=lambda body: body["effective_unit"] == "ftUS",
+    ),
+    case(
+        "geodesy on a national grid",
+        ROOT + "projects/{own}/geodesy",
+        who="lead",
+        by="python",
+    ),
     case(
         "geodesy with a grid to fit",
         ROOT + "projects/{foreign}/geodesy",
@@ -471,10 +676,22 @@ CASES = [
         by="python",
         before=common_points("archived", {**SPOT, "x": "1"}),
     ),
-    case("scale on a national grid", ROOT + "projects/{own}/scale-factor", who="lead", by="python"),
-    case("scale at a spot", OF + "scale-factor?e=8.5&n=-50&h=-500&d=100000", check=lambda body: body is None),
+    case(
+        "scale on a national grid",
+        ROOT + "projects/{own}/scale-factor",
+        who="lead",
+        by="python",
+    ),
+    case(
+        "scale at a spot",
+        OF + "scale-factor?e=8.5&n=-50&h=-500&d=100000",
+        check=lambda body: body is None,
+    ),
     case("scale at a spot in another spelling", OF + "scale-factor?e=1e3", by="python"),
-    *(refused("scale-factor?" + query) for query in ("h=-501", "h=9001", "d=0", "d=100001", "e=x", "n=")),
+    *(
+        refused("scale-factor?" + query)
+        for query in ("h=-501", "h=9001", "d=0", "d=100001", "e=x", "n=")
+    ),
     *(
         case(f"{path}, stranger", OF + path, 404, who="stranger")
         for path in ("plan", "geodesy", "scale-factor", "scale-factor?e=1&n=2")
@@ -490,7 +707,11 @@ CASES += shipped.cases(
 
 CHECKS = ROOT + "projects/{project_id}/control/checks"
 SHOTS = OF + "control/checks"
-PROFILE, PARSE, SOLVE = ROOT + "profile", ROOT + "calc/field-book/parse", ROOT + "local-grid/solve"
+PROFILE, PARSE, SOLVE = (
+    ROOT + "profile",
+    ROOT + "calc/field-book/parse",
+    ROOT + "local-grid/solve",
+)
 RECORDS = dict.fromkeys(
     (
         f"POST {CHECKS}",
@@ -501,7 +722,9 @@ RECORDS = dict.fromkeys(
     True,
 )
 #: Python asks for a second permission, which starts at the manager, and words the refusal.
-READERS = {f"PUT {PROFILE}": Reader(("manager", "superuser", "lead", "clerk", "stranger"))}
+READERS = {
+    f"PUT {PROFILE}": Reader(("manager", "superuser", "lead", "clerk", "stranger"))
+}
 GERMAN = {"Accept-Language": "de"}
 CONTROL = "{control_point_id_shared}"
 SHOT = {"control_point_id": CONTROL, "e": 356100.012, "n": 5812299.984}
@@ -527,7 +750,9 @@ A,,B,90.0000, 12.5 ,"""
 BOOK_ROWS = "\nB,A,C,181.3000,44,Höhe,x,more\r\n  \nC\n"
 
 
-def common(point_id: str, x: float, y: float, e: float, n: float, **more: Any) -> dict[str, Any]:
+def common(
+    point_id: str, x: float, y: float, e: float, n: float, **more: Any
+) -> dict[str, Any]:
     return {"point_id": point_id, "x": x, "y": y, "e": e, "n": n, **more}
 
 
@@ -548,13 +773,22 @@ BODY = {
 AUDITED = {"INSERT oe_core_audit_log": 1, "INSERT oe_activity_log": 1}
 
 
-def write(method: str, name: str, path: str, body: Any = None, expect: int = SUCCESS, **how: Any) -> Case:
+def write(
+    method: str,
+    name: str,
+    path: str,
+    body: Any = None,
+    expect: int = SUCCESS,
+    **how: Any,
+) -> Case:
     if expect != SUCCESS and expect >= 300:
         how = {"leaves": {}, **how}
     return Case(name, path, method=method, body=body, expect=expect, **how)
 
 
-def shot(name: str, body: dict[str, Any], expect: int = 201, times: int = 1, **how: Any) -> Case:
+def shot(
+    name: str, body: dict[str, Any], expect: int = 201, times: int = 1, **how: Any
+) -> Case:
     leaves = {"INSERT oe_survey_control_check": 1, **AUDITED} if expect == 201 else {}
     how = {"leaves": {kind: count * times for kind, count in leaves.items()}, **how}
     return write("POST", f"check shot, {name}", SHOTS, body, expect, **how)
@@ -562,7 +796,14 @@ def shot(name: str, body: dict[str, Any], expect: int = 201, times: int = 1, **h
 
 def thresholds(name: str, body: dict[str, Any], expect: int = 200, **how: Any) -> Case:
     leaves = {"UPDATE oe_survey_profile": 1, **AUDITED} if expect == 200 else {}
-    return write("PUT", f"thresholds, {name}", PROFILE, body, expect, **{"who": "manager", "leaves": leaves, **how})
+    return write(
+        "PUT",
+        f"thresholds, {name}",
+        PROFILE,
+        body,
+        expect,
+        **{"who": "manager", "leaves": leaves, **how},
+    )
 
 
 def remove(name: str, path: str, expect: int = 204, **how: Any) -> Case:
@@ -570,11 +811,25 @@ def remove(name: str, path: str, expect: int = 204, **how: Any) -> Case:
 
 
 def parse(name: str, text: str, expect: int = 200, **how: Any) -> Case:
-    return write("POST", f"field book, {name}", PARSE, {"text": text}, expect, **{"leaves": {}, **how})
+    return write(
+        "POST",
+        f"field book, {name}",
+        PARSE,
+        {"text": text},
+        expect,
+        **{"leaves": {}, **how},
+    )
 
 
 def solve(name: str, points: Any, expect: int = 200, **how: Any) -> Case:
-    return write("POST", f"site grid, {name}", SOLVE, {"points": points}, expect, **{"leaves": {}, **how})
+    return write(
+        "POST",
+        f"site grid, {name}",
+        SOLVE,
+        {"points": points},
+        expect,
+        **{"leaves": {}, **how},
+    )
 
 
 async def no_default(world: World) -> None:
@@ -583,34 +838,95 @@ async def no_default(world: World) -> None:
 
 async def pack_default(world: World) -> None:
     await no_default(world)
-    values = {"label": "Büro", "source": "pack", "traverse_min_ratio": 10000, "level_k_mm": D("10.00")}
-    values |= {"control_tol_mm": D("15.50"), "coverage_min_pct": D("0.00"), "angular_k_sec": D("12.25")}
+    values = {
+        "label": "Büro",
+        "source": "pack",
+        "traverse_min_ratio": 10000,
+        "level_k_mm": D("10.00"),
+    }
+    values |= {
+        "control_tol_mm": D("15.50"),
+        "coverage_min_pct": D("0.00"),
+        "angular_k_sec": D("12.25"),
+    }
     await world.add("oe_survey_profile", project_id=None, **values, created_at=at(1))
 
 
 async def own_default(world: World) -> None:
     await pack_default(world)
-    await world.db.execute("UPDATE oe_survey_profile SET source = 'user' WHERE project_id IS NULL")
+    await world.db.execute(
+        "UPDATE oe_survey_profile SET source = 'user' WHERE project_id IS NULL"
+    )
 
 
 CASES += [
-    shot("typed", SHOT, check=lambda body: body["d2d_mm"] == 20.0 and body["verdict"] == "fail"),
-    shot("within the tolerance", {**SHOT, "e": 356100.003, "n": 5812300}, check=lambda body: body["verdict"] == "pass"),
-    shot("every field", {**SHOT, "control_point_id": "{benchmark}", "z": 101.23456, "note": " Süd \n"}),
-    shot("a height the control has not", {**SHOT, "z": 5}, check=lambda body: body["dz_mm"] is None),
+    shot(
+        "typed",
+        SHOT,
+        check=lambda body: body["d2d_mm"] == 20.0 and body["verdict"] == "fail",
+    ),
+    shot(
+        "within the tolerance",
+        {**SHOT, "e": 356100.003, "n": 5812300},
+        check=lambda body: body["verdict"] == "pass",
+    ),
+    shot(
+        "every field",
+        {**SHOT, "control_point_id": "{benchmark}", "z": 101.23456, "note": " Süd \n"},
+    ),
+    shot(
+        "a height the control has not",
+        {**SHOT, "z": 5},
+        check=lambda body: body["dz_mm"] is None,
+    ),
     shot("nulls", {**SHOT, "z": None, "measured_point_id": None}),
-    shot("more decimals than are kept", {**SHOT, "e": 356100.00125, "n": 5812300.00005}),
+    shot(
+        "more decimals than are kept", {**SHOT, "e": 356100.00125, "n": 5812300.00005}
+    ),
     shot("whole numbers", {**SHOT, "e": 356100, "n": 5812301}),
-    shot("measured", {"control_point_id": CONTROL, "measured_point_id": "{benchmark}", "e": 1, "n": 1}),
-    shot("measured, German", {"control_point_id": "{benchmark}", "measured_point_id": "{topo}"}, headers=GERMAN),
+    shot(
+        "measured",
+        {
+            "control_point_id": CONTROL,
+            "measured_point_id": "{benchmark}",
+            "e": 1,
+            "n": 1,
+        },
+    ),
+    shot(
+        "measured, German",
+        {"control_point_id": "{benchmark}", "measured_point_id": "{topo}"},
+        headers=GERMAN,
+    ),
     shot("twice", SHOT, times=2, again=201),
     shot("four at once", SHOT, times=4, together=4),
-    shot("the control itself", {"control_point_id": CONTROL, "measured_point_id": CONTROL}, 422, by="python"),
-    shot("on a topo point", {**SHOT, "control_point_id": "{topo}"}, 422, by="python", headers=GERMAN),
+    shot(
+        "the control itself",
+        {"control_point_id": CONTROL, "measured_point_id": CONTROL},
+        422,
+        by="python",
+    ),
+    shot(
+        "on a topo point",
+        {**SHOT, "control_point_id": "{topo}"},
+        422,
+        by="python",
+        headers=GERMAN,
+    ),
     shot("no coordinates", {"control_point_id": CONTROL, "e": 5}, 422, by="python"),
     shot("unknown control", {**SHOT, "control_point_id": UNKNOWN}, 404, by="python"),
-    shot("unknown measured", {"control_point_id": CONTROL, "measured_point_id": UNKNOWN}, 404, by="python"),
-    shot("control of another project", {**SHOT, "control_point_id": "{control_point_id_own}"}, 404, by="python"),
+    shot(
+        "unknown measured",
+        {"control_point_id": CONTROL, "measured_point_id": UNKNOWN},
+        404,
+        by="python",
+    ),
+    shot(
+        "control of another project",
+        {**SHOT, "control_point_id": "{control_point_id_own}"},
+        404,
+        by="python",
+    ),
     shot(
         "measured in another project",
         {"control_point_id": CONTROL, "measured_point_id": "{control_point_id_own}"},
@@ -628,27 +944,78 @@ CASES += [
         leaves={"DELETE oe_survey_control_check": 1},
         again=404,
     ),
-    remove("a check shot of another project", "projects/{shared}/control/checks/{check_id_own}", 404, by="python"),
-    remove("an unknown check shot", f"projects/{{shared}}/control/checks/{UNKNOWN}", 404, by="python", headers=GERMAN),
-    remove("a traverse", "traverses/{traverse_id}", leaves={"DELETE oe_survey_traverse": 1}, again=404),
-    remove("a traverse, at once", "traverses/{traverse_id}", together=3, statuses=(204, 404)),
+    remove(
+        "a check shot of another project",
+        "projects/{shared}/control/checks/{check_id_own}",
+        404,
+        by="python",
+    ),
+    remove(
+        "an unknown check shot",
+        f"projects/{{shared}}/control/checks/{UNKNOWN}",
+        404,
+        by="python",
+        headers=GERMAN,
+    ),
+    remove(
+        "a traverse",
+        "traverses/{traverse_id}",
+        leaves={"DELETE oe_survey_traverse": 1},
+        again=404,
+    ),
+    remove(
+        "a traverse, at once",
+        "traverses/{traverse_id}",
+        together=3,
+        statuses=(204, 404),
+    ),
     remove("an unknown traverse", f"traverses/{UNKNOWN}", 404),
     remove("an unknown traverse, German", f"traverses/{UNKNOWN}", 404, headers=GERMAN),
     remove("a traverse, viewer", "traverses/{traverse_id}", 403, who="viewer"),
     remove("a traverse, stranger", "traverses/{traverse_id}", 404, who="stranger"),
     # Its points go along with their check shots, and the surface made of it stays without a source.
     remove("a point set in use", "point-sets/{set_id}", again=404),
-    remove("an empty point set", "point-sets/{set_id_shared}", leaves={"DELETE oe_survey_point_set": 1}),
-    remove("an unknown point set, German", f"point-sets/{UNKNOWN}", 404, headers=GERMAN),
+    remove(
+        "an empty point set",
+        "point-sets/{set_id_shared}",
+        leaves={"DELETE oe_survey_point_set": 1},
+    ),
+    remove(
+        "an unknown point set, German", f"point-sets/{UNKNOWN}", 404, headers=GERMAN
+    ),
     remove("a point set, stranger", "point-sets/{set_id}", 404, who="stranger"),
-    thresholds("every field", THRESHOLDS, check=lambda body: body["control_tol_mm"] == 15.5),
-    thresholds("defaults", {}, check=lambda body: body["scope"] == "workspace" and body["level_k_mm"] is None),
+    thresholds(
+        "every field", THRESHOLDS, check=lambda body: body["control_tol_mm"] == 15.5
+    ),
+    thresholds(
+        "defaults",
+        {},
+        check=lambda body: body["scope"] == "workspace" and body["level_k_mm"] is None,
+    ),
     thresholds("nulls", dict.fromkeys(list(THRESHOLDS)[1:])),
-    thresholds("a half to the even digit", {"level_k_mm": 2.125, "control_tol_mm": 2.135, "angular_k_sec": 0.015}),
-    thresholds("the largest", {"level_k_mm": 1000, "control_tol_mm": 10000, "coverage_min_pct": 100}),
-    thresholds("German, administrator", {"label": " Süd "}, who="admin", headers=GERMAN),
-    thresholds("twice", THRESHOLDS, again=200, leaves={"UPDATE oe_survey_profile": 1} | dict.fromkeys(AUDITED, 2)),
-    thresholds("a first one", THRESHOLDS, before=no_default, leaves={"INSERT oe_survey_profile": 1, **AUDITED}),
+    thresholds(
+        "a half to the even digit",
+        {"level_k_mm": 2.125, "control_tol_mm": 2.135, "angular_k_sec": 0.015},
+    ),
+    thresholds(
+        "the largest",
+        {"level_k_mm": 1000, "control_tol_mm": 10000, "coverage_min_pct": 100},
+    ),
+    thresholds(
+        "German, administrator", {"label": " Süd "}, who="admin", headers=GERMAN
+    ),
+    thresholds(
+        "twice",
+        THRESHOLDS,
+        again=200,
+        leaves={"UPDATE oe_survey_profile": 1} | dict.fromkeys(AUDITED, 2),
+    ),
+    thresholds(
+        "a first one",
+        THRESHOLDS,
+        before=no_default,
+        leaves={"INSERT oe_survey_profile": 1, **AUDITED},
+    ),
     thresholds("only the source", THRESHOLDS, before=pack_default),
     thresholds("no change", THRESHOLDS, before=own_default, leaves=AUDITED),
     thresholds("an editor", THRESHOLDS, 403, who="ann", by="python"),
@@ -656,7 +1023,11 @@ CASES += [
     thresholds("a null label", {"label": None}, 422, by="python"),
     thresholds("a tolerance of zero", {"control_tol_mm": 0}, 422, by="python"),
     thresholds("a ratio too small", {"traverse_min_ratio": 99}, 422, by="python"),
-    parse("headers and one row", BOOK, check=lambda body: body["start"]["n"] == 5812300.25 and len(body["rows"]) == 1),
+    parse(
+        "headers and one row",
+        BOOK,
+        check=lambda body: body["start"]["n"] == 5812300.25 and len(body["rows"]) == 1,
+    ),
     parse("more rows", BOOK + BOOK_ROWS, check=lambda body: len(body["rows"]) == 3),
     parse("no rows", "#name,Ring", check=lambda body: body["rows"] == []),
     parse("only a break", "\n"),
@@ -666,10 +1037,17 @@ CASES += [
     parse("a start that is no number", "#start,A,x,1", 422, by="python"),
     parse("a start in another spelling", "#start,A,1e3,+1", by="python"),
     parse("nothing", "", 422, by="python"),
-    solve("four points and a check point", GRID, check=lambda body: body["fitted"] == 4),
+    solve(
+        "four points and a check point", GRID, check=lambda body: body["fitted"] == 4
+    ),
     solve("two points", GRID[:2], check=lambda body: body["rms_mm"] == 0.0),
     solve(
-        "shifted only", [common("a", 0, 0, 1000, 2000), common("b", 100, 0, 1100, 2000), common("c", 0, 50, 1000, 2050)]
+        "shifted only",
+        [
+            common("a", 0, 0, 1000, 2000),
+            common("b", 100, 0, 1100, 2000),
+            common("c", 0, 50, 1000, 2050),
+        ],
     ),
     solve("one point", GRID[:1], 422, by="python", headers=GERMAN),
     solve("one point to fit", GRID[3:], 422, by="python"),
@@ -868,4 +1246,45 @@ CASES += [
     write("POST", "computed, none", COMPUTED, {"points": []}, 422, by="python"),
     write("POST", "computed, from outside", COMPUTED, {"points": [_SPOT]}, 404, who="stranger"),
     write("POST", "computed, by a viewer", COMPUTED, {"points": [_SPOT]}, 403, who="viewer"),
+]
+
+RUNS = "/api/v1/survey-core/projects/{shared}/traverses"
+
+
+def level(name: str, body: dict, expect: int = 201, **how) -> Case:  # noqa: ANN001, ANN003
+    return Case(
+        name,
+        RUNS,
+        method="POST",
+        body={"name": " Run ", "kind": "level", **body},
+        expect=expect,
+        **how,
+    )
+
+
+CASES += [
+    level(
+        "a level run",
+        {"distance_km": 1.44, "misclosure_mm": -3.125, "k_mm": 12, "note": "x"},
+    ),
+    level(
+        "a level run beyond its class",
+        {"distance_km": 0.5, "misclosure_mm": 30, "k_mm": 12.345},
+    ),
+    level("a level run under the profile", {"distance_km": 2, "misclosure_mm": 1}),
+    level("a level run without its figures", {"distance_km": 1}, 400, by="python"),
+    level(
+        "a level run, a viewer",
+        {"distance_km": 1, "misclosure_mm": 1},
+        403,
+        who="viewer",
+        leaves={},
+    ),
+    level(
+        "a level run, an outsider",
+        {"distance_km": 1, "misclosure_mm": 1},
+        404,
+        who="stranger",
+        leaves={},
+    ),
 ]
