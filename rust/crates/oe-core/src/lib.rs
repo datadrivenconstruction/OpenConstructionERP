@@ -48,6 +48,6 @@ pub use page::{Page, PageQuery};
 pub use projects::Rule;
 pub use registry::Registries;
 pub use room::Room;
-pub use rules::{Fail, Finding, Found, RuleSet};
+pub use rules::{Fail, Finding, Found, RuleSet, Severity};
 pub use texts::Texts;
 pub use write::{Activity, Audit, Change, Entry, Event, Events, History, Update, Written, new_id};

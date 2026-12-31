@@ -267,7 +267,7 @@ CASES = [
         expect=422,
         by="python",
     ),
-    Case("in German", SHARED + "/stockpiles?locale=de", by="python"),
+    Case("in German", SHARED + "/stockpiles?locale=de"),
     Case("in German without a finding", SHARED + "/stockpiles?locale=de&limit=1"),
     Case("in English", SHARED + "/stockpiles?locale=en"),
     Case(
@@ -290,7 +290,12 @@ CASES = [
         f"{ROOT}/stockpiles/{BARE}",
         check=lambda body: body["last_survey"] is None,
     ),
-    Case("a pile in French", f"{ROOT}/stockpiles/{SAND}?locale=fr", by="python"),
+    Case("a pile in French", f"{ROOT}/stockpiles/{SAND}?locale=fr"),
+    Case(
+        "a pile in no language of the interface",
+        f"{ROOT}/stockpiles/{SAND}?locale=de-DE",
+        by="python",
+    ),
     Case("a pile of another project", f"{ROOT}/stockpiles/{FOREIGN}", expect=404),
     Case("a pile and an administrator", f"{ROOT}/stockpiles/{FOREIGN}", who="admin"),
     Case("an unknown pile", f"{ROOT}/stockpiles/{ID.format(99)}", expect=404),
@@ -517,7 +522,6 @@ CASES += [
         201,
         NEW_SURVEY,
         "POST",
-        by="python",
     ),
     surveying(
         "two sources", {**TYPED, "pile_surface_id": ID.format(99)}, 422, by="python"

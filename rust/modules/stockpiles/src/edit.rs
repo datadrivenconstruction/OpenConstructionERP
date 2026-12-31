@@ -140,18 +140,19 @@ async fn pile(change: &mut Change, id: &str) -> Result<Pile, Stop> {
 }
 
 /// One pile as the API shows it, read in the transaction of the change. Always in English, as Python does here.
-async fn detail(change: &mut Change, id: &str) -> Result<Shown, Stop> {
+async fn detail(ctx: &Ctx, change: &mut Change, id: &str) -> Result<Shown, Stop> {
     let pile = pile(change, id).await?;
     let ids = [id];
     let surveys: Vec<Survey> = sqlx::query_as(SURVEYS).bind(&ids[..]).fetch_all(change.db()).await.map_err(failed)?;
     let adjustments: Vec<Adjustment> =
         sqlx::query_as(ADJUSTMENTS).bind(&ids[..]).fetch_all(change.db()).await.map_err(failed)?;
-    let shown = assemble(vec![pile], surveys, adjustments, "en", true)?;
+    let shown = assemble(ctx, vec![pile], surveys, adjustments, "en", true)?;
     shown.into_iter().next().ok_or(Stop::Forward("a stockpile that is gone"))
 }
 
 /// One survey with what the rules find and the given adjustment.
 async fn survey_out(
+    ctx: &Ctx,
     change: &mut Change,
     pile_id: &str,
     survey_id: &str,
@@ -163,7 +164,7 @@ async fn survey_out(
     let surveys: Vec<Survey> = sqlx::query_as(SURVEYS).bind(&ids[..]).fetch_all(change.db()).await.map_err(failed)?;
     let mut survey =
         surveys.into_iter().find(|survey| survey.id.0 == survey_id).ok_or(Stop::Forward("a survey that is gone"))?;
-    survey.findings = findings(&survey, &pile, language)?;
+    survey.findings = findings(ctx, &survey, &pile, language)?;
     survey.adjustment = adjustment;
     Ok(survey)
 }
@@ -250,7 +251,7 @@ async fn create_stockpile(ctx: Ctx, user: Principal, new: NewPile, mut change: C
     .await?;
     let details = Map::from_iter([("code".to_owned(), json!(code)), ("project_id".to_owned(), json!(project))]);
     let entry = audit(&mut change, &user, ("create", "stockpile"), pile_id.clone(), details).await?;
-    let reply = Reply::json(&detail(&mut change, &pile_id).await?)?.created();
+    let reply = Reply::json(&detail(&ctx, &mut change, &pile_id).await?)?.created();
     Ok(change.done(reply, History::Rows(vec![entry]), SILENT))
 }
 
@@ -419,7 +420,7 @@ async fn update_stockpile(ctx: Ctx, user: Principal, patch: PilePatch, mut chang
     }
     let details = Map::from_iter([("code".to_owned(), json!(old.code)), ("fields".to_owned(), json!(sent))]);
     let entry = audit(&mut change, &user, ("update", "stockpile"), pile_id.clone(), details).await?;
-    let reply = Reply::json(&detail(&mut change, &pile_id).await?)?;
+    let reply = Reply::json(&detail(&ctx, &mut change, &pile_id).await?)?;
     Ok(change.done(reply, History::Rows(vec![entry]), SILENT))
 }
 
@@ -503,7 +504,7 @@ async fn add_survey(ctx: Ctx, user: Principal, new: NewSurvey, mut change: Chang
     .await?;
     let details = Map::from_iter([("code".to_owned(), json!(pile.code)), ("project_id".to_owned(), json!(project))]);
     let entry = audit(&mut change, &user, ("create", "stockpile_survey"), survey_id.clone(), details).await?;
-    let reply = Reply::json(&survey_out(&mut change, &pile_id, &survey_id, None, &language).await?)?.created();
+    let reply = Reply::json(&survey_out(&ctx, &mut change, &pile_id, &survey_id, None, &language).await?)?.created();
     Ok(change.done(reply, History::Rows(vec![entry]), SILENT))
 }
 
@@ -603,7 +604,7 @@ async fn update_survey(ctx: Ctx, user: Principal, patch: SurveyPatch, mut change
         .await?;
         proposed.delta_t = delta.float()?;
     }
-    let shown = survey_out(&mut change, &old.stockpile_id, &survey_id, adjustment, &language).await?;
+    let shown = survey_out(&ctx, &mut change, &old.stockpile_id, &survey_id, adjustment, &language).await?;
     let reply = Reply::json(&shown)?;
     Ok(change.done(reply, History::Rows(vec![entry]), SILENT))
 }
@@ -643,7 +644,7 @@ async fn cancel_adjustment(ctx: Ctx, user: Principal, mut change: Change) -> Res
     .fetch_one(change.db())
     .await
     .map_err(failed)?;
-    let shown = survey_out(&mut change, &pile_id, &survey_id, Some(adjustment), &language).await?;
+    let shown = survey_out(&ctx, &mut change, &pile_id, &survey_id, Some(adjustment), &language).await?;
     let reply = Reply::json(&shown)?;
     Ok(change.done(reply, History::Rows(vec![entry]), SILENT))
 }

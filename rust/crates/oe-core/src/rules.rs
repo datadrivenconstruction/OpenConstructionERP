@@ -20,7 +20,7 @@ use http::StatusCode;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
-use crate::{Amounts, Ctx, Refusal, Stop, Texts, num::Num};
+use crate::{Amounts, Ctx, Refusal, Stop, Texts, language::SUPPORTED, num::Num};
 
 const TABLE: &str = "tables/validation_rules.json";
 const TEXTS: &str = "core/validation/messages";
@@ -209,8 +209,8 @@ pub struct Finding {
     pub severity: Severity,
     pub message: String,
     params: Map<String, Value>,
-    element_ref: String,
-    suggestion: Option<String>,
+    pub element_ref: String,
+    pub suggestion: Option<String>,
 }
 
 type Rules = HashMap<String, Vec<About>>;
@@ -263,6 +263,19 @@ impl<S: 'static> RuleSet<S> {
             format!("This {subject} cannot be saved ({operation}) until the errors listed below are corrected.");
         let words = Words { error: "quality_rules_failed", message: Some(message), ..Words::default() };
         self.pass(&words, &blocking, warnings)
+    }
+
+    /// Every finding in `language`, for a route that shows findings and takes its own `locale`. A
+    /// language that is not one of the interface is left to Python.
+    pub fn report(&self, ctx: &Ctx, language: &str, record: &S) -> Result<Vec<Finding>, Stop> {
+        if !SUPPORTED.contains(&language) {
+            return Err(Stop::Forward("findings in a language that is not of the interface"));
+        }
+        ctx.state.runs_as_shipped(self.name)?;
+        let rules = ctx.registry::<Rules>(TABLE)?;
+        let texts = Texts::open(&ctx.settings.registries, &ctx.state, TEXTS, language)?;
+        let amounts = Amounts::open(&ctx.settings.registries, &ctx.state, language)?;
+        self.judge(&rules, &Voice { texts, amounts }, record)
     }
 
     /// The errors that block and the warnings.

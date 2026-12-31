@@ -29,6 +29,7 @@ SETS: dict[str, tuple[str, str]] = {
     "norm_expansion": ("app.modules.norm_expansion.validators", "NORM_EXPANSION_RULES"),
     "openings": ("app.modules.openings.validators", "OPENINGS_RULES"),
     "price_index": ("app.modules.price_index.validators", "PRICE_INDEX_RULES"),
+    "stockpiles": ("app.modules.stockpiles.validators", "STOCKPILE_RULES"),
     "temporary_works": ("app.modules.temporary_works.validators", "TEMPORARY_WORKS_RULES"),
     "transmittals": ("app.modules.transmittals.validators", "TRANSMITTALS_RULES"),
 }

@@ -1,6 +1,7 @@
 //! Stockpiles: the piles of a project with their surveys, one pile, and the totals.
 
 mod edit;
+mod rules;
 mod write;
 
 use http::Method;
@@ -8,11 +9,10 @@ use std::collections::HashMap;
 
 use http::StatusCode;
 use oe_core::{
-    Access, Ctx, Db, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop, ask, moment,
+    Access, Ctx, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, Severity, State, Stop, ask, moment,
     num::Num,
     projects,
     stored::{Id, failed},
-    text::py_strip,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -115,10 +115,10 @@ const ONE_ADJUSTMENT: &str = concat!(
 
 #[derive(Serialize)]
 struct Finding {
-    rule_id: &'static str,
-    severity: &'static str,
+    rule_id: String,
+    severity: Severity,
     message: String,
-    suggestion: &'static str,
+    suggestion: String,
     element_ref: String,
 }
 
@@ -201,52 +201,38 @@ struct Shown {
     surveys: Option<Vec<Survey>>,
 }
 
-/// `f"{value:.2f}"` without the zeros at its end.
-fn short(value: f64) -> String {
-    let text = format!("{value:.2}");
-    text.trim_end_matches('0').trim_end_matches('.').to_owned()
-}
-
-/// What the two rules of a survey find. Other languages than English are worded by Python.
-fn findings(survey: &Survey, pile: &Pile, locale: &str) -> Result<Vec<Finding>, Stop> {
-    let mut found = Vec::new();
-    let mut find = |rule_id, message, suggestion| {
-        found.push(Finding { rule_id, severity: "warning", message, suggestion, element_ref: pile.code.clone() });
+/// What the two rules of a survey find, worded in the language the route was asked for.
+fn findings(ctx: &Ctx, survey: &Survey, pile: &Pile, locale: &str) -> Result<Vec<Finding>, Stop> {
+    let subject = rules::Subject {
+        code: pile.code.clone(),
+        density_source: survey.density_source.clone(),
+        variance_pct: survey.variance_pct,
+        tolerance_pct: pile.variance_tolerance_pct,
     };
-    if py_strip(&survey.density_source).to_lowercase() == "assumed" {
-        find(
-            "STK-001",
-            "The density is assumed, not measured: the tonnes are only as reliable as that guess.".to_owned(),
-            "Weigh a sample or take the density from the supplier's delivery notes.",
-        );
-    }
-    let tolerance = pile.variance_tolerance_pct.unwrap_or(3.0);
-    if let Some(percent) = survey.variance_pct.filter(|percent| percent.abs() > tolerance) {
-        find(
-            "STK-002",
-            format!(
-                "The survey differs from the book stock by {} %, beyond the {} % tolerance.",
-                short(percent),
-                short(tolerance)
-            ),
-            "Check the density and the base surface, then propose an adjustment and confirm it if the gap is real.",
-        );
-    }
-    if !found.is_empty() && locale != "en" {
-        return Err(Stop::Forward("a finding in another language than English"));
-    }
-    Ok(found)
+    let found = rules::RULES.report(ctx, locale, &subject)?;
+    Ok(found
+        .into_iter()
+        .map(|finding| Finding {
+            rule_id: finding.rule_id,
+            severity: finding.severity,
+            message: finding.message,
+            suggestion: finding.suggestion.unwrap_or_default(),
+            element_ref: finding.element_ref,
+        })
+        .collect())
 }
 
-async fn shown(pool: &Db, piles: Vec<Pile>, locale: &str, detail: bool) -> Result<Vec<Shown>, Stop> {
+async fn shown(ctx: &Ctx, piles: Vec<Pile>, locale: &str, detail: bool) -> Result<Vec<Shown>, Stop> {
     let ids: Vec<&str> = piles.iter().map(|pile| pile.id.0.as_str()).collect();
-    let surveys: Vec<Survey> = sqlx::query_as(SURVEYS).bind(&ids).fetch_all(pool).await.map_err(failed)?;
-    let adjustments: Vec<Adjustment> = sqlx::query_as(ADJUSTMENTS).bind(&ids).fetch_all(pool).await.map_err(failed)?;
-    assemble(piles, surveys, adjustments, locale, detail)
+    let surveys: Vec<Survey> = sqlx::query_as(SURVEYS).bind(&ids).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let adjustments: Vec<Adjustment> =
+        sqlx::query_as(ADJUSTMENTS).bind(&ids).fetch_all(&ctx.pool).await.map_err(failed)?;
+    assemble(ctx, piles, surveys, adjustments, locale, detail)
 }
 
 /// The piles with what was read about them.
 fn assemble(
+    ctx: &Ctx,
     piles: Vec<Pile>,
     surveys: Vec<Survey>,
     adjustments: Vec<Adjustment>,
@@ -263,7 +249,7 @@ fn assemble(
     for pile in piles {
         let mut surveys = of_pile.remove(&pile.id.0).unwrap_or_default();
         for survey in &mut surveys {
-            survey.findings = findings(survey, &pile, locale)?;
+            survey.findings = findings(ctx, survey, &pile, locale)?;
             survey.adjustment = adjustments.remove(&survey.id.0);
         }
         shown.push(Shown {
@@ -309,7 +295,7 @@ async fn listed(ctx: Ctx, _: Principal) -> Outcome {
         .fetch_all(&ctx.pool)
         .await
         .map_err(failed)?;
-    let items = shown(&ctx.pool, piles, locale, false).await?;
+    let items = shown(&ctx, piles, locale, false).await?;
     Reply::json(&Listed { items, total, offset: page.offset, limit: page.limit })
 }
 
@@ -323,7 +309,7 @@ async fn one(ctx: Ctx, user: Principal) -> Outcome {
         .map_err(failed)?
         .ok_or_else(|| Refusal::new(StatusCode::NOT_FOUND, "Stockpile not found"))?;
     projects::check(&ctx.pool, &pile.project_id.0, &user, Rule::Shared).await?;
-    let shown = shown(&ctx.pool, vec![pile], locale, true).await?;
+    let shown = shown(&ctx, vec![pile], locale, true).await?;
     Reply::json(&shown.first())
 }
 
@@ -376,14 +362,4 @@ async fn summary(ctx: Ctx, _: Principal) -> Outcome {
         variance_pct: variance,
         surveyed_stockpiles: latest.len(),
     })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::short;
-
-    #[test]
-    fn zeros_at_the_end_go() {
-        assert_eq!([10.0, 2.5, -0.05, 0.0].map(short), ["10", "2.5", "-0.05", "0"]);
-    }
 }
