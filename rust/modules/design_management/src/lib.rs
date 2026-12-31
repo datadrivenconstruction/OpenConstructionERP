@@ -20,7 +20,7 @@ const NAMED: Named = Named { module: "design_management", prefix: "design.errors
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("design.read"), rule: Rule::Shared };
-    write::routes(Module::new("design_management"))
+    registers::routes(write::routes(Module::new("design_management")))
         .write_body(
             "wbs_close",
             Method::POST,
@@ -55,6 +55,10 @@ macro_rules! isoformat {
         )
     };
 }
+
+pub(crate) use isoformat;
+
+mod registers;
 
 #[derive(Serialize, FromRow)]
 struct Distribution {

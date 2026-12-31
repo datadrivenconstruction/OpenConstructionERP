@@ -110,7 +110,7 @@ impl Input for RuleSets {
 
 /// Python asks the governance module whether the frame document is binding; without a binding
 /// document at all it cannot be.
-async fn not_binding(change: &mut Change, project: &str) -> Result<(), Stop> {
+pub(crate) async fn not_binding(change: &mut Change, project: &str) -> Result<(), Stop> {
     let binding: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM oe_governance_document WHERE project_id = $1 AND status = 'binding')",
     )

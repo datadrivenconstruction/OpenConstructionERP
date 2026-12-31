@@ -11,7 +11,9 @@ RULE = "oe_design_dist_rule"
 SETUP = "oe_design_setup"
 DELIVERABLE, DRAWING, ITEM = "oe_design_deliverable", "oe_design_drawing", "oe_design_permit_item"
 NODE = "oe_projects_wbs"
-TABLES = [RULE, SETUP, DELIVERABLE, DRAWING, ITEM, NODE, "oe_activity_log"]
+ROLE, POINT, REVIEW = "oe_design_role", "oe_design_approval_point", "oe_design_review"
+COMMENT, REPORT = "oe_design_review_comment", "oe_design_report"
+TABLES = [RULE, SETUP, DELIVERABLE, DRAWING, ITEM, NODE, ROLE, POINT, REVIEW, COMMENT, REPORT, "oe_activity_log"]
 ROOT = "/api/v1/design-management/projects/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 LIST = ROOT + "{shared}/distribution-rules"
@@ -69,6 +71,7 @@ async def seed(world: World) -> None:
     await rule(1, recipient_role_id="7c2e0000-0000-4000-8014-000000000001")
     await rule(3, "foreign")
     await to_change(world)
+    await registers(world)
     for project in ("shared", "own", "company", "foreign", "archived", "mine"):
         await world.fill(
             SETUP,
@@ -121,7 +124,7 @@ async def to_change(world: World) -> None:
     """A rule, a deliverable with its drawing and a permit with its item, in every project that is asked."""
     for name in ("shared", "own", "company", "foreign", "archived", "mine"):
         project = world.projects[name]
-        role = await world.fill("oe_design_role", project_id=project)
+        role = await world.fill("oe_design_role", project_id=project, responsible_wbs_ids="[]")
         world.objects[f"role_id_{name}"] = role
         world.objects[f"rid_{name}"] = await world.fill(
             RULE,
@@ -320,3 +323,229 @@ CASES += [
     *refused("an unknown permit item", "DELETE", PACKAGE + UNKNOWN, 404),
     *refused("an item of an unknown permit", "DELETE", PROJECT + f"permits/{UNKNOWN}/items/{{item_id_shared}}", 404),
 ]
+
+
+async def registers(world: World) -> None:
+    """Roles, approval points, reviews with comments and reports, mostly of the shared project."""
+
+    async def one(table: str, project: str, values: dict[str, object]) -> str:
+        return await world.fill(table, project_id=world.projects[project], **values)
+
+    async def role(code: str, party: str, state: str, originator: str | None = None) -> str:
+        values = {"code": code, "title": "Büro " + code, "party_kind": party, "status": state}
+        return await one(ROLE, "shared", values | {"originator_code": originator, "responsible_wbs_ids": "[]"})
+
+    world.objects["role_free"] = await role("ROLE-009", "owner", "planned")
+    world.objects["role_used"] = used = await role("R-ARC", "discipline_designer", "active", "ARC")
+    world.objects["role_checker"] = await role("R-CHK", "checker", "appointed", "PRF")
+
+    async def point(code: str, state: str, project: str = "shared", **values: object) -> str:
+        row = {"code": code, "title": "Freigabe", "kind": "cost_check", "status": state, "note": ""}
+        return await one(POINT, project, row | values)
+
+    world.objects["ap_id_shared"] = await point("AP-001", "open", approver_role_id=used)
+    world.objects["ap_rejected"] = await point("AP-002", "rejected", decided_at=START, note="nein")
+    world.objects["ap_done"] = await point("AP-003", "approved", decided_at=START)
+    world.objects["ap_id_foreign"] = await point("AP-001", "open", "foreign")
+
+    async def review(code: str, state: str, project: str = "shared") -> str:
+        row = {"code": code, "title": "Prüfung", "status": state, "deliverable_ids": "[]", "reviewer_role_ids": "[]"}
+        return await one(REVIEW, project, row)
+
+    world.objects["review_new"] = await review("REV-001", "planned")
+    world.objects["review_open"] = busy = await review("REV-002", "open")
+    world.objects["review_closed"] = await review("REV-003", "comments_closed")
+    world.objects["review_foreign"] = await review("REV-001", "open", "foreign")
+
+    async def comment(state: str, severity: str, minute: int) -> str:
+        row = {"review_id": busy, "text": "Maß fehlt", "severity": severity, "status": state, "answer": ""}
+        return await one(COMMENT, "shared", row | {"created_at": START + timedelta(minutes=minute)})
+
+    world.objects["comment_open"] = world.objects["cid_shared"] = await comment("open", "major", 1)
+    world.objects["comment_done"] = await comment("answered", "minor", 2)
+
+    async def report(code: str, state: str, check: str = "none", **values: object) -> str:
+        row = {
+            "code": code, "kind_code": "acoustics", "title": "Schall", "status": state, "independent_check": check,
+            "required": True, "required_reason": "manual", "rationale": "", "conditions_text": "",
+            "governance_condition_ids": "[]",
+        }  # fmt: skip
+        return await one(REPORT, "shared", row | values)
+
+    world.objects["cycle_shared"] = cycle = await world.fill(
+        "oe_review_authority_cycle", project_id=world.projects["mine"], status="approved"
+    )
+    world.objects["rpt_new"] = await report("RPT-001", "required")
+    world.objects["rpt_strict"] = await report("RPT-002", "under_check", "required_by_rule")
+    world.objects["rpt_linked"] = await report("RPT-003", "in_progress", review_cycle_id=cycle)
+
+
+def lists(total: int, **first: object) -> object:
+    return lambda body: body["total"] == total and all(body["items"][0][key] == value for key, value in first.items())
+
+
+def change(
+    name: str, method: str, path: str, body: Any = None, leaves: dict[str, int] | None = None, expect: int = 200,
+    **how: Any,
+) -> Case:  # fmt: skip
+    how = {"who": "manager", **how}
+    return Case(name, PROJECT + path, method=method, body=body, expect=expect, leaves=leaves, **how)
+
+
+def register_cases() -> list[Case]:
+    add = {table: f"INSERT {table}" for table in (ROLE, POINT, REVIEW, COMMENT, REPORT)}
+    edit = {table: f"UPDATE {table}" for table in (ROLE, POINT, REVIEW, COMMENT, REPORT)}
+
+    def made(table: str) -> dict[str, int]:
+        return {add[table]: 1, AUDIT: 1}
+
+    cases = [
+        *(
+            Case(f"{what} listed, {who}", PROJECT + what, who=who)
+            for what in ("roles", "approval-points", "reviews", "reports", "reviews/{review_open}/comments")
+            for who in ("manager", "viewer")
+        ),
+        Case("reviews count comments", PROJECT + "reviews", check=lambda body: body["items"][1]["comments_open"] == 2),
+        Case("comments of an unknown review", PROJECT + f"reviews/{UNKNOWN}/comments", expect=404, by="python"),
+        Case("comments of a foreign review", PROJECT + "reviews/{review_foreign}/comments", expect=404, by="python"),
+        Case("roles of a binding project", ROOT + "{mine}/roles", who="admin", by="python"),
+        change(
+            "a role with every field", "POST", "roles",
+            {"code": "R-1", "title": " Statik ", "party_kind": "discipline_designer", "discipline_code": "STR",
+             "originator_code": "str", "user_id": UNKNOWN, "contract_package_id": UNKNOWN,
+             "responsible_wbs_ids": []},
+            made(ROLE), 201,
+        ),
+        change("a role with the next code", "POST", "roles", {"party_kind": "owner"}, made(ROLE), 201),
+        change("roles made at once", "POST", "roles", {"party_kind": "owner"}, {add[ROLE]: 3, AUDIT: 3}, 201,
+               together=3, unordered=True),
+        change("a role without a kind", "POST", "roles", {}, {}, 422, by="python"),
+        change("a designer without originator", "POST", "roles", {"party_kind": "discipline_designer"}, {}, 422,
+               by="python"),
+        change("a designer with a taken originator", "POST", "roles",
+               {"party_kind": "discipline_designer", "originator_code": "arc"}, {}, 409, by="python"),
+        change("a role with a taken code", "POST", "roles", {"party_kind": "owner", "code": "R-ARC"}, {}, 409,
+               by="python"),
+        change("a role with a bad code", "POST", "roles", {"party_kind": "owner", "code": "-x"}, {}, 422, by="python"),
+        change("a role with an unknown contact", "POST", "roles", {"party_kind": "owner", "contact_id": UNKNOWN}, {},
+               404, by="python"),
+        change("a role as viewer", "POST", "roles", {"party_kind": "owner"}, {}, 403, who="viewer"),
+        change("a role appointed", "PATCH", "roles/{role_free}",
+               {"state": "appointed", "title": "Bauherr", "discipline_code": None}, {edit[ROLE]: 1, AUDIT: 2}),
+        change("a role left as it is", "PATCH", "roles/{role_free}", {"state": "planned"}, {AUDIT: 1}),
+        change("a role moved too far", "PATCH", "roles/{role_free}", {"state": "released"}, {}, 409, by="python"),
+        change("an unknown role changed", "PATCH", "roles/" + UNKNOWN, {"title": "x"}, {}, 404, by="python"),
+        change("a role removed", "DELETE", "roles/{role_free}", None, {f"DELETE {ROLE}": 1, AUDIT: 1}, 204, again=404),
+        change("a role in use removed", "DELETE", "roles/{role_used}", None, {}, 409, by="python"),
+        change("an unknown role removed", "DELETE", "roles/" + UNKNOWN, None, {}, 404, by="python"),
+        change("a point with every field", "POST", "approval-points",
+               {"code": "AP-9", "title": "Bauantrag", "phase_code": "LP4", "kind": "authority",
+                "approver_role_id": "{role_used}", "note": " bitte "}, made(POINT), 201),
+        change("a point with the next code", "POST", "approval-points", {"kind": "cost_check"}, made(POINT), 201),
+        change("a point without a kind", "POST", "approval-points", {}, {}, 422, by="python"),
+        change("a point for an unknown role", "POST", "approval-points",
+               {"kind": "cost_check", "approver_role_id": UNKNOWN}, {}, 404, by="python"),
+        change("a point for an unknown gate", "POST", "approval-points",
+               {"kind": "cost_check", "governance_gate_id": UNKNOWN}, {}, 404, by="python"),
+        change("a point changed", "PATCH", "approval-points/{ap_id_shared}",
+               {"title": "Neu", "note": "x", "approver_role_id": None, "phase_code": None}, {edit[POINT]: 1}),
+        change("a point set as it is", "PATCH", "approval-points/{ap_id_shared}", {"title": "Freigabe"}, {}),
+        change("an approved point changed", "PATCH", "approval-points/{ap_done}", {"title": "x"}, {}, 409,
+               by="python"),
+        change("a foreign point changed", "PATCH", "approval-points/{ap_id_foreign}", {"title": "x"}, {}, 404,
+               by="python"),
+        change("a point reopened", "POST", "approval-points/{ap_rejected}/reopen", None,
+               {edit[POINT]: 1, AUDIT: 1}, again=409),
+        change("an open point reopened", "POST", "approval-points/{ap_id_shared}/reopen", None, {}, 409, by="python"),
+        change("a review with every field", "POST", "reviews",
+               {"code": "REV-9", "title": "LP3", "phase_code": "LP3", "deliverable_ids": ["{did_shared}"],
+                "reviewer_role_ids": ["{role_used}", "{role_checker}"]}, made(REVIEW), 201),
+        change("a review with defaults", "POST", "reviews", {}, made(REVIEW), 201),
+        change("a review of an unknown deliverable", "POST", "reviews", {"deliverable_ids": [UNKNOWN]}, {}, 404,
+               by="python"),
+        change("a review with a taken code", "POST", "reviews", {"code": "REV-001"}, {}, 409, by="python"),
+        change("a review opened", "POST", "reviews/{review_new}/transition", {"target": "open"},
+               {edit[REVIEW]: 1, AUDIT: 1}),
+        change("comments closed too early", "POST", "reviews/{review_open}/transition", {"target": "comments_closed"},
+               {}, 409, by="python"),
+        change("concluded by transition", "POST", "reviews/{review_closed}/transition", {"target": "concluded"}, {},
+               409, by="python"),
+        change("a review moved to nowhere", "POST", "reviews/{review_new}/transition", {"target": "x"}, {}, 409,
+               by="python"),
+        change("a review concluded", "POST", "reviews/{review_closed}/conclude",
+               {"outcome": "accepted_with_comments"}, {edit[REVIEW]: 1, AUDIT: 1}, again=409),
+        change("an open review concluded", "POST", "reviews/{review_open}/conclude", {"outcome": "rework"}, {}, 409,
+               by="python"),
+        change("an unknown review concluded", "POST", f"reviews/{UNKNOWN}/conclude", {"outcome": "rework"}, {}, 404,
+               by="python"),
+        change("a comment", "POST", "reviews/{review_open}/comments", {"text": " Tür fehlt ", "severity": "critical"},
+               {add[COMMENT]: 1}, 201),
+        change("a first comment opens the review", "POST", "reviews/{review_new}/comments", {"text": "x"},
+               {add[COMMENT]: 1, edit[REVIEW]: 1, AUDIT: 1}, 201),
+        change("a comment on a closed review", "POST", "reviews/{review_closed}/comments", {"text": "x"}, {}, 409,
+               by="python"),
+        change("an empty comment", "POST", "reviews/{review_open}/comments", {"text": "  "}, {}, 422, by="python"),
+        change("a comment answered", "POST", "comments/{comment_open}/transition",
+               {"target": "answered", "answer": "Ergänzt", "role_id": "{role_used}"}, {edit[COMMENT]: 1, AUDIT: 1}),
+        change("a comment answered with nothing", "POST", "comments/{comment_open}/transition",
+               {"target": "answered"}, {}, 422, by="python"),
+        change("a comment closed", "POST", "comments/{comment_done}/transition", {"target": "closed"},
+               {edit[COMMENT]: 1, AUDIT: 1}, again=409),
+        change("a comment closed too early", "POST", "comments/{comment_open}/transition", {"target": "closed"}, {},
+               409, by="python"),
+        change("an unknown comment", "POST", f"comments/{UNKNOWN}/transition", {"target": "closed"}, {}, 404,
+               by="python"),
+        change("a report with every field", "POST", "reports",
+               {"code": "RPT-9", "kind_code": "fire_safety_concept", "title": "Brand", "phase_code": "LP4",
+                "author_role_id": "{role_used}", "checker_role_id": "{role_checker}", "external_check": True,
+                "required": False, "independent_check": "required_by_rule", "rationale": "Sonderbau",
+                "from_catalogue": True}, made(REPORT), 201),
+        change("a report with defaults", "POST", "reports", {"kind_code": "structural_proof_check"}, made(REPORT),
+               201),
+        change("a report of an unknown kind", "POST", "reports", {"kind_code": "nothing"}, {}, 422, by="python"),
+        change("a hint overridden without words", "POST", "reports",
+               {"kind_code": "acoustics", "independent_check": "optional"}, {}, 422, by="python"),
+        change("a report changed", "PATCH", "reports/{rpt_new}",
+               {"title": "Neu", "conditions_text": "a", "author_role_id": "{role_used}", "rationale": "weil",
+                "required": False}, {edit[REPORT]: 1, AUDIT: 1}),
+        change("a required report dropped without words", "PATCH", "reports/{rpt_new}", {"required": False}, {}, 422,
+               by="python"),
+        change("a gate field as editor", "PATCH", "reports/{rpt_new}", {"external_check": True}, {}, 403,
+               who="ann", by="python"),
+        change("a frozen gate field", "PATCH", "reports/{rpt_strict}", {"external_check": True}, {}, 409,
+               by="python"),
+        change("an empty checker filled when frozen", "PATCH", "reports/{rpt_strict}",
+               {"checker_role_id": "{role_checker}"}, {edit[REPORT]: 1, AUDIT: 1}),
+        change("a report set as it is", "PATCH", "reports/{rpt_new}", {"title": "Schall"}, {AUDIT: 1}),
+        change("a report commissioned", "POST", "reports/{rpt_new}/transition", {"target": "commissioned"},
+               {edit[REPORT]: 1, AUDIT: 1}, again=409),
+        change("a report not required", "POST", "reports/{rpt_new}/transition",
+               {"target": "not_required", "rationale": "kein Bedarf"}, {edit[REPORT]: 1, AUDIT: 1}),
+        change("not required without words", "POST", "reports/{rpt_new}/transition", {"target": "not_required"}, {},
+               422, by="python"),
+        change("accepted without an author", "POST", "reports/{rpt_strict}/transition", {"target": "accepted"}, {},
+               422, by="python"),
+        change("a linked report synced", "POST", "reports/{rpt_linked}/sync", None, {edit[REPORT]: 1, AUDIT: 3},
+               again=200),
+        change("a report without a cycle synced", "POST", "reports/{rpt_new}/sync", None, {}),
+        change("an unknown report synced", "POST", f"reports/{UNKNOWN}/sync", None, {}, 404, by="python"),
+    ]
+    return cases
+
+
+REGISTERS = "/api/v1/design-management/projects/{project_id}/"
+BODY |= {
+    "POST " + REGISTERS + "roles": {"party_kind": "owner"},
+    "PATCH " + REGISTERS + "roles/{role_id}": {"title": "x"},
+    "POST " + REGISTERS + "approval-points": {"kind": "cost_check"},
+    "PATCH " + REGISTERS + "approval-points/{ap_id}": {"title": "x"},
+    "POST " + REGISTERS + "reviews": {},
+    "POST " + REGISTERS + "reviews/{rid}/transition": {"target": "open"},
+    "POST " + REGISTERS + "reviews/{rid}/conclude": {"outcome": "rework"},
+    "POST " + REGISTERS + "reviews/{rid}/comments": {"text": "x"},
+    "POST " + REGISTERS + "comments/{cid}/transition": {"target": "closed"},
+    "POST " + REGISTERS + "reports": {"kind_code": "acoustics"},
+    "PATCH " + REGISTERS + "reports/{rid}": {"title": "x"},
+    "POST " + REGISTERS + "reports/{rid}/transition": {"target": "commissioned"},
+}
+CASES += register_cases()
