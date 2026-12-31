@@ -65,6 +65,8 @@ class _FrameworkRule(ValidationRule):
     code = ""
     key = ""
     standard = RULE_SET
+    #: Where the texts are, for the Rust front server.
+    message_section = RULE_SET
 
     def findings(self, data: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:  # pragma: no cover - abstract
         raise NotImplementedError

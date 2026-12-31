@@ -1,20 +1,24 @@
 //! Framework agreements: the agreements of one project, their orders, adjustments and breakdown,
 //! the extras raised on an order, the price list and the rate periods.
-//!
-//! One agreement or order in detail runs the rule engine, a factor from an index runs the pricing
-//! engine, and the pack profile reads country packs, so those stay in Python. So does the list
-//! across every project of the caller. The changes of the price list are in `write`.
+//! The detail of an agreement or order is answered with its findings, and both are edited here.
+//! Quoting, creating and issuing run the pricing engine and stay in Python, as does the list across
+//! every project of the caller.
+//! The changes of the price list are in `write`.
 
 mod write;
 
-use http::StatusCode;
+use http::{Method, StatusCode};
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Refusal, Reply, Rule, State, Stop, ask, num::Num, projects, text,
 };
 use serde_json::{Value, json};
 use sqlx::Row;
 
+mod create;
+mod detail;
+mod orders;
 mod prices;
+mod rules;
 
 const PREFIX: &str = "framework_item:";
 
@@ -30,6 +34,20 @@ pub fn module() -> Module {
     let permission = Some("framework.read");
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_row = Access::NoProject { permission, reason: "the project is read from the agreement or order" };
+    let row =
+        |permission| Access::NoProject { permission: Some(permission), reason: "the project is read from the row" };
+    let issuing = row("framework.issue_order");
+    let editing = row("framework.edit_rates");
+    let accepting = row("framework.accept_order");
+    let creating = Access::NoProject {
+        permission: Some("framework.create"),
+        reason: "the project is in the body and checked in the handler",
+    };
+    const ONE: &str = "/api/v1/framework-agreements/{agreement_id}";
+    const STATUS: &str = "/api/v1/framework-agreements/{agreement_id}/status";
+    const ORDER: &str = "/api/v1/framework-agreements/orders/{order_id}";
+    const ORDER_STATUS: &str = "/api/v1/framework-agreements/orders/{order_id}/status";
+    const MEASUREMENTS: &str = "/api/v1/framework-agreements/orders/{order_id}/measurements";
     let module = Module::new("framework_agreements")
         .get("list", "/api/v1/framework-agreements/", of_project, State::On, list)
         .reading(|ctx| ask::id(ctx, "project_id").map(drop))
@@ -39,7 +57,21 @@ pub fn module() -> Module {
         .get("list_items", "/api/v1/framework-agreements/{agreement_id}/items", by_row, State::On, prices::items)
         .get("list_periods", "/api/v1/framework-agreements/{agreement_id}/periods", by_row, State::On, prices::periods)
         .get("breakdown", "/api/v1/framework-agreements/{agreement_id}/breakdown", by_row, State::On, breakdown)
-        .reading(|ctx| by(ctx).map(drop));
+        .reading(|ctx| by(ctx).map(drop))
+        .write_body(
+            "create_agreement",
+            Method::POST,
+            "/api/v1/framework-agreements/",
+            creating,
+            State::On,
+            create::agreement,
+        )
+        .get("get_order", ORDER, by_row, State::On, orders::get)
+        .write_body("set_order_status", Method::POST, ORDER_STATUS, issuing, State::On, orders::set_status)
+        .write_body("record_measurements", Method::POST, MEASUREMENTS, issuing, State::On, orders::measure)
+        .get("get_agreement", ONE, by_row, State::On, detail::get)
+        .write_body("update_agreement", Method::PATCH, ONE, editing, State::On, detail::update)
+        .write_body("set_agreement_status", Method::POST, STATUS, accepting, State::On, detail::set_status);
     write::routes(module)
 }
 

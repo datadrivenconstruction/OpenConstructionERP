@@ -9,10 +9,10 @@ use sqlx::FromRow;
 
 use crate::{agreement, decimal, figure, page};
 
-const TODAY: &str = "SELECT ((now() AT TIME ZONE 'utc')::date)::text";
+pub(crate) const TODAY: &str = "SELECT ((now() AT TIME ZONE 'utc')::date)::text";
 
 #[derive(FromRow)]
-struct Period {
+pub(crate) struct Period {
     id: String,
     label: String,
     effective_from: String,
@@ -28,7 +28,7 @@ struct Period {
     status: String,
 }
 
-const PERIODS: &str = "SELECT id, label, effective_from::text AS effective_from, effective_to::text AS effective_to, \
+pub(crate) const PERIODS: &str = "SELECT id, label, effective_from::text AS effective_from, effective_to::text AS effective_to, \
      method, template_code, base_period, fixed_price_until::text AS fixed_price_until, fixed_part::text AS fixed_part, \
      fixed_factor::text AS fixed_factor, series_refs::text AS series_refs, rate_overrides::text AS rate_overrides, \
      status FROM oe_framework_rate_period WHERE agreement_id = $1 ORDER BY effective_from";
@@ -40,6 +40,42 @@ enum Factor {
 }
 
 impl Period {
+    /// The one in force on `day`, the latest to start.
+    pub(crate) fn in_force<'a>(periods: &'a [Self], day: &str) -> Option<&'a Self> {
+        let mut found: Option<&Self> = None;
+        for period in periods.iter().filter(|period| period.covers(day)) {
+            if found.is_none_or(|held| period.effective_from > held.effective_from) {
+                found = Some(period);
+            }
+        }
+        found
+    }
+
+    /// `RatePeriodOut` of the detail of an agreement, which states no factor.
+    pub(crate) fn plain(&self) -> Result<Value, Stop> {
+        let refs = stored(Some(self.series_refs.as_deref().ok_or(ODD)?), Value::Null)?;
+        if !refs.as_array().is_some_and(|refs| refs.iter().all(Value::is_object)) || self.rate_overrides.is_none() {
+            return Err(ODD);
+        }
+        Ok(json!({
+            "id": self.id,
+            "label": self.label,
+            "effective_from": self.effective_from,
+            "effective_to": self.effective_to,
+            "method": self.method,
+            "template_code": self.template_code,
+            "base_period": self.base_period,
+            "fixed_price_until": self.fixed_price_until,
+            "fixed_part": self.fixed_part,
+            "fixed_factor": self.fixed_factor,
+            "series_refs": refs,
+            "rate_overrides": self.overrides()?,
+            "status": self.status,
+            "factor_today": null,
+            "factor_error": null,
+        }))
+    }
+
     fn factor(&self, day: &str) -> Result<Factor, Stop> {
         let fixed = self.fixed_price_until.as_deref().is_some_and(|until| day <= until);
         let stated = match self.method.as_str() {

@@ -352,6 +352,121 @@ CASES = [
     Case("extras of an agreement", f"{API}orders/{FULL}/extras", expect=404),
     Case("extras unknown", f"{API}orders/{UNKNOWN}/extras", expect=404),
 ]
+
+
+def codes(*expected: str):
+    return lambda body: [finding["code"] for finding in body["findings"]] == list(expected)
+
+
+ORDER = API + "orders/"
+GERMAN = {"Accept-Language": "de"}
+SET_ORDER = {"UPDATE oe_contracts_contract": 1}
+SET_LINE = {"UPDATE oe_contracts_contract_line": 1}
+MEASURE = f"{ORDER}{FIRST}/measurements"
+L1, L2 = ID.format(101), ID.format(102)
+
+
+def write(name: str, path: str, body: Any, leaves: dict | None = None, method: str = "POST", **more: Any) -> Case:
+    return Case(name, path, method=method, body=body, leaves=leaves, **more)
+
+
+NEW = {"project_id": "{framework_case}", "title": "Rahmen Δ", "start_date": "2026-01-01", "end_date": "2028-12-31"}
+NEW_ROWS = {"INSERT oe_contracts_contract": 1, "INSERT oe_framework_rate_period": 1}
+ITEMS = [
+    {"code": " A1 ", "description": "dig", "unit": "m3", "base_rate": "12.34567", "max_qty": 5},
+    {"code": "A2", "base_rate": 0, "surcharge_flags": ["night"], "is_active": False, "source": "excel"},
+]
+
+
+CASES += [
+    Case("an order", ORDER + FIRST, check=codes("FWK_MEASURED_OVER_ORDERED")),
+    Case("an order in German", ORDER + FIRST, headers=GERMAN),
+    Case("an order claimed", ORDER + SECOND, check=lambda body: body["order_status"] == "claimed"),
+    Case("an order without lines", ORDER + THIRD, check=codes()),
+    Case("an order viewer", ORDER + FIRST, who="viewer"),
+    Case("an order stranger", ORDER + FIRST, who="stranger", expect=404),
+    Case("an order that is an agreement", ORDER + FULL, expect=404),
+    Case("an order unknown", ORDER + UNKNOWN, expect=404),
+    write("create", API, dict(NEW), {**NEW_ROWS}, expect=201),
+    write("create with a price list", API, {**NEW, "items": ITEMS, "currency": "gbp", "cap_value": "100.005",
+          "escalation_method": "index_ratio", "code": "FA-NEW", "client_id": UNKNOWN, "min_value": 10,
+          "pack_values": {"leitweg_id": "1"}}, {**NEW_ROWS, "INSERT oe_framework_rate_item": 2}, expect=201,
+          again=409),
+    write("create in German", API, {**NEW, "min_value": "1000"}, {**NEW_ROWS}, expect=201, headers=GERMAN),
+    write("create with a code taken", API, {**NEW, "code": "FA-1"}, expect=409),
+    write("create ending before it starts", API, {**NEW, "end_date": "2025-01-01"}, expect=422),
+    write("create with an item twice", API, {**NEW, "items": [ITEMS[0], ITEMS[0]]}, expect=422),
+    write("create without a title", API, {**NEW, "title": ""}, expect=422, by="python"),
+    write("create in a foreign project", API, {**NEW, "project_id": "{foreign}"}, expect=404),
+    write("create viewer", API, dict(NEW), who="viewer", expect=403),
+    write("start an order", f"{ORDER}{FIRST}/status", {"status": "in_progress"}, SET_ORDER, again=409),
+    write("cancel a draft order", f"{ORDER}{THIRD}/status", {"status": "cancelled"}, SET_ORDER),
+    write("close at once", f"{ORDER}{SECOND}/status", {"status": "closed"}, SET_ORDER, together=3, statuses=(200, 409)),
+    write("close a draft order", f"{ORDER}{THIRD}/status", {"status": "closed"}, expect=409),
+    write("order status of another word", f"{ORDER}{FIRST}/status", {"status": "draft"}, expect=422, by="python"),
+    write("order status stranger", f"{ORDER}{FIRST}/status", {"status": "closed"}, who="stranger", expect=404),
+    write("order status viewer", f"{ORDER}{FIRST}/status", {"status": "closed"}, who="viewer", expect=403),
+    write("order status unknown", f"{ORDER}{UNKNOWN}/status", {"status": "closed"}, expect=404),
+    write("measure", MEASURE, {"measurements": {L1: "99.12345", L2: 3}}, {"UPDATE oe_contracts_contract_line": 2},
+          again=200),
+    write("measure the same", MEASURE, {"measurements": {L1: "120"}}),
+    write("measure nothing", MEASURE, {"measurements": {}}),
+    write("measure, at once", MEASURE, {"measurements": {L1: "7"}}, SET_LINE, together=3),
+    write("measure below zero", MEASURE, {"measurements": {L1: "-1"}}, expect=422),
+    write("measure a line of another order", MEASURE, {"measurements": {ID.format(103): "1"}}, expect=404),
+    write("measure without a body", MEASURE, {}, expect=422, by="python"),
+    write("measure stranger", MEASURE, {"measurements": {L1: "1"}}, who="stranger", expect=404),
+    Case("an agreement", API + FULL, check=codes()),
+    Case("an agreement in German", API + OPEN, headers=GERMAN),
+    Case("a draft agreement", API + DRAFT),
+    Case("a signed agreement", API + SIGNED),
+    Case("a closed agreement", API + CLOSED),
+    Case("an agreement viewer", API + FULL, who="viewer"),
+    Case("an agreement stranger", API + FULL, who="stranger", expect=404),
+    Case("an agreement of somebody else", API + THEIRS, expect=404),
+    Case("an agreement that is an order", API + FIRST, expect=404),
+    Case("an agreement unknown", API + UNKNOWN, expect=404),
+    write("a cap below the orders", API + FULL, {"cap_value": "5000.005"}, SET_ORDER, "PATCH", again=200,
+          check=codes("FWK_CAP_EXCEEDED")),
+    write("a cap almost used", API + FULL, {"cap_value": 8000}, SET_ORDER, "PATCH", headers=GERMAN,
+          check=codes("FWK_CAP_THRESHOLD")),
+    write("a minimum far off", API + FULL, {"min_value": "100000"}, SET_ORDER, "PATCH"),
+    write(
+        "all terms",
+        API + DRAFT,
+        {
+            "title": "Neu Δ",
+            "client_name": None,
+            "start_date": "2026-02-01",
+            "end_date": "2036-03-31",
+            "estimated_value": "0",
+            "cap_basis": "invoiced",
+            "threshold_pct": "90",
+            "rounding": "per_total",
+            "override_policy": "warn",
+            "client_kind": "sector",
+            "pack_values": {"leitweg_id": "991-1"},
+        },
+        SET_ORDER,
+        "PATCH",
+    ),
+    write("dates cleared", API + FULL, {"start_date": None, "end_date": None}, SET_ORDER, "PATCH"),
+    write("an edit of nothing", API + FULL, {}, method="PATCH"),
+    write("an edit, at once", API + FULL, {"title": "Once"}, SET_ORDER, "PATCH", together=3),
+    write("an empty title", API + FULL, {"title": ""}, method="PATCH", expect=422, by="python"),
+    write("a threshold of nothing", API + FULL, {"threshold_pct": "0"}, method="PATCH", expect=422, by="python"),
+    write("an edit stranger", API + FULL, {"title": "x"}, method="PATCH", who="stranger", expect=404),
+    write("an edit unknown", API + UNKNOWN, {"title": "x"}, method="PATCH", expect=404),
+    write("activate", of(DRAFT, "status"), {"status": "active"}, SET_ORDER, again=409),
+    write("activate a signed one", of(SIGNED, "status"), {"status": "active"}, SET_ORDER),
+    write("activate, at once", of(DRAFT, "status"), {"status": "active"}, SET_ORDER, together=3, statuses=(200, 409)),
+    write("activate an active one", of(FULL, "status"), {"status": "active"}, expect=409),
+    write("close an agreement", of(FULL, "status"), {"status": "closed"}, SET_ORDER, again=200),
+    write("close a closed one", of(CLOSED, "status"), {"status": "closed"}),
+    write("agreement status of another word", of(FULL, "status"), {"status": "draft"}, expect=422, by="python"),
+    write("agreement status stranger", of(FULL, "status"), {"status": "closed"}, who="stranger", expect=404),
+    write("agreement status unknown", of(UNKNOWN, "status"), {"status": "closed"}, expect=404),
+]
 EMPTY = [Case("no agreements", API + "?project_id={shared}", check=lambda body: body["total"] == 0)]
 LARGE = [LIST]
 
