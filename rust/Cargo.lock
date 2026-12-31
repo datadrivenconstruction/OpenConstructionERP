@@ -1380,8 +1380,10 @@ dependencies = [
 name = "oe-mod-collaboration_locks"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
+ "serde_json",
  "sqlx",
 ]
 

@@ -1,21 +1,27 @@
-//! Soft locks on what somebody is editing. The locks themselves and the sockets stay with Python.
+//! Soft locks on what somebody is editing. Taking and renewing one and the sockets stay with Python,
+//! which tells them of a release through the event.
 
+use http::{Method, StatusCode};
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, State,
+    Access, Change, Ctx, Event, Events, History, Module, Outcome, Principal, Refusal, Reply, State, Stop, Written,
     stored::{Id, failed},
     text::py_strip,
 };
 use serde::Serialize;
+use serde_json::json;
 
 #[must_use]
 pub fn module() -> Module {
-    Module::new("collaboration_locks").get(
-        "list_my_locks",
-        "/api/v1/collaboration-locks/my/",
-        Access::SignedIn,
-        State::On,
-        mine,
-    )
+    Module::new("collaboration_locks")
+        .get("list_my_locks", "/api/v1/collaboration-locks/my/", Access::SignedIn, State::On, mine)
+        .write(
+            "release_lock",
+            Method::DELETE,
+            "/api/v1/collaboration-locks/{lock_id}/",
+            Access::NoProject { permission: None, reason: "a lock is released by its holder alone" },
+            State::On,
+            release,
+        )
 }
 
 #[derive(Serialize, sqlx::FromRow)]
@@ -44,7 +50,7 @@ const MINE: &str = concat!(
 );
 
 /// The full name of a user, else the address, else the id.
-async fn name(ctx: &Ctx, user: &Principal) -> Result<String, oe_core::Stop> {
+async fn name(ctx: &Ctx, user: &Principal) -> Result<String, Stop> {
     let known: Option<(Option<String>, Option<String>)> =
         sqlx::query_as("SELECT full_name, email FROM oe_users_user WHERE id = $1")
             .bind(&user.id)
@@ -62,4 +68,34 @@ async fn mine(ctx: Ctx, user: Principal) -> Outcome {
         lock.user_name.clone_from(&name);
     }
     Reply::json(&locks)
+}
+
+/// Releasing a lock that is gone is no error.
+async fn release(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let id = ctx.id("lock_id")?;
+    let lock: Option<(String, String, String)> = sqlx::query_as(
+        "SELECT entity_type, entity_id::text, user_id::text FROM oe_collab_lock WHERE id = $1 FOR UPDATE",
+    )
+    .bind(id)
+    .fetch_optional(change.db())
+    .await?;
+    let history = History::Silent("locks keep no history");
+    let Some((kind, entity, holder)) = lock else {
+        return Ok(change.done(Reply::empty(), history, Events::Silent("nothing was released")));
+    };
+    if holder != user.id {
+        return Err(Refusal::new(StatusCode::FORBIDDEN, "Only the holder may release a lock").into());
+    }
+    sqlx::query("DELETE FROM oe_collab_lock WHERE id = $1").bind(id).execute(change.db()).await?;
+    let data = json!({
+        "lock_id": id, "entity_type": kind, "entity_id": entity, "user_id": holder,
+        "user_name": name(&ctx, &user).await?,
+    });
+    let released = Event {
+        name: "collab.lock.released",
+        source_module: "collaboration_locks",
+        object: format!("collab_lock:{id}"),
+        data,
+    };
+    Ok(change.done(Reply::empty(), history, Events::Send(vec![released])))
 }

@@ -65,3 +65,33 @@ CASES = [
     ),
     Case("locks of somebody without any", MINE, who="viewer", before=named_again, check=lambda body: body == []),
 ]
+
+
+# Releasing. The route answers a bare 204, also for a lock that is gone.
+ONE = "/api/v1/collaboration-locks/{lock_ann_document}/"
+NOBODY = "00000000-0000-4000-8000-000000000000"
+RECORDS = {}
+BASE = {"DELETE /api/v1/collaboration-locks/{lock_id}/": "/api/v1/collaboration-locks/{lock_ben_document}/"}
+
+
+def release(name: str, path: str, expect: int = 204, **how) -> Case:  # noqa: ANN003
+    how.setdefault("leaves", {})
+    return Case(name, path, method="DELETE", expect=expect, **how)
+
+
+# The delivery of the event is compared without a count.
+CASES += [
+    release("released", ONE, leaves=None),
+    release("released twice", ONE, again=204, leaves=None),
+    release("released at once", ONE, together=3, leaves=None),
+    release("an ended lock released", "/api/v1/collaboration-locks/{lock_ann_task}/", leaves=None),
+    release("a lock of somebody else", "/api/v1/collaboration-locks/{lock_ben_document}/", 403),
+    release(
+        "a lock of somebody else, German",
+        "/api/v1/collaboration-locks/{lock_ben_document}/",
+        403,
+        headers={"Accept-Language": "de"},
+    ),
+    release("an unknown lock", f"/api/v1/collaboration-locks/{NOBODY}/"),
+    release("released without a token", ONE, 401, who=None, by="python"),
+]
