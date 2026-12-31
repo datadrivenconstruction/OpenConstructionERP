@@ -10,7 +10,6 @@ use oe_core::{
     body::{one_of, stripped},
     new_id,
     num::Num,
-    projects,
     stored::{failed, plain},
 };
 use serde_json::{Map, Value, json};
