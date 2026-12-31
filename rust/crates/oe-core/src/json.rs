@@ -24,6 +24,34 @@ pub fn equal(a: &Value, b: &Value) -> bool {
     }
 }
 
+impl Reply {
+    /// The answer with `written`, wherever it stands in it, in the order it was written in. A `jsonb`
+    /// column sorts its keys, while Python answers from memory unless it refreshes the row. Nothing
+    /// but the order of keys can change: only a part that is equal to what was written is replaced.
+    pub fn ordered_as<T: Serialize>(mut self, written: &T) -> Outcome {
+        const UNREAD: Stop = Stop::Forward("the answer could not be put in the written order");
+        let written = serde_json::to_value(written).map_err(|_| UNREAD)?;
+        if written.is_array() || written.is_object() {
+            let mut body: Value = serde_json::from_slice(&self.body).map_err(|_| UNREAD)?;
+            order(&mut body, &written);
+            self.body = serde_json::to_vec(&body).map_err(|_| UNREAD)?;
+        }
+        Ok(self)
+    }
+}
+
+fn order(part: &mut Value, written: &Value) {
+    if part == written {
+        part.clone_from(written);
+        return;
+    }
+    match part {
+        Value::Array(items) => items.iter_mut().for_each(|item| order(item, written)),
+        Value::Object(fields) => fields.values_mut().for_each(|field| order(field, written)),
+        _ => {}
+    }
+}
+
 /// An answer written part by part, so that a long list never has to be held beside its text.
 /// It starts as an open object.
 #[derive(Debug)]
@@ -347,5 +375,23 @@ mod tests {
         for full in [json!(true), json!(-1), json!("0"), json!([0]), json!({"a": null})] {
             assert!(truthy(&full), "{full}");
         }
+    }
+}
+
+#[cfg(test)]
+mod ordered {
+    use serde_json::json;
+
+    use crate::Reply;
+
+    #[test]
+    fn only_the_order_of_what_was_written_changes() {
+        let read = json!({"id": "x", "extra": {"a": 2, "zz": [{"b": 1, "aa": 2}]}, "other": {"a": 3, "zz": 1}});
+        let written = json!({"zz": [{"aa": 2, "b": 1}], "a": 2});
+        let reply = Reply::json(&read).and_then(|reply| reply.ordered_as(&written)).expect("an answer");
+        assert_eq!(
+            String::from_utf8(reply.body).expect("text"),
+            r#"{"id":"x","extra":{"zz":[{"aa":2,"b":1}],"a":2},"other":{"a":3,"zz":1}}"#
+        );
     }
 }
