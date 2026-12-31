@@ -1323,3 +1323,78 @@ CASES += [
     run_case("of others", RUNS + RUN_IDS[3], expect=404, by="python"),
     run_case("unknown", RUNS + UNKNOWN, expect=404, by="python"),
 ]
+
+
+AGEING, STATEMENT = ROOT + "ageing/", ROOT + "statement-of-account/"
+OWED = f"{STATEMENT}?contact_id={CONTACT}&currency=eur&direction=payable"
+
+BASE |= {AGEING: AGEING + MINE, STATEMENT: OWED}
+
+
+def total_of(currency: str, **wanted: Any):  # noqa: ANN201
+    return currency_of("totals", currency, **wanted)
+
+
+CASES += [
+    Case(
+        "ageing of a project",
+        AGEING + MINE + "&as_of=2026-12-31",
+        check=total_of("CAD", direction="payable"),
+    ),
+    Case(
+        "ageing with retention held",
+        AGEING + MINE + "&as_of=2025-01-01",
+        check=total_of("USD"),
+    ),
+    Case(
+        "ageing after a partial payment",
+        AGEING + MINE + "&as_of=2026-02-15&direction=payable",
+    ),
+    Case(
+        "ageing of what is receivable",
+        AGEING + MINE + "&direction=receivable",
+        check=lambda b: b["totals"] == [],
+    ),
+    Case("ageing of today", AGEING + MINE),
+    Case("ageing of all my projects", AGEING + "?as_of=2026-12-31"),
+    Case("ageing of all projects", AGEING + "?as_of=2026-12-31", who="admin"),
+    Case(
+        "ageing of one entity", AGEING + f"?legal_entity_id={ENTITY}&as_of=2026-12-31"
+    ),
+    Case(
+        "ageing of an empty project",
+        AGEING + NOBODY,
+        who="admin",
+        check=says(groups=[], totals=[]),
+    ),
+    Case("ageing of others", AGEING + MINE, who="stranger", expect=404),
+    Case("ageing on no day", AGEING + "?as_of=2026-02-30", by="python"),
+    Case("statement", OWED + "&date_to=2026-12-31", check=says(currency_code="EUR")),
+    Case(
+        "statement from a day",
+        OWED + "&date_from=2026-03-01&date_to=2026-12-31",
+        check=says(date_from="2026-03-01"),
+    ),
+    Case(
+        "statement before anything",
+        OWED + "&date_to=2020-01-01",
+        check=says(lines=[], closing_balance="0.00"),
+    ),
+    Case(
+        "statement of one entity",
+        OWED + f"&date_to=2026-12-31&legal_entity_id={ENTITY}",
+    ),
+    Case(
+        "statement in a currency without movements",
+        OWED.replace("eur", "JPY"),
+        check=says(total_charged="0"),
+    ),
+    Case("statement for somebody outside", OWED, who="stranger", check=says(lines=[])),
+    Case("statement as a sheet", OWED + "&format=csv", by="python"),
+    Case(
+        "statement without a contact",
+        STATEMENT + "?currency=EUR",
+        expect=422,
+        by="python",
+    ),
+]

@@ -195,11 +195,11 @@ async fn scope<'a>(ctx: &'a Ctx, user: &Principal) -> Result<Option<&'a str>, St
     Ok(project)
 }
 
-fn number(text: &str) -> Result<Num, Stop> {
+pub(crate) fn number(text: &str) -> Result<Num, Stop> {
     Num::read(text)?.ok_or(Stop::Forward("a stored amount that is no number"))
 }
 
-fn cents(value: Num) -> Result<Num, Stop> {
+pub(crate) fn cents(value: Num) -> Result<Num, Stop> {
     value.round(2)
 }
 
