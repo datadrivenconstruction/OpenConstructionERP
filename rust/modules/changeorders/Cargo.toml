@@ -8,9 +8,14 @@ publish.workspace = true
 
 [package.metadata.python]
 reads = [
+    "backend/app/core/currency_registry.py",
     "backend/app/core/db_types.py",
     "backend/app/core/party_names.py",
+    "backend/app/modules/boq/models.py",
     "backend/app/modules/contacts/models.py",
+    "backend/app/modules/finance/models.py",
+    "backend/app/modules/finance/repository.py",
+    "backend/app/modules/finance/service.py",
     "backend/app/modules/projects/models.py",
     "backend/app/modules/users/models.py",
     "backend/app/modules/variations/models.py",

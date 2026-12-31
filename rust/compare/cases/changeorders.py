@@ -506,3 +506,94 @@ CASES += [
 for way in ("submit/", "reject/", "approval-chain"):
     BASE["POST " + ROOT + "/{order_id}/" + way] = f"{ONE.format(WAITING)}/{way}"
 BODY["POST " + ROOT + "/{order_id}/approval-chain"] = {"approver_user_ids": [UNKNOWN]}
+# What an order would do, and a copy of it kept with the order. In a project of its own with a budget and bills.
+APART = "c0de0000-0000-4000-8000-000000000100"
+LATER = "c0de0000-0000-4000-8000-0000000001{:02}"
+OPEN, FOREIGN_MONEY, UNRATED, DONE = (LATER.format(at) for at in range(1, 5))
+SIMULATE, PUBLISH = ROOT + "/{order_id}/simulate-impact/", ROOT + "/{order_id}/publish-scenario/"
+RECORDS |= {f"POST {SIMULATE}": True, f"POST {PUBLISH}": True}
+BASE |= {f"POST {SIMULATE}": ONE.format(BARE) + "/simulate-impact/"}
+BASE |= {f"POST {PUBLISH}": ONE.format(BARE) + "/publish-scenario/"}
+BODY = {f"POST {SIMULATE}": {}, f"POST {PUBLISH}": {}}
+
+
+async def arrive(world: World) -> None:
+    await world.project_apart(APART)
+    world.objects.pop("shared")
+    rates = json.dumps([{"code": "usd ", "rate": "0.925"}, {"code": "CHF", "rate": 1.05}, 5])
+    await world.db.execute(
+        "UPDATE oe_projects_project SET currency = 'EUR', planned_end_date = '2026-12-31', fx_rates = $2 WHERE id = $1",
+        APART,
+        rates,
+    )
+    for at, (currency, revised, committed, actual) in enumerate(
+        (("EUR", "100000", "40000", "50000"), ("USD", "1000.55", "0", "10"), ("JPY", "700", "0", "0"))
+    ):
+        await world.fill(
+            "oe_finance_budget",
+            project_id=APART,
+            category=f"c{at}",
+            currency_code=currency,
+            original_budget=Decimal(90000),
+            revised_budget=Decimal(revised),
+            committed=Decimal(committed),
+            actual=Decimal(actual),
+            metadata="{}",
+        )
+    bill = await world.fill("oe_boq_boq", project_id=APART, name="Nachträge", is_locked=False)
+    section = LATER.format(20)
+    base = {"boq_id": bill, "unit": "", "metadata": "{}"}
+    stamp = json.dumps({"change_order_id": DONE})
+    await world.fill("oe_boq_position", id=section, description="CO", **{**base, "metadata": stamp})
+    for at in range(2):
+        await world.fill("oe_boq_position", parent_id=section, description=f"p{at}", **base)
+    earlier = json.dumps({"simulations": [{"at": "2026-01-01", "snapshot": {"n": at}} for at in range(10)], "z": 1.5})
+    for row_id, values in (
+        (OPEN, {"cost_impact": Decimal("2500"), "schedule_impact_days": 14, "currency": "EUR", "metadata": earlier}),
+        (FOREIGN_MONEY, {"cost_impact": Decimal("-100.005"), "currency": "usd"}),
+        (UNRATED, {"cost_impact": Decimal("12"), "currency": "GBP", "status": "submitted"}),
+        (DONE, {"cost_impact": Decimal("300"), "schedule_impact_days": 5, "currency": "EUR", "status": "approved"}),
+    ):
+        await order(world, "shared", row_id[-3:], **{"id": row_id, "project_id": APART, **values})
+    await world.add(
+        "oe_changeorders_item", change_order_id=OPEN, description="x", change_type="added", original_quantity=0,
+        new_quantity=1, original_rate=0, new_rate=1, cost_delta=1, unit="m", sort_order=0, metadata="{}",
+    )  # fmt: skip
+
+
+async def leave(world: World) -> None:
+    await world.db.execute(
+        "DELETE FROM oe_boq_position WHERE boq_id IN (SELECT id FROM oe_boq_boq WHERE project_id = $1)", APART
+    )
+    await world.clear_apart(APART, "oe_finance_budget", "oe_boq_boq", "oe_changeorders_order")
+
+
+_HEARD = {"INSERT oe_integrations_delivery": 1, "UPDATE oe_integrations_delivery": 1}
+
+
+def scenario(name: str, order_id: str, body: dict[str, Any], expect: int = 200, **how: Any) -> list[Case]:
+    """The projection alone, and kept with the order."""
+    made = []
+    for path, more in ((SIMULATE, {}), (PUBLISH, {"UPDATE oe_changeorders_order": 1})):
+        leaves = {**_HEARD, **more} if expect == 200 else {}
+        case = {"who": "manager", "leaves": leaves, **how}
+        word = "kept" if more else "seen"
+        made.append(
+            Case(f"{name}, {word}", path.format(order_id=order_id), method="POST", body=body, expect=expect, **case)
+        )
+    return made
+
+
+CASES += [
+    *scenario("the effect of a draft", OPEN, {}),
+    *scenario("the effect of other figures", OPEN, {"cost_impact": " -99999.995 ", "schedule_impact_days": 0}),
+    *scenario("the effect in another currency", FOREIGN_MONEY, {}),
+    *scenario("the effect without a rate", UNRATED, {"schedule_impact_days": 400}),
+    *scenario("the effect of an approved order", DONE, {"cost_impact": "350"}),
+    *scenario("the effect without a budget", BARE, {"cost_impact": "1"}),
+    *scenario("the effect of a foreign order", FOREIGN, {}, 404, who="stranger"),
+    *scenario("the effect of an unknown order", UNKNOWN, {}, 404),
+    *scenario("the effect of no number", OPEN, {"cost_impact": "x"}, 422, by="python"),
+    *scenario("the effect of a sum beyond reason", OPEN, {"cost_impact": "1e15"}, 422, by="python"),
+    *scenario("the effect of days below zero", OPEN, {"schedule_impact_days": -1}, 422, by="python"),
+]
