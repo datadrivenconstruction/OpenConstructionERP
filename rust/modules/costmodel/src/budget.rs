@@ -1,11 +1,10 @@
 //! Writing one budget line by hand, and its alert threshold.
 
-use std::{collections::HashMap, sync::LazyLock};
-
 use http::StatusCode;
 use oe_core::{
     Change, Ctx, Event, Events, Fields, History, Input, Principal, Refusal, Reply, Rule, Stop, Written, ask,
     body::{id, record, stripped},
+    finance::cost_types::cost_type,
     json::{self, dumps},
     moment, new_id,
     num::Num,
@@ -22,36 +21,8 @@ use crate::write::{finite, some};
 const AMOUNTS: [&str; 4] = ["planned_amount", "committed_amount", "actual_amount", "forecast_amount"];
 const MISSING: &str = "Budget line not found";
 
-/// `_ALIASES` of `app/core/cost_types.py`, the spellings of the languages included.
-static ALIASES: LazyLock<HashMap<String, &'static str>> = LazyLock::new(|| {
-    const TYPES: [(&str, &str); 5] = [
-        ("labor", "labor labour work worker workers crew operator operators"),
-        ("material", "material materials mat"),
-        ("equipment", "equipment machinery machine machines mechanism mechanisms plant tool tools"),
-        ("subcontractor", "subcontractor subcontractors subcontract sub"),
-        ("other", "other electricity misc miscellaneous"),
-    ];
-    let mut aliases: HashMap<String, &'static str> =
-        TYPES.iter().flat_map(|(kind, words)| words.split(' ').map(|word| (word.to_owned(), *kind))).collect();
-    let file = include_str!("../../../../backend/app/core/country_data/cost_type_synonyms.json");
-    let languages: Value = serde_json::from_str(file).unwrap_or_default();
-    for (language, rows) in languages.as_object().into_iter().flatten() {
-        if language.starts_with('_') {
-            continue;
-        }
-        for (kind, spellings) in rows.as_object().into_iter().flatten() {
-            let Some((kind, _)) = TYPES.iter().find(|(known, _)| *known == kind.as_str()) else { continue };
-            for spelling in spellings.as_array().into_iter().flatten().filter_map(Value::as_str) {
-                aliases.insert(text::py_strip(spelling).to_lowercase(), *kind);
-            }
-        }
-    }
-    aliases
-});
-
 fn canonical(raw: &str) -> String {
-    let key = text::py_strip(raw).to_lowercase().replace(['-', ' '], "_");
-    ALIASES.get(&key).map_or_else(|| raw.to_owned(), |kind| (*kind).to_owned())
+    cost_type(raw).unwrap_or(raw).to_owned()
 }
 
 /// `float(stored)` as the answer prints it after `Decimal` has read it back.

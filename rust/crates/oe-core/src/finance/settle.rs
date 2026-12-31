@@ -8,7 +8,11 @@ use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use sqlx::PgConnection;
 
-use super::{budget_sync, dec, id_of, json_of};
+use super::{
+    budget_sync,
+    cost_types::{COST_TYPES, cost_type},
+    dec, id_of, json_of,
+};
 
 /// What the caller adds to its history and events once an invoice is paid.
 pub struct Paid {
@@ -16,47 +20,16 @@ pub struct Paid {
     pub events: Vec<Event>,
 }
 
-const SYNONYMS: &str = include_str!("../../../../../backend/app/core/country_data/cost_type_synonyms.json");
-const COST_TYPES: [&str; 5] = ["labor", "material", "equipment", "subcontractor", "other"];
 const POSTED: &str = "costmodel.budget_line.actual_posted";
 const MARKER: &str = "actual_posting_auto";
 /// `datetime.now(UTC).isoformat()`.
 const STAMP: &str = "SELECT replace(to_char(clock_timestamp() AT TIME ZONE 'UTC', \
     'YYYY-MM-DD\"T\"HH24:MI:SS.US'), '.000000', '') || '+00:00'";
 
-/// `_ALIASES`: the neutral spellings and those of `cost_type_synonyms.json`.
-fn aliases() -> Result<HashMap<String, &'static str>, Stop> {
-    let neutral: [(&str, &[&str]); 5] = [
-        ("labor", &["labor", "labour", "work", "worker", "workers", "crew", "operator", "operators"]),
-        ("material", &["material", "materials", "mat"]),
-        (
-            "equipment",
-            &["equipment", "machinery", "machine", "machines", "mechanism", "mechanisms", "plant", "tool", "tools"],
-        ),
-        ("subcontractor", &["subcontractor", "subcontractors", "subcontract", "sub"]),
-        ("other", &["other", "electricity", "misc", "miscellaneous"]),
-    ];
-    let mut found: HashMap<String, &'static str> = HashMap::new();
-    for (cost_type, spellings) in neutral {
-        found.extend(spellings.iter().map(|spelling| ((*spelling).to_owned(), cost_type)));
-    }
-    let data: Map<String, Value> =
-        serde_json::from_str(SYNONYMS).map_err(|_| Stop::Forward("a synonym file Python reads"))?;
-    for (language, rows) in &data {
-        let Some(rows) = rows.as_object().filter(|_| !language.starts_with('_')) else { continue };
-        for (cost_type, spellings) in rows {
-            let Some(cost_type) = COST_TYPES.iter().find(|known| *known == cost_type) else { continue };
-            let spellings = spellings.as_array().into_iter().flatten().filter_map(Value::as_str);
-            found.extend(spellings.map(|spelling| (spelling.trim().to_lowercase(), *cost_type)));
-        }
-    }
-    Ok(found)
-}
-
 /// The category a posting lands on, `None` for one the spine refuses.
-fn category(aliases: &HashMap<String, &'static str>, raw: &str) -> Option<String> {
+fn category(raw: &str) -> Option<String> {
     let trimmed = raw.trim().to_lowercase();
-    let found = aliases.get(&trimmed.replace(['-', ' '], "_")).map(|found| (*found).to_owned()).unwrap_or(trimmed);
+    let found = cost_type(raw).map_or(trimmed, str::to_owned);
     let known =
         found.is_empty() || COST_TYPES.contains(&found.as_str()) || found == "overhead" || found == "contingency";
     known.then_some(found)
@@ -124,12 +97,7 @@ struct Posting<'a> {
 }
 
 /// `post_actual_to_budget_line` for a paid invoice. A posting Python refuses, or already holds, is `None`.
-async fn post(
-    db: &mut PgConnection,
-    aliases: &HashMap<String, &'static str>,
-    base: &Base,
-    sent: Posting<'_>,
-) -> Result<Option<Event>, Stop> {
+async fn post(db: &mut PgConnection, base: &Base, sent: Posting<'_>) -> Result<Option<Event>, Stop> {
     if base.stored.is_empty() {
         return Ok(None);
     }
@@ -145,7 +113,7 @@ async fn post(
             _ => return Ok(None),
         }
     }
-    let Some(kind) = category(aliases, sent.category) else { return Ok(None) };
+    let Some(kind) = category(sent.category) else { return Ok(None) };
     let found: Option<String> = sqlx::query_scalar(
         "SELECT id FROM oe_costmodel_budget_line WHERE project_id = $1 AND category = $2 \
          AND cost_line_id IS NOT DISTINCT FROM $3 ORDER BY created_at LIMIT 1",
@@ -245,7 +213,6 @@ async fn post(
 
 /// `_post_paid_invoices_to_spine`: every paid supplier invoice of the project, each line once.
 async fn post_paid(db: &mut PgConnection, currencies: &Currencies, project: &str) -> Result<Vec<Event>, Stop> {
-    let aliases = aliases()?;
     let base = base(db, currencies, project).await?;
     type Invoice = (String, Option<String>, Option<String>, Option<String>);
     let invoices: Vec<Invoice> = sqlx::query_as(
@@ -282,7 +249,7 @@ async fn post_paid(db: &mut PgConnection, currencies: &Currencies, project: &str
                 currency: &currency,
                 source: format!("{invoice}:{item}"),
             };
-            events.extend(post(db, &aliases, &base, sent).await?);
+            events.extend(post(db, &base, sent).await?);
         }
     }
     Ok(events)
