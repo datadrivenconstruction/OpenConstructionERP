@@ -49,26 +49,33 @@ async def survey(world: World) -> None:
     for table in (
         "oe_geo_survey_observation",
         "oe_geo_survey_capture",
+        "oe_geo_hub_raster_overlay",
         "oe_schedule_baseline",
         "oe_schedule_activity",
         "oe_schedule_schedule",
     ):
         await world.db.execute(f"DELETE FROM {table} WHERE id = ANY($1)", rows)
     own = world.projects["own"]
-    for row_id, project in ((CAPTURE, own), (FOREIGN_CAPTURE, world.projects["foreign"])):
+    for at, (row_id, project) in enumerate(((CAPTURE, own), (FOREIGN_CAPTURE, world.projects["foreign"]))):
+        overlay = SURVEY_ID.format(18 + at)
+        await world.fill("oe_geo_hub_raster_overlay", id=overlay, project_id=project, name="Flug", metadata="{}")
         await world.fill(
             "oe_geo_survey_capture",
             id=row_id,
             project_id=project,
             tenant_id=world.people["ann"],
             kind="orthophoto",
+            overlay_id=overlay,
             captured_on=datetime(2026, 5, 11).date(),
         )
     schedule = SURVEY_ID.format(3)
     await world.fill("oe_schedule_schedule", id=schedule, project_id=own, name="Bau", metadata="{}")
     for at, (title, code, start, end) in enumerate(
-        (("Aushub", "01", "2026-05-09", "2026-05-13"), ("Fundament", "", "2026-04-01", "2026-04-09"),
-         ("Dach Ü", "03", "2026-06-01", "2026-06-30"))
+        (
+            ("Aushub", "01", "2026-05-09", "2026-05-13"),
+            ("Fundament", "", "2026-04-01", "2026-04-09"),
+            ("Dach Ü", "03", "2026-06-01", "2026-06-30"),
+        )
     ):
         await world.fill(
             "oe_schedule_activity",

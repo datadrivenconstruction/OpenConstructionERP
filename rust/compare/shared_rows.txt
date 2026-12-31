@@ -15,6 +15,7 @@ changeorders oe_variations_order 125
 construction_control oe_cc_asbuilt_record 3
 construction_control oe_cc_inspection 3
 contracts oe_boq_boq 1
+costs oe_boq_boq 1
 enterprise_workflows oe_boq_boq 1
 file_references oe_file_reference 1
 haul_tickets oe_site_logistics_delivery 6

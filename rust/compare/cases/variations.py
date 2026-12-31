@@ -7,9 +7,7 @@ from typing import Any
 
 from kit import Case, World
 
-NOTICE, REQUEST, ORDER, MEASUREMENT, DAYWORK, DISRUPTION, EXTENSION, ACCOUNT = (
-    TABLES
-) = [
+NOTICE, REQUEST, ORDER, MEASUREMENT, DAYWORK, DISRUPTION, EXTENSION, ACCOUNT = TABLES = [
     "oe_variations_notice",
     "oe_variations_request",
     "oe_variations_order",
@@ -32,9 +30,7 @@ SOURCE = NOTICES + "by-source/rfi/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 ID = "7c2e0000-0000-4000-8006-00000000000{}"
 FULL, NULLS, FOREIGN, ORIGIN = (ID.format(i) for i in range(4))
-ENCODED = (
-    f"{NOTICES}by-source/Baustelle%3A%20S%C3%BCd%20100%25/{ORIGIN}?project_id={{mine}}"
-)
+ENCODED = f"{NOTICES}by-source/Baustelle%3A%20S%C3%BCd%20100%25/{ORIGIN}?project_id={{mine}}"
 UNKNOWN = ID.format(9)
 COST, SCHEDULE, LINE = (
     "oe_variations_cost_impact",
@@ -257,15 +253,11 @@ async def seed_writes(world: World) -> None:
         }
         ids |= {name: id for (name, where), id in reads.items() if where == project}
         for name, id in ids.items():
-            OBJECTS[
-                f"{name if name.startswith('host') else name + '_id'}_{project}"
-            ] = id
+            OBJECTS[f"{name if name.startswith('host') else name + '_id'}_{project}"] = id
         await add(NOTICE, ids["notice"], project, code="W-1", description="write")
         await add(REQUEST, ids["vr"], project, code="W-1", description="write")
         await add(ORDER, ids["vo"], project, code="W-1", title="write", currency="EUR")
-        await add(
-            ORDER, ids["host_order"], project, code="W-2", title="write", currency="CHF"
-        )
+        await add(ORDER, ids["host_order"], project, code="W-2", title="write", currency="CHF")
         await add(
             MEASUREMENT,
             ids["sm"],
@@ -300,9 +292,7 @@ async def seed_writes(world: World) -> None:
         await line(COST, ids["line"], order)
         await line(SCHEDULE, ids["line"], order)
         await line(LINE, ids["line"], sheet)
-    await add(
-        DISRUPTION, AGREED_DISRUPTION, "shared", description="write", status="agreed"
-    )
+    await add(DISRUPTION, AGREED_DISRUPTION, "shared", description="write", status="agreed")
     await add(EXTENSION, GRANTED_EOT, "shared", description="write", status="granted")
     await add(ORDER, COMPLETED, "shared", code="W-3", title="write", status="completed")
     await add(ORDER, VOIDED, "shared", code="W-4", title="write", status="voided")
@@ -314,9 +304,7 @@ async def seed_writes(world: World) -> None:
         description="write",
         status="converted_to_vo",
     )
-    await add(
-        REQUEST, REJECTED, "shared", code="W-4", description="write", status="rejected"
-    )
+    await add(REQUEST, REJECTED, "shared", code="W-4", description="write", status="rejected")
     await add(
         DAYWORK,
         BILLED,
@@ -354,13 +342,11 @@ async def seed_writes(world: World) -> None:
         (
             VOIDABLE,
             "M-2",
-            {"metadata": {"note": "Süd", "void_reason": "old", "rate": 2.5}},
+            {"metadata": json.dumps({"note": "Süd", "void_reason": "old", "rate": 2.5})},
         ),
         (RUNNING, "M-3", {"status": "in_progress"}),
     ):
-        await add(
-            ORDER, id, "shared", code=code, title="move", currency="EUR", **values
-        )
+        await add(ORDER, id, "shared", code=code, title="move", currency="EUR", **values)
 
 
 async def seed(world: World) -> None:
@@ -618,9 +604,7 @@ def size(wanted: int):  # noqa: ANN201
 
 
 def first(column: str, *names: str):  # noqa: ANN201
-    return lambda body: (
-        [row[column] for row in body["items"]][: len(names)] == list(names)
-    )
+    return lambda body: [row[column] for row in body["items"]][: len(names)] == list(names)
 
 
 def register_cases(
@@ -650,9 +634,7 @@ def register_cases(
                 f"{path}&status={status}",
                 check=first(column, found),
             ),
-            Case(
-                f"{what} by an unknown status", path + "&status=nothing", check=size(0)
-            ),
+            Case(f"{what} by an unknown status", path + "&status=nothing", check=size(0)),
             Case(f"{what} by an empty status", path + "&status=", check=size(0)),
         ]
     return cases
@@ -698,18 +680,13 @@ def nothing(body: Any) -> bool:
 
 LISTS = (NOTICES, REQUESTS, ORDERS, MEASUREMENTS, DAYWORKS, DISRUPTIONS, EXTENSIONS)
 EMPTY = [
-    *(
-        Case(f"no {path.split('/')[-2]}", path + SHARED, check=nothing)
-        for path in LISTS
-    ),
+    *(Case(f"no {path.split('/')[-2]}", path + SHARED, check=nothing) for path in LISTS),
     Case("no notices of a source", SOURCE + ORIGIN + SHARED, check=nothing),
     Case("no final account", ACCOUNTS + SHARED, check=lambda body: body == []),
 ]
 
 CASES = [
-    *register_cases(
-        NOTICES, "description", 500, "responded", ("", FULL_NOTICE), FULL_NOTICE
-    ),
+    *register_cases(NOTICES, "description", 500, "responded", ("", FULL_NOTICE), FULL_NOTICE),
     *register_cases(REQUESTS, "description", 500, "approved", ("nulls", "full")),
     *register_cases(ORDERS, "title", 200, "in_progress", ("nulls", "full")),
     *register_cases(MEASUREMENTS, "notes", 200, None, ("nulls", "full")),
@@ -855,18 +832,14 @@ BODY = {
     f"PATCH {DAYLINES}/{{line_id}}": {"quantity": "3"},
     f"PATCH {MEASUREMENTS}{{sm_id}}": {"notes": "neu"},
 }
-RECORDS = dict.fromkeys(BODY, True) | {
-    f"DELETE {path}{{{name}}}": True for path, name, _ in REMOVED
-}
+RECORDS = dict.fromkeys(BODY, True) | {f"DELETE {path}{{{name}}}": True for path, name, _ in REMOVED}
 
 
 def leaves(*changes: str) -> dict[str, int]:
     return dict.fromkeys(changes, 1)
 
 
-def refused(
-    name: str, method: str, path: str, expect: int, body: Any = None, **how: Any
-) -> list[Case]:
+def refused(name: str, method: str, path: str, expect: int, body: Any = None, **how: Any) -> list[Case]:
     """A refusal Python words, in two languages."""
     how = {
         "method": method,
@@ -884,9 +857,7 @@ def refused(
 
 def removals(path: str, name: str, table: str) -> list[Case]:
     one, what = f"{path}{{{name}_shared}}", table.removeprefix("oe_variations_")
-    gone = [f"DELETE {table}"] + (
-        ["UPDATE oe_variations_daywork_sheet"] if table == LINE else []
-    )
+    gone = [f"DELETE {table}"] + (["UPDATE oe_variations_daywork_sheet"] if table == LINE else [])
     how: dict[str, Any] = {
         "method": "DELETE",
         "who": "manager",
@@ -910,15 +881,11 @@ def removals(path: str, name: str, table: str) -> list[Case]:
     ]
 
 
-def post(
-    name: str, path: str, body: dict[str, Any], expect: int = 201, **how: Any
-) -> Case:
+def post(name: str, path: str, body: dict[str, Any], expect: int = 201, **how: Any) -> Case:
     return Case(name, path, method="POST", body=body, expect=expect, **how)
 
 
-def patch(
-    name: str, path: str, body: dict[str, Any], expect: int = 200, **how: Any
-) -> Case:
+def patch(name: str, path: str, body: dict[str, Any], expect: int = 200, **how: Any) -> Case:
     return Case(name, path, method="PATCH", body=body, expect=expect, **how)
 
 
@@ -1000,12 +967,8 @@ def created_lines() -> list[Case]:
             post(f"{what}, without its parent", path, {}, 422, by="python", leaves={}),
         ]
         parent = next(iter(least))
-        cases += refused(
-            f"{what} of an unknown parent", "POST", path, 404, {parent: UNKNOWN}
-        )
-        foreign = (
-            "{host_order_shared}" if parent == "variation_order_id" else HOST_SHEET
-        )
+        cases += refused(f"{what} of an unknown parent", "POST", path, 404, {parent: UNKNOWN})
+        foreign = "{host_order_shared}" if parent == "variation_order_id" else HOST_SHEET
         cases.append(
             post(
                 f"{what} in a project of someone else",
@@ -1064,8 +1027,7 @@ def created_lines() -> list[Case]:
 def changed_lines() -> list[Case]:
     cases = []
     one = {
-        table: f"{root}/{{line_id_shared}}"
-        for table, root in ((COST, COSTS), (SCHEDULE, SCHEDULES), (LINE, DAYLINES))
+        table: f"{root}/{{line_id_shared}}" for table, root in ((COST, COSTS), (SCHEDULE, SCHEDULES), (LINE, DAYLINES))
     }
     full = {
         COST: {
@@ -1107,9 +1069,7 @@ def changed_lines() -> list[Case]:
         cases += [
             patch(f"{what}, every field", path, full[table], leaves=left),
             patch(f"{what}, the same twice", path, full[table], again=200, leaves=left),
-            patch(
-                f"{what}, the same at once", path, full[table], together=3, leaves=left
-            ),
+            patch(f"{what}, the same at once", path, full[table], together=3, leaves=left),
             # Only the schedule line is left alone: the others write their total anew.
             patch(
                 f"{what}, nothing sent",
@@ -1284,12 +1244,8 @@ def moves() -> list[Case]:
             **how,
         ),
     ]
-    cases += refused(
-        "starting a completed order", "POST", f"{ORDERS}{COMPLETED}/start", 409
-    )
-    cases += refused(
-        "voiding a voided order", "POST", f"{ORDERS}{VOIDED}/void", 409, why
-    )
+    cases += refused("starting a completed order", "POST", f"{ORDERS}{COMPLETED}/start", 409)
+    cases += refused("voiding a voided order", "POST", f"{ORDERS}{VOIDED}/void", 409, why)
     cases += refused(
         "voiding with a blank reason",
         "POST",
@@ -1297,12 +1253,8 @@ def moves() -> list[Case]:
         422,
         {"reason": "  a  "},
     )
-    cases += refused(
-        "voiding without a reason", "POST", f"{ORDERS}{{vo_id_shared}}/void", 422, {}
-    )
-    cases += refused(
-        "starting an order that is not there", "POST", f"{ORDERS}{UNKNOWN}/start", 404
-    )
+    cases += refused("voiding without a reason", "POST", f"{ORDERS}{{vo_id_shared}}/void", 422, {})
+    cases += refused("starting an order that is not there", "POST", f"{ORDERS}{UNKNOWN}/start", 404)
     return cases
 
 
@@ -1318,10 +1270,7 @@ IMPACT = ORDERS + "{}/contract-impact"
 
 
 def overdue(quotation: bool, assessment: bool):  # noqa: ANN201
-    return lambda body: (
-        (body["quotation_overdue"], body["assessment_overdue"])
-        == (quotation, assessment)
-    )
+    return lambda body: (body["quotation_overdue"], body["assessment_overdue"]) == (quotation, assessment)
 
 
 CASES += [
@@ -1332,9 +1281,7 @@ CASES += [
         who="admin",
         check=overdue(True, False),
     ),
-    Case(
-        "timer of a foreign project", TIMER.format(FOREIGN), who="stranger", expect=404
-    ),
+    Case("timer of a foreign project", TIMER.format(FOREIGN), who="stranger", expect=404),
     Case("timer, unknown", TIMER.format(UNKNOWN), expect=404, by="python"),
     Case(
         "timer, a role without the permission",
@@ -1705,9 +1652,7 @@ def accounts() -> list[Case]:
             404,
             body,
         ),
-        *refused(
-            "closing an account by editing it", "PATCH", one, 409, {"status": "closed"}
-        ),
+        *refused("closing an account by editing it", "PATCH", one, 409, {"status": "closed"}),
     ]
 
 

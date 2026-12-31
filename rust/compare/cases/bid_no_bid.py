@@ -40,8 +40,7 @@ async def arrive(world: World) -> None:
     await world.project_apart(APART)
     apart = world.objects["shared"]
     account = await world.fill("oe_crm_account", name="bid ledger")
-    pipeline = await world.fill("oe_crm_pipeline", name="bid ledger")
-    stage = await world.fill("oe_crm_pipeline_stage", name="bid ledger", pipeline_id=pipeline)
+    stage = await world.fill("oe_crm_pipeline_stage", name="bid ledger", code="bid ledger")
     world.objects["_crm"] = {"account_id": account, "stage_id": stage}  # type: ignore[assignment]
     bid = {"decision": "bid", "decision_reason": "Kapazität frei", "decided_at": START}
     await card(world, apart, 1, outcome="won", **bid)
@@ -69,7 +68,7 @@ async def arrive(world: World) -> None:
 async def leave(world: World) -> None:
     world.objects.pop("_crm", None)
     for table, column in (
-        (CHANCE, "title"), ("oe_crm_pipeline_stage", "name"), ("oe_crm_pipeline", "name"), ("oe_crm_account", "name"),
+        (CHANCE, "title"), ("oe_crm_pipeline_stage", "name"), ("oe_crm_account", "name"),
     ):  # fmt: skip
         await world.db.execute(f"DELETE FROM {table} WHERE {column} = 'bid ledger'")
     await world.db.execute(

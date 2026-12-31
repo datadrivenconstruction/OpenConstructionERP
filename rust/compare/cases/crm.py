@@ -1,5 +1,6 @@
 """Customers: the generated rows and cases, and enough deals to measure."""
 
+import json
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -151,7 +152,7 @@ async def forecasts_and_a_full_deal(world: World) -> None:
             won_value=Decimal(0),
             committed_value=Decimal("12"),
             computed_at=None if sums is None else "2025-01-02T03:04:05+00:00",
-            by_currency=sums,
+            by_currency=None if sums is None else json.dumps(sums),
             mixed_currency=mixed,
         )
     world.objects["deal_full"] = await world.add(
