@@ -485,3 +485,24 @@ CASES += [
 ]
 
 CASES += changed_rules("guarantees", FINDINGS)
+
+async def history(world: World) -> None:
+    """Two events on every guarantee, so the history is shown in the order it happened."""
+    await world.db.execute(
+        "INSERT INTO oe_guarantees_event (id, created_at, updated_at, guarantee_id, action, from_status, "
+        "to_status, amount_before, amount_after, changes, source, note) "
+        "SELECT gen_random_uuid()::text, t.at, t.at, g.id, t.action, NULL, g.status, NULL, g.amount, "
+        "'{\"z\": 1, \"aa\": {\"from\": null}}'::json, t.source, 'n' FROM oe_guarantees_guarantee g, "
+        "(VALUES (timestamptz '2026-01-02 03:04:05+00', 'created', NULL), "
+        "(timestamptz '2026-02-02 03:04:05.000007+00', 'amended', 'manual')) t(at, action, source)"
+    )
+
+
+ONE = of("shared", "guarantees/{guarantee_id_shared}")
+CASES += [
+    Case("one guarantee", ONE, before=history, check=lambda body: len(body["events"]) >= 2),
+    Case("one guarantee with its findings", ONE, before=short),
+    Case("one guarantee, unknown", of("shared", f"guarantees/{UNKNOWN}"), expect=404, by="python"),
+    Case("one guarantee, stranger", ONE, who="stranger", expect=404),
+    Case("one guarantee, a role without the permission", ONE, who="field_worker", expect=403),
+]

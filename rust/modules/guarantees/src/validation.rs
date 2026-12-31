@@ -97,6 +97,11 @@ impl Rules {
 
 pub(crate) async fn project(ctx: Ctx, _: Principal) -> Outcome {
     let project = ctx.project()?;
+    Reply::json(&json!({"project_id": project, "findings": findings(&ctx, project).await?}))
+}
+
+/// What the rules say about every guarantee and contract of a project.
+pub(crate) async fn findings(ctx: &Ctx, project: &str) -> Result<Vec<Value>, Stop> {
     let bonds: Vec<Bond> = sqlx::query_as(
         "SELECT id, reference, guarantee_type, direction, status, amount::text AS amount, \
                 original_amount::text AS original_amount, currency, percent_of_contract::text AS percent, \
@@ -245,5 +250,5 @@ pub(crate) async fn project(ctx: Ctx, _: Principal) -> Outcome {
         rules.add("amount_matches_contract_percent", "warning", message, &bond.reference, details);
     }
 
-    Reply::json(&json!({"project_id": project, "findings": rules.found}))
+    Ok(rules.found)
 }

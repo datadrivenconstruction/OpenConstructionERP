@@ -78,6 +78,13 @@ pub fn module() -> Module {
             State::On,
             validation::project,
         )
+        .get(
+            "get_guarantee",
+            "/api/v1/guarantees/projects/{project_id}/guarantees/{guarantee_id}",
+            project,
+            State::On,
+            detail,
+        )
         .write_body(
             "create_guarantee",
             Method::POST,
@@ -272,6 +279,36 @@ async fn list(ctx: Ctx, _user: Principal) -> Outcome {
         .fetch_all(&ctx.pool)
         .await?;
     paged(&found, &filter.page)
+}
+
+/// One guarantee with its history and what the rules say about it.
+async fn detail(ctx: Ctx, _: Principal) -> Outcome {
+    let (project, id) = (ctx.project()?, ctx.id("guarantee_id")?);
+    let found = rows(&ctx, None, Some(("id", id))).await?;
+    let Some(row) = found.iter().find(|row| row.project_id == project) else {
+        return Err(Stop::Forward("no such guarantee in the project, which Python says"));
+    };
+    let events: Vec<String> = sqlx::query_scalar(concat!(
+        "SELECT json_build_object('id', id, 'action', action, 'from_status', from_status, 'to_status', to_status, ",
+        "'amount_before', amount_before::text, 'amount_after', amount_after::text, 'changes', changes, ",
+        "'source', source, 'source_id', source_id, 'note', note, 'actor_id', actor_id, 'created_at', ",
+        oe_core::moment!("created_at"),
+        ")::text FROM oe_guarantees_event WHERE guarantee_id = $1 ORDER BY created_at ASC"
+    ))
+    .bind(id)
+    .fetch_all(&ctx.pool)
+    .await?;
+    let events = events
+        .iter()
+        .map(|body| serde_json::from_str::<Value>(body))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|_| Stop::Forward("an event Rust cannot write"))?;
+    let mut findings = validation::findings(&ctx, project).await?;
+    findings.retain(|finding| finding["details"]["guarantee_id"].as_str() == Some(id));
+    let mut answer = row.answer()?;
+    answer["events"] = events.into();
+    answer["findings"] = findings.into();
+    Reply::json(&answer)
 }
 
 fn paged(found: &[Guarantee], page: &PageQuery) -> Outcome {
