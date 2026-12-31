@@ -212,6 +212,15 @@ async def leave(world: World) -> None:
             world.objects[name] = value
 
 
+#: Records of the company's project that have already moved on: name, table, id, values.
+LATER: list[tuple[str, str, str, dict[str, Any]]] = [
+    ("acknowledged", NOTICE, wid(901), {"code": "W-9", "status": "acknowledged"}),
+    ("signed_sheet", DAYWORK, wid(902), {"sheet_number": "W-9", "status": "signed"}),
+    ("submitted_claim", DISRUPTION, wid(903), {"status": "submitted"}),
+    ("submitted_eot", EXTENSION, wid(904), {"status": "submitted"}),
+]
+
+
 async def seed_writes(world: World) -> None:
     """Records for the writes, older than all the reads look at first."""
 
@@ -292,7 +301,9 @@ async def seed_writes(world: World) -> None:
         await add(DISRUPTION, ids["claim"], project, description="write")
         await add(EXTENSION, ids["claim"], project, description="write")
         if ("fa", project) not in reads:
-            await add(ACCOUNT, ids["fa"], project)
+            # One account is agreed, so that a closing has something to close.
+            agreed = {"status": "agreed"} if project == "company" else {}
+            await add(ACCOUNT, ids["fa"], project, **agreed)
         order, sheet = (
             {"variation_order_id": ids["host_order"]},
             {"sheet_id": ids["host_sheet"]},
@@ -305,6 +316,9 @@ async def seed_writes(world: World) -> None:
     )
     await add(EXTENSION, GRANTED_EOT, "shared", description="write", status="granted")
     await add(ORDER, COMPLETED, "shared", code="W-3", title="write", status="completed")
+    for name, table, id, more in LATER:
+        OBJECTS[name] = id
+        await add(table, id, "company", description="write", **more)
     await add(ORDER, VOIDED, "shared", code="W-4", title="write", status="voided")
     await add(
         REQUEST,
@@ -1712,3 +1726,297 @@ def accounts() -> list[Case]:
 
 
 CASES += [*changes(), *accounts()]
+
+
+# -- new records and changes of state, each with its event -------------------
+
+
+def moved(
+    name: str, path: str, body: dict[str, Any] | None = None, **how: Any
+) -> list[Case]:
+    """One change of state: done, asked again, at once, and refused three ways."""
+    who = how.pop("who", "manager")
+    good = {"method": "POST", "body": body, "who": who} | how
+    record = path[path.index("{") : path.index("}") + 1]
+    return [
+        Case(name, path, **good),
+        Case(f"{name}, twice", path, again=409, **good),
+        Case(f"{name}, at once", path, together=3, statuses=(200, 409), **good),
+        *refused(
+            f"{name}, without the right", "POST", path, 403, body, who="viewer"
+        ),
+        *refused(
+            f"{name}, unknown", "POST", path.replace(record, UNKNOWN), 404, body
+        ),
+    ]
+
+
+def foreign(name: str, path: str, body: dict[str, Any] | None = None) -> list[Case]:
+    return refused(f"{name}, of a foreign project", "POST", path, 404, body)
+
+
+def raised(
+    name: str, path: str, full: dict[str, Any], bad: dict[str, Any]
+) -> list[Case]:
+    """One new record: every field, only the project, and the refusals."""
+    mine = {"project_id": "{shared}"}
+    return [
+        post(f"{name}, every field", path, mine | full, who="manager"),
+        post(f"{name}, the project only", path, mine, who="manager"),
+        post(f"{name}, twice", path, mine, who="manager", again=201),
+        *refused(f"{name}, without the right", "POST", path, 403, mine, who="viewer"),
+        *refused(
+            f"{name}, in a foreign project",
+            "POST",
+            path,
+            404,
+            {"project_id": "{foreign}"},
+        ),
+        *refused(f"{name}, a bad field", "POST", path, 422, mine | bad),
+    ]
+
+
+def states() -> list[Case]:
+    notice = NOTICES + "{notice_id_shared}"
+    sheet = DAYWORKS + "{sheet_id_shared}"
+    claim = DISRUPTIONS + "{claim_id_shared}"
+    eot = EXTENSIONS + "{claim_id_shared}"
+    admin: dict[str, Any] = {"who": "admin"}
+    cases = [
+        *raised(
+            "a notice",
+            NOTICES,
+            {
+                "title": " Frost ",
+                "description": "Boden gefroren",
+                "raised_at": "",
+                "recipient_type": "engineer",
+                "recipient_name": "R. Ost",
+                "target_response_date": "2026-06-01",
+                "response_summary": "",
+                "status": "issued",
+                "source_type": "site_instruction",
+                "source_ref": "SI-4",
+                "metadata": {"z": 1, "a": 2},
+            },
+            {"recipient_type": "nobody"},
+        ),
+        *raised(
+            "a measurement",
+            MEASUREMENTS,
+            {
+                "location": "Achse B",
+                "item_description": "Aushub",
+                "unit": "m3",
+                "measured_quantity": "12.1234567",
+                "photos": [" a.jpg", "b.jpg"],
+                "notes": "x",
+                "recorded_by": "Polier",
+            },
+            {"measured_quantity": "viel"},
+        ),
+        *raised(
+            "a daywork sheet",
+            DAYWORKS,
+            {
+                "work_date": "2026-05-04",
+                "description": "Regie",
+                "currency": "CHF",
+                "markup_percent": "12.505",
+                "owner_signature_ref": "s",
+            },
+            {"markup_percent": "101"},
+        ),
+        *raised(
+            "a disruption claim",
+            DISRUPTIONS,
+            {
+                "description": "Behinderung",
+                "cost_amount": "1000.000005",
+                "schedule_days": 3,
+                "currency": "EUR",
+                "evidence_refs": ["a", "b"],
+                "status": "submitted",
+                "baseline_productivity": "3",
+                "impacted_productivity": "2",
+                "measured_quantity": "100",
+                "unit_of_measure": "m2",
+            },
+            {"schedule_days": -1},
+        ),
+        post(
+            "a disruption claim with no loss",
+            DISRUPTIONS,
+            {
+                "project_id": "{shared}",
+                "baseline_productivity": "2",
+                "impacted_productivity": "3",
+            },
+            who="manager",
+        ),
+        *raised(
+            "a claim for time",
+            EXTENSIONS,
+            {
+                "description": "Winter",
+                "root_cause_category": "concurrent",
+                "requested_days": 14,
+                "critical_path_impact": True,
+                "status": "submitted",
+                "affected_activity_ref": "A-10",
+            },
+            {"requested_days": 4000},
+        ),
+        *moved("a notice acknowledged", f"{notice}/acknowledge"),
+        *foreign(
+            "a notice acknowledged",
+            NOTICES + "{notice_id_foreign}/acknowledge",
+        ),
+        *moved("a notice closed", f"{notice}/close"),
+        *moved(
+            "a notice answered",
+            NOTICES + "{acknowledged}/respond",
+            {"response_summary": " ja "},
+            **admin,
+        ),
+        *refused(
+            "answering a notice not yet acknowledged",
+            "POST",
+            f"{notice}/respond",
+            409,
+            {},
+        ),
+        *moved("a sheet signed", f"{sheet}/sign"),
+        Case(
+            "a sheet with lines signed",
+            DAYWORKS + "{host_sheet_shared}/sign",
+            method="POST",
+            who="manager",
+            check=shows(total_amount="112.5000"),
+        ),
+        *moved("a sheet disputed", f"{sheet}/dispute"),
+        *moved("a sheet billed", DAYWORKS + "{signed_sheet}/bill", **admin),
+        *refused("billing an unsigned sheet", "POST", f"{sheet}/bill", 409),
+        *moved("a claim submitted", f"{claim}/submit"),
+        *moved(
+            "a claim taken into review",
+            DISRUPTIONS + "{submitted_claim}/review",
+            **admin,
+        ),
+        *moved(
+            "a claim agreed",
+            DISRUPTIONS + "{submitted_claim}/decide",
+            {"decided_amount": "900.5", "decision_notes": "ok"},
+            **admin,
+        ),
+        Case(
+            "a claim rejected",
+            DISRUPTIONS + "{submitted_claim}/decide?decision=rejected",
+            method="POST",
+            body={},
+            who="admin",
+        ),
+        *moved("a claim for time submitted", f"{eot}/submit"),
+        *moved(
+            "a claim for time in review",
+            EXTENSIONS + "{submitted_eot}/review",
+            **admin,
+        ),
+        *moved(
+            "time granted",
+            EXTENSIONS + "{submitted_eot}/grant",
+            {"granted_days": 7, "decision_notes": ""},
+            **admin,
+        ),
+        *moved(
+            "time refused",
+            EXTENSIONS + "{submitted_eot}/reject",
+            {"decision_notes": "nein", "granted_days": 3},
+            **admin,
+        ),
+        *refused(
+            "granting a draft", "POST", f"{eot}/grant", 409, {"granted_days": 1}
+        ),
+        Case(
+            "an analysis of the delay",
+            f"{eot}/tia",
+            method="POST",
+            body={"tia_delta_days": 0},
+            who="manager",
+        ),
+        Case(
+            "an analysis that says the path is hit",
+            f"{eot}/tia",
+            method="POST",
+            body={"tia_delta_days": 5, "critical_path_impact": False},
+            who="manager",
+        ),
+        *refused("an analysis without days", "POST", f"{eot}/tia", 422, {}),
+        *refused(
+            "an analysis without the right",
+            "POST",
+            f"{eot}/tia",
+            403,
+            {"tia_delta_days": 1},
+            who="viewer",
+        ),
+        *refused(
+            "an analysis of an unknown claim",
+            "POST",
+            f"{EXTENSIONS}{UNKNOWN}/tia",
+            404,
+            {"tia_delta_days": 1},
+        ),
+        Case(
+            "a measurement agreed",
+            MEASUREMENTS + "{sm_id_shared}/agree",
+            method="POST",
+            who="manager",
+        ),
+        Case(
+            "a measurement agreed, at once",
+            MEASUREMENTS + "{sm_id_shared}/agree",
+            method="POST",
+            who="manager",
+            together=3,
+        ),
+        *refused(
+            "agreeing without the right",
+            "POST",
+            MEASUREMENTS + "{sm_id_shared}/agree",
+            403,
+            who="viewer",
+        ),
+        *refused(
+            "agreeing an unknown measurement",
+            "POST",
+            f"{MEASUREMENTS}{UNKNOWN}/agree",
+            404,
+        ),
+        *foreign(
+            "agreeing a measurement", MEASUREMENTS + "{sm_id_foreign}/agree"
+        ),
+        *moved("an account closed", ACCOUNTS + "{fa_id_company}/close", **admin),
+        *refused(
+            "closing a draft account", "POST", ACCOUNTS + "{fa_id_shared}/close", 409
+        ),
+    ]
+    return cases
+
+
+CASES += states()
+MOMENTS |= {
+    NOTICES: ("raised_at",),
+    MEASUREMENTS: ("recorded_at",),
+    DISRUPTIONS: ("raised_at",),
+    EXTENSIONS: ("raised_at",),
+    NOTICES + "{acknowledged}/respond": ("response_received_at",),
+    DAYWORKS + "{sheet_id_shared}/sign": ("signed_at",),
+    DAYWORKS + "{host_sheet_shared}/sign": ("signed_at",),
+    DISRUPTIONS + "{submitted_claim}/decide": ("decision_at",),
+    EXTENSIONS + "{submitted_eot}/grant": ("decision_at",),
+    EXTENSIONS + "{submitted_eot}/reject": ("decision_at",),
+    EXTENSIONS + "{claim_id_shared}/tia": ("tia_computed_at",),
+    MEASUREMENTS + "{sm_id_shared}/agree": ("agreed_with_owner_at",),
+    ACCOUNTS + "{fa_id_company}/close": ("closed_at",),
+}

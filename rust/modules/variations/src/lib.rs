@@ -14,6 +14,7 @@ use serde::Serialize;
 use sqlx::{FromRow, postgres::PgRow};
 use time::{Date, OffsetDateTime};
 
+mod events;
 mod write;
 mod write_more;
 
@@ -219,7 +220,7 @@ pub fn module() -> Module {
             State::On,
             write::delete_daywork_line,
         );
-    write_more::routes(module)
+    events::routes(write_more::routes(module))
 }
 
 const CHECKED: &str = "the handler checks the project of the record it changes";
