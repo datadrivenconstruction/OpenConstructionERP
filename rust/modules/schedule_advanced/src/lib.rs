@@ -10,6 +10,7 @@ mod delay_write;
 mod generated;
 mod leveling;
 mod lps;
+mod quality;
 #[macro_use]
 mod records;
 mod patch;
@@ -137,6 +138,14 @@ pub fn module() -> Module {
             records,
             State::On,
             leveling::preview,
+        )
+        .write(
+            "schedule_quality_for_schedule",
+            Method::POST,
+            "/api/v1/schedule-advanced/{schedule_id}/schedule-quality",
+            records,
+            State::On,
+            quality::report,
         )
         .write_rows(
             "baseline_delta",

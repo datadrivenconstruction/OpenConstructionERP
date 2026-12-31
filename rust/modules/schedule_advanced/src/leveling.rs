@@ -71,7 +71,7 @@ impl Input for Asked {
 }
 
 /// `required_resources` of the stored `resources` of one activity; a later name replaces an earlier.
-fn needs(stored: Option<&str>) -> Result<Units, Stop> {
+pub(crate) fn needs(stored: Option<&str>) -> Result<Units, Stop> {
     let odd = || Stop::Forward("resources of another shape");
     let value: Value = serde_json::from_str(stored.unwrap_or("null")).map_err(|_| odd())?;
     let rows = match value {

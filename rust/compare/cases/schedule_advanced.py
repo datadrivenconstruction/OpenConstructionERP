@@ -1545,6 +1545,41 @@ CHECKS = [
 ]
 
 
+QUALITY = f"{API}/{W_SCHEDULE}/schedule-quality"
+
+
+async def add_link(world: World, before: str, after: str, kind: str, lag: int) -> None:
+    await world.add(
+        "oe_schedule_relationship", schedule_id=W_SCHEDULE, predecessor_id=before, successor_id=after,
+        relationship_type=kind, lag_days=lag, metadata="{}",
+    )  # fmt: skip
+
+
+async def quality_findings(world: World) -> None:
+    """A long lag, a lead and a hard date, which the log reports."""
+    await world.db.execute("UPDATE oe_schedule_activity SET constraint_type = 'must_start_on' WHERE id = $1", W_DIG)
+    await add_link(world, W_POUR, W_CURE, "FF", -1)
+    await add_link(world, W_DIG, W_CURE, "SF", 12)
+
+
+async def quality_circle(world: World) -> None:
+    await add_link(world, W_CURE, W_DIG, "FS", 0)
+
+
+def quality(name: str, path: str = QUALITY, expect: int = 200, **how: Any) -> Case:
+    return Case(f"quality: {name}", path, method="POST", expect=expect, **how)
+
+
+QUALITIES = [
+    quality("as linked"),
+    quality("lags and a hard date", before=quality_findings, check=lambda body: len(body["qa_log"]) > 3),
+    quality("a team member", who="manager"),
+    quality("unknown schedule", f"{API}/{UNKNOWN}/schedule-quality", 404),
+    quality("someone else's", f"{API}/{FOREIGN_PLAN}/schedule-quality", 404),
+    quality("a circle of links", expect=422, before=quality_circle),
+]
+
+
 CASES = [
     *PATHS_CASES,
     *map(as_answered, WRITTEN),
@@ -1633,4 +1668,5 @@ CASES = [
     *MOVES,
     *DELAYS,
     *CHECKS,
+    *QUALITIES,
 ]
