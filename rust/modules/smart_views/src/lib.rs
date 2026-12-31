@@ -1,8 +1,9 @@
 //! Smart views: what a user sees of a model by rule. The views of a user, one view, the built-in ones.
 
 mod rules;
+mod write;
 
-use http::StatusCode;
+use http::{Method, StatusCode};
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Refusal, Reply, State, Stop, ask, moment,
     stored::{Id, Record, alike, failed},
@@ -13,10 +14,18 @@ use serde_json::Value;
 use sqlx::FromRow;
 
 const PERMISSION: &str = "smart_views.read";
+const ONE: &str = "/api/v1/smart-views/{view_id}";
 
 #[must_use]
 pub fn module() -> Module {
     let readable = Access::NoProject { permission: Some(PERMISSION), reason: "the query knows who may read a view" };
+    let of_view = |permission| Access::NoProject {
+        permission: Some(permission),
+        reason: "the handler checks who may change the view",
+    };
+    let new = of_view("smart_views.create");
+    let edit = of_view("smart_views.update");
+    let remove = of_view("smart_views.delete");
     Module::new("smart_views")
         .get("list_smart_views", "/api/v1/smart-views/", readable, State::On, listed)
         .get(
@@ -27,6 +36,17 @@ pub fn module() -> Module {
             presets,
         )
         .get("get_smart_view", "/api/v1/smart-views/{view_id}", readable, State::On, one)
+        .write_body("create_smart_view", Method::POST, "/api/v1/smart-views/", new, State::On, write::create_smart_view)
+        .write_body(
+            "install_smart_view_preset",
+            Method::POST,
+            "/api/v1/smart-views/presets/{preset_id}/install",
+            new,
+            State::On,
+            write::install_smart_view_preset,
+        )
+        .write_body("update_smart_view", Method::PUT, ONE, edit, State::On, write::update_smart_view)
+        .write("delete_smart_view", Method::DELETE, ONE, remove, State::On, write::delete_smart_view)
 }
 
 /// `$1` is the user, `$2` whether views of archived projects count. A project is read by its owner only.
@@ -48,6 +68,8 @@ macro_rules! views {
         )
     };
 }
+
+pub(crate) use views;
 
 #[derive(FromRow)]
 struct Row {

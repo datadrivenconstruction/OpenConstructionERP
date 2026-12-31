@@ -1,0 +1,186 @@
+{
+ "walls_by_fire_rating": {
+  "rules": [
+   {
+    "id": "walls-fire-rating",
+    "selector": {
+     "ifc_class": "IfcWall",
+     "property": "FireRating",
+     "operator": "exists",
+     "value": null
+    },
+    "action": "color",
+    "action_args": {
+     "color_by_property": "FireRating"
+    },
+    "order": 0
+   }
+  ],
+  "default_action": "show_all"
+ },
+ "mep_by_discipline": {
+  "rules": [
+   {
+    "id": "mep-flow-segment",
+    "selector": {
+     "ifc_class": "IfcFlowSegment"
+    },
+    "action": "color",
+    "action_args": {
+     "color": "#3b82f6"
+    },
+    "order": 0
+   },
+   {
+    "id": "mep-flow-terminal",
+    "selector": {
+     "ifc_class": "IfcFlowTerminal"
+    },
+    "action": "color",
+    "action_args": {
+     "color": "#eab308"
+    },
+    "order": 1
+   },
+   {
+    "id": "mep-flow-controller",
+    "selector": {
+     "ifc_class": "IfcFlowController"
+    },
+    "action": "color",
+    "action_args": {
+     "color": "#10b981"
+    },
+    "order": 2
+   }
+  ],
+  "default_action": "show_all"
+ },
+ "structural_concrete_c30": {
+  "rules": [
+   {
+    "id": "concrete-beam",
+    "selector": {
+     "ifc_class": "IfcBeam",
+     "property": "Material",
+     "operator": "regex",
+     "value": "C(3[0-9]|[4-9][0-9])/"
+    },
+    "action": "color",
+    "action_args": {
+     "color": "#f97316"
+    },
+    "order": 0
+   },
+   {
+    "id": "concrete-column",
+    "selector": {
+     "ifc_class": "IfcColumn",
+     "property": "Material",
+     "operator": "regex",
+     "value": "C(3[0-9]|[4-9][0-9])/"
+    },
+    "action": "color",
+    "action_args": {
+     "color": "#f97316"
+    },
+    "order": 1
+   },
+   {
+    "id": "concrete-slab",
+    "selector": {
+     "ifc_class": "IfcSlab",
+     "property": "Material",
+     "operator": "regex",
+     "value": "C(3[0-9]|[4-9][0-9])/"
+    },
+    "action": "color",
+    "action_args": {
+     "color": "#f97316"
+    },
+    "order": 2
+   }
+  ],
+  "default_action": "show_all"
+ },
+ "doors_fire_rated": {
+  "rules": [
+   {
+    "id": "doors-not-fire-rated",
+    "selector": {
+     "ifc_class": "IfcDoor"
+    },
+    "action": "transparent",
+    "action_args": {
+     "opacity": 0.15
+    },
+    "order": 0
+   },
+   {
+    "id": "doors-fire-rated",
+    "selector": {
+     "ifc_class": "IfcDoor",
+     "property": "FireRating",
+     "operator": "exists",
+     "value": null
+    },
+    "action": "color",
+    "action_args": {
+     "color": "#10b981"
+    },
+    "order": 1
+   }
+  ],
+  "default_action": "show_all"
+ },
+ "exterior_walls": {
+  "rules": [
+   {
+    "id": "walls-interior-hide",
+    "selector": {
+     "ifc_class": "IfcWall",
+     "property": "IsExternal",
+     "operator": "eq",
+     "value": false
+    },
+    "action": "hide",
+    "action_args": {},
+    "order": 0
+   },
+   {
+    "id": "walls-exterior-color",
+    "selector": {
+     "ifc_class": "IfcWall",
+     "property": "IsExternal",
+     "operator": "eq",
+     "value": true
+    },
+    "action": "color",
+    "action_args": {
+     "color": "#0ea5e9"
+    },
+    "order": 1
+   }
+  ],
+  "default_action": "show_all"
+ },
+ "spaces_by_zone": {
+  "rules": [
+   {
+    "id": "spaces-color-by-longname",
+    "selector": {
+     "ifc_class": "IfcSpace",
+     "property": "LongName",
+     "operator": "exists",
+     "value": null
+    },
+    "action": "color",
+    "action_args": {
+     "color_by_property": "LongName"
+    },
+    "order": 0
+   }
+  ],
+  "default_action": "show_all"
+ }
+}
