@@ -3,11 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use oe_core::{
-    Ctx, Outcome, Principal, Reply, Stop, ask,
-    num::Num,
-    stored::{Id, failed},
-};
+use oe_core::{Ctx, Outcome, Principal, Reply, Stop, ask, num::Num, stored::failed};
 use serde::Serialize;
 
 use crate::MOST;
@@ -62,7 +58,7 @@ pub(crate) fn asked(ctx: &Ctx) -> Result<Asked<'_>, Stop> {
 
 #[derive(Clone, Serialize, sqlx::FromRow)]
 struct Action {
-    id: Id,
+    id: String,
     asset_ref: Option<String>,
     element_name: String,
     area: Option<String>,
@@ -261,8 +257,8 @@ pub(crate) async fn read(ctx: Ctx, _: Principal) -> Outcome {
         return Err(Stop::Forward("a rate from a price index, which is a float to the power of another"));
     }
     let actions: Vec<Action> = sqlx::query_as(
-        "SELECT t.id, t.asset_ref, t.element_name, t.area, t.action_type, t.description, t.status, t.priority, \
-         t.first_year, t.interval_years, t.quantity::text AS quantity, t.unit, t.unit_cost::text AS unit_cost, \
+        "SELECT t.id::text AS id, t.asset_ref, t.element_name, t.area, t.action_type, t.description, t.status, \
+         t.priority, t.first_year, t.interval_years, t.quantity::text AS quantity, t.unit, t.unit_cost::text AS unit_cost, \
          t.currency FROM oe_condition_action t WHERE t.project_id = $1 \
          AND (t.status = 'approved' OR $2::bool AND t.status = 'proposed') \
          AND ($3::text IS NULL OR t.area = $3) AND ($4::text IS NULL OR t.asset_ref = $4) \
