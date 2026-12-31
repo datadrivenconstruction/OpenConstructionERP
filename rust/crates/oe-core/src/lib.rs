@@ -13,6 +13,7 @@ pub mod cache;
 pub mod catalogues;
 pub mod commitment;
 pub mod config;
+pub mod cpm;
 pub mod db;
 pub mod governance;
 pub mod json;
