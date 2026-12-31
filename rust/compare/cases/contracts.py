@@ -447,8 +447,10 @@ async def to_plan(world: World) -> None:
         WC["own"],
         '{"payment_terms": {"payment_period_days": "30"}}',
     )
-GMP, MADE, VALUED, FELL, PRIOR, PRINTED = (ID.format(i) for i in range(70, 76))
-TEMPLATE, DRAFTED, NEXT = (ID.format(i) for i in range(76, 79))
+
+
+GMP, MADE, VALUED, FELL, PRIOR, PRINTED = (ID.format(i) for i in range(80, 86))
+TEMPLATE, DRAFTED, NEXT = (ID.format(i) for i in range(86, 89))
 
 
 async def templates(world: World) -> None:
@@ -469,7 +471,7 @@ async def templates(world: World) -> None:
             **({"id": id} if id else {}),
             code=code,
             version=number,
-            lineage_id=ID.format(79),
+            lineage_id=ID.format(89),
             status=status,
             name=f'Vertrag "{code}" {number}',
             family="haus",
