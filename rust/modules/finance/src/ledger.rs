@@ -172,7 +172,7 @@ async fn create_account(ctx: Ctx, user: Principal, new: NewAccount, mut change: 
 type Seed = (&'static str, &'static str, &'static str, Option<&'static str>, &'static str, bool);
 
 #[rustfmt::skip]
-const CHART: [Seed; 35] = [
+const CHART: [Seed; 37] = [
     ("1000", "Cash and Cash Equivalents", "asset", None, "current_asset", true),
     ("1010", "Operating Bank Account", "asset", Some("1000"), "current_asset", true),
     ("1100", "Accounts Receivable", "asset", None, "current_asset", false),
@@ -248,7 +248,7 @@ async fn seed(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, 
         .bind(CHART.iter().map(|account| account.5).collect::<Vec<_>>())
         .execute(change.db())
         .await?;
-        if written.rows_affected() != 35 {
+        if written.rows_affected() != CHART.len() as u64 {
             return Err(Stop::Forward("another request is seeding the chart"));
         }
     }
@@ -313,7 +313,7 @@ impl Input for Entry {
 fn side(text: &str) -> Result<Num, Stop> {
     let value = Num::read(text)?.ok_or(MISSING)?;
     // `Decimal("007")` is written back as `7`.
-    if text.len() > 1 && text.starts_with('0') && !text.starts_with("0.") {
+    if text.ends_with('.') || text.len() > 1 && text.starts_with('0') && !text.starts_with("0.") {
         return Err(Stop::Forward("an amount Python writes another way"));
     }
     Ok(value)

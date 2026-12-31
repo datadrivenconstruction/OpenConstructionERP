@@ -1145,7 +1145,7 @@ def account(name: str, body: Any, expect: int = 201, **how: Any) -> Case:
     )
 
 
-def chart(name: str, path: str, rows: int = 35, expect: int = 200, **how: Any) -> Case:
+def chart(name: str, path: str, rows: int = 37, expect: int = 200, **how: Any) -> Case:
     how.setdefault("who", "admin")
     return post(
         f"chart: {name}", path, None, "oe_finance_ledger_account", rows, expect, **how
@@ -1233,6 +1233,11 @@ CASES += [
     chart("the workspace", SEEDED, rows=0, by="python", leaves=None),
     chart("an editor", SEEDED + MINE, rows=0, expect=403, who="ann"),
     chart("somebody outside", SEEDED + MINE, rows=0, expect=404, who="stranger"),
+    journal(
+        "an amount ending in a point",
+        entry("JE-DOT", [leg("5010", "5."), leg("2100", credit="5")]),
+        by="python",
+    ),
     journal(
         "in euros",
         entry(

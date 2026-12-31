@@ -352,11 +352,11 @@ impl Input for NewRun {
         }
         let payment_date: String = fields.get("payment_date", real)?.required()?;
         Ok(Self {
-            entity: fields.get("legal_entity_id", id)?.optional()?,
+            entity: fields.get("legal_entity_id", id)?.optional(),
             currency: currency.to_ascii_uppercase(),
-            due_by: fields.get("due_by", real)?.optional()?.unwrap_or_else(|| payment_date.clone()),
+            due_by: fields.get("due_by", real)?.optional().unwrap_or_else(|| payment_date.clone()),
             payment_date,
-            note: fields.get("note", body::stripped(0, 2000))?.optional()?,
+            note: fields.get("note", body::stripped(0, 2000))?.optional(),
         })
     }
 }
