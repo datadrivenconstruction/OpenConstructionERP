@@ -71,6 +71,19 @@ def _contract_templates() -> list[dict[str, Any]]:
     ]
 
 
+def _crm_sample_words() -> dict[str, Any]:
+    """What the demo seed composes the texts of its customers, deals and calls from."""
+    from app.modules.crm import seed
+
+    return {
+        "industries": list(seed._INDUSTRIES),
+        "roles": list(seed._SIZE_ROLE.values()),
+        "countries": list(seed._COUNTRIES),
+        "scopes": list(seed._OPP_SCOPES),
+        "subjects": seed._ACTIVITY_SUBJECTS,
+    }
+
+
 def _engineering_brief_words() -> dict[str, list[str]]:
     from app.modules.engineering_brief.service import catalogue_words
 
@@ -291,6 +304,7 @@ TABLES: dict[str, Callable[[], Any]] = {
     "certificate_types": _certificate_types,
     "condition_scales": _condition_scales,
     "contract_templates": _contract_templates,
+    "crm_sample_words": _crm_sample_words,
     "currencies": _currencies,
     "engineering_brief_words": _engineering_brief_words,
     "guarantee_defaults": _guarantee_defaults,

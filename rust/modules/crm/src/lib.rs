@@ -2,6 +2,7 @@
 //!
 //! Lists end their order in the id: equal names or times would else change places between pages.
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, State, Stop,
     ask::Select,
@@ -11,8 +12,10 @@ use oe_core::{
 use serde::Serialize;
 
 mod accounts;
+mod deals;
 mod generated;
 mod leads;
+mod samples;
 mod views;
 mod write;
 
@@ -50,6 +53,19 @@ pub fn module() -> Module {
         .get("revenue_by_month", "/api/v1/crm/opportunities/revenue-by-month", all, State::On, views::revenue_by_month)
         .get("activity_timeline", "/api/v1/crm/activities/timeline", all, State::On, views::timeline)
         .get("activity_summary", "/api/v1/crm/activities/summary", all, State::On, views::summary)
+        .get("get_forecast", "/api/v1/crm/forecasts/{period}", all, State::On, deals::forecast)
+        .get("count_sample_accounts", "/api/v1/crm/accounts/samples/", Access::Admin, State::On, samples::count)
+        .write_body(
+            "win_opportunity",
+            Method::POST,
+            "/api/v1/crm/opportunities/{opportunity_id}/win",
+            Access::NoProject {
+                permission: Some("crm.win_opportunity"),
+                reason: "a deal belongs to a customer, and its project is only named",
+            },
+            State::On,
+            deals::win,
+        )
 }
 
 const ACCOUNTS: &str = concat!("SELECT ", account_response!(), "FROM oe_crm_account t");

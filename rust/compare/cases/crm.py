@@ -33,6 +33,7 @@ async def seed(world: World) -> None:
     await people_and_leads(world)
     await deals_and_touches(world)
     await to_change(world)
+    await forecasts_and_a_full_deal(world)
     account, stage = ROWS["oe_crm_account"][0]["id"], ROWS["oe_crm_pipeline_stage"][0]["id"]
     for i in range(300):
         moment = datetime(2025, 1, 1, tzinfo=UTC) + timedelta(minutes=i)
@@ -99,6 +100,7 @@ async def deals_and_touches(world: World) -> None:
             world.objects["crm_deal"] = deal
         if i == 3:
             world.objects["crm_won"] = deal
+        world.objects[f"deal_{i}"] = deal
     for i, (kind, owner, due, completed) in enumerate(
         (
             ("call", "ann", str(today), None),
@@ -130,6 +132,116 @@ async def deals_and_touches(world: World) -> None:
             duration_in_previous_seconds=90 if i else None,
             created_at=datetime(2024, 5, 10 + i, tzinfo=UTC),
         )
+
+
+async def forecasts_and_a_full_deal(world: World) -> None:
+    filed = (
+        ("2025-Q1", None, [{"currency": "", "total": "7.00"}, {"currency": "EUR", "total": "1000.10"}], True),
+        ("2025-Q2", None, None, None),
+        ("2025-Q3", "ann", [], False),
+        ("2025-Q4", None, [{"currency": "EUR", "total": "1E+3"}], False),
+    )
+    for period, owner, sums, mixed in filed:
+        await world.add(
+            "oe_crm_forecast",
+            period=period,
+            owner_user_id=world.people[owner] if owner else None,
+            pipeline_value=Decimal("1007.10"),
+            weighted_value=Decimal("0.5"),
+            won_value=Decimal(0),
+            committed_value=Decimal("12"),
+            computed_at=None if sums is None else "2025-01-02T03:04:05+00:00",
+            by_currency=sums,
+            mixed_currency=mixed,
+        )
+    world.objects["deal_full"] = await world.add(
+        "oe_crm_opportunity",
+        account_id=ROWS["oe_crm_account"][0]["id"],
+        stage_id=ROWS["oe_crm_pipeline_stage"][0]["id"],
+        title="Turm am Fluß",
+        description="Zwei Häuser",
+        estimated_value=Decimal("12000000.05"),
+        weighted_value=Decimal(1),
+        probability_percent=10,
+        currency="CHF",
+        owner_user_id=world.people["ben"],
+        primary_contact_id=await world.db.fetchval(
+            "SELECT id FROM oe_contacts_contact WHERE company_name = 'Bau GmbH'"
+        ),
+        project_id=world.projects["mine"],
+        competitor_names=["A"],
+        created_at=datetime(2024, 5, 30, tzinfo=UTC),
+    )
+    for code, wins in (("won_by_price", True), ("lost_only", False)):
+        await world.add(
+            "oe_crm_win_loss_reason",
+            code=code,
+            label=code,
+            category="price",
+            is_win_reason=wins,
+            is_loss_reason=not wins,
+        )
+
+
+async def add_samples(world: World) -> None:
+    """Ten accounts as the seed writes them. Seven are in use, each in another way."""
+
+    async def account(at: int, **changes: Any) -> str:
+        name = f"Residential Contracting DE-{at:03}"
+        row = {
+            "name": name,
+            "industry": "Residential",
+            "size_category": "sme",
+            "country": "DE",
+            "website": f"https://example-{at:03}.test",
+            "description": "residential client account, DE",
+            "status": "active",
+        }
+        return await world.add("oe_crm_account", **(row | changes))
+
+    async def deal(at: int, of: str, **changes: Any) -> str:
+        scope = "Residential fit-out package"
+        row = {
+            "account_id": of,
+            "stage_id": ROWS["oe_crm_pipeline_stage"][0]["id"],
+            "title": f"{scope} 2026",
+            "description": f"{scope} for Residential Contracting DE-{at:03} (DE).",
+        }
+        return await world.add("oe_crm_opportunity", **(row | changes))
+
+    async def lead(at: int, **changes: Any) -> str:
+        row = {
+            "contact_name": f"Lead Contact {at:03}",
+            "contact_email": f"lead{at:03}@example.test",
+            "source": "web",
+            "status": "new",
+        }
+        return await world.add("oe_crm_lead", **(row | changes))
+
+    async def call(scope: str, **changes: Any) -> None:
+        row = {"kind": "call", "subject": f"Follow-up call on {scope}", "body": f"Call logged against {scope}."}
+        await world.add("oe_crm_activity", **(row | changes))
+
+    free = await account(1)
+    sold = await deal(1, free)
+    await call("Residential fit-out package 2026", opportunity_id=sold, account_id=free)
+    await call("framework renewal", lead_id=await lead(1, account_id=free))
+    await account(2)
+    await deal(3, await account(3), notes="Ours")
+    grand = await account(4)
+    parent = await account(5, parent_account_id=grand)
+    await account(6, website="https://example.org", parent_account_id=parent)
+    named = await account(7)
+    contact = await world.db.fetchval("SELECT id FROM oe_contacts_contact WHERE company_name = 'Bau GmbH'")
+    await world.add("oe_crm_account_contact", account_id=named, contact_id=contact, role="buyer", is_primary=False)
+    await account(8, primary_contact_id=contact)
+    await call("our own words", opportunity_id=await deal(9, await account(9)))
+    turned = await deal(10, await account(10))
+    await lead(10, converted_opportunity_id=turned)
+
+
+async def add_odd_sample(world: World) -> None:
+    await world.add("oe_crm_account", name="Retail Contracting DE-011\n", size_category="sme", status="active")
 
 
 async def people_and_leads(world: World) -> None:
@@ -655,3 +767,57 @@ def forecast_writes() -> list[Case]:
 
 
 CASES += [*account_writes(), *lead_writes(), *deal_writes(), *touch_writes(), *list_writes(), *forecast_writes()]
+FORECAST = VIEW + "forecasts/"
+SAMPLES = VIEW + "accounts/samples/"
+TOLD = "oe_integrations_delivery"
+WON = {"UPDATE oe_crm_opportunity": 1, f"INSERT {TOLD}": 1, f"UPDATE {TOLD}": 1}
+
+
+def win(name: str, deal: str = "{crm_deal}", body: Any = None, **more: Any) -> Case:
+    if more.get("expect", 200) == 200:
+        more.setdefault("leaves", WON)
+    return Case(name, f"{VIEW}opportunities/{deal}/win", who="manager", method="POST", body=body or {}, **more)
+
+
+CASES += [
+    Case("forecast on file", FORECAST + "2025-Q1", check=lambda body: body["by_currency"][1]["total"] == "1000.10"),
+    Case("forecast never checked", FORECAST + "2025-Q2", check=lambda body: body["mixed_currency"] is None),
+    Case("forecast of an owner on file", FORECAST + "2025-Q3" + OWNER, check=lambda body: body["by_currency"] == []),
+    Case("forecast with an odd amount", FORECAST + "2025-Q4", by="python"),
+    Case("forecast of no quarter", FORECAST + "soon", expect=422, by="python"),
+    Case("forecast of no owner", FORECAST + "2025-Q1?owner_user_id=ann", expect=422, by="python"),
+    win("a deal won", check=lambda body: body["weighted_value"] == "1000.10" and body["probability_percent"] == 100),
+    win("a deal won on a day", body={"won_at": "2026-02-31", "win_reason_code": None, "other": 1}),
+    win("a deal won for a reason", "{deal_full}", {"win_reason_code": "won_by_price"}),
+    win("a deal of no value won", "{deal_2}"),
+    win("a deal won twice", again=400),
+    win(
+        "a deal won at once",
+        expect=0,
+        together=3,
+        statuses=(200, 400),
+        python_repeats=True,
+        leaves={"UPDATE oe_crm_opportunity": 1, f"INSERT {TOLD}": 1},
+    ),
+    win("a won deal", "{deal_3}", expect=400),
+    win("a lost deal", "{deal_7}", expect=400),
+    win("a deal given up", "{deal_11}", expect=400),
+    win("a deal won for no known reason", body={"win_reason_code": "Glück"}, expect=400),
+    win("a deal won for a reason to lose", body={"win_reason_code": "lost_only"}, expect=400),
+    win("a deal won for an empty reason", body={"win_reason_code": ""}, expect=400),
+    win("no deal won", "{nowhere}", expect=404),
+    win("a deal won on no day", body={"won_at": "soon"}, expect=422, by="python"),
+    win("a deal won for a long reason", body={"win_reason_code": "x" * 65}, expect=422, by="python"),
+    Case("a deal won by a viewer", f"{VIEW}opportunities/{{crm_deal}}/win", "viewer", 403, method="POST", body={}),
+    # The samples come last: they would change the lists above.
+    Case("no samples", SAMPLES, who="admin", check=lambda body: body == {"accounts": 0, "kept": 0}),
+    Case("samples for no administrator", SAMPLES, who="manager", expect=403),
+    Case(
+        "samples in use and not",
+        SAMPLES,
+        who="admin",
+        before=add_samples,
+        check=lambda body: body == {"accounts": 2, "kept": 7},
+    ),
+    Case("a sample name with a line break", SAMPLES, who="admin", before=add_odd_sample, by="python"),
+]
