@@ -2,6 +2,8 @@
 //! next and what stands in the way. The mandates come from `mandates.json`, a copy of the country
 //! files of the Python server; a test there holds the two equal.
 
+pub mod preview;
+
 use std::{
     collections::{BTreeMap, HashSet},
     sync::LazyLock,
@@ -101,6 +103,10 @@ struct Consolidation {
     cap_rule_id: String,
     cap_effective_from: String,
     cap_relief: Condition,
+    #[serde(default)]
+    allowed_buyer_types: Vec<String>,
+    #[serde(default)]
+    excluded_activities: Vec<String>,
 }
 
 fn read_day(text: &str) -> Option<Date> {

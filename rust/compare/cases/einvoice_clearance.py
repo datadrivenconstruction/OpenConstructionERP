@@ -175,6 +175,71 @@ async def seed_terms(world: World) -> None:
     await filed(42, 4, "foreign", invoice_date="2024-01-31")
 
 
+async def sold(world: World) -> None:
+    """What was sent and sold, and one sale for each reason to leave it out."""
+    for number, media, payload in ((11, "text/xml", "<Rechnung>Süd</Rechnung>"), (31, "", "")):
+        await world.db.execute(
+            "UPDATE oe_einvoice_clearance_document SET payload_media_type = $2, payload = $3 WHERE id = $1",
+            ID.format(number),
+            media,
+            payload,
+        )
+    contact = ID.format(700)
+    sales: tuple[tuple[int, str, str, str, str | None, dict[str, Any]], ...] = (
+        (60, "2026-02-01", "100.005", "6", None, {}),
+        (61, "2026-02-28T23:00:00", "9999", "1.5", None, {"activity": "retail"}),
+        (62, "2026-02-10", "9999", "1", None, {"activity": ""}),
+        (63, "2026-02-10", "50", "0", None, {"activity": "construction_contract"}),
+        (64, "2026-02-10", "50", "0", contact, {}),
+        (65, "2026-02-10", "50.5", "0", contact, {"buyer_type": "consumer"}),
+        (66, "2026-03-01", "50", "0", None, {}),
+        (67, "soon", "50", "0", None, {}),
+        (68, "2026-02-11", "7", "0", None, {}),
+        (69, "2026-02-12", "8", "0", None, {}),
+        (70, "2025-12-31", "20000", "0", None, {}),
+    )
+    for number, day, net, tax, buyer, metadata in sales:
+        await world.fill(
+            "oe_finance_invoice",
+            id=ID.format(number),
+            project_id=world.projects["mine"],
+            contact_id=buyer,
+            invoice_direction="receivable",
+            invoice_number=f"S-{number}",
+            invoice_date=day,
+            currency_code="MYR",
+            amount_subtotal=Decimal(net),
+            tax_amount=Decimal(tax),
+            metadata=json.dumps(metadata),
+        )
+    for number, status in ((68, "cancelled"), (69, "draft")):
+        await world.fill(
+            "oe_einvoice_clearance_document",
+            id=ID.format(number + 100),
+            project_id=world.projects["mine"],
+            profile_id=ID.format(5),
+            invoice_id=ID.format(number),
+            country="MY",
+            invoice_number=f"S-{number}",
+            invoice_date="2026-02-11",
+            currency_code="MYR",
+            status=status,
+            document_kind="standard",
+            country_fields="{}",
+        )
+
+
+async def sold_in_a_week(world: World) -> None:
+    await world.fill(
+        "oe_finance_invoice",
+        id=ID.format(71),
+        project_id=world.projects["mine"],
+        invoice_direction="receivable",
+        invoice_number="S-71",
+        invoice_date="2026-W05-1",
+    )
+
+
 async def dated_soon(world: World) -> None:
     await world.db.execute(
         "UPDATE oe_einvoice_clearance_document SET invoice_date = 'soon' WHERE id = $1", ID.format(42)
@@ -292,4 +357,39 @@ CASES += [
     remove("remove an unknown registration", 999, 404),
     remove("removed twice", 2, again=404),
     remove("removed at once", 2, 0, together=4, statuses=(204, 404), leaves={f"DELETE {PROFILE}": 1}),
+]
+PAYLOAD, PREVIEW = ONE + "/payload", ROOT + "consolidated/preview"
+
+
+def month(name: str, period: Any = "2026-02", profile: int = 5, project: str = "{mine}", **more: Any) -> Case:
+    if more.get("by") != "python":
+        more.setdefault("leaves", {})
+    body = {"project_id": project, "profile_id": ID.format(profile), "period": period, "note": "x"}
+    return Case(name, PREVIEW, method="POST", body=body, **more)
+
+
+def left_out(*wanted: tuple[str, str]) -> Any:
+    return lambda body: sorted((sale["number"], sale["reason"]) for sale in body["excluded"]) == list(wanted)
+
+
+CASES += [
+    # From here on ann's project has sales, and two more documents.
+    Case("what was sent", PAYLOAD.format(ID.format(11)), before=sold),
+    Case("what was sent, without a type", PAYLOAD.format(ID.format(31))),
+    Case("what was sent, foreign", PAYLOAD.format(ID.format(13)), who="stranger", expect=404),
+    Case("what was sent, unknown", PAYLOAD.format(UNKNOWN), expect=404, by="python"),
+    month("a month to consolidate", check=left_out(("S-61", "over_cap"), ("S-63", "activity"))),
+    month("a month of a small seller", profile=10, check=left_out(("S-63", "activity"))),
+    month("a month before the limit", "2025-12", check=lambda body: body["total"] == "20000.00"),
+    month(
+        "a month without sales", "2024-02", check=lambda body: body["due_date"] == "2024-03-07" and not body["count"]
+    ),
+    month("a month where the law has none", profile=8, expect=409),
+    month("a month of no country known", profile=9, expect=422, by="python"),
+    month("a month of no registration", profile=999, expect=404),
+    month("a month of somebody else", who="stranger", expect=404),
+    month("a month of no project", project=UNKNOWN, expect=404),
+    month("a month that is none", "2026-13", expect=422, by="python"),
+    month("a month with a day", "2026-02-01", expect=422, by="python"),
+    month("a month of a week", before=sold_in_a_week, by="python"),
 ]

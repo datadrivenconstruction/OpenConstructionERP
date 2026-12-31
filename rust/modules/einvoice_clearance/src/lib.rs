@@ -2,7 +2,7 @@
 
 mod lifecycle;
 
-use http::{Method, StatusCode};
+use http::{HeaderValue, Method, StatusCode, header};
 use oe_core::{
     Access, Change, Ctx, Events, History, Module, Outcome, Principal, Refusal, Reply, Rule, State, Stop, Written, ask,
     moment, projects,
@@ -51,6 +51,24 @@ pub fn module() -> Module {
             },
             State::On,
             remove_registration,
+        )
+        .get(
+            "read_clearance_payload",
+            "/api/v1/einvoice-clearance/documents/{document_id}/payload",
+            by_id,
+            State::On,
+            payload,
+        )
+        .write_body(
+            "preview_consolidated",
+            Method::POST,
+            "/api/v1/einvoice-clearance/consolidated/preview",
+            Access::NoProject {
+                permission: Some(permission),
+                reason: "the project is named in the body, and the handler checks it",
+            },
+            State::On,
+            lifecycle::preview::preview,
         )
 }
 
@@ -272,6 +290,36 @@ async fn opened(ctx: &Ctx, user: &Principal) -> Result<Document, Stop> {
 
 async fn document(ctx: Ctx, user: Principal) -> Outcome {
     Reply::json(&opened(&ctx, &user).await?)
+}
+
+/// Exactly the document that was or will be sent, under the type it was stored with.
+async fn payload(ctx: Ctx, user: Principal) -> Outcome {
+    let document = opened(&ctx, &user).await?;
+    let payload: Option<String> =
+        sqlx::query_scalar("SELECT payload FROM oe_einvoice_clearance_document WHERE id = $1")
+            .bind(&document.id.0)
+            .fetch_one(&ctx.pool)
+            .await
+            .map_err(failed)?;
+    let odd = |_| Stop::Forward("a stored type or country that fits in no header");
+    let mut media = document.payload_media_type;
+    if media.is_empty() {
+        media = "application/xml".to_owned();
+    }
+    // As starlette does for every text.
+    if media.starts_with("text/") && !media.to_lowercase().contains("charset=") {
+        media.push_str("; charset=utf-8");
+    }
+    let name = format!("attachment; filename=\"einvoice_{}_{}.xml\"", document.country, document.id.0);
+    Ok(Reply {
+        status: http::StatusCode::OK,
+        body: payload.unwrap_or_default().into_bytes(),
+        typed: false,
+        headers: vec![
+            (header::CONTENT_TYPE, HeaderValue::from_str(&media).map_err(odd)?),
+            (header::CONTENT_DISPOSITION, HeaderValue::from_str(&name).map_err(odd)?),
+        ],
+    })
 }
 
 async fn events(ctx: Ctx, user: Principal) -> Outcome {
