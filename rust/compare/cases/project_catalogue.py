@@ -209,3 +209,30 @@ CASES += [
     remove("remove an unknown rate", UNKNOWN, 404, by="python"),
     remove("a rate removed twice", SAME, again=404),
 ]
+
+
+def _write(name: str, path: str, body: dict, method: str = "POST", expect: int = 200, **how: Any) -> Case:
+    return Case(name, path, method=method, body=body, expect=expect, **how)
+
+
+NEW = {"code": " W-1 ", "description": "Writer rate", "unit": "m2", "rate": "4.5", "currency": "eur"}
+SYNC = ITEMS + "/sync"
+CASES += [
+    _write("a typed rate", ITEMS, NEW, expect=201, by="python", leaves={"INSERT oe_project_catalogue_item": 1}),
+    _write("a typed rate that is too fine", ITEMS, {**NEW, "rate": "1.23456"}, expect=422, by="python"),
+    _write("a typed rate of a stranger", ITEMS, NEW, expect=404, who="stranger", by="python"),
+    _write("sources are taken", SYNC, {"action": "take_source"}, check=lambda body: body["updated"] >= 1),
+    _write("rates are kept", SYNC, {"action": "keep_local", "item_ids": [CHANGED, GONE, UNKNOWN]}),
+    _write("nothing to decide", SYNC, {"action": "keep_local", "item_ids": []}),
+    _write("an unknown decision", SYNC, {"action": "drop"}, expect=422, by="python"),
+    _write("a rate is renamed", ONE_ITEM.format(SAME), {"note": "checked"}, "PATCH", by="python"),
+    _write("a rate of nobody", ONE_ITEM.format(UNKNOWN), {"note": "x"}, "PATCH", expect=404, by="python"),
+]
+CASES += [
+    _write(
+        "a rate typed into a clean project", OWN_ITEMS, NEW, expect=201, leaves={"INSERT oe_project_catalogue_item": 1}
+    ),
+    _write("a note on a rate that prices nothing", ONE_ITEM.format(FOREIGN), {"note": " checked "}, "PATCH", who="ben"),
+    _write("a new price", ONE_ITEM.format(FOREIGN), {"rate": "12.3456", "currency": " eur "}, "PATCH", who="ben"),
+]
+MOMENTS = {OWN_ITEMS: ("created_at", "updated_at"), ONE_ITEM.format(FOREIGN): ("updated_at",)}
