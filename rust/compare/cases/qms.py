@@ -1479,3 +1479,27 @@ CASES += [
     Case("trend, an outsider", TREND, who="stranger", expect=404),
     Case("trend, no sign-in", TREND, who=None, expect=401),
 ]
+
+RECORD_OF, DOSSIER_OF = ONE + "/compliance-export", ROOT + "itp-plans/{}/compliance-export"
+MOMENTS = {DOSSIER_OF.format(plan): "generated_at" for plan in PLANS}
+CASES += [
+    *of_each("record", RECORD_OF, OF_PLACES),
+    *of_each("dossier", DOSSIER_OF, [PLANS[at] for at in (0, 5, 10, 15)]),
+    Case("record, three signatures", RECORD_OF.format(INSPECTIONS[0]), check=lambda b: len(b["signatures"]) == 3),
+    Case("record without an item", RECORD_OF.format(INSPECTIONS[1]), check=lambda b: b["control_point_name"] is None),
+    Case("dossier with records", DOSSIER_OF.format(PLANS[0]), check=lambda b: len(b["records"]) > 0),
+    *(
+        case
+        for what, path in (
+            ("record", RECORD_OF.format(INSPECTIONS[0])),
+            ("record without an item", RECORD_OF.format(INSPECTIONS[1])),
+            ("dossier", DOSSIER_OF.format(PLANS[0])),
+        )
+        for case in (
+            Case(f"{what} as a sheet", path + "?format=csv"),
+            Case(f"{what} as JSON, named", path + "?format=json"),
+            Case(f"{what} in another format", path + "?format=xml", expect=422, by="python"),
+            Case(f"{what} as a sheet, a foreign person", path + "?format=csv", who="stranger", expect=404),
+        )
+    ),
+]

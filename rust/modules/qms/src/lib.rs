@@ -15,6 +15,7 @@ use sqlx::{
 
 mod copq;
 mod events;
+mod export;
 mod generated;
 mod write;
 
@@ -60,6 +61,20 @@ pub fn module() -> Module {
             of_record(INSPECTION_READ),
             State::On,
             itp_item_gate_status,
+        )
+        .download(
+            "inspection_compliance_export",
+            "/api/v1/qms/inspections/{inspection_id}/compliance-export",
+            of_record("qms.report.read"),
+            State::On,
+            export::inspection,
+        )
+        .download(
+            "plan_compliance_export",
+            "/api/v1/qms/itp-plans/{plan_id}/compliance-export",
+            of_record("qms.report.read"),
+            State::On,
+            export::plan,
         )
         .get("list_ncrs", "/api/v1/qms/ncrs", of_project(NCR_READ), State::On, list_ncrs)
         .reading(|ctx| ncr_query(ctx).map(drop))

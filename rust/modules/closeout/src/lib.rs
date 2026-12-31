@@ -1,7 +1,8 @@
-//! Handover close-out: the package with its checklist, the dossier settings and where a dossier can
-//! be sent. Whatever shows a document stays in Python, which knows the caller's folders, as do the
-//! dossiers, the checks, whose messages are translated, and the downloads.
+//! Handover close-out: the package with its checklist, the dossier settings, where a dossier can be
+//! sent and the archive of a package that was built. Whatever shows a document stays in Python, which
+//! knows the caller's folders, as do the dossiers and the checks, whose messages are translated.
 
+mod files;
 mod write;
 
 use oe_core::{
@@ -25,6 +26,13 @@ pub fn module() -> Module {
             by_record,
             State::On,
             config,
+        )
+        .download(
+            "download_package",
+            "/api/v1/closeout/packages/{package_id}/download",
+            by_record,
+            State::On,
+            files::package,
         )
         .get(
             "list_dossier_targets",

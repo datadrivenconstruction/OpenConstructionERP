@@ -6,6 +6,8 @@ from typing import Any
 
 from kit import UNKNOWN, Case, World
 
+from app.core.storage import resolve_data_dir
+
 TABLES = [
     "oe_closeout_package",
     "oe_closeout_slot",
@@ -313,4 +315,37 @@ CASES = [
     config("unknown", UNKNOWN, 404, by="python"),
     config("no id", "nothing", 0, by="python"),
     *WRITE_CASES,
+]
+
+PACKAGE = API + "packages/{package_id}/download"
+BASE[PACKAGE] = PACKAGE.replace("{package_id}", "{co_stored}")
+
+
+async def archived(world: World) -> None:
+    """The archive of one package is there, that of another is not, a third was never built."""
+    for name, project in (("co_stored", "shared"), ("co_junk", "own")):
+        key = f"closeout/{world.projects[project]}/{world.objects[name]}.zip"
+        await world.db.execute(
+            "UPDATE oe_closeout_package SET package_key = $1 WHERE id = $2", key, world.objects[name]
+        )
+        if name == "co_stored":
+            file = resolve_data_dir() / key
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_bytes(b"PK\x05\x06" + bytes(18) + b"compare" * 20000)
+
+
+def archive(label: str, record: str, expect: int = 200, **how) -> Case:
+    return Case(f"archive, {label}", PACKAGE.replace("{package_id}", record), expect=expect, before=archived, **how)
+
+
+CASES += [
+    archive("built", "{co_stored}"),
+    archive("a part is not sent", "{co_stored}", headers={"Range": "bytes=0-3"}),
+    archive("never built", "{co_bare}", 409),
+    archive("no longer there", "{co_junk}", 409, who="lead", by="python"),
+    archive("someone else", "{co_stored}", 404, who="stranger"),
+    archive("a role that is none", "{co_stored}", 403, who="nobody"),
+    archive("no sign-in", "{co_stored}", 401, who=None),
+    archive("unknown", UNKNOWN, 404, by="python"),
+    archive("no id", "nothing", 0, by="python"),
 ]

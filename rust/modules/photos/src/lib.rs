@@ -2,6 +2,7 @@
 //! photo. Every refusal is translated, so it is left to Python.
 
 mod change;
+mod files;
 mod listing;
 mod reads;
 mod review;
@@ -34,7 +35,8 @@ pub fn module() -> Module {
             State::On,
             remove_album_items,
         );
-    walks::declare(change::declare(listing::declare(reads::declare(review::routes(module)))))
+    let module = walks::declare(change::declare(listing::declare(reads::declare(review::routes(module)))));
+    files::declare(module)
 }
 
 struct NewAlbum {

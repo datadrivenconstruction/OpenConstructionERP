@@ -7,6 +7,8 @@ from typing import Any
 
 from kit import Case, World
 
+from app.core.storage import module_uploads_dir
+
 ALBUM, ITEM = "oe_photos_album", "oe_photos_album_item"
 SUGGESTION, PIN = "oe_photos_ai_suggestion", "oe_plan_pin"
 PHOTO, DOCUMENT = "oe_documents_photo", "oe_documents_document"
@@ -482,4 +484,60 @@ CASES += [
     walk("change a point, a viewer", POINTS + SECOND_POINT + "/", "PATCH", body={"note": "x"}, expect=403, who="viewer"),
     walk("delete no point", f"{POINTS}{UNKNOWN}/", "DELETE", expect=404, by="python"),
     walk("a new point, a viewer", POINTS, body=NEW_POINT, expect=403, who="viewer"),
+]
+
+
+async def pictures(world: World) -> None:
+    """One photo with its small copies, one without, one whose files are gone or belong to another project."""
+    folder = module_uploads_dir("photos", APART)
+    other = module_uploads_dir("photos", world.projects["foreign"])
+    for place, name in (
+        (folder, "a.jpg"),
+        (folder, "thumb.jpg"),
+        (folder, "wide.jpg"),
+        (folder, "b.png"),
+        (other, "c.jpg"),
+    ):
+        place.mkdir(parents=True, exist_ok=True)
+        (place / name).write_bytes(name.encode() * 20000)
+    for name, *paths in (
+        ("photo_id", str(folder / "a.jpg"), str(folder / "thumb.jpg"), str(folder / "wide.jpg")),
+        ("second", f"photos/{APART}/b.png", None, ""),
+        ("third", str(other / "c.jpg"), str(folder / "gone.jpg"), f"photos/{APART}/wide.jpg"),
+    ):
+        await world.db.execute(
+            f"UPDATE {PHOTO} SET file_path = $2, thumbnail_path = $3, preview_path = $4 WHERE id = $1",
+            world.objects[name],
+            *paths,
+        )
+
+
+def picture(name: str, photo: str = "photo_id", kind: str = "file", expect: int = 200, **how: Any) -> Case:
+    path = f"{API}/{{{photo}}}/{kind}/" if photo != UNKNOWN else f"{API}/{UNKNOWN}/{kind}/"
+    return Case(f"picture: {name}", path, expect=expect, before=pictures, **how)
+
+
+CASES += [
+    picture("the original"),
+    picture("the first bytes", headers={"Range": "bytes=0-9"}, expect=206),
+    picture("a range after the end", headers={"Range": "bytes=999999999-"}, expect=416, by="python"),
+    picture("the original by a relative path", "second"),
+    picture("the original in the folder of another project", "third", expect=404, by="python"),
+    picture("the thumbnail", kind="thumb"),
+    picture("the first bytes of the thumbnail", kind="thumb", headers={"Range": "bytes=0-9"}, expect=206),
+    picture("no thumbnail", "second", "thumb"),
+    picture("a thumbnail that is gone", "third", "thumb", expect=404, by="python"),
+    picture("the preview", kind="preview"),
+    picture("no preview", "second", "preview"),
+    picture("a preview by a relative path", "third", "preview", expect=0, by="python"),
+    *(
+        case
+        for kind in ("file", "thumb", "preview")
+        for case in (
+            picture(f"{kind}, a foreign project", "far_photo", kind, 404, who="stranger"),
+            picture(f"{kind}, a role that is none", "photo_id", kind, 403, who="nobody"),
+            picture(f"{kind}, no sign-in", "photo_id", kind, 401, who=None),
+            picture(f"{kind}, unknown", UNKNOWN, kind, 404, by="python"),
+        )
+    ),
 ]
