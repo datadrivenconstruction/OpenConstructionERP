@@ -181,6 +181,7 @@ macro_rules! visible {
         )
     };
 }
+pub(crate) use visible;
 
 const PURSUIT_COUNT: &str = concat!(
     "SELECT count(*) FROM oe_solicitation s WHERE ($3::text IS NULL OR s.status = $3) AND ",

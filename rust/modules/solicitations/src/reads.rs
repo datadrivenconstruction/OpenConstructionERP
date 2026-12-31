@@ -13,7 +13,7 @@ use serde::Serialize;
 use sqlx::FromRow;
 
 use crate::{
-    BY_SOLICITATION, Listed, READ, paging,
+    BY_SOLICITATION, Listed, READ, paging, visible,
     write::{BY_ESTIMATE, Estimate, LineOut, totals},
     write_more::{Item, item_rows},
 };

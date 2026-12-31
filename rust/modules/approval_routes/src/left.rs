@@ -23,8 +23,8 @@ impl Input for RoutePatch {
             return Err(Stop::Forward("Python rewrites the steps of a route"));
         }
         Ok(Self {
-            name: fields.get("name", stripped(1, 255))?.optional()?,
-            is_active: fields.get("is_active", flag)?.optional()?,
+            name: fields.get("name", stripped(1, 255))?.optional(),
+            is_active: fields.get("is_active", flag)?.optional(),
         })
     }
 }

@@ -111,7 +111,7 @@ fn position(cursor: &str) -> Result<(&str, &str), Stop> {
 
 #[derive(Serialize, FromRow)]
 struct Released {
-    kind: &'static str,
+    kind: String,
     id: Id,
     at: String,
     article_id: Id,
@@ -123,7 +123,7 @@ struct Released {
 
 #[derive(Serialize, FromRow)]
 struct Verified {
-    kind: &'static str,
+    kind: String,
     id: Id,
     at: String,
     article_id: Id,

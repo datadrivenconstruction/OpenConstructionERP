@@ -26,7 +26,7 @@ pub fn module() -> Module {
             "/api/v1/cost-recovery/projects/{project_id}/back-charges",
             of_project,
             State::On,
-            back_charges,
+            list_charges,
         )
         .get(
             "get_apportionment",
@@ -151,7 +151,7 @@ impl BackCharge {
     }
 }
 
-async fn back_charges(ctx: Ctx, _: Principal) -> Outcome {
+async fn list_charges(ctx: Ctx, _: Principal) -> Outcome {
     let mut rows: Vec<BackCharge> = sqlx::query_as(back_charges!("ORDER BY s.created_at"))
         .bind(ctx.project()?)
         .fetch_all(&ctx.pool)

@@ -87,7 +87,7 @@ pub struct Held {
     pub status: String,
     pub submitted_by: Option<String>,
     cost_impact: String,
-    currency: String,
+    pub currency: String,
     schedule_impact_days: i32,
     metadata: Stored<Record>,
     linked_po_ids: Stored<Vec<Value>>,

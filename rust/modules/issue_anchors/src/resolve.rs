@@ -29,16 +29,16 @@ struct Centre {
 
 #[derive(Debug, Default, Serialize)]
 pub struct Resolution {
-    ok: bool,
-    problems: Vec<Problem>,
+    pub ok: bool,
+    pub problems: Vec<Problem>,
     pub document_exists: Option<bool>,
     pub version_exists: Option<bool>,
     pub current_document_id: Option<String>,
-    current_revision_code: Option<String>,
+    pub current_revision_code: Option<String>,
     pub model_exists: Option<bool>,
     pub missing_element_ids: Vec<String>,
-    element_ids: Vec<String>,
-    centre: Option<Centre>,
+    pub element_ids: Vec<String>,
+    pub centre: Option<Centre>,
 }
 
 impl Resolution {

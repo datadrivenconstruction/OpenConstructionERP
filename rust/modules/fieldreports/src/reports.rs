@@ -114,7 +114,7 @@ pub(crate) fn signature(value: &Value) -> Option<String> {
 
 impl Input for New {
     fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
-        let degrees = |most| move |value: &Value| between(-most, most)(value);
+        let degrees = |most: f64| move |value: &Value| between(-most, most)(value);
         let at = [fields.get("lat", degrees(90.0))?.optional(), fields.get("lon", degrees(180.0))?.optional()];
         if at.iter().any(Option::is_some) {
             return Err(Stop::Forward("coordinates to ask the weather for"));

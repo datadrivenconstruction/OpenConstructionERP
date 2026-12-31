@@ -129,7 +129,7 @@ struct Stats {
 }
 
 /// `Decimal(text)` for the texts an order holds. What is no plain number is Python's to read or skip.
-fn committed(amounts: &[Option<String>]) -> Result<Num, Stop> {
+fn total_of(amounts: &[Option<String>]) -> Result<Num, Stop> {
     let mut total = Num::ZERO;
     for text in amounts.iter().flatten() {
         let digits = text.strip_prefix('-').unwrap_or(text);
@@ -171,7 +171,7 @@ pub(crate) async fn stats(ctx: Ctx, _: Principal) -> Outcome {
     Reply::json(&Stats {
         total_pos,
         by_status: by_status.into_iter().collect(),
-        total_committed: committed(&amounts)?.to_string(),
+        total_committed: total_of(&amounts)?.to_string(),
         total_received,
         pending_delivery_count,
     })
