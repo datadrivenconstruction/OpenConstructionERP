@@ -16,6 +16,7 @@ pub mod commitment;
 pub mod config;
 pub mod cpm;
 pub mod db;
+pub mod finance;
 pub mod governance;
 pub mod json;
 pub mod language;

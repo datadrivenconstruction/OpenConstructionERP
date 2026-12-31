@@ -14,7 +14,9 @@ use oe_core::{
 use serde_json::{Map, Value};
 use sqlx::PgConnection;
 
-use crate::{MISSING, budget_sync, reads};
+use oe_core::finance::budget_sync;
+
+use crate::{MISSING, reads};
 
 pub(crate) fn routes(module: Module) -> Module {
     let change = Access::NoProject {

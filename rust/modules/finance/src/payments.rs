@@ -17,7 +17,9 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 
-use crate::{MISSING, budget_sync, committed::dec, settle};
+use oe_core::finance::{budget_sync, in_turn, settle};
+
+use crate::{MISSING, committed::dec};
 
 pub(crate) fn routes(module: Module) -> Module {
     let record = Access::NoProject {
@@ -128,9 +130,9 @@ struct Recorded {
 }
 
 async fn create_payment(ctx: Ctx, user: Principal, sent: NewPayment, mut change: Change) -> Result<Written, Stop> {
+    in_turn(change.db(), "invoice", &sent.invoice).await?;
     let found: Option<(String, String, Option<String>, Option<String>)> = sqlx::query_as(
-        "SELECT project_id, status, currency_code, source_claim_id::text FROM oe_finance_invoice WHERE id = $1 \
-         FOR NO KEY UPDATE",
+        "SELECT project_id, status, currency_code, source_claim_id::text FROM oe_finance_invoice WHERE id = $1",
     )
     .bind(&sent.invoice)
     .fetch_optional(change.db())
@@ -297,9 +299,10 @@ fn floored(a: Num) -> Num {
 async fn record_payment(ctx: Ctx, user: Principal, sent: Settlement, mut change: Change) -> Result<Written, Stop> {
     let invoice = ctx.id("invoice_id")?.to_owned();
     type Billed = (String, String, String, Option<String>, Option<String>, Option<String>, Option<String>);
+    in_turn(change.db(), "invoice", &invoice).await?;
     let found: Option<Billed> = sqlx::query_as(
         "SELECT project_id, status, invoice_direction, currency_code, amount_total::text, retention_amount::text, \
-         source_claim_id::text FROM oe_finance_invoice WHERE id = $1 FOR NO KEY UPDATE",
+         source_claim_id::text FROM oe_finance_invoice WHERE id = $1",
     )
     .bind(&invoice)
     .fetch_optional(change.db())

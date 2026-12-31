@@ -19,7 +19,9 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use sqlx::FromRow;
 
-use crate::{Config, MISSING, SyncLog, budget_sync, guard, named};
+use oe_core::finance::budget_sync;
+
+use crate::{Config, MISSING, SyncLog, guard, named};
 
 const READ: &str = "finance.read";
 

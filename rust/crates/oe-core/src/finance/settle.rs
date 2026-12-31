@@ -3,23 +3,20 @@
 
 use std::collections::HashMap;
 
-use oe_core::{Activity, Event, History, Stop, new_id, num::Num, registry::Currencies};
+use crate::{Activity, Event, History, Stop, new_id, num::Num, registry::Currencies};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use sqlx::PgConnection;
 
-use crate::{
-    budget_sync,
-    committed::{dec, id_of, json_of},
-};
+use super::{budget_sync, dec, id_of, json_of};
 
 /// What the caller adds to its history and events once an invoice is paid.
-pub(crate) struct Paid {
-    pub(crate) history: History,
-    pub(crate) events: Vec<Event>,
+pub struct Paid {
+    pub history: History,
+    pub events: Vec<Event>,
 }
 
-const SYNONYMS: &str = include_str!("../../../../backend/app/core/country_data/cost_type_synonyms.json");
+const SYNONYMS: &str = include_str!("../../../../../backend/app/core/country_data/cost_type_synonyms.json");
 const COST_TYPES: [&str; 5] = ["labor", "material", "equipment", "subcontractor", "other"];
 const POSTED: &str = "costmodel.budget_line.actual_posted";
 const MARKER: &str = "actual_posting_auto";
@@ -322,7 +319,7 @@ async fn held_back(db: &mut PgConnection, order: Option<&str>, metadata: &Value)
 }
 
 /// `pay_invoice`: the invoice becomes paid, the budget rows follow, its cost lands on the spine.
-pub(crate) async fn pay_invoice(
+pub async fn pay_invoice(
     db: &mut PgConnection,
     currencies: &Currencies,
     invoice: &str,

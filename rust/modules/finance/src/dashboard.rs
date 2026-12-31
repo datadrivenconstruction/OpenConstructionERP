@@ -10,11 +10,12 @@ use oe_core::{
 };
 use serde_json::{Value, json};
 
+use oe_core::finance::position::{self, Sums, add};
+
 use crate::{
     MISSING,
     committed::{dec, json_of},
     named,
-    position::{self, Sums, add},
 };
 
 pub(crate) fn routes(module: Module) -> Module {

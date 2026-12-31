@@ -4,12 +4,12 @@
 
 use std::collections::{BTreeSet, HashMap};
 
-use oe_core::{Stop, num::Num};
+use crate::{Stop, num::Num};
 use serde_json::{Map, Value};
 use sqlx::PgConnection;
 
-use crate::committed::{dec, id_of, json_of};
-use crate::position::{self, Source};
+use super::position::{self, Source};
+use super::{dec, id_of, json_of};
 
 const SYNC: &str = "sync:";
 const FROM_PO: &str = "committed_from_po:";
@@ -171,7 +171,7 @@ fn plan(
 }
 
 /// The budget rows of `project`, brought to what its records say.
-pub(crate) async fn sync(db: &mut PgConnection, project: &str) -> Result<(), Stop> {
+pub async fn sync(db: &mut PgConnection, project: &str) -> Result<(), Stop> {
     let rows = rows(db, project).await?;
     if rows.is_empty() {
         return Ok(());

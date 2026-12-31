@@ -3,40 +3,40 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use oe_core::{Stop, num::Num};
+use crate::{Stop, num::Num};
 use serde_json::Value;
 use sqlx::PgConnection;
 
-use crate::committed::{dec, id_of, json_of};
+use super::{dec, id_of, json_of};
 
-pub(crate) type Sums = BTreeMap<String, Num>;
+pub type Sums = BTreeMap<String, Num>;
 
 #[derive(Default)]
-pub(crate) struct Position {
-    pub(crate) committed: Sums,
-    pub(crate) actual: Sums,
-    pub(crate) invoiced: Sums,
-    pub(crate) paid: Sums,
+pub struct Position {
+    pub committed: Sums,
+    pub actual: Sums,
+    pub invoiced: Sums,
+    pub paid: Sums,
     paid_net: Sums,
-    pub(crate) over_commitment: Sums,
-    pub(crate) sources: Vec<Source>,
+    pub over_commitment: Sums,
+    pub sources: Vec<Source>,
 }
 
 /// What one order, agreement, claim or invoice line commits and has incurred.
-pub(crate) struct Source {
-    pub(crate) kind: &'static str,
-    pub(crate) id: String,
-    pub(crate) currency: String,
-    pub(crate) wbs: Option<String>,
-    pub(crate) category: Option<String>,
-    pub(crate) committed: Num,
-    pub(crate) actual: Num,
+pub struct Source {
+    pub kind: &'static str,
+    pub id: String,
+    pub currency: String,
+    pub wbs: Option<String>,
+    pub category: Option<String>,
+    pub committed: Num,
+    pub actual: Num,
 }
 
 const SUBCONTRACT_CATEGORY: &str = "subcontractor";
 
 impl Position {
-    pub(crate) fn currencies(&self) -> impl Iterator<Item = &String> {
+    pub fn currencies(&self) -> impl Iterator<Item = &String> {
         [&self.committed, &self.actual, &self.invoiced, &self.paid, &self.paid_net]
             .into_iter()
             .flat_map(BTreeMap::keys)
@@ -69,7 +69,7 @@ impl Source {
     }
 }
 
-pub(crate) fn add(sums: &mut Sums, currency: &str, amount: Num) -> Result<(), Stop> {
+pub fn add(sums: &mut Sums, currency: &str, amount: Num) -> Result<(), Stop> {
     let sum = sums.entry(currency.to_owned()).or_insert(Num::ZERO);
     *sum = sum.plus(amount)?;
     Ok(())
@@ -418,7 +418,7 @@ fn unlinked(out: &mut Position, invoice: &Invoice, settled: Num, lines: &[Line])
 }
 
 /// `load_cost_position` and `build_cost_position`.
-pub(crate) async fn load(db: &mut PgConnection, projects: &[String]) -> Result<Position, Stop> {
+pub async fn load(db: &mut PgConnection, projects: &[String]) -> Result<Position, Stop> {
     let invoices = invoices(db, projects).await?;
     let payments = payments(db, projects).await?;
     let invoice_lines = lines(db, projects).await?;

@@ -20,12 +20,12 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 use sqlx::{FromRow, PgConnection};
 
+use oe_core::finance::{budget_sync, in_turn, settle};
+
 use crate::{
     MISSING,
     aged::{self, Wanted},
-    budget_sync,
     reads::contact_names,
-    settle,
 };
 
 const STATUSES: [&str; 4] = ["draft", "approved", "executed", "cancelled"];
@@ -453,10 +453,7 @@ async fn create(ctx: Ctx, user: Principal, new: NewRun, mut change: Change) -> R
 /// Lock the run, then check that the caller sees it and that it is in one of the states.
 async fn locked(ctx: &Ctx, user: &Principal, change: &mut Change, states: &[&str]) -> Result<Run, Stop> {
     let run = ctx.id("run_id")?;
-    sqlx::query("SELECT id FROM oe_finance_payment_run WHERE id = $1 FOR NO KEY UPDATE")
-        .bind(run)
-        .execute(change.db())
-        .await?;
+    in_turn(change.db(), "run", run).await?;
     let found = answer(ctx, change.db(), &user.id, user.is_admin(), run).await?;
     if !states.contains(&found.status.as_str()) {
         return Err(Stop::Forward("Python words the wrong state"));
@@ -540,14 +537,17 @@ async fn cancel(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written
     finish(change, found, Vec::new(), "cancelled", json!({}))
 }
 
-/// The invoices of a run, locked so that no second payment is weighed against the same balance.
-const LOCKED: &str = "SELECT i.id FROM oe_finance_invoice i WHERE i.id IN \
-    (SELECT t.invoice_id FROM oe_finance_payment_run_item t WHERE t.run_id = $1) ORDER BY i.id FOR NO KEY UPDATE";
+/// The invoices of a run, in the order their turns are taken.
+const PAID_BY: &str = "SELECT DISTINCT invoice_id FROM oe_finance_payment_run_item WHERE run_id = $1 \
+    ORDER BY invoice_id";
 
 async fn execute(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     // The run stays locked to the end: a second execution finds it executed.
     let found = locked(&ctx, &user, &mut change, &["approved"]).await?;
-    sqlx::query(LOCKED).bind(&found.id.0).execute(change.db()).await?;
+    let paid_by: Vec<String> = sqlx::query_scalar(PAID_BY).bind(&found.id.0).fetch_all(change.db()).await?;
+    for invoice in &paid_by {
+        in_turn(change.db(), "invoice", invoice).await?;
+    }
     let issues = check(&ctx, change.db(), &found, None).await?;
     if issues.iter().any(|issue| issue.severity == "error") {
         return Err(Stop::Forward("Python words why the run cannot be paid"));
