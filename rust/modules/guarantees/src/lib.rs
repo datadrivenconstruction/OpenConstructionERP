@@ -1,8 +1,10 @@
 //! Guarantees: the register of a project, its summary and exposure, the company portfolio, the
 //! credit lines and the payment gate of a contract.
 //!
-//! The validation page and one guarantee in detail run the rule engine, so those two stay in Python.
+//! One guarantee in detail stays in Python.
 
+mod edit;
+mod validation;
 mod write;
 
 use std::{
@@ -69,7 +71,45 @@ pub fn module() -> Module {
         .get("exposure", "/api/v1/guarantees/projects/{project_id}/exposure", project, State::On, project_exposure)
         .reading(|ctx| ask::day(ctx, "as_of").map(drop))
         .get("summary", "/api/v1/guarantees/projects/{project_id}/summary", project, State::On, summary)
-        // The other writes round to the minor unit of a currency or derive figures, so they stay in Python.
+        .get(
+            "project_validation",
+            "/api/v1/guarantees/projects/{project_id}/validation",
+            project,
+            State::On,
+            validation::project,
+        )
+        .write_body(
+            "create_guarantee",
+            Method::POST,
+            "/api/v1/guarantees/projects/{project_id}/guarantees",
+            write,
+            State::On,
+            edit::create,
+        )
+        .write_body(
+            "update_guarantee",
+            Method::PATCH,
+            "/api/v1/guarantees/projects/{project_id}/guarantees/{guarantee_id}",
+            write,
+            State::On,
+            edit::update,
+        )
+        .write_body(
+            "transition_guarantee",
+            Method::POST,
+            "/api/v1/guarantees/projects/{project_id}/guarantees/{guarantee_id}/transition",
+            write,
+            State::On,
+            edit::transition,
+        )
+        .write_body(
+            "advance_recovery",
+            Method::POST,
+            "/api/v1/guarantees/projects/{project_id}/guarantees/{guarantee_id}/advance-recovery",
+            write,
+            State::On,
+            edit::recover,
+        )
         .write(
             "delete_facility",
             Method::DELETE,

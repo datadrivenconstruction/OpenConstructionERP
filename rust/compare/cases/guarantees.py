@@ -13,6 +13,7 @@ TABLES = [
     "oe_guarantees_guarantee",
     "oe_guarantees_facility",
     "oe_contracts_security",
+    "oe_contracts_progress_claim",
     "oe_contracts_contract",
 ]
 API = "/api/v1/guarantees/"
@@ -304,7 +305,7 @@ CASES = [
 EMPTY = [Case("no credit lines", API + "facilities", check=lambda body: body["total"] == 0)]
 LARGE = [API + "projects/{guarantees_case}/guarantees"]
 
-# Removals. The other writes stay in Python.
+# Removals.
 
 BONDS = of("shared", "guarantees/")
 DRAFT, ISSUED = BONDS + "{guarantee_id_shared}", BONDS + ID.format(1)
@@ -357,4 +358,119 @@ CASES += [
     delete("a document that is not linked, German,", PAPER + LINE, 404, headers=GERMAN),
     delete("a document of an unknown guarantee", BONDS + UNKNOWN + "/documents/" + UNKNOWN, 404),
     delete("a document, by a viewer,", PAPER + "{document_id_shared}", 403, who="viewer"),
+]
+
+# The register and its life.
+
+REGISTER = of("shared", "guarantees")
+FIRST, ADVANCE, HELD_BOND = BONDS + ID.format(1), BONDS + ID.format(2), BONDS + ID.format(6)
+
+
+def made(name: str, body: dict[str, Any], expect: int = 201, **how: Any) -> Case:
+    path = how.pop("path", REGISTER)
+    return Case(f"a new {name}", path, method="POST", body=body, expect=expect, **how)
+
+
+def patched(name: str, body: dict[str, Any], expect: int = 200, path: str = FIRST, **how: Any) -> Case:
+    return Case(f"changed {name}", path, method="PATCH", body=body, expect=expect, **how)
+
+
+def acted(name: str, path: str, tail: str, body: dict[str, Any], expect: int = 200, **how: Any) -> Case:
+    return Case(name, f"{path}/{tail}", method="POST", body=body, expect=expect, **how)
+
+
+NEW = {"guarantee_type": "performance_bond", "amount": "1234.567"}
+BACKED = {
+    "guarantee_type": "performance_bond",
+    "status": "issued",
+    "contract_id": HELD,
+    "percent_of_contract": "10",
+    "expiry_date": "2027-06-30",
+    "advance_recovery_pct": 5.5,
+    "metadata": {"a": [1, "Δ"]},
+}
+MINE_REGISTER = of("guarantees_case", "guarantees")
+CASES += [
+    made("bond", NEW),
+    made("bond in yen", NEW | {"currency": "jpy"}),
+    made("bond of a contract", BACKED, path=MINE_REGISTER),
+    made("bond with a reference", NEW | {"reference": " Ü-1 ", "amount": 7}),
+    made("bond with a taken reference", NEW | {"reference": "GR-001"}, 409),
+    made("bond on a credit line", NEW | {"facility_id": LINE, "currency": "EUR"}),
+    made("bond on a line in another currency", NEW | {"facility_id": SPENT, "currency": "EUR"}, 422),
+    made("bond on an unknown line", NEW | {"facility_id": UNKNOWN}, 404),
+    made("bond of a contract of another project", NEW | {"contract_id": FOREIGN_CONTRACT}, 404),
+    made("bond that expires before it is issued", NEW | {"issue_date": "2026-02-02", "expiry_date": "2026-01-01"}, 422),
+    made("bond given by a subcontractor", NEW | {"subcontractor_id": SUBCONTRACTOR}, 422),
+    made("bond of no type", {"amount": "1"}, 422, by="python"),
+    made("bond with a negative amount", NEW | {"amount": "-1"}, 422, by="python"),
+    made("bond, by a viewer", NEW, 403, who="viewer"),
+    made("bond, by a stranger", NEW, 404, who="stranger"),
+    made("bond, sent twice", NEW, again=201),
+    patched("amount and bank", {"amount": "13000.009", "issuer_bank": " Beta Bank "}),
+    patched("nothing", {"issuer_bank": "Alpha Bank"}, leaves={}),
+    patched("notes only", {"metadata": {"k": 1}}),
+    patched("dates and terms", {"expiry_date": "2027-01-31", "claim_period_days": None, "auto_extend": True}),
+    patched("currency to yen", {"currency": "JPY", "facility_id": None}),
+    patched("currency against the line", {"currency": "USD"}, 422),
+    patched("contract", {"contract_id": HELD}, path=of("guarantees_case", "guarantees/") + ID.format(9)),
+    patched("contract of another project", {"contract_id": FOREIGN_CONTRACT}, 404),
+    patched("to a taken reference", {"reference": "GR-002"}, 409),
+    patched("bank to nothing", {"issuer_bank": None}, 422),
+    patched("direction of a held one", {"subcontractor_id": UNKNOWN}, 422),
+    patched("an expired one", {"notes": "n"}, 409, path=BONDS + ID.format(5)),
+    patched("an unknown one", {"notes": "n"}, 404, path=BONDS + UNKNOWN),
+    patched("one of another project", {"notes": "n"}, 404, path=of("own", "guarantees/" + ID.format(1)), who="lead"),
+    patched("by a viewer", {"notes": "n"}, 403, who="viewer"),
+    patched("by a stranger", {"notes": "n"}, 404, who="stranger"),
+    patched("four at once", {"issuer_bank": "Together"}, together=4, python_repeats=True),
+    acted("extended", FIRST, "transition", {"status": "extended", "new_expiry_date": "2028-01-01", "note": "n"}),
+    acted("extended to an earlier day", FIRST, "transition", {"status": "extended", "new_expiry_date": "2020-01-01"}, 422),
+    acted("reduced", FIRST, "transition", {"status": "reduced", "new_amount": "100.005"}),
+    acted("reduced to more", FIRST, "transition", {"status": "reduced", "new_amount": "99999"}, 422),
+    acted("released", FIRST, "transition", {"status": "released"}),
+    acted("issued from a draft", DRAFT, "transition", {"status": "issued"}),
+    acted("back to draft", FIRST, "transition", {"status": "draft"}, 409),
+    acted("released twice", FIRST, "transition", {"status": "released"}, again=409),
+    acted("released four at once", FIRST, "transition", {"status": "released"}, together=4, statuses=(200, 409), python_repeats=True),
+    acted("released by a viewer", FIRST, "transition", {"status": "released"}, 403, who="viewer"),
+    acted("released by a stranger", FIRST, "transition", {"status": "released"}, 404, who="stranger"),
+    acted("released, unknown", BONDS + UNKNOWN, "transition", {"status": "released"}, 404),
+    acted("recovered", ADVANCE, "advance-recovery", {"recovered_amount": "99.995", "source_id": "c-1"}),
+    acted("recovered in full", ADVANCE, "advance-recovery", {"recovered_amount": "100000"}),
+    acted("recovered on a bond", FIRST, "advance-recovery", {"recovered_amount": "1"}, 422),
+    acted("recovered nothing", ADVANCE, "advance-recovery", {"recovered_amount": "0"}, 422, by="python"),
+    acted("recovered what rounds away", ADVANCE, "advance-recovery", {"recovered_amount": "0.001"}, leaves={}),
+    acted("recovered by a viewer", ADVANCE, "advance-recovery", {"recovered_amount": "1"}, 403, who="viewer"),
+    acted("recovered twice", ADVANCE, "advance-recovery", {"recovered_amount": "1"}, again=200),
+]
+
+
+
+async def short(world: World) -> None:
+    """Securities that no longer cover what they are meant to, and a claim on a contract without a bond."""
+    bond = "UPDATE oe_guarantees_guarantee SET "
+    await world.db.execute(bond + "percent_of_contract = 20 WHERE id = $1", ID.format(1))
+    await world.db.execute(bond + "amount = 1234.5 WHERE id = $1", ID.format(2))
+    await world.db.execute(
+        "UPDATE oe_contracts_contract SET end_date = $2, terms = $3::json WHERE id = $1",
+        HELD,
+        (TODAY + timedelta(days=30)).isoformat(),
+        '{"dlp_months": 12}',
+    )
+    await world.fill("oe_contracts_progress_claim", contract_id=NEEDS, status="submitted")
+
+
+FINDINGS = of("shared", "validation")
+CASES += [
+    Case("no findings", FINDINGS),
+    Case("findings", FINDINGS, before=short, check=lambda body: len(body["findings"]) == 2),
+    Case(
+        "findings of a project with contracts",
+        of("guarantees_case", "validation"),
+        check=lambda body: len(body["findings"]) == 2,
+    ),
+    Case("findings, viewer", of("guarantees_case", "validation"), who="viewer"),
+    Case("findings, stranger", FINDINGS, who="stranger", expect=404),
+    Case("findings, a role without the permission", FINDINGS, who="field_worker", expect=403),
 ]
