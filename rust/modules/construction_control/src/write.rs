@@ -15,6 +15,7 @@ use oe_core::{
 use serde_json::{Map, Value, json};
 use sqlx::{FromRow, Row, postgres::PgRow};
 
+use crate::create::{create_asbuilt, create_inspection, create_material, create_package, create_test};
 use crate::generated::{AcceptanceCriterionResponse, HoldGateResponse};
 use crate::{
     ASBUILT, AsBuilt, CRITERION, GATE, HANDOVER, Handover, INSPECTION, Inspection, Linked, MATERIAL, Material,
@@ -121,16 +122,16 @@ impl Patch {
 }
 
 /// A string of one of these, as `str_strip_whitespace` and a pattern read it.
-fn of_these<'a>(allowed: &'a [&'a str]) -> impl Fn(&Value) -> Option<String> + 'a {
+pub(crate) fn of_these<'a>(allowed: &'a [&'a str]) -> impl Fn(&Value) -> Option<String> + 'a {
     move |value| stripped(0, 100)(value).filter(|text| allowed.contains(&text.as_str()))
 }
 
 /// `str_strip_whitespace` strips the keys of a `dict[str, Any]` too.
-fn metadata(value: &Value) -> Option<Map<String, Value>> {
+pub(crate) fn metadata(value: &Value) -> Option<Map<String, Value>> {
     record(value).filter(|fields| fields.keys().all(|key| key.trim() == key && text::py_strip(key) == key))
 }
 
-fn done(change: Change, reply: Reply) -> Result<Written, Stop> {
+pub(crate) fn done(change: Change, reply: Reply) -> Result<Written, Stop> {
     let history = History::Silent("Python writes no history for this change");
     Ok(change.done(reply, history, Events::Silent("nor does it publish an event")))
 }
@@ -233,7 +234,7 @@ where
 }
 
 /// The criterion of this id has to be one of the project.
-async fn in_project(
+pub(crate) async fn in_project(
     change: &mut Change,
     sql: &'static str,
     row: &str,
@@ -244,8 +245,8 @@ async fn in_project(
     if found.as_deref() == Some(project) { Ok(()) } else { Err(refused(StatusCode::NOT_FOUND, missing)) }
 }
 
-const CRITERION_PROJECT: &str = "SELECT project_id FROM oe_cc_acceptance_criterion WHERE id = $1";
-const NO_CRITERION: &str = "Acceptance criterion not found in this project";
+pub(crate) const CRITERION_PROJECT: &str = "SELECT project_id FROM oe_cc_acceptance_criterion WHERE id = $1";
+pub(crate) const NO_CRITERION: &str = "Acceptance criterion not found in this project";
 
 /// A plain decimal. Python's `Decimal` reads more forms than are read here.
 fn number(value: &str) -> Result<Num, Stop> {
@@ -449,9 +450,9 @@ async fn delete_criterion(ctx: Ctx, user: Principal, mut change: Change) -> Resu
 
 // ── Inspections ──
 
-const INSPECTION_TYPES: [&str; 5] = ["mir", "wir", "ir", "hidden_works", "acceptance"];
-const PARTY_ROLES: [&str; 4] = ["qc", "qa", "tpi", "ahj"];
-const POINTS: [&str; 4] = ["hold", "witness", "surveillance", "review"];
+pub(crate) const INSPECTION_TYPES: [&str; 5] = ["mir", "wir", "ir", "hidden_works", "acceptance"];
+pub(crate) const PARTY_ROLES: [&str; 4] = ["qc", "qa", "tpi", "ahj"];
+pub(crate) const POINTS: [&str; 4] = ["hold", "witness", "surveillance", "review"];
 const INSPECTION_STATES: [&str; 7] = ["draft", "scheduled", "in_progress", "passed", "failed", "closed", "void"];
 const RESULTS: [&str; 3] = ["pass", "fail", "conditional"];
 const SEVERITIES: [&str; 4] = ["critical", "major", "minor", "observation"];
@@ -619,13 +620,13 @@ async fn record_result(
 
 // ── Material records ──
 
-const CERTIFICATES: [&str; 9] = ["2.1", "2.2", "3.1", "3.2", "dop", "ce", "ukca", "coc", "other"];
+pub(crate) const CERTIFICATES: [&str; 9] = ["2.1", "2.2", "3.1", "3.2", "dop", "ce", "ukca", "coc", "other"];
 const OPEN_MATERIAL: [&str; 4] = ["draft", "submitted", "under_review", "superseded"];
 const SETTLED_MATERIAL: [&str; 3] = ["accepted", "rejected", "superseded"];
 const NO_MATERIAL: &str = "Material record not found";
 
 /// Whether a validity window is surely in order. Python reads more forms of a date and answers the rest.
-fn window(from: Option<&str>, until: Option<&str>) -> Result<(), Stop> {
+pub(crate) fn window(from: Option<&str>, until: Option<&str>) -> Result<(), Stop> {
     let (Some(from), Some(until)) = (from, until) else { return Ok(()) };
     if from.is_empty() || until.is_empty() {
         return Ok(());
@@ -905,10 +906,10 @@ async fn record_test(
 
 // ── As-built records ──
 
-const CAPTURES: [&str; 8] =
+pub(crate) const CAPTURES: [&str; 8] =
     ["laser_scan", "photogrammetry", "total_station", "gnss", "tape", "drone_lidar", "model_extract", "manual"];
-const ACCURACIES: [&str; 3] = ["survey", "standard", "coarse"];
-const SOURCES: [&str; 5] =
+pub(crate) const ACCURACIES: [&str; 3] = ["survey", "standard", "coarse"];
+pub(crate) const SOURCES: [&str; 5] =
     ["pointcloud_scan", "pointcloud_registration", "takeoff_measurement", "cde_document", "manual"];
 const ASBUILT_STATES: [&str; 4] = ["draft", "surveyed", "verified", "superseded"];
 const NO_ASBUILT: &str = "As-built record not found";
@@ -1253,19 +1254,19 @@ async fn delete_gate(ctx: Ctx, user: Principal, mut change: Change) -> Result<Wr
 
 // ── Handover packages ──
 
-const REGIMES: [&str; 3] = ["taking_over", "substantial", "practical"];
-const COMPLETIONS: [&str; 3] = ["whole", "sectional", "partial"];
+pub(crate) const REGIMES: [&str; 3] = ["taking_over", "substantial", "practical"];
+pub(crate) const COMPLETIONS: [&str; 3] = ["whole", "sectional", "partial"];
 const SEALED: [&str; 2] = ["issued", "revoked"];
 const NO_HANDOVER: &str = "Handover package not found";
 
 /// `^[a-z0-9][a-z0-9_]*$` of at most 40 characters.
-fn regime_code(value: &Value) -> Option<String> {
+pub(crate) fn regime_code(value: &Value) -> Option<String> {
     stripped(1, 40)(value).filter(|code| {
         !code.starts_with('_') && code.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
     })
 }
 
-fn references(value: &Value) -> Option<Value> {
+pub(crate) fn references(value: &Value) -> Option<Value> {
     let items = value.as_array().filter(|items| items.len() <= 200)?;
     let item = stripped(0, usize::MAX);
     items.iter().map(|sent| item(sent).map(Value::from)).collect::<Option<Vec<_>>>().map(Value::Array)
@@ -1392,7 +1393,17 @@ pub fn declare(module: Module) -> Module {
     let of_body = Access::ProjectInBody { permission: Some("cc.criterion.create"), rule: Rule::Shared };
     let (patch, post, delete) = (Method::PATCH, Method::POST, Method::DELETE);
     let on = State::On;
+    let new_inspection = Access::ProjectInBody { permission: Some("cc.inspection.create"), rule: Rule::Shared };
+    let new_material = Access::ProjectInBody { permission: Some("cc.material.create"), rule: Rule::Shared };
+    let new_test = Access::ProjectInBody { permission: Some("cc.test.create"), rule: Rule::Shared };
+    let new_asbuilt = Access::ProjectInBody { permission: Some("cc.asbuilt.create"), rule: Rule::Shared };
+    let new_handover = Access::ProjectInBody { permission: Some("cc.handover.create"), rule: Rule::Shared };
     module
+        .write_body("create_inspection", post.clone(), at!("inspections"), new_inspection, on, create_inspection)
+        .write_body("create_material", post.clone(), at!("materials"), new_material, on, create_material)
+        .write_body("create_test_result", post.clone(), at!("test-results"), new_test, on, create_test)
+        .write_body("create_asbuilt", post.clone(), at!("asbuilt"), new_asbuilt, on, create_asbuilt)
+        .write_body("create_handover_package", post.clone(), at!("handover"), new_handover, on, create_package)
         .write_body("create_criterion", post.clone(), at!("criteria"), of_body, on, create_criterion)
         .write_body("update_criterion", patch.clone(), criterion, holds("cc.criterion.update"), on, update_criterion)
         .write("delete_criterion", delete.clone(), criterion, holds("cc.criterion.delete"), on, delete_criterion)

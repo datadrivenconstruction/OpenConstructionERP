@@ -11,6 +11,7 @@ use oe_core::{
 use serde::Serialize;
 use sqlx::{FromRow, Postgres, postgres::PgRow, types::time::OffsetDateTime};
 
+mod create;
 mod generated;
 
 use generated::*;

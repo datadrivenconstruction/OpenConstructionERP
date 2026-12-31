@@ -908,3 +908,122 @@ CASES += [
     _revoke("revoke, viewer", ISSUED, 403, who="viewer"),
     _revoke("revoked twice", ISSUED, again=400, leaves=changed(HANDOVER)),
 ]
+
+
+# Creating records. The number is the highest of the project plus one.
+NEW = {
+    INSPECTIONS: ({"inspection_type": "wir", "title": "Neu"}, INSPECTION, "cc inspection"),
+    MATERIALS: ({"name": "Neu"}, MATERIAL, "a material"),
+    TESTS: ({"title": "Neu"}, TEST, "a test"),
+    ASBUILTS: ({"title": "Neu"}, ASBUILT, "an as-built"),
+    HANDOVERS: ({"title": "Neu"}, HANDOVER, "a package"),
+}
+EVERY = {
+    INSPECTIONS: {
+        "party_role": "ahj",
+        "intervention_point": "hold",
+        "description": " d ",
+        "location_description": "Achse A",
+        "activity_id": "act-1",
+        "criterion_id": RANGE,
+        "scheduled_at": "2026-05-01",
+    },
+    MATERIALS: {
+        **dict.fromkeys(
+            ("material_type", "spec_grade", "manufacturer", "supplier", "supplier_id", "product_code"), "p"
+        ),
+        **dict.fromkeys(("cert_number", "cert_issuer", "cert_document_id", "dop_number", "batch_number"), "c"),
+        **dict.fromkeys(("heat_number", "lot_number", "quantity", "unit", "po_id", "gr_id", "gr_item_id"), "q"),
+        "cert_type": "3.1",
+        "ce_marking": True,
+        "ukca_marking": True,
+        "issued_at": "2020-01-01",
+        "valid_from": "2020-01-01",
+        "valid_until": "2020-12-31",
+        "criterion_id": RANGE,
+        "status": "submitted",
+        "received_at": "2020-02-01",
+    },
+    TESTS: {
+        **dict.fromkeys(("description", "sample_id", "test_method", "lab_name", "lab_accreditation"), "x"),
+        **dict.fromkeys(("measured_value", "unit", "sampled_at", "inspection_id"), "7"),
+        "material_record_id": LINKED[MATERIAL],
+        "criterion_id": RANGE,
+        "is_accredited": True,
+        "specimen_age_days": 28,
+        "calibration_id": UNKNOWN,
+    },
+    ASBUILTS: {
+        **dict.fromkeys(("discipline", "location_description", "instrument", "instrument_calibration_ref"), "x"),
+        **dict.fromkeys(("accuracy_value", "accuracy_unit", "coordinate_system", "survey_date", "surveyed_by"), "1"),
+        "capture_method": "gnss",
+        "accuracy_class": "survey",
+        "criterion_id": RANGE,
+        "measured_value": "12",
+        "source_kind": "cde_document",
+        "source_ref": UNKNOWN,
+        "deviation_map_uri": "s3://map",
+    },
+    HANDOVERS: {
+        "completion_regime": "practical",
+        "completion_type": "partial",
+        "section_ref": "B",
+        "regime_code": "vob_b",
+        "package_refs": [" P-2 ", "P-1"],
+    },
+}
+for path, (small, table, what) in NEW.items():
+    body = {"project_id": "{own}", **small}
+    full = {**body, **EVERY[path], "metadata": {"z": 1, "a": ["ü", None]}}
+    one = {f"INSERT {table}": 1}
+    CASES += [
+        write("POST", f"{what}, the defaults", path, 201, body, leaves=one),
+        write("POST", f"{what}, every field", path, 201, full, leaves=one),
+        write("POST", f"{what}, nulls", path, 201, {**body, "element": None}, leaves=one),
+        write("POST", f"{what}, a linked element", path, 0, {**body, "element": {"element_name": "W"}}, by="python"),
+        write("POST", f"{what}, no title", path, 422, {"project_id": "{own}"}, by="python"),
+        write("POST", f"{what}, a foreign project", path, 404, {**body, "project_id": "{foreign}"}, who="stranger"),
+        write("POST", f"{what}, no sign-in", path, 401, body, who=None),
+        write("POST", f"{what}, a viewer", path, 403, body, who="viewer"),
+        write("POST", f"{what}, twice", path, 201, body, again=201, leaves={f"INSERT {table}": 2}),
+        write("POST", f"{what}, at once", path, 201, body, together=4, leaves={f"INSERT {table}": 4}),
+    ]
+    BODY["POST " + path] = {**small, "project_id": "{project_id}"}
+for path in (INSPECTIONS, MATERIALS, TESTS, ASBUILTS):
+    small, table, what = NEW[path]
+    body = {"project_id": "{own}", **small}
+    CASES += [
+        write("POST", f"{what}, an unknown criterion", path, 404, {**body, "criterion_id": UNKNOWN}, by="python"),
+        write(
+            "POST",
+            f"{what}, another project's criterion",
+            path,
+            404,
+            {**body, "project_id": "{shared}", "criterion_id": RANGE},
+        ),
+    ]
+CASES += [
+    write(
+        "POST",
+        "a material, a window upside down",
+        MATERIALS,
+        422,
+        {"project_id": "{own}", "name": "N", "valid_from": "2021-01-01", "valid_until": "2020-01-01"},
+        by="python",
+    ),
+    write(
+        "POST",
+        "a test, an unknown material",
+        TESTS,
+        404,
+        {"project_id": "{own}", "title": "T", "material_record_id": UNKNOWN},
+        by="python",
+    ),
+    write(
+        "POST",
+        "a test, another project's material",
+        TESTS,
+        404,
+        {"project_id": "{shared}", "title": "T", "material_record_id": LINKED[MATERIAL]},
+    ),
+]
