@@ -151,3 +151,4 @@ pub async fn propose(ctx: Ctx, user: Principal, mut change: Change) -> Result<Wr
     let entry = audit(&mut change, &user, ("create", "stockpile_adjustment"), row.clone(), details).await?;
     let reply = answer(&mut change, &row).await?;
     Ok(done(change, reply, entry))
+}
