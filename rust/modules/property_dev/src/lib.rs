@@ -243,5 +243,7 @@ pub fn module() -> Module {
     let module = write_inventory::declare(brokers::declare(module));
     let module = write_house::declare(write_people::declare(write_choices::declare(module)));
     let module = write_ledger::declare(write_contracts::declare(module));
-    write_funnel::declare(write_sales::declare(write_events::declare(write_claims::declare(write_handover::declare(module)))))
+    write_funnel::declare(write_sales::declare(write_events::declare(write_claims::declare(write_handover::declare(
+        module,
+    )))))
 }
