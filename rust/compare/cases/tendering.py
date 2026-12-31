@@ -523,3 +523,152 @@ CASES += [
     Case("files, somebody else's project", OWN + "/bid-files/", who="stranger", expect=404),
     Case("an unknown package by id", PACKAGES + NONE, expect=404, by="python"),
 ]
+
+
+# Addenda, questions and the removal of a package. Whatever is sent by mail is answered by Python.
+NEW, QUIET, BUSY, GONE = (ID.format(i) for i in range(21, 25))
+ASKED = [ID.format(i) for i in range(610, 613)]
+DRAFTS = [ID.format(i) for i in range(800, 804)]
+rows_of_the_writes = seed
+
+
+def stored_addendum(number: int, **values: Any) -> dict[str, Any]:
+    return {
+        "id": DRAFTS[number],
+        "revision_no": number + 1,
+        "title": f"Nachtrag {number}",
+        "body": None,
+        "published_at": None,
+        "published_by_user_id": None,
+        "acknowledged_by": [],
+        "created_at": START.isoformat(),
+        "updated_at": START.isoformat(),
+        "document_changes": [],
+        "boq_changes": [],
+        "new_deadline": None,
+        "source_clarification_id": None,
+        **values,
+    }
+
+
+async def seed(world: World) -> None:
+    await rows_of_the_writes(world)
+    changed = [
+        {"op": "add", "position_id": "p3", "ordinal": "1.3"},
+        {"op": "delete", "position_id": "p1", "ordinal": "1.1"},
+    ]
+    addenda = [
+        stored_addendum(0, published_at=START.isoformat(), published_by_user_id=world.people["ann"]),
+        stored_addendum(1),
+        stored_addendum(2, boq_changes=changed, new_deadline="2026-08-15"),
+    ]
+    quiet = {"addenda": addenda, "scope_position_ids": ["p1", "p2"], "recipients": [{"id": "r1", "status": "pending"}]}
+    busy = {
+        "addenda": [stored_addendum(3)],
+        "recipients": [{"id": "r1", "status": "sent", "email": "a@bid.test", "company_name": "Bau"}],
+    }
+    for ident, status, metadata in (
+        (NEW, "draft", {}),
+        (QUIET, "issued", quiet),
+        (BUSY, "draft", busy),
+        (GONE, "awarded", {}),
+    ):
+        await world.add(
+            "oe_tendering_package",
+            id=ident,
+            project_id=world.projects["own"],
+            name="Rohbau Süd",
+            description="",
+            status=status,
+            deadline="2026-07-31",
+            metadata=json.dumps(metadata),
+        )
+    for number, package, answer in ((0, QUIET, " Ja. "), (1, QUIET, ""), (2, BUSY, "Ja.")):
+        await world.fill(
+            "oe_tendering_clarification",
+            id=ASKED[number],
+            package_id=package,
+            number=number + 1,
+            question="Welcher Beton?",
+            asked_at=START,
+            answer=answer,
+            status="answered" if answer else "open",
+            answered_at=START if answer else None,
+        )
+
+
+def heard(events: int) -> dict[str, int]:
+    """The deliveries of the webhook that the events of a change leave."""
+    return {"INSERT oe_integrations_delivery": events, "UPDATE oe_integrations_delivery": events}
+
+
+LOG = {"INSERT oe_activity_log": 1}
+TOLD = {"INSERT oe_notifications_notification": 1}
+ADDENDA = PACKAGE.format(NEW) + "/addenda/"
+DRAFTED = {f"UPDATE {T}package": 1, **heard(1)}
+ASK = PACKAGE.format(QUIET) + "/clarifications/"
+RAISED = {f"INSERT {T}clarification": 1, **LOG, **heard(1)}
+CHANGED = {
+    "title": " Nachtrag Süd ",
+    "body": "",
+    "document_changes": [{"title": " Plan ", "revision": "B"}, {"document_id": NONE, "note": "neu"}],
+    "boq_changes": [{"op": "change", "position_id": "p1", "quantity_before": "1", "quantity_after": "2.50"}],
+    "new_deadline": "2026-08-01T12:00:00Z",
+    "source_clarification_id": ASKED[0],
+}
+
+
+def publish(number: int | str) -> str:
+    return API + f"addenda/{number if isinstance(number, str) else DRAFTS[number]}/publish/"
+
+
+CASES += [
+    write("POST", "an addendum", ADDENDA, expect=201, body={"title": "Neu"}, leaves=DRAFTED),
+    write("POST", "an addendum with all of it", ADDENDA, expect=201, body=CHANGED, leaves=DRAFTED),
+    write("POST", "an addendum after others", PACKAGE.format(QUIET) + "/addenda/", expect=201, body={"title": "Neu"},
+          leaves=DRAFTED, check=lambda body: body["revision_no"] == 4),
+    write("POST", "an addendum, no date", ADDENDA, expect=422, body={"title": "Neu", "new_deadline": "soon"}),
+    write("POST", "an addendum, no title", ADDENDA, expect=422, body={"title": " "}, by="python"),
+    write("POST", "an addendum, no operation", ADDENDA, expect=422, by="python",
+          body={"title": "Neu", "boq_changes": [{"op": "move"}]}),
+    write("POST", "an addendum, no package", PACKAGE.format(NONE) + "/addenda/", expect=404, body={"title": "x"},
+          by="python"),
+    *guarded("POST", "an addendum", ADDENDA, {"title": "Neu"}),
+    write("POST", "publish an addendum", publish(1), leaves={f"UPDATE {T}package": 2, **LOG, **TOLD, **heard(2)}),
+    write("POST", "publish a new deadline and lines", publish(2),
+          leaves={f"UPDATE {T}package": 2, **LOG, **TOLD, **heard(4)},
+          check=lambda body: (body["boq_revision_no"], body["previous_deadline"]) == (1, "2026-07-31")),
+    write("POST", "publish an addendum by mail", publish(3), by="python", leaves=None),
+    write("POST", "publish a published addendum", publish(0), expect=409),
+    write("POST", "publish, twice", publish(1), again=409, leaves=None),
+    write("POST", "publish no addendum there is", publish(NONE), expect=404),
+    write("POST", "publish what is no id", publish("x"), expect=404),
+    *guarded("POST", "publish an addendum", publish(1)),
+    write("POST", "ask a question", ASK, expect=201, body={"question": " Welcher Stahl? "}, leaves=RAISED,
+          check=lambda body: body["number"] == 3),
+    write("POST", "ask for a bidder", ASK, expect=201, leaves=RAISED,
+          body={"question": "Süd?", "recipient_id": "r1", "asked_by_email": " a@bid.test "}),
+    write("POST", "ask a decided tender", PACKAGE.format(GONE) + "/clarifications/", expect=409,
+          body={"question": "Wann?"}),
+    write("POST", "ask too little", ASK, expect=422, body={"question": " a "}, by="python"),
+    *guarded("POST", "ask", ASK, {"question": "Wann?"}),
+    write("POST", "promote an answer", ASK + ASKED[0] + "/promote/", expect=201,
+          leaves={f"UPDATE {T}clarification": 1, **DRAFTED}),
+    write("POST", "promote, twice", ASK + ASKED[0] + "/promote/", expect=201, again=409, leaves=None),
+    write("POST", "promote a question", ASK + ASKED[1] + "/promote/", expect=409),
+    write("POST", "promote no question there is", ASK + NONE + "/promote/", expect=404, by="python"),
+    *guarded("POST", "promote", ASK + ASKED[0] + "/promote/"),
+    write("POST", "publish an answer", ASK + ASKED[0] + "/publish/",
+          leaves={f"UPDATE {T}clarification": 1, **LOG, **heard(1)}),
+    write("POST", "publish an answer, twice", ASK + ASKED[0] + "/publish/", again=409, leaves=None),
+    write("POST", "publish no answer", ASK + ASKED[1] + "/publish/", expect=409),
+    write("POST", "publish an answer by mail", PACKAGE.format(BUSY) + f"/clarifications/{ASKED[2]}/publish/",
+          by="python", leaves=None),
+    *guarded("POST", "publish an answer", ASK + ASKED[0] + "/publish/"),
+    write("DELETE", "delete a package", PACKAGE.format(NEW), expect=204,
+          leaves={f"DELETE {T}package": 1, **heard(1)}),
+    write("DELETE", "delete a package that was sent", PACKAGE.format(BUSY), expect=409),
+    write("DELETE", "delete an issued package", PACKAGE.format(W), expect=409),
+    write("DELETE", "delete no package there is", PACKAGE.format(NONE), expect=404, by="python"),
+    *guarded("DELETE", "delete a package", PACKAGE.format(NEW)),
+]  # fmt: skip

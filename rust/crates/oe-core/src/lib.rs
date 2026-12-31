@@ -22,6 +22,7 @@ pub mod language;
 pub mod module;
 pub mod money;
 pub mod net;
+pub mod notice;
 pub mod num;
 pub mod page;
 pub mod party;

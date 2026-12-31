@@ -8,8 +8,13 @@ publish.workspace = true
 
 [package.metadata.python]
 reads = [
+    "backend/app/core/country_data/tender_clarification.json",
+    "backend/app/core/tender_rules.py",
     "backend/app/modules/bid_management/legacy_adapter.py",
+    "backend/app/modules/bid_management/models.py",
     "backend/app/modules/bid_management/tender_routes.py",
+    "backend/app/modules/notifications/models.py",
+    "backend/app/modules/notifications/service.py",
 ]
 
 [lints]

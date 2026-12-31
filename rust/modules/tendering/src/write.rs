@@ -16,7 +16,7 @@ use time::OffsetDateTime;
 
 use crate::packages::{self, Asked, closing_day, object, sealed_deadline};
 
-fn refused(status: StatusCode, detail: &'static str) -> Stop {
+pub(crate) fn refused(status: StatusCode, detail: &'static str) -> Stop {
     Refusal::new(status, detail).into()
 }
 
@@ -25,18 +25,19 @@ fn done(change: Change, reply: Reply) -> Written {
 }
 
 #[derive(FromRow)]
-struct Held {
-    id: String,
-    project_id: String,
-    deadline: Option<String>,
-    status: String,
-    metadata: String,
+pub(crate) struct Held {
+    pub id: String,
+    pub name: String,
+    pub project_id: String,
+    pub deadline: Option<String>,
+    pub status: String,
+    pub metadata: String,
 }
 
 /// Lock the package and check its project.
-async fn held(ctx: &Ctx, user: &Principal, change: &mut Change, id: &str) -> Result<Held, Stop> {
+pub(crate) async fn held(ctx: &Ctx, user: &Principal, change: &mut Change, id: &str) -> Result<Held, Stop> {
     let package: Option<Held> = sqlx::query_as(
-        "SELECT id, project_id, deadline, status, metadata::text AS metadata FROM oe_tendering_package \
+        "SELECT id, name, project_id, deadline, status, metadata::text AS metadata FROM oe_tendering_package \
           WHERE id = $1 FOR UPDATE",
     )
     .bind(id)

@@ -3,6 +3,7 @@
 //! The old `/api/v1/tendering` addresses stay with Python. An id that is not a tender package
 //! here goes to Python too, which also answers to the ids of the newer records.
 
+mod addenda;
 mod analysis;
 mod package_reads;
 mod packages;
@@ -141,6 +142,54 @@ pub fn module() -> Module {
             changing("tendering.award"),
             State::On,
             write::delete_round,
+        )
+        .write_body(
+            "create_package_addendum",
+            Method::POST,
+            main_contract!("/packages/{package_id}/addenda/"),
+            changing("tendering.addendum.create"),
+            State::On,
+            addenda::create,
+        )
+        .write(
+            "publish_package_addendum",
+            Method::POST,
+            main_contract!("/addenda/{addendum_id}/publish/"),
+            changing("tendering.addendum.publish"),
+            State::On,
+            addenda::publish,
+        )
+        .write_body(
+            "create_clarification",
+            Method::POST,
+            main_contract!("/packages/{package_id}/clarifications/"),
+            changing("tendering.clarification.manage"),
+            State::On,
+            addenda::ask,
+        )
+        .write(
+            "promote_clarification",
+            Method::POST,
+            main_contract!("/packages/{package_id}/clarifications/{clarification_id}/promote/"),
+            changing("tendering.addendum.create"),
+            State::On,
+            addenda::promote,
+        )
+        .write(
+            "publish_clarification",
+            Method::POST,
+            main_contract!("/packages/{package_id}/clarifications/{clarification_id}/publish/"),
+            changing("tendering.clarification.publish"),
+            State::On,
+            addenda::publish_answer,
+        )
+        .write(
+            "delete_package",
+            Method::DELETE,
+            main_contract!("/packages/{package_id}"),
+            changing("tendering.delete"),
+            State::On,
+            addenda::delete,
         )
 }
 
