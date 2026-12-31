@@ -4,6 +4,7 @@
 //! here goes to Python too, which also answers to the ids of the newer records.
 
 mod analysis;
+mod package_reads;
 mod packages;
 mod write;
 
@@ -27,6 +28,10 @@ pub fn module() -> Module {
         reason: "the handler checks the project of the package",
     };
     Module::new("tendering")
+        .get("package", main_contract!("/packages/{package_id}"), by_id, State::On, package_reads::get_package)
+        .get("bids", main_contract!("/packages/{package_id}/bids/"), by_id, State::On, package_reads::bids)
+        .get("documents", main_contract!("/packages/{package_id}/documents/"), by_id, State::On, package_reads::documents)
+        .get("bid_files", main_contract!("/packages/{package_id}/bid-files/"), by_id, State::On, package_reads::bid_files)
         .get("root", main_contract!("/"), root, State::On, packages::root)
         .reading(|ctx| {
             ask::id(ctx, "project_id")?;

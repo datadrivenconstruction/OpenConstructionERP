@@ -23,6 +23,10 @@ TABLES = [
     ),
     "oe_documents_document",
     "oe_contacts_contact",
+    "oe_tendering_bid_file",
+    "oe_tendering_package_document",
+    "oe_documents_document",
+    *(f"oe_tendering_{name}" for name in ("clarification", "sealing", "bid", "package")),
 ]
 API = "/api/v1/bid-management/tenders/main-contract/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
@@ -119,6 +123,28 @@ async def seed(world: World) -> None:
     answered = {"answer": "yes", "status": "published", "answered_at": START, "published_at": START}
     await question(2, recipient_id="r1", asked_by_email="a@bid.test")
     await question(1, answered_by=world.people["ann"], addendum_id="ad-1", **answered)
+
+    await files(world)
+
+
+async def files(world: World) -> None:
+    """On the package of the lead's own project; one link points into another project."""
+    for number, (project, revision) in enumerate((("own", "B"), ("own", None), ("foreign", "A")), start=1):
+        document = await world.fill(
+            "oe_documents_document", id=ID.format(700 + number), project_id=world.projects[project],
+            name=f"Plan {number} Ü", category="drawing", file_size=1000 * number, mime_type="application/pdf",
+            revision_code=revision, metadata="{}",
+        )  # fmt: skip
+        await world.fill(
+            "oe_tendering_package_document", id=ID.format(800 + number), package_id=ODD, document_id=document,
+            created_at=START + timedelta(days=number),
+        )  # fmt: skip
+    for number, kind in ((1, "x84"), (2, "attachment")):
+        await world.fill(
+            "oe_tendering_bid_file", id=ID.format(850 + number), package_id=ODD, kind=kind,
+            file_name=f"offer {number}.pdf", file_size=number, sha256="ab" * 32, company_name="Alpha",
+            recipient_id="r1", uploaded_at=START + timedelta(days=number),
+        )  # fmt: skip
 
 
 def count(wanted: int):  # noqa: ANN201
@@ -479,4 +505,21 @@ CASES += [
     write("DELETE", "delete no round", ROUND.format(W, NONE), expect=404),
     write("DELETE", "delete a round, an editor", ROUND.format(W, ROUNDS[0]), "ann", 403),
     *guarded("DELETE", "delete a round", ROUND.format(W, ROUNDS[0])),
+]
+ONE = PACKAGES + PLAIN
+OWN = PACKAGES + ODD
+CASES += [
+    Case("one package with its bids", ONE, unordered=True, check=lambda body: len(body["bids"]) == body["bid_count"] == 9),
+    Case("bids of a package", ONE + "/bids/", check=count(9)),
+    Case("one sealed package", PACKAGES + SEALED, by="python"),
+    Case("bids of an opened package", PACKAGES + OPENED + "/bids/", by="python"),
+    Case("one package of somebody else", ONE, who="stranger", expect=404),
+    Case("bids, somebody else's project", ONE + "/bids/", who="stranger", expect=404),
+    Case("documents of a package", OWN + "/documents/", who="lead", check=lambda body: body["total"] == 2),
+    Case("no documents", ONE + "/documents/", check=lambda body: (body["total"], body["limit"]) == (0, 1)),
+    Case("documents, somebody else's project", OWN + "/documents/", who="stranger", expect=404),
+    Case("files of the bidders", OWN + "/bid-files/", who="lead", check=lambda body: body["total"] == 2),
+    Case("no files", ONE + "/bid-files/", check=lambda body: body["items"] == []),
+    Case("files, somebody else's project", OWN + "/bid-files/", who="stranger", expect=404),
+    Case("an unknown package by id", PACKAGES + NONE, expect=404, by="python"),
 ]

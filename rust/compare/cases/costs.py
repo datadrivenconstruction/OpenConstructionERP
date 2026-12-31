@@ -599,3 +599,26 @@ CASES += [
     applied("a currency too long", {"currency_at_use": "x" * 11}, 422, by="python"),
     applied("by an outsider", {"project_id": "{shared}"}, 404, who="stranger"),
 ]
+ANNS = f"{CATALOGS}{fixed('catalogue of ann')}"
+CATALOG_ROUTE = "/api/v1/costs/catalogs/{catalog_id}"
+READERS[CATALOG_ROUTE] = Reader(("ann",), refused=404)
+BASE = {**globals().get("BASE", {}), CATALOG_ROUTE: ANNS}
+
+
+def patched(name: str, body: dict[str, object], expect: int = 200, **how: object) -> Case:
+    how.setdefault("leaves", {"UPDATE oe_costs_catalog": 1} if expect == 200 else {})
+    return Case(f"catalogue {name}", ANNS, method="PATCH", body=body, expect=expect, **how)
+
+
+CASES += [
+    patched("renamed", {"name": "  Mine Ü  ", "description": "neu"}),
+    patched("the same again", {"name": "Mine Ü"}, leaves={}),
+    patched("description taken away", {"description": None}),
+    patched("its currency with items", {"currency": "chf"}, 409, by="python"),
+    patched("its own currency", {"currency": "eur"}, leaves={}),
+    patched("a name in use", {"name": "BEN"}, 409, by="python"),
+    patched("a name of null", {"name": None}, 500, by="python"),
+    patched("of another person", {"name": "x"}, 404, who="ben", by="python"),
+    patched("as administrator", {"description": "seen"}, who="admin"),
+    patched("as viewer", {"name": "x"}, 403, who="viewer"),
+]

@@ -44,6 +44,14 @@ pub fn module() -> Module {
             State::On,
             catalogs::create,
         )
+        .write_body(
+            "update_catalog",
+            Method::PATCH,
+            "/api/v1/costs/catalogs/{catalog_id}",
+            Access::NoProject { permission: Some("costs.update"), reason: "a catalogue belongs to a person" },
+            State::On,
+            catalogs::update,
+        )
         .get("item", "/api/v1/costs/{item_id}", ITEM, State::On, item::item)
         .or_anonymous()
         .get("certainty", "/api/v1/costs/{item_id}/certainty/", ITEM, State::On, rates::certainty)

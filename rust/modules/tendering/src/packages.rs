@@ -91,7 +91,7 @@ fn two(text: &str, most: u8) -> Option<u8> {
 }
 
 #[derive(sqlx::FromRow)]
-struct Row {
+pub(crate) struct Row {
     id: String,
     project_id: String,
     boq_id: Option<String>,
@@ -125,7 +125,7 @@ struct Sealing {
 }
 
 #[derive(Serialize)]
-struct Package {
+pub(crate) struct Package {
     id: String,
     project_id: String,
     boq_id: Option<String>,
@@ -154,7 +154,7 @@ fn state(opened: bool, first_approver: Option<&str>) -> &'static str {
 }
 
 impl Package {
-    fn new(row: Row) -> Result<Self, Stop> {
+    pub(crate) fn new(row: Row) -> Result<Self, Stop> {
         let sealed = if row.sealed {
             Some(Sealing {
                 state: state(row.opened_at.is_some(), row.first_approver_id.as_deref()),
@@ -188,21 +188,29 @@ impl Package {
     }
 }
 
-const PACKAGES: &str = concat!(
-    "SELECT p.id, p.project_id, p.boq_id, p.name, p.description, p.status, p.deadline, ",
-    "p.metadata::text AS metadata, ",
-    moment!("p.created_at"),
-    " AS created_at, ",
-    moment!("p.updated_at"),
-    " AS updated_at, (SELECT count(*) FROM oe_tendering_bid b WHERE b.package_id = p.id) AS bid_count, ",
-    "s.package_id IS NOT NULL AS sealed, s.dual_opening, s.first_approver_id, ",
-    moment!("s.first_approved_at"),
-    " AS first_approved_at, ",
-    moment!("s.opened_at"),
-    " AS opened_at, s.opened_by, p.legal_entity_id, p.trade FROM oe_tendering_package p ",
-    "LEFT JOIN oe_tendering_sealing s ON s.package_id = p.id ",
-    "WHERE p.project_id = $1 ORDER BY p.created_at DESC LIMIT $2 OFFSET $3"
-);
+/// A package with its count of bids and its seal; the caller adds the `WHERE`.
+macro_rules! select_packages {
+    () => {
+        concat!(
+            "SELECT p.id, p.project_id, p.boq_id, p.name, p.description, p.status, p.deadline, ",
+            "p.metadata::text AS metadata, ",
+            moment!("p.created_at"),
+            " AS created_at, ",
+            moment!("p.updated_at"),
+            " AS updated_at, (SELECT count(*) FROM oe_tendering_bid b WHERE b.package_id = p.id) AS bid_count, ",
+            "s.package_id IS NOT NULL AS sealed, s.dual_opening, s.first_approver_id, ",
+            moment!("s.first_approved_at"),
+            " AS first_approved_at, ",
+            moment!("s.opened_at"),
+            " AS opened_at, s.opened_by, p.legal_entity_id, p.trade FROM oe_tendering_package p ",
+            "LEFT JOIN oe_tendering_sealing s ON s.package_id = p.id ",
+        )
+    };
+}
+pub(crate) use select_packages;
+
+const PACKAGES: &str =
+    concat!(select_packages!(), "WHERE p.project_id = $1 ORDER BY p.created_at DESC LIMIT $2 OFFSET $3");
 
 pub(crate) fn page(ctx: &Ctx) -> Result<PageQuery, Stop> {
     PageQuery::read(ctx.query("limit"), ctx.query("offset"), 50, 100)
@@ -228,14 +236,14 @@ pub(crate) async fn root(ctx: Ctx, user: Principal) -> Outcome {
 }
 
 #[derive(sqlx::FromRow)]
-struct Opened {
-    project_id: String,
+pub(crate) struct Opened {
+    pub(crate) project_id: String,
     deadline: Option<String>,
     metadata: String,
 }
 
 /// The package, if the caller may open its project.
-async fn opened(ctx: &Ctx, user: &Principal) -> Result<Opened, Stop> {
+pub(crate) async fn opened(ctx: &Ctx, user: &Principal) -> Result<Opened, Stop> {
     let package: Option<Opened> = sqlx::query_as(
         "SELECT project_id, deadline, metadata::text AS metadata FROM oe_tendering_package WHERE id = $1",
     )
