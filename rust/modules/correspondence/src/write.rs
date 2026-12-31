@@ -26,14 +26,39 @@ pub fn declare(module: Module) -> Module {
         permission: Some("correspondence.update"),
         reason: "the handler checks the project the entry belongs to",
     };
-    module.write_body("create", Method::POST, "/api/v1/correspondence/", of_body, State::On, create).write_body(
-        "update",
-        Method::PATCH,
-        "/api/v1/correspondence/{correspondence_id}",
-        by_id,
-        State::On,
-        update,
-    )
+    module
+        .write_body("create", Method::POST, "/api/v1/correspondence/", of_body, State::On, create)
+        .write_body("update", Method::PATCH, "/api/v1/correspondence/{correspondence_id}", by_id, State::On, update)
+        .write(
+            "delete_correspondence",
+            Method::DELETE,
+            "/api/v1/correspondence/{correspondence_id}",
+            Access::NoProject {
+                permission: Some("correspondence.delete"),
+                reason: "the handler checks the project the entry belongs to",
+            },
+            State::On,
+            delete_correspondence,
+        )
+}
+
+async fn delete_correspondence(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let id = ctx.id("correspondence_id")?.to_owned();
+    let project: Option<String> =
+        sqlx::query_scalar("SELECT project_id FROM oe_correspondence_correspondence WHERE id = $1 FOR UPDATE")
+            .bind(&id)
+            .fetch_optional(change.db())
+            .await?;
+    let project = project.ok_or(Stop::Forward("no such entry"))?;
+    projects::check(&ctx.pool, &project, &user, Rule::Shared).await?;
+    sqlx::query("DELETE FROM oe_correspondence_correspondence WHERE id = $1").bind(&id).execute(change.db()).await?;
+    let events = Events::Send(vec![Event {
+        name: "correspondence.deleted",
+        source_module: "oe_correspondence",
+        object: format!("correspondence:{id}"),
+        data: json!({"project_id": project, "correspondence_id": id}),
+    }]);
+    Ok(done(change, Reply::nothing(), events))
 }
 
 fn done(change: Change, reply: Reply, events: Events) -> Written {

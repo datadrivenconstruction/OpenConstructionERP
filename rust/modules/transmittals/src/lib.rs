@@ -1,6 +1,7 @@
 //! The transmittals of a project and one of them, with recipients and items, and the writes on
 //! drafts, up to the issue. The covering sheet stays with Python.
 
+mod answers;
 mod gated;
 mod rules;
 mod write;
@@ -24,7 +25,7 @@ pub fn module() -> Module {
     let module = Module::new("transmittals")
         .get("list_transmittals", "/api/v1/transmittals/", of_project, State::On, list)
         .get("get_transmittal", "/api/v1/transmittals/{transmittal_id}", by_id, State::On, transmittal);
-    gated::routes(write::routes(module))
+    answers::routes(gated::routes(write::routes(module)))
 }
 
 #[derive(Serialize, FromRow)]

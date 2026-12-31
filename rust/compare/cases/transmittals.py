@@ -101,6 +101,7 @@ async def to_issue(world: World) -> None:
 async def drafts(world: World) -> None:
     """What the writes work on."""
     await to_issue(world)
+    await answering(world)
     for id, project, locked in (
         (DRAFT, "mine", False),
         (ISSUED, "mine", True),
@@ -346,4 +347,53 @@ CASES += [
 # A create answers its objects as they were written, not in the order jsonb keeps.
 CASES += [
     as_sent(CASES, "new: the least", "metadata"),
+]
+
+
+# ── A recipient answers ──
+
+SENT_OUT, ALREADY, ONE_LEFT = (WRITTEN.format(i) for i in (50, 51, 52))
+
+
+async def answering(world: World) -> None:
+    await world.fill(
+        MAIN, id=SENT_OUT, project_id=world.projects["mine"], transmittal_number="ANSWERED", subject="Pl\u00e4ne",
+        purpose_code="for_review", status="issued", is_locked=True, metadata="{}", created_by=world.people["lead"],
+    )  # fmt: skip
+    await world.fill(RECIPIENT, id=ONE_LEFT, transmittal_id=SENT_OUT, recipient_user_id=world.people["ben"])
+    await world.fill(
+        RECIPIENT, id=ALREADY, transmittal_id=SENT_OUT, recipient_name="Done", acknowledged_at=START,
+        responded_at=START, response="ok",
+    )  # fmt: skip
+
+
+ANSWER = ROOT + "{transmittal_id}/recipients/{recipient_id}/"
+BASE["POST " + ANSWER + "acknowledge/"] = f"{ROOT}{SENT_OUT}/recipients/{ONE_LEFT}/acknowledge/"
+BASE["POST " + ANSWER + "respond/"] = f"{ROOT}{SENT_OUT}/recipients/{ONE_LEFT}/respond/"
+BODY["POST " + ANSWER + "acknowledge/"] = {}
+BODY["POST " + ANSWER + "respond/"] = {"response": "Gesehen"}
+
+
+def answer(name: str, what: str, recipient: str, expect: int = 200, id: str = SENT_OUT, **how: Any) -> Case:
+    how.setdefault("body", {} if what == "acknowledge" else {"response": " Gesehen \u00dc "})
+    return case(f"{what}: {name}", "POST", f"{id}/recipients/{recipient}/{what}/", expect, **how)
+
+
+CASES += [
+    answer("a good one", "acknowledge", ONE_LEFT),
+    answer("twice", "acknowledge", ONE_LEFT, again=409),
+    answer("done already", "acknowledge", ALREADY, 409, by="python"),
+    answer("a draft", "acknowledge", THERE, 400, id=DRAFT, by="python"),
+    answer("a recipient of another one", "acknowledge", THERE, 404, by="python"),
+    answer("a foreign one", "acknowledge", ONE_LEFT, 404, id=THEIRS),
+    answer("no such one", "acknowledge", ONE_LEFT, 404, id=UNKNOWN, by="python"),
+    answer("by a viewer", "acknowledge", ONE_LEFT, 403, who="viewer"),
+    answer("the last answer closes", "respond", ONE_LEFT),
+    answer("a long one", "respond", ONE_LEFT, body={"response": "\u00fc" * 300}),
+    answer("twice", "respond", ONE_LEFT, again=409),
+    answer("done already", "respond", ALREADY, 409, by="python"),
+    answer("nothing said", "respond", ONE_LEFT, 422, body={"response": "  "}, by="python"),
+    answer("a draft", "respond", THERE, 400, id=DRAFT, by="python"),
+    answer("a foreign one", "respond", ONE_LEFT, 404, id=THEIRS),
+    answer("by a viewer", "respond", ONE_LEFT, 403, who="viewer"),
 ]

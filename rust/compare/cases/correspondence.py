@@ -274,3 +274,18 @@ CASES += [
     edited("twice", {"subject": "x"}, again=200, leaves={"UPDATE oe_correspondence_correspondence": 2}),
     edited("at once", {"subject": "x"}, together=3),
 ]
+
+
+def removed(name: str, expect: int = 204, path: str = MINE, **how: Any) -> Case:
+    how.setdefault("leaves", {f"DELETE {TABLES[0]}": 1} if expect == 204 else {})
+    return Case(f"entry removed: {name}", path, method="DELETE", expect=expect, **how)
+
+
+CASES += [
+    removed("by a manager", who="manager"),
+    removed("by an editor", 403),
+    removed("no such one", 404, LIST + UNKNOWN, who="manager", by="python"),
+    removed("a foreign one", 404, LIST + FOREIGN, who="lead"),
+    removed("twice", who="manager", again=404),
+    removed("at once", 0, who="manager", together=4, statuses=(204, 404), leaves={f"DELETE {TABLES[0]}": 1}),
+]
