@@ -11,6 +11,8 @@ reads = [
     "backend/app/core/country_data/lease_rules.json",
     "backend/app/core/country_data/regional_solution_packages.json",
     "backend/app/modules/leasing/router.py",
+    "backend/app/modules/leasing/schedule.py",
+    "backend/app/modules/leasing/schemas.py",
     "backend/app/modules/leasing/service.py",
     "backend/app/core/db_types.py",
     "backend/app/core/regional_packages.py",

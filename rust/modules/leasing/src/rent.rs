@@ -85,16 +85,16 @@ struct Roll {
     totals: Totals,
 }
 
-fn date(stored: &str) -> Result<Date, Stop> {
+pub(crate) fn date(stored: &str) -> Result<Date, Stop> {
     text::day(stored).ok_or(Stop::Forward("a stored date that cannot be read"))
 }
 
-fn number(stored: &str) -> Result<Num, Stop> {
+pub(crate) fn number(stored: &str) -> Result<Num, Stop> {
     Num::read(stored)?.ok_or(Stop::Forward("a stored amount that is no number"))
 }
 
 /// `add_months`: the last day of a month stays the last day.
-fn add_months(anchor: Date, months: i32) -> Result<Date, Stop> {
+pub(crate) fn add_months(anchor: Date, months: i32) -> Result<Date, Stop> {
     const OUT: Stop = Stop::Forward("a date out of range");
     let total = i32::from(u8::from(anchor.month())) - 1 + months;
     let year = anchor.year() + total.div_euclid(12);

@@ -296,3 +296,106 @@ CASES += [
     overdue("arrears of somebody else", "?project_id={shared}", 404, who="stranger"),
     overdue("arrears on no day", "?project_id={shared}&as_of=June", 422, "python"),
 ]
+
+
+NEW = {
+    "project_id": "{shared}",
+    "code": "N-1",
+    "unit_ref": "unit N",
+    "tenant_contact_id": UNKNOWN,
+    "start_date": "2026-01-15",
+    "end_date": "2027-01-14",
+    "rent_amount": "1000.5",
+    "currency": "EUR",
+}
+EVERY = {
+    "unit_kind": "parking",
+    "unit_label": " Stall 4 ",
+    "landlord_legal_entity_id": UNKNOWN,
+    "frequency": "quarterly",
+    "deposit": "3000",
+    "escalation_kind": "fixed",
+    "escalation_rate": "2.5",
+    "escalation_every_months": 12,
+    "tax_code": "DE19",
+    "tax_rate": 19,
+    "payment_terms_days": 14,
+    "break_date": "2026-12-31",
+    "ext_refs": {"zz": 1, "a": 2},
+    "notes": "as agreed",
+}
+BASE.update(
+    {
+        "POST " + ROOT: ROOT,
+        "PATCH " + ROOT + "{lease_id}": ROOT + BARE,
+        "POST " + ROOT + "{lease_id}/activate": ROOT + BARE + "/activate",
+        "POST " + ROOT + "{lease_id}/renew": ROOT + FULL + "/renew",
+    }
+)
+BODY = {
+    "POST " + ROOT: NEW,
+    "PATCH " + ROOT + "{lease_id}": {"notes": "seen"},
+    "POST " + ROOT + "{lease_id}/activate": {},
+    "POST " + ROOT + "{lease_id}/renew": {"end_date": "2028-12-31"},
+}
+
+
+def write(
+    name: str, path: str, body: dict[str, Any], expect: int = 200, method: str = "POST", who: str = "manager", **how: Any
+) -> Case:
+    return Case(name, path, method=method, body=body, who=who, expect=expect, **how)
+
+
+def create(name: str, more: dict[str, Any], expect: int = 201, **how: Any) -> Case:
+    return write(f"new lease, {name}", ROOT, {**NEW, **more}, expect, **how)
+
+
+def edit(name: str, lease: str, body: dict[str, Any], expect: int = 200, **how: Any) -> Case:
+    return write(f"edit of a lease, {name}", ROOT + lease, body, expect, method="PATCH", **how)
+
+
+def activate(name: str, lease: str, body: dict[str, Any], expect: int = 200, **how: Any) -> Case:
+    return write(f"activation, {name}", ROOT + lease + "/activate", body, expect, **how)
+
+
+def renew(name: str, lease: str, body: dict[str, Any], expect: int = 201, **how: Any) -> Case:
+    return write(f"renewal, {name}", ROOT + lease + "/renew", body, expect, **how)
+
+
+CASES += [
+    create("the least", {}),
+    create("every field", EVERY),
+    create("a code taken", {"code": "L-1"}, 409),
+    create("a code taken, German", {"code": "L-1"}, 409, headers={"Accept-Language": "de"}),
+    create("ending before it starts", {"end_date": "2025-01-01"}, 422, by="python"),
+    create("too many places", {"rent_amount": "1.005"}, 422, by="python"),
+    create("a lower-case currency", {"currency": "eur"}, 422, by="python"),
+    create("by a viewer", {}, 403, who="viewer"),
+    create("by a stranger", {}, 404, who="stranger"),
+    create("sent twice", {}, again=409),
+    create("sent four times at once", {}, together=4, statuses=(201, 409)),
+    edit("notes and label", BARE, {"notes": "n", "unit_label": "L"}),
+    edit("terms of a draft", BARE, {"rent_amount": "99.9", "end_date": "2028-03-31", "tax_rate": "7"}),
+    edit("nothing", BARE, {}),
+    edit("terms of a live lease", FULL, {"rent_amount": "1"}, 409),
+    edit("a code taken", BARE, {"code": "L-1"}, 409),
+    edit("a code of nothing", BARE, {"code": None}, 422, by="python"),
+    edit("unknown", UNKNOWN, {"notes": "n"}, 404, by="python"),
+    edit("of a foreign project", FOREIGN, {"notes": "n"}, 404, who="stranger"),
+    edit("by a viewer", BARE, {"notes": "n"}, 403, who="viewer"),
+    edit("sent twice", BARE, {"notes": "n"}, again=200),
+    activate("a draft", BARE, {}),
+    activate("on a day", BARE, {"on": "2026-02-01"}),
+    activate("a live lease", FULL, {}, 409),
+    activate("unknown", UNKNOWN, {}, 404, by="python"),
+    activate("by a viewer", BARE, {}, 403, who="viewer"),
+    activate("sent twice", BARE, {}, again=409),
+    activate("sent four times at once", BARE, {}, together=4, statuses=(200, 409)),
+    renew("of a live lease", FULL, {"end_date": "2028-12-31"}),
+    renew("at another rent under a code", FULL, {"end_date": "2028-12-31", "rent_amount": "1500", "code": "R-9"}),
+    renew("of a draft", BARE, {"end_date": "2028-12-31"}, 409),
+    renew("ending too early", FULL, {"end_date": "2026-01-01"}, 422),
+    renew("no end", FULL, {}, 422, by="python"),
+    renew("by a viewer", FULL, {"end_date": "2028-12-31"}, 403, who="viewer"),
+    renew("sent twice", FULL, {"end_date": "2028-12-31"}, again=201),
+]

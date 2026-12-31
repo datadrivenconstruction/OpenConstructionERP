@@ -7,9 +7,9 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::json;
-use sqlx::FromRow;
+use sqlx::{FromRow, PgConnection};
 
-use crate::one;
+use crate::{Lease, one};
 
 /// Where the country data asks for more of a lease: Python answers there. A unit test compares the
 /// list with the data.
@@ -25,7 +25,7 @@ struct Issue {
 }
 
 #[derive(Serialize)]
-struct Checked {
+pub(crate) struct Checked {
     status: &'static str,
     checked: usize,
     results: Vec<Issue>,
@@ -50,17 +50,29 @@ const OVERLAPS: &str = "SELECT o.code FROM oe_leasing_lease s JOIN oe_leasing_le
      AND o.unit_ref = s.unit_ref AND o.status IN ('active', 'notice') AND o.start_date <= s.end_date \
      AND o.end_date >= s.start_date AND o.id <> s.id WHERE s.id = $1";
 
+impl Checked {
+    pub(crate) fn passed(&self) -> bool {
+        self.results.is_empty()
+    }
+}
+
 pub(crate) async fn validate(ctx: Ctx, user: Principal) -> Outcome {
     ctx.state.runs_as_shipped("leasing")?;
     let lease = one(&ctx, &user).await?;
-    let around: Around = sqlx::query_as(AROUND).bind(&lease.id.0).fetch_one(&ctx.pool).await.map_err(failed)?;
+    let mut db = ctx.pool.acquire().await.map_err(failed)?;
+    Reply::json(&judge(&mut db, &lease).await?)
+}
+
+/// What the rules say of the lease as the tables hold it now.
+pub(crate) async fn judge(db: &mut PgConnection, lease: &Lease) -> Result<Checked, Stop> {
+    let around: Around = sqlx::query_as(AROUND).bind(&lease.id.0).fetch_one(&mut *db).await.map_err(failed)?;
     if !around.complete || !is_id(&lease.tenant_contact_id) {
         return Err(Stop::Forward("a lease without its landlord or its tenant"));
     }
     if around.country.is_some_and(|country| STRICTER.contains(&country.to_uppercase().as_str())) {
         return Err(Stop::Forward("a country with lease rules of its own"));
     }
-    let overlaps: Vec<String> = sqlx::query_scalar(OVERLAPS).bind(&lease.id.0).fetch_all(&ctx.pool).await?;
+    let overlaps: Vec<String> = sqlx::query_scalar(OVERLAPS).bind(&lease.id.0).fetch_all(&mut *db).await?;
     if overlaps.len() > 1 {
         return Err(Stop::Forward("several leases, in an order only the database knows"));
     }
@@ -91,5 +103,5 @@ pub(crate) async fn validate(ctx: Ctx, user: Principal) -> Outcome {
             fail("leasing.currency_matches_entity", message, details);
         }
     }
-    Reply::json(&Checked { status: if results.is_empty() { "passed" } else { "errors" }, checked, results })
+    Ok(Checked { status: if results.is_empty() { "passed" } else { "errors" }, checked, results })
 }
