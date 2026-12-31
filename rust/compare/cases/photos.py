@@ -18,6 +18,7 @@ AT = datetime(2026, 3, 2, 7, 0, 0, 340000, tzinfo=UTC)
 ROOT = "/api/v1/photos/albums/"
 ID = "f0700000-0000-4000-8000-0000000000{:02}"
 MINE, THEIRS, FIRST, SECOND, UNKNOWN = (ID.format(i) for i in (1, 2, 10, 11, 99))
+PUNCH, PUNCH_TOO = ID.format(30), ID.format(31)
 
 
 async def seed(world: World) -> None:
@@ -152,8 +153,10 @@ async def arrive(world: World) -> None:
             created_at=AT,
         )
 
+    for item in (PUNCH, PUNCH_TOO):
+        await world.fill("oe_punchlist_item", id=item, project_id=APART, title="p")
     world.objects["link"] = await world.fill(
-        LINK, photo_id=world.objects["photo_id"], target_kind="punch_item", target_id="t1", created_at=AT
+        LINK, photo_id=world.objects["photo_id"], target_kind="punch_item", target_id=PUNCH, created_at=AT
     )
     await world.fill(
         PIN, project_id=APART, document_id=world.objects["sheet"], page=1, x=0.5, y=0.0,
@@ -176,7 +179,7 @@ async def leave(world: World) -> None:
     await world.db.execute(f"DELETE FROM {PIN} WHERE project_id = $1", APART)
     await world.db.execute(f"DELETE FROM {PHOTO} WHERE id = ANY($1)", photos)
     await world.db.execute(f"DELETE FROM {DOCUMENT} WHERE id = $1", world.objects["far_sheet"])
-    await world.clear_apart(APART, ALBUM, DOCUMENT)
+    await world.clear_apart(APART, ALBUM, DOCUMENT, "oe_punchlist_item")
 
 
 def post(name: str, path: str, body: Any = None, expect: int = 200, **how: Any) -> Case:
@@ -222,13 +225,13 @@ CASES += [
 ]
 
 ALBUMS = API + "/albums/?project_id=" + APART
-BY_TARGET = API + "/by-target/?project_id=" + APART + "&kind=punch_item&id=t1"
+BY_TARGET = API + "/by-target/?project_id=" + APART + "&kind=punch_item&id=" + PUNCH
 COMPARES = API + "/compare/?project_id=" + APART
 ONE = API + "/{photo_id}/"
 SUGGESTED = API + "/{photo_id}/ai/"
 PINNED = API + "/{photo_id}/pins/"
 ALBUM_ONE = API + "/albums/{album_id}/"
-UNLINK = API + "/{photo_id}/links/?target_kind=punch_item&target_id=t1"
+UNLINK = API + "/{photo_id}/links/?target_kind=punch_item&target_id=" + PUNCH
 PAIR = {"project_id": APART, "before_photo_id": "{second}", "after_photo_id": "{third}", "title": " Alt «Ü» "}
 
 BODY |= {"PATCH " + ALBUM_ONE: {"name": "Neu"}, "POST " + API + "/compare/": PAIR}
@@ -238,7 +241,7 @@ CASES += [
     Case("albums, a foreign project", API + "/albums/?project_id={foreign}", expect=404, who="stranger"),
     Case("albums, too many", ALBUMS + "&limit=501", expect=422, by="python"),
     Case("photos of a target", BY_TARGET),
-    Case("photos of no target", BY_TARGET.replace("id=t1", "id=t2")),
+    Case("photos of no target", BY_TARGET.replace(PUNCH, PUNCH_TOO)),
     Case("photos of a target of no kind", BY_TARGET.replace("punch_item", ""), by="python"),
     Case("a photo", ONE),
     Case("a foreign photo", API + "/{far_photo}/", expect=404, who="stranger"),
@@ -269,7 +272,7 @@ CASES += [
     post("compare a foreign photo", API + "/compare/", {**PAIR, "after_photo_id": "{far_photo}"}, 404, by="python"),
     Case("unlink", UNLINK, method="DELETE", expect=204, leaves={f"DELETE {LINK}": 1}),
     Case("unlink twice", UNLINK, method="DELETE", expect=204, again=404),
-    Case("unlink nothing", UNLINK.replace("=t1", "=t2"), method="DELETE", expect=404, leaves={}, by="python"),
+    Case("unlink nothing", UNLINK.replace(PUNCH, PUNCH_TOO), method="DELETE", expect=404, leaves={}, by="python"),
     Case("unlink, a viewer", UNLINK, method="DELETE", expect=403, who="viewer", leaves={}),
 ]
 
@@ -282,7 +285,7 @@ CASES += [
     Case("the gallery, one a page", GALLERY + "&limit=1"),
     Case("the gallery, by name", GALLERY + "&q=SECOND"),
     Case("the gallery, by tag", GALLERY + "&tag=zz"),
-    Case("the gallery, by target", GALLERY + "&target_kind=punch_item&target_id=t1"),
+    Case("the gallery, by target", GALLERY + "&target_kind=punch_item&target_id=" + PUNCH),
     Case("the gallery, by album", GALLERY + "&album=" + ID.format(22)),
     Case("the gallery, without a position", GALLERY + "&has_gps=false&include_archived=true"),
     Case("the gallery, between moments", GALLERY + "&from=2026-03-01T00:00:00Z&to=2026-03-03T00:00:00Z"),
@@ -298,4 +301,63 @@ CASES += [
     Case("the timeline, past the end", TIMELINE + "&offset=9"),
     Case("the map", MAP),
     Case("the map of one source", MAP + "&source=punchlist"),
+]
+
+ALBUMS_OF = API + "/{photo_id}/albums/"
+LINKS = API + "/{photo_id}/links/"
+EDITED = {
+    "caption": "Riss «Ü»",
+    "category": "defect",
+    "tags": [" B\u00fcro ", "b", "b", ""],
+    "taken_at": "2026-03-03T08:00:00Z",
+    "gps_lat": 48.5,
+    "gps_lon": 9,
+    "zone": "Nord",
+    "is_panorama": True,
+}
+SEEN = {f"UPDATE {PHOTO}": 1}
+
+BODY |= {
+    "PATCH " + ONE: {"caption": "Neu"},
+    "PUT " + ALBUMS_OF: {"album_ids": ["{album_id}"]},
+    "POST " + LINKS: {"target_kind": "punch_item", "target_id": PUNCH_TOO},
+}
+
+
+def patch(name: str, body: dict[str, Any], expect: int = 200, **how: Any) -> Case:
+    if expect != 200:
+        how.setdefault("leaves", {})
+    return Case(name, ONE, method="PATCH", body=body, expect=expect, **how)
+
+
+def put_albums(name: str, ids: list[str], expect: int = 200, **how: Any) -> Case:
+    return Case(name, ALBUMS_OF, method="PUT", body={"album_ids": ids}, expect=expect, **how)
+
+
+CASES += [
+    patch("change a photo", EDITED),
+    patch("change nothing", {}),
+    patch("clear a caption", {"caption": None}),
+    patch("a panorama taken back", {"is_panorama": False}),
+    patch("half a position", {"gps_lat": 48.5}, 422, by="python"),
+    patch("an unknown category", {"category": "x"}, 422, by="python"),
+    patch("a moment with a fraction", {"taken_at": "2026-03-03T08:00:00.5Z"}, by="python"),
+    Case(
+        "change a foreign photo",
+        API + "/{far_photo}/",
+        method="PATCH",
+        body={"zone": "a"},
+        expect=404,
+        who="stranger",
+        leaves={},
+    ),  # fmt: skip
+    put_albums("into another album", ["{album_id}"]),
+    put_albums("out of all albums", []),
+    put_albums("kept in its album", ["{filled}"]),
+    put_albums("into no album", [UNKNOWN], 404, leaves={}, by="python"),
+    put_albums("into two albums", ["{album_id}", "{filled}"], by="python"),
+    post("a link that is there", LINKS, {"target_kind": "punch_item", "target_id": PUNCH}, 201, leaves={}),
+    post("a new link", LINKS, {"target_kind": "punch_item", "target_id": PUNCH_TOO}, 201, leaves={f"INSERT {LINK}": 1}),
+    post("link to nothing", LINKS, {"target_kind": "punch_item", "target_id": "t9"}, 404, leaves={}, by="python"),
+    post("link of an unknown kind", LINKS, {"target_kind": "x", "target_id": "t1"}, 422, leaves={}, by="python"),
 ]
