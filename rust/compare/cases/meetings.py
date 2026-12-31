@@ -617,3 +617,75 @@ CASES += [
     put("settings by a viewer", {}, 403, who="viewer", leaves={}),
     put("settings from outside", {}, 404, who="stranger", leaves={}),
 ]
+
+RECORD_ROUTE = LIST + "{meeting_id}"
+BASE |= {"PATCH " + RECORD_ROUTE: LIST + DRAFT}
+BODY |= {
+    "POST " + LIST: {"meeting_type": "progress", "title": "Jour fixe", "meeting_date": "2026-05-04"},
+    "POST " + LIST + "series/": {
+        "meeting_type": "safety",
+        "title": "Weekly",
+        "meeting_date": "2026-05-04",
+        "recurrence_rule": "FREQ=WEEKLY;BYDAY=MO",
+    },
+    "PATCH " + RECORD_ROUTE: {"title": "Jour fixe II"},
+}
+RECORD = {
+    "project_id": "{shared}",
+    "meeting_type": "design",
+    "title": "  Planungsrunde „Nord“ ",
+    "meeting_date": "2026-05-04",
+    "location": "Container 3",
+    "chairperson_id": None,
+    "attendees": [{"name": "Jürgen", "status": "excused"}, {"name": "Ö", "user_id": "not a user", "extra": 1}],
+    "agenda_items": [{"topic": "Bewehrung", "number": "1", "notes": " x "}],
+    "action_items": [{"description": "Plan liefern", "due_date": "2026-05-11"}],
+    "minutes": " offen ",
+    "status": "scheduled",
+    "metadata": {"b": 1.5, "a": [None, "Ü"]},
+}
+WEEKLY = RECORD | {"recurrence_rule": "FREQ=WEEKLY;BYDAY=MO;COUNT=6"}
+SHORT = {"project_id": "{shared}", "meeting_type": "progress", "title": "Jour fixe", "meeting_date": "2026-05-04"}
+ADDED = {"INSERT oe_meetings_meeting": 1, "INSERT oe_core_audit_log": 1, "INSERT oe_activity_log": 1}
+
+
+def record(name: str, body: Any, expect: int = 201, who: str = "ann", path: str = "", **how: Any) -> Case:
+    return Case(name, LIST + path, method="POST", body=body, expect=expect, who=who, **how)
+
+
+def amend(name: str, body: Any, expect: int = 200, meeting: str = DRAFT, who: str = "ann", **how: Any) -> Case:
+    return Case(name, LIST + meeting, method="PATCH", body=body, expect=expect, who=who, **how)
+
+
+CASES += [
+    record("a meeting with every field", RECORD),
+    record("a meeting with its defaults", SHORT, leaves=ADDED),
+    record("a meeting that tells its attendee", SHORT | {"status": "scheduled", "attendees": [
+        {"name": "Ben", "user_id": "{ben}"}, {"name": "Ben again", "user_id": "{ben}"}]}),
+    record("a meeting twice", SHORT, again=201),
+    record("a meeting with a document that is none", SHORT | {"document_ids": [UNKNOWN]}, 422, by="python"),
+    record("a meeting of no kind", SHORT | {"meeting_type": "party"}, 422, by="python"),
+    record("a meeting without a title", SHORT | {"title": "  "}, 422, by="python"),
+    record("an attendee without a name", SHORT | {"attendees": [{"company": "x"}]}, 422, by="python"),
+    record("a meeting by a viewer", SHORT, 403, "viewer", leaves={}),
+    record("a meeting from outside", SHORT, 404, "stranger", leaves={}),
+    record("a series", WEEKLY, path="series/"),
+    record("a series with its defaults", SHORT | {"recurrence_rule": "FREQ=DAILY"}, path="series/"),
+    record("a series with its dates", WEEKLY | {"materialize_until": "2026-06-01"}, path="series/", by="python"),
+    record("a series by another rule", WEEKLY | {"recurrence_rule": "FREQ=YEARLY"}, 422, path="series/", by="python"),
+    record("a series by a viewer", WEEKLY, 403, "viewer", path="series/", leaves={}),
+    record("a series from outside", WEEKLY, 404, "stranger", path="series/", leaves={}),
+    amend("every field changed", {k: v for k, v in RECORD.items() if k != "project_id"} | {"document_ids": []}),
+    amend("nothing changed", {}, leaves={}),
+    amend("the same title again", {"title": "Jour fixe II"}, again=200),
+    amend("texts emptied", {"location": None, "minutes": None, "chairperson_id": None}),
+    amend("metadata merged", {"metadata": {"new": True}}),
+    amend("to a status it cannot become", {"status": "completed"}, 400, by="python"),
+    amend("a title of null", {"title": None}, 0, by="python"),
+    amend("a document that is none", {"document_ids": [UNKNOWN]}, 422, by="python"),
+    amend("an unknown meeting", {"title": "x"}, 404, meeting=UNKNOWN, by="python"),
+    amend("a foreign meeting", {"title": "x"}, 404, meeting=THEIR_DRAFT, leaves={}),
+    amend("changed by a viewer", {"title": "x"}, 403, who="viewer", leaves={}),
+    amend("changed from outside", {"title": "x"}, 404, who="stranger", leaves={}),
+    amend("changed four times at once", {"title": "x"}, together=4),
+]

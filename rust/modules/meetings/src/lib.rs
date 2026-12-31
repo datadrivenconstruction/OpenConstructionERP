@@ -3,6 +3,7 @@
 
 mod glossary;
 mod minutes;
+mod records;
 mod register;
 
 use http::{Method, StatusCode};
@@ -46,6 +47,14 @@ pub fn module() -> Module {
         .write_body("add_glossary_term", Method::POST, terms, new_term, State::On, glossary::create)
         .write_body("update_glossary_term", Method::PATCH, one_term, by_term, State::On, glossary::update)
         .write("delete_glossary_term", Method::DELETE, one_term, by_term, State::On, glossary::delete);
+    let of_body = |permission| Access::ProjectInBody { permission: Some(permission), rule: Rule::Shared };
+    let new = of_body("meetings.create");
+    let series = "/api/v1/meetings/series/";
+    let one = "/api/v1/meetings/{meeting_id}";
+    let module = module
+        .write_body("create_meeting", Method::POST, "/api/v1/meetings/", new, State::On, records::create)
+        .write_body("create_meeting_series", Method::POST, series, new, State::On, records::create_series)
+        .write_body("update_meeting", Method::PATCH, one, by_meeting, State::On, records::update);
     register::declare(module)
 }
 
