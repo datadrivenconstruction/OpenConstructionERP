@@ -1,6 +1,7 @@
 //! Clash detection: the runs of a project, the clashes of a run and the issues that live across runs. Of the changes, the
 //! plain ones; running, importing and exporting stay with Python.
 
+mod reads;
 mod write;
 
 use oe_core::{
@@ -25,7 +26,7 @@ pub fn module() -> Module {
             results,
         )
         .get("list_issues", "/api/v1/clash/issues", of_project, State::On, issues);
-    write::routes(module)
+    reads::routes(write::routes(module))
 }
 
 #[derive(Serialize)]

@@ -512,7 +512,7 @@ impl Input for Changed {
 }
 
 #[derive(sqlx::FromRow)]
-struct ProfileRow {
+pub(crate) struct ProfileRow {
     id: String,
     project_id: String,
     name: String,
@@ -533,7 +533,7 @@ struct ProfileRow {
 }
 
 macro_rules! profile_row {
-    () => {
+    ($rest:literal) => {
         concat!(
             "SELECT id, project_id, name, description, clash_type, ignore_same_model, ",
             "tolerance_m::float8 AS tolerance_m, clearance_m::float8 AS clearance_m, mode, ",
@@ -542,18 +542,35 @@ macro_rules! profile_row {
             moment!("created_at"),
             " AS created_at, ",
             moment!("updated_at"),
-            " AS updated_at FROM oe_clash_profile WHERE id = $1 AND project_id = $2"
+            " AS updated_at FROM oe_clash_profile WHERE ",
+            $rest
         )
     };
 }
 
-const PROFILE: &str = profile_row!();
-const PROFILE_LOCKED: &str = concat!(profile_row!(), " FOR UPDATE");
+pub(crate) const PROFILE: &str = profile_row!("id = $1 AND project_id = $2");
+const PROFILE_LOCKED: &str = profile_row!("id = $1 AND project_id = $2 FOR UPDATE");
+pub(crate) const PROFILES: &str = profile_row!("project_id = $1 ORDER BY created_at DESC");
+
+pub(crate) fn filter(column: Option<&str>) -> Result<Value, Stop> {
+    shaped(&stored(column)?, pairs)
+}
+
+pub(crate) fn set(column: Option<&str>) -> Result<Value, Stop> {
+    shaped(&stored(column)?, selection)
+}
+
+/// `_coerce_rules`, then `ClashRule` for each. What is no list is no rules.
+pub(crate) fn rule_list(column: &str) -> Result<Value, Stop> {
+    let value = stored(Some(column))?;
+    if !value.is_array() {
+        return Ok(Value::Array(Vec::new()));
+    }
+    shaped(&value, rules)
+}
 
 /// `ClashProfileRead`
-async fn profile_shown(id: &str, project: &str, change: &mut Change) -> Result<Value, Stop> {
-    let row: ProfileRow =
-        sqlx::query_as(PROFILE).bind(id).bind(project).fetch_one(change.db()).await.map_err(failed)?;
+pub(crate) fn shown(row: ProfileRow) -> Result<Value, Stop> {
     if !plain(row.tolerance_m) || !plain(row.clearance_m) {
         return Err(OTHER);
     }
@@ -563,9 +580,9 @@ async fn profile_shown(id: &str, project: &str, change: &mut Change) -> Result<V
         "tolerance_m": row.tolerance_m,
         "clearance_m": row.clearance_m,
         "mode": row.mode,
-        "discipline_filter": shaped(&stored(row.discipline_filter.as_deref())?, pairs)?,
-        "set_a": shaped(&stored(row.set_a.as_deref())?, selection)?,
-        "set_b": shaped(&stored(row.set_b.as_deref())?, selection)?,
+        "discipline_filter": filter(row.discipline_filter.as_deref())?,
+        "set_a": set(row.set_a.as_deref())?,
+        "set_b": set(row.set_b.as_deref())?,
         "rules": shaped(&stored(Some(&row.rules))?, rules)?,
         "spatial_grid_mm": row.spatial_grid_mm,
         "id": row.id,
@@ -576,6 +593,12 @@ async fn profile_shown(id: &str, project: &str, change: &mut Change) -> Result<V
         "created_at": row.created_at,
         "updated_at": row.updated_at,
     }))
+}
+
+async fn profile_shown(id: &str, project: &str, change: &mut Change) -> Result<Value, Stop> {
+    let row: ProfileRow =
+        sqlx::query_as(PROFILE).bind(id).bind(project).fetch_one(change.db()).await.map_err(failed)?;
+    shown(row)
 }
 
 async fn name_taken(project: &str, name: &str, but: &str, change: &mut Change) -> Result<bool, Stop> {

@@ -12,6 +12,9 @@ START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 ID = "7c2e0000-0000-4000-8008-00000000000{}"
 FULL, EMPTY_RUN, FOREIGN = (ID.format(i) for i in range(3))
 UNKNOWN = ID.format(9)
+# An older run of the shared project, what the reads derive from and compare with.
+EARLIER = ID.format(7)
+MODEL, NAMELESS, SEEDED = (ID.format(at).replace("-8008-", "-8018-") for at in range(3))
 RUNS = ROOT + "projects/{shared}/runs/"
 ISSUES = ROOT + "issues?project_id={shared}"
 
@@ -58,6 +61,7 @@ async def seed(world: World) -> None:
         completed_at=START,
     )
     await run(2, id=EMPTY_RUN, status="pending")
+    await run(0, id=EARLIER, rules=json.dumps(HELD))
     await run(3, "foreign", id=FOREIGN)
     world.objects |= {"run_id_shared": FULL, "run_id_foreign": FOREIGN}
     for at, project in ((4, "own"), (5, "company"), (6, "archived")):
@@ -119,7 +123,7 @@ async def seed(world: World) -> None:
         return await world.add(ISSUE, **row)
 
     first = await issue(1, status="persisted", resolved_run_id=EMPTY_RUN, assignee_id=UNKNOWN, tags='["Ü", "b"]')
-    second = await issue(2)
+    second = await issue(2, first_seen_run_id=EARLIER)
     other = await issue(3, "foreign", FOREIGN)
     world.objects |= {"issue_id_shared": first, "issue_id": second, "issue_id_foreign": other}
 
@@ -140,10 +144,56 @@ async def seed(world: World) -> None:
         cluster_id=0,
         bcf_topic_guid=UNKNOWN,
         issue_id=first,
+        signature="s1",
+        signature_hash="hash 1",
+        created_at=START,
     )
-    await result(2, clash_type="clearance", a_discipline="Electrical", severity="low", issue_id=first)
-    await result(3, b_discipline="Electrical", severity="high")
-    await result(4, a_discipline="Mechanical", b_discipline="Structural")
+    # Resolved two hours after it was made.
+    resolved = [{"field": "status", "after": "resolved", "ts": "2026-05-06T09:09:09+00:00"}]
+    await result(
+        2,
+        clash_type="clearance",
+        a_discipline="Electrical",
+        severity="low",
+        issue_id=first,
+        signature="s2",
+        signature_hash="hash 2",
+        history=json.dumps(resolved),
+        created_at=START + timedelta(minutes=1),
+    )
+    await result(
+        3,
+        b_discipline="Electrical",
+        severity="high",
+        cluster_id=0,
+        signature="s3",
+        created_at=START + timedelta(minutes=2),
+    )
+    await result(
+        4, a_discipline="Mechanical", b_discipline="Structural", created_at=START + timedelta(minutes=3)
+    )
+    await result(20, EARLIER, signature="s1", signature_hash="hash 2")
+    await result(21, EARLIER, signature="s9")
+    # Three set aside as false between one pair, the deepest 0.07 m: a tolerance of 0.08 m is suggested.
+    for at in (5, 6, 7):
+        await result(at, EARLIER, a_discipline="Plumbing", b_discipline="Electrical", status="ignored")
+    for number, label, size in ((0, "Tragwerk × TGA", 0), (1, "", 5)):
+        await world.fill("oe_clash_cluster", run_id=FULL, cluster_id=number, label=label, size=size)
+    for row_id, title, count in ((MODEL, "Rohbau", 12), (NAMELESS, "", 0)):
+        await world.db.execute("DELETE FROM oe_bim_model WHERE id = $1", row_id)
+        await world.fill(
+            "oe_bim_model",
+            id=row_id,
+            project_id=world.projects["own"],
+            name=title,
+            status="ready",
+            element_count=count,
+            version="1",
+            metadata="{}",
+        )
+    await world.db.execute(f"DELETE FROM {PROFILE} WHERE id = $1", SEEDED)
+    await _profile(world, "Seeded", id=SEEDED, rules=json.dumps(HELD), set_a="{}")
+    world.objects |= {"profile_id_seeded": SEEDED, "cluster_id": "0"}
     for i in range(10, 10 + min(world.scale, 1000)):
         await result(i, a_discipline="Plumbing", b_discipline="Plumbing")
     await result(5, FOREIGN)
@@ -176,7 +226,7 @@ EMPTY = [
     Case("no issues", ISSUES, check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 100}),
 ]
 CASES = [
-    Case("runs, newest first", RUNS, check=lambda body: [row["name"] for row in body] == ["run 2", "Rohbau – TGA"]),
+    Case("runs, newest first", RUNS, check=lambda body: [row["name"] for row in body] == ["run 2", "Rohbau – TGA", "run 0"]),
     Case("runs of a foreign project", ROOT + "projects/{foreign}/runs/", who="stranger", expect=404),
     Case("runs, a role without the permission", RUNS, who="nobody", expect=403),
     Case("clashes, by kind and depth", RESULTS + "?limit=2", check=names("wall 2", "wall 1009")),
@@ -217,19 +267,20 @@ HELD = [
 ]
 
 
-async def _profile(world: World, title: str) -> str:
-    return await world.fill(
-        PROFILE,
-        project_id=world.projects["shared"],
-        name=title,
-        clash_type="both",
-        mode="cross_discipline",
-        ignore_same_model=False,
-        tolerance_m=0.01,
-        clearance_m=0.0,
-        spatial_grid_mm=500,
-        rules="[]",
-    )
+async def _profile(world: World, title: str, **values: Any) -> str:
+    row = {
+        "project_id": world.projects["shared"],
+        "name": title,
+        "clash_type": "both",
+        "mode": "cross_discipline",
+        "ignore_same_model": False,
+        "tolerance_m": 0.01,
+        "clearance_m": 0.0,
+        "spatial_grid_mm": 500,
+        "rules": "[]",
+        **values,
+    }
+    return await world.fill(PROFILE, **row)
 
 
 async def arrive(world: World) -> None:
@@ -241,7 +292,9 @@ async def arrive(world: World) -> None:
 
 async def leave(world: World) -> None:
     await world.db.execute(f"UPDATE {RUN} SET rules = '[]' WHERE id = $1", FULL)
-    await world.db.execute(f"DELETE FROM {PROFILE} WHERE project_id = $1", world.projects["shared"])
+    await world.db.execute(
+        f"DELETE FROM {PROFILE} WHERE project_id = $1 AND id <> $2", world.projects["shared"], SEEDED
+    )
 
 
 RUN_PATH = ROOT + "projects/{shared}/runs/" + FULL
@@ -333,3 +386,77 @@ WRITES = [
     post("unsuppress, an outsider", UNSUPPRESS, None, 404, who="stranger", leaves={}),
 ]
 CASES += WRITES
+
+
+OF_PROJECT = ROOT + "projects/{shared}/"
+MODELS = ROOT + "projects/{own}/models"
+FULL_PATH = OF_PROJECT + "runs/" + FULL
+BEFORE = OF_PROJECT + "runs/" + EARLIER
+CLUSTERS = FULL_PATH + "/clusters"
+PROPOSAL = CLUSTERS + "/0/action-proposal"
+SUMMARY, FIGURES = FULL_PATH + "/summary", FULL_PATH + "/kpi"
+COMPARE = FULL_PATH + "/compare?base_run_id=" + EARLIER
+DIFF = ROOT + "runs/" + FULL + "/diff"
+FAR = ROOT + "projects/{foreign}/runs/" + FOREIGN
+
+
+def says(**wanted: Any):  # noqa: ANN201
+    return lambda body: all(body[key] == value for key, value in wanted.items())
+
+
+CASES += [
+    Case(
+        "models to pick from",
+        MODELS,
+        who="admin",
+        check=lambda b: sorted(m["name"] for m in b) == ["Model", "Rohbau"],
+    ),
+    Case("models of others", MODELS, who="stranger", expect=404),
+    Case("profiles", OF_PROJECT + "profiles", check=lambda b: [p["name"] for p in b] == ["Seeded"]),
+    Case("profiles of others", OF_PROJECT + "profiles", who="stranger", expect=404),
+    Case("one profile", OF_PROJECT + "profiles/" + SEEDED, check=says(name="Seeded", discipline_filter=None)),
+    Case("an unknown profile read", OF_PROJECT + "profiles/" + UNKNOWN, expect=404, by="python"),
+    Case("a profile of others", OF_PROJECT + "profiles/" + SEEDED, who="stranger", expect=404),
+    Case("a run", FULL_PATH, check=says(name="Rohbau – TGA", rules=[], element_count=12)),
+    Case("a run with rules", BEFORE, check=says(rules=HELD)),
+    Case("a run of another project read", OF_PROJECT + "runs/" + FOREIGN, expect=404, by="python"),
+    Case("a run of others", FAR, who="stranger", expect=404),
+    Case("rules of a run", BEFORE + "/rules", check=lambda b: b == HELD),
+    Case("rules of a run without any", FULL_PATH + "/rules", check=lambda b: b == []),
+    Case("rules of a run of others", FAR + "/rules", who="stranger", expect=404),
+    Case("clusters", CLUSTERS, check=lambda b: [(c["size"], c["storey"]) for c in b] == [(2, -1), (5, None)]),
+    Case("clusters of an empty run", OF_PROJECT + "runs/" + EMPTY_RUN + "/clusters", check=lambda b: b == []),
+    Case("clusters of others", FAR + "/clusters", who="stranger", expect=404),
+    Case("what to do about a cluster", PROPOSAL, check=says(member_count=2, max_severity="critical", confidence=0.9)),
+    Case("a task for a cluster", PROPOSAL + "?target=task", check=says(target="task", suggested_assignee="Müller")),
+    Case("a cluster nobody is in", CLUSTERS + "/1/action-proposal", expect=404, by="python"),
+    Case("a cluster for an unknown target", PROPOSAL + "?target=mail", expect=422, by="python"),
+    Case("a cluster of others", FAR + "/clusters/0/action-proposal", who="stranger", expect=404),
+    Case("by discipline pair", SUMMARY, check=says(dimension="discipline_pair", levels=[])),
+    Case("by level", SUMMARY + "?dimension=level", check=lambda b: b["levels"][-1]["key"] == "(no level)"),
+    Case("by level and discipline", SUMMARY + "?dimension=level_discipline"),
+    Case("by discipline and system", SUMMARY + "?dimension=discipline_system", check=says(has_system_data=False)),
+    Case("by something else", SUMMARY + "?dimension=x", check=says(dimension="discipline_pair")),
+    Case("a grouping of others", FAR + "/summary", who="stranger", expect=404),
+    Case("figures of a run", FIGURES, check=says(mttr_hours=2.0)),
+    Case("figures of an empty run", OF_PROJECT + "runs/" + EMPTY_RUN + "/kpi", check=says(total=0, mttr_hours=None)),
+    Case("figures of others", FAR + "/kpi", who="stranger", expect=404),
+    Case(
+        "against an earlier run",
+        COMPARE,
+        check=lambda b: (b["stats"]["new"], b["stats"]["resolved"], b["stats"]["persistent"]) == (2, 1, 1),
+    ),
+    Case("against a run of another project", COMPARE.replace(EARLIER, FOREIGN), expect=404, by="python"),
+    Case("against nothing", FULL_PATH + "/compare", expect=422, by="python"),
+    Case("a comparison of others", FAR + "/compare?base_run_id=" + FOREIGN, who="stranger", expect=404),
+    Case(
+        "rule suggested",
+        BEFORE + "/rule-suggestions",
+        check=lambda b: b[0]["fp_count"] == 3 and b[0]["rule"]["tolerance_m"] == 0.08,
+    ),
+    Case("no rule to suggest", FULL_PATH + "/rule-suggestions", check=lambda b: b == []),
+    Case("suggestions of others", FAR + "/rule-suggestions", who="stranger", expect=404),
+    Case("a run against the issues", DIFF, check=says(new=1, persisted=1)),
+    Case("an unknown run against the issues", ROOT + "runs/" + UNKNOWN + "/diff", expect=404, by="python"),
+    Case("a run of others against the issues", ROOT + "runs/" + FOREIGN + "/diff", who="stranger", expect=404),
+]
