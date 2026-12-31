@@ -61,9 +61,6 @@ async def seed(world: World) -> None:
                 project_id=project,
                 code=code,
                 name=code,
-                vertices="[]",
-                faces="[]",
-                **values,
                 **{"vertices": "[]", "faces": "[]", **values},
             )
         )

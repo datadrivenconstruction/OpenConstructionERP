@@ -8,7 +8,9 @@ bim_hub oe_schedule_schedule 1
 bim_hub oe_tasks_task 4
 bim_hub oe_validation_report 2
 cde oe_transmittals_transmittal 3
+central_purchasing oe_costmodel_budget_line 1
 central_purchasing oe_costmodel_cost_line 12
+certified_payroll oe_certpay_week 3
 changeorders oe_variations_order 125
 construction_control oe_cc_asbuilt_record 3
 construction_control oe_cc_inspection 3
@@ -18,7 +20,6 @@ file_references oe_file_reference 1
 haul_tickets oe_site_logistics_delivery 6
 hse_advanced oe_safety_incident 1
 interface_management oe_interface_mgmt_interface 3
-issues oe_documents_share_link 1
 leasing oe_documents_document 2
 match_elements oe_bim_model 2
 measurement_book oe_boq_boq 1
@@ -28,6 +29,9 @@ portfolio oe_schedule_schedule 3
 prefab oe_boq_boq 1
 price_index oe_boq_boq 5
 procurement oe_finance_invoice 7
+project_governance oe_governance_area 5
+project_governance oe_governance_document 6
+project_governance oe_governance_gate 6
 quality_concept oe_requirements_set 1
 requirements oe_boq_boq 1
 resources oe_schedule_schedule 1

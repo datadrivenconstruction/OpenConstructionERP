@@ -515,7 +515,7 @@ SIMULATE, PUBLISH = ROOT + "/{order_id}/simulate-impact/", ROOT + "/{order_id}/p
 RECORDS |= {f"POST {SIMULATE}": True, f"POST {PUBLISH}": True}
 BASE |= {f"POST {SIMULATE}": ONE.format(BARE) + "/simulate-impact/"}
 BASE |= {f"POST {PUBLISH}": ONE.format(BARE) + "/publish-scenario/"}
-BODY = {f"POST {SIMULATE}": {}, f"POST {PUBLISH}": {}}
+BODY |= {f"POST {SIMULATE}": {}, f"POST {PUBLISH}": {}}
 
 
 async def arrive(world: World) -> None:
