@@ -30,8 +30,20 @@ pub fn module() -> Module {
     Module::new("tendering")
         .get("package", main_contract!("/packages/{package_id}"), by_id, State::On, package_reads::get_package)
         .get("bids", main_contract!("/packages/{package_id}/bids/"), by_id, State::On, package_reads::bids)
-        .get("documents", main_contract!("/packages/{package_id}/documents/"), by_id, State::On, package_reads::documents)
-        .get("bid_files", main_contract!("/packages/{package_id}/bid-files/"), by_id, State::On, package_reads::bid_files)
+        .get(
+            "documents",
+            main_contract!("/packages/{package_id}/documents/"),
+            by_id,
+            State::On,
+            package_reads::documents,
+        )
+        .get(
+            "bid_files",
+            main_contract!("/packages/{package_id}/bid-files/"),
+            by_id,
+            State::On,
+            package_reads::bid_files,
+        )
         .get("root", main_contract!("/"), root, State::On, packages::root)
         .reading(|ctx| {
             ask::id(ctx, "project_id")?;
