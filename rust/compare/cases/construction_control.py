@@ -7,7 +7,7 @@ from typing import Any
 
 from generated.construction_control import CASES as GENERATED
 from generated.construction_control import ROWS
-from kit import UNKNOWN, Case, World, put
+from kit import UNKNOWN, Case, Reader, World, put
 
 ROOT = "/api/v1/construction-control/"
 CRITERION, GATE = "oe_cc_acceptance_criterion", "oe_cc_hold_gate"
@@ -887,3 +887,9 @@ BODY = {
     f"POST {_ASBUILT}/record-survey": {},
     f"POST {_ASBUILT}/verify": {},
 }
+
+# The record of the first case is in a project only the lead may open.
+READERS = dict.fromkeys(
+    ("POST /api/v1/construction-control/asbuilt/{record_id}/verify",),
+    Reader(("lead",), refused=404, by="rust"),
+)

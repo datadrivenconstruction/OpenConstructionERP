@@ -10,7 +10,15 @@ from typing import Any
 import shipped
 from kit import Case, Intended, Reader, World
 
-TABLES = ["oe_boq_position", "oe_boq_boq", "oe_job_run", "oe_cost_item_usage", "oe_regional_indices", "oe_costs_item", "oe_costs_catalog"]
+TABLES = [
+    "oe_boq_position",
+    "oe_boq_boq",
+    "oe_job_run",
+    "oe_cost_item_usage",
+    "oe_regional_indices",
+    "oe_costs_item",
+    "oe_costs_catalog",
+]
 COSTS = "/api/v1/costs"
 STATS = f"{COSTS}/regions/stats/"
 REGIONS = f"{COSTS}/regions/"
@@ -233,6 +241,11 @@ async def lines(world: World) -> None:
     ):
         row = {"description": " Wand Süd ", "unit": "m3", "unit_rate": "185.50", "metadata": "{}", **values}
         await world.fill("oe_boq_position", id=fixed(f"line {name}"), boq_id=fixed(f"bill {bill}"), **row)
+    # What the standard cases save, one line in every project.
+    row = {"description": "Decke", "unit": "m2", "unit_rate": "40", "metadata": "{}"}
+    for project in ("own", "shared", "company", "foreign", "archived"):
+        bill = await world.fill("oe_boq_boq", project_id=world.projects[project], name="Decken")
+        world.objects[f"position_id_{project}"] = await world.fill("oe_boq_position", boq_id=bill, **row)
 
 
 async def seed(world: World) -> None:
@@ -685,7 +698,9 @@ def new_item(name: str, body: dict, expect: int = 201, **how) -> Case:  # noqa: 
 def from_line(name: str, body: dict | None = None, expect: int = 201, **how) -> Case:  # noqa: ANN003
     how.setdefault("leaves", _ADDED if expect == 201 else {})
     path = f"{COSTS}/from-boq-position/{fixed(f'line {name}')}/"
-    return Case(f"from the line {name}: {sorted(body or {})}", path, method="POST", body=body or {}, expect=expect, **how)
+    return Case(
+        f"from the line {name}: {sorted(body or {})}", path, method="POST", body=body or {}, expect=expect, **how
+    )
 
 
 CASES += [

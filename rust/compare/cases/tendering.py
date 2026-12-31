@@ -4,7 +4,7 @@ import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 TABLES = [
     "oe_contacts_party_review",
@@ -509,7 +509,9 @@ CASES += [
 ONE = PACKAGES + PLAIN
 OWN = PACKAGES + ODD
 CASES += [
-    Case("one package with its bids", ONE, unordered=True, check=lambda body: len(body["bids"]) == body["bid_count"] == 9),
+    Case(
+        "one package with its bids", ONE, unordered=True, check=lambda body: len(body["bids"]) == body["bid_count"] == 9
+    ),
     Case("bids of a package", ONE + "/bids/", check=count(9)),
     Case("one sealed package", PACKAGES + SEALED, by="python"),
     Case("bids of an opened package", PACKAGES + OPENED + "/bids/", by="python"),
@@ -672,3 +674,27 @@ CASES += [
     write("DELETE", "delete no package there is", PACKAGE.format(NONE), expect=404, by="python"),
     *guarded("DELETE", "delete a package", PACKAGE.format(NEW)),
 ]  # fmt: skip
+
+# The record of the first case is in a project only the lead may open.
+READERS = dict.fromkeys(
+    (
+        "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/documents/",
+        "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/bid-files/",
+        "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/documents/",
+        "DELETE /api/v1/bid-management/tenders/main-contract/packages/{package_id}/documents/{link_id}/",
+        "DELETE /api/v1/bid-management/tenders/main-contract/packages/{package_id}/recipients/{recipient_id}",
+        "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/bid-invitations/{invitation_id}/revoke/",
+        "DELETE /api/v1/bid-management/tenders/main-contract/packages/{package_id}/bid-invitations/{invitation_id}/party/",
+        "PUT /api/v1/bid-management/tenders/main-contract/bids/{bid_id}/party/",
+        "DELETE /api/v1/bid-management/tenders/main-contract/bids/{bid_id}/party/",
+        "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/clarifications/{clarification_id}/answer/",
+        "DELETE /api/v1/bid-management/tenders/main-contract/packages/{package_id}/rounds/{round_id}/",
+        "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/addenda/",
+        "POST /api/v1/bid-management/tenders/main-contract/addenda/{addendum_id}/publish/",
+        "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/clarifications/",
+        "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/clarifications/{clarification_id}/promote/",
+        "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/clarifications/{clarification_id}/publish/",
+        "DELETE /api/v1/bid-management/tenders/main-contract/packages/{package_id}",
+    ),
+    Reader(("lead",), refused=404, by="rust"),
+)

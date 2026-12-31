@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 TABLES: list[str] = [
     "oe_acctsync_log",
@@ -110,3 +110,12 @@ CASES += [
     Case("log of no connection", _NONE + "/log", who="lead", expect=404, by="python"),
     Case("connections, no sign-in", _BASE + "connections", who=None, expect=401),
 ]
+
+# The record of the first case is in a project only the lead may open.
+READERS = dict.fromkeys(
+    (
+        "GET /api/v1/accounting-sync/connections/{connection_id}",
+        "GET /api/v1/accounting-sync/connections/{connection_id}/log",
+    ),
+    Reader(("lead",), refused=404),
+)

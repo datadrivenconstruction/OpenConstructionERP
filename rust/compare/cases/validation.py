@@ -4,7 +4,7 @@ import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 REPORT = "oe_validation_report"
 TABLES = [REPORT]
@@ -161,3 +161,9 @@ CASES += [
         by="python",
     ),
 ]
+
+# The record of the first case is in a project only the lead may open.
+READERS = dict.fromkeys(
+    ("GET /api/v1/validation/reports/{report_id}/sarif",),
+    Reader(("lead",), refused=404, by="rust"),
+)

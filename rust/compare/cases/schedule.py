@@ -1766,3 +1766,9 @@ CASES += [
 CASES += [
     as_sent(CASES, "baseline POST: every field", "metadata", "snapshot_data"),
 ]
+
+# The record of the first case is in a project only the lead may open.
+READERS |= dict.fromkeys(
+    ("GET /api/v2/schedules/{schedule_id}/plan-actual",),
+    Reader(("lead",), refused=404, by="rust"),
+)

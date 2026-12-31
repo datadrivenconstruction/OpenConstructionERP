@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 TABLES = ["oe_payment_release_terms", "oe_contracts_contract", "oe_payment_release_invoice", "oe_finance_invoice"]
 ROOT = "/api/v1/payment-release/contracts/{}/terms/"
@@ -190,3 +190,9 @@ WRITES = [
     update("without the permission", KEPT, {}, 403, who="viewer"),
 ]
 CASES += WRITES
+
+# The record of the first case is in a project only the lead may open.
+READERS = dict.fromkeys(
+    ("PATCH /api/v1/payment-release/invoices/{invoice_id}/",),
+    Reader(("lead",), refused=404, by="rust"),
+)

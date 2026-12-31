@@ -326,6 +326,7 @@ async def record_of_each(world: World) -> None:
     """The records the standard cases delete, one of each kind in every project."""
     objects = world.objects
     for param, name in (
+        ("stage", "stage"),
         ("demand", "demand"),
         ("transport", "transport_planned"),
         ("permit", "permit_draft"),
@@ -341,6 +342,7 @@ async def record_of_each(world: World) -> None:
         stage = await world.fill("oe_site_logistics_stage", code="S9", state="planned", **of)
         booked = await world.fill("oe_site_logistics_transport", transport_kind="truck", state="planned", **of)
         for param, table, values in (
+            ("stage", "stage", {"code": "S8", "state": "planned"}),
             ("demand", "media_demand", {"stage_id": stage, "media_kind": "gas"}),
             ("transport", "transport", {"transport_kind": "truck", "state": "planned"}),
             ("permit", "transport_permit", {"transport_id": booked, "permit_kind": "oversize", "state": "draft"}),

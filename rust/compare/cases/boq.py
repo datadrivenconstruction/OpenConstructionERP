@@ -6,7 +6,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import shipped
-from kit import Case, World
+from kit import Case, Reader, World
 
 TABLES = [
     "oe_boq_change_flag",
@@ -446,7 +446,13 @@ async def two_alternatives(add: Seed) -> None:
         await add.line(f"{side}.top", side, ordinal="01", sort_order=1, metadata=top, **header)
     both = {"parent_id": fixed("left.top"), "classification": {"nrm": "2.1", "din276": " 330 "}}
     await add.line(
-        "left.wall", "left", sort_order=2, metadata={"branch_lineage": " wall "}, quantity="10.0", total="100.00", **both
+        "left.wall",
+        "left",
+        sort_order=2,
+        metadata={"branch_lineage": " wall "},
+        quantity="10.0",
+        total="100.00",
+        **both,
     )
     both["parent_id"] = fixed("right.top")
     await add.line(
@@ -944,7 +950,9 @@ REPORTS = bill("flagged", "/exchange-reports/")
 CASES += [
     Case("versions", KEPT, check=lambda body: len(body) == 2),
     Case("one version", KEPT + fixed("version a"), check=lambda body: body["grand_total"] == "1250.50"),
-    Case("version of another bill", bill("base", "/snapshots/") + fixed("version a"), who="lead", expect=404, by="python"),
+    Case(
+        "version of another bill", bill("base", "/snapshots/") + fixed("version a"), who="lead", expect=404, by="python"
+    ),
     Case("versions of a stranger", KEPT, who="stranger", expect=404, by="python"),
     Case("exchange reports", REPORTS, check=lambda body: len(body["items"]) == 2),
     Case("exchange reports, one direction", REPORTS + "?direction=import", check=lambda body: len(body["items"]) == 1),
@@ -963,7 +971,9 @@ ODD = f"{ROOT}/anomalies/?project_id="
 
 def in_force_on(*versions: int):  # noqa: ANN201
     wanted = [fixed(f"dated card {version}") for version in versions]
-    return lambda body: [card["id"] for card in body["items"] if card["in_force"] and card["name"] == "a dated card"] == wanted
+    return lambda body: (
+        [card["id"] for card in body["items"] if card["in_force"] and card["name"] == "a dated card"] == wanted
+    )
 
 
 def card_write(name: str, of: str, action: str, expect: int, leaves: dict[str, int], **how: Any) -> Case:
@@ -1013,18 +1023,35 @@ CASES += [
     card_write("draft changed at once", "draft card", "", 200, CARD_CHANGED, method="PUT", body=DRAFT, together=3),
     card_write("reviewed card changed", "reviewed card", "", 409, {}, method="PUT", body=DRAFT, by="python"),
     card_write("card of nothing changed", "no card", "", 404, {}, method="PUT", body=DRAFT, by="python"),
-    card_write("card changed by a viewer", "draft card", "", 403, {}, method="PUT", body=DRAFT, who="viewer", by="python"),
-    card_write("card changed to no tiers", "draft card", "", 422, {}, method="PUT", body={**DRAFT, "bands": []}, by="python"),
+    card_write(
+        "card changed by a viewer", "draft card", "", 403, {}, method="PUT", body=DRAFT, who="viewer", by="python"
+    ),
+    card_write(
+        "card changed to no tiers", "draft card", "", 422, {}, method="PUT", body={**DRAFT, "bands": []}, by="python"
+    ),
     card_write("new version", "dated card 1", VERSIONS, 201, ADDED, body=NEXT),
     card_write("new version that ends", "dated card 1", VERSIONS, 201, ADDED, body={**NEXT, "valid_to": "2027-01-01"}),
-    card_write("new version twice", "dated card 2", VERSIONS, 201, {"INSERT oe_boq_rate_card": 2}, body=NEXT, again=201),
     card_write(
-        "new versions at once", "dated card 2", VERSIONS, 201, {"INSERT oe_boq_rate_card": 3}, body=NEXT, together=3,
+        "new version twice", "dated card 2", VERSIONS, 201, {"INSERT oe_boq_rate_card": 2}, body=NEXT, again=201
+    ),
+    card_write(
+        "new versions at once",
+        "dated card 2",
+        VERSIONS,
+        201,
+        {"INSERT oe_boq_rate_card": 3},
+        body=NEXT,
+        together=3,
         statuses=(201,),
     ),
     card_write(
-        "new version ends before it starts", "dated card 1", VERSIONS, 422, {},
-        body={**NEXT, "valid_to": "2026-12-31"}, by="python",
+        "new version ends before it starts",
+        "dated card 1",
+        VERSIONS,
+        422,
+        {},
+        body={**NEXT, "valid_to": "2026-12-31"},
+        by="python",
     ),
     card_write("new version of nothing", "no card", VERSIONS, 404, {}, body=NEXT, by="python"),
     card_write("new version by a viewer", "dated card 1", VERSIONS, 403, {}, body=NEXT, who="viewer", by="python"),
@@ -1034,7 +1061,6 @@ CASES += [
     card_write("card of nothing withdrawn", "no card", WITHDRAW, 404, {}, who="lead", by="python"),
     card_write("card withdrawn by a viewer", "dated card 1", WITHDRAW, 403, {}, who="viewer", by="python"),
 ]
-
 
 
 def against(left: str, right: str) -> str:
@@ -1070,10 +1096,18 @@ CASES += [
         who="admin",
         check=lambda b: len(b["resources"]) == 4 and b["default_vendor_name"] == "Stahl AG",
     ),
-    Case("no supplier suggested", supplier("sourced.bare"), who="admin", check=lambda b: b["default_vendor_id"] is None),
+    Case(
+        "no supplier suggested", supplier("sourced.bare"), who="admin", check=lambda b: b["default_vendor_id"] is None
+    ),
     Case("a supplier id in capitals", supplier("sourced.odd"), who="admin", by="python"),
     Case("suppliers of a foreign position", supplier("sourced.line"), expect=404, by="python"),
-    Case("suppliers of no position", f"{ROOT}/positions/{NOTHING}/suggested-supplier", expect=404, who="admin", by="python"),
+    Case(
+        "suppliers of no position",
+        f"{ROOT}/positions/{NOTHING}/suggested-supplier",
+        expect=404,
+        who="admin",
+        by="python",
+    ),
     Case("suppliers without the permission", supplier("sourced.line"), expect=403, who="nobody"),
 ]
 
@@ -1099,3 +1133,12 @@ CASES += [
     saving("layout saved by a viewer", who="viewer", expect=403),
     saving("layout of a foreign bill", who="stranger", expect=404),
 ]
+
+# The record of the first case is in a project only the lead may open.
+READERS = dict.fromkeys(
+    (
+        "POST /api/v1/boq/rate-cards/{card_id}/withdraw/",
+        "DELETE /api/v1/boq/boq-layouts/{layout_id}/",
+    ),
+    Reader(("lead",), refused=404),
+)

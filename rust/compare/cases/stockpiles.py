@@ -217,11 +217,15 @@ async def seed(world: World) -> None:
         )
     world.objects |= {"survey_id_shared": SURVEYS[2], "survey_id_foreign": SURVEYS[5]}
     world.objects |= {"stockpile_id_shared": BARE, "stockpile_id_foreign": FOREIGN}
+    world.objects |= {"adjustment_id_shared": ID.format(81), "adjustment_id_foreign": ELSEWHERE}
     for number, place in enumerate(("own", "company", "archived"), 60):
         await pile(world, ID.format(number), place, "SP-900")
         world.objects[f"survey_id_{place}"] = ID.format(number + 10)
         world.objects[f"stockpile_id_{place}"] = ID.format(number)
         await survey(world, ID.format(number + 10), ID.format(number), place, 5, number)
+        world.objects[f"adjustment_id_{place}"] = proposal_id = ID.format(number + 25)
+        of = {"id": proposal_id, "project_id": world.projects[place]}
+        await adjustment(world, ID.format(number + 10), ID.format(number), 1, **of)
     # A measured tonnage that is the book stock, for "nothing to adjust".
     await pile(world, ID.format(80), "own", "SP-901")
     await survey(world, ID.format(90), ID.format(80), "own", 5, 90, **compared("158.500", "0.00", "0.00"))
@@ -566,7 +570,7 @@ CASES += [
     cancel("an open proposal", ID.format(81), 200),
     cancel("an open proposal, German", ID.format(81), 200, headers={"Accept-Language": "de"}),
     cancel("twice", ID.format(81), 200, again=409),
-    cancel("of nothing", ID.format(99), 404),
+    cancel("of nothing", ID.format(99), 404, by="python"),
     cancel("by a viewer", ID.format(81), 403, who="viewer"),
     cancel("by a stranger", ID.format(81), 404, who="stranger"),
 ]

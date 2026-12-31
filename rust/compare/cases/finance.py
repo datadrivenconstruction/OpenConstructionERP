@@ -5,11 +5,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from kit import (
-    Case,
-    World,
-    as_sent,
-)
+from kit import Case, Reader, World, as_sent
 
 ID = "8a6f0000-0000-4000-8000-{:012}"
 APART = ID.format(950)
@@ -1967,3 +1963,15 @@ CASES += [
 CASES += [
     as_sent(CASES, "account: every field", "metadata"),
 ]
+
+# The record of the first case is in a project only the lead may open.
+READERS = dict.fromkeys(
+    (
+        "POST /api/v1/finance/invoices/{invoice_id}/record-payment/",
+        "PATCH /api/v1/finance/payment-runs/{run_id}/items/{item_id}",
+        "DELETE /api/v1/finance/payment-runs/{run_id}/items/{item_id}",
+        "POST /api/v1/finance/payment-runs/{run_id}/approve/",
+        "POST /api/v1/finance/payment-runs/{run_id}/cancel/",
+    ),
+    Reader(("lead",), refused=404),
+)

@@ -8,7 +8,7 @@ from decimal import Decimal
 from typing import Any
 
 import shipped
-from kit import Case, World
+from kit import Case, Reader, World
 
 API = "/api/v1/payroll/"
 BATCH = f"{API}batches/"
@@ -336,3 +336,9 @@ CASES += [
     without("taken off twice", off(DRAFT, PAID, 60), again=404),
 ]
 CASES += shipped.cases("/api/v1/payroll/rule-profiles/", who="manager")
+
+# The record of the first case is in a project only the lead may open.
+READERS = dict.fromkeys(
+    ("GET /api/v1/payroll/periods/{period_id}",),
+    Reader(("lead",), refused=404, by="rust"),
+)

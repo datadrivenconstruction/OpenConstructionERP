@@ -7,14 +7,7 @@ from typing import Any
 
 from generated.subcontractors import CASES as WRITTEN
 from generated.subcontractors import ROWS
-from kit import (
-    UNKNOWN,
-    Case,
-    World,
-    as_sent,
-    changed_rules,
-    put,
-)
+from kit import UNKNOWN, Case, Reader, World, as_sent, changed_rules, put
 
 ROOT = "/api/v1/subcontractors/"
 AGREEMENTS = ROOT + "agreements/"
@@ -2493,3 +2486,21 @@ CASES += [
     post("compute without the right", COMPUTE + "?period=2026-01", expect=403, who="ann", leaves={}),
 ]
 CASES += changed_rules("subcontract_pay_app", PAYMENTS, method="POST", body=CLAIMED, expect=201, who="lead")
+
+# The record of the first case is in a project only the lead may open.
+READERS = dict.fromkeys(
+    (
+        "PATCH /api/v1/subcontractors/changes/{change_id}",
+        "POST /api/v1/subcontractors/changes/{change_id}/mark-billed/",
+        "PATCH /api/v1/subcontractors/payment-applications/{payment_id}",
+        "PATCH /api/v1/subcontractors/payment-application-lines/{line_id}/quantities",
+        "POST /api/v1/subcontractors/payment-applications/{payment_id}/approve-foreman",
+        "POST /api/v1/subcontractors/payment-applications/{payment_id}/reject",
+        "DELETE /api/v1/subcontractors/agreements/{agreement_id}",
+        "POST /api/v1/subcontractors/agreements/{agreement_id}/dismiss-twin/",
+        "PUT /api/v1/subcontractors/agreements/{agreement_id}/terms",
+        "PATCH /api/v1/subcontractors/work-packages/{wp_id}",
+        "PATCH /api/v1/subcontractors/payment-application-lines/{line_id}",
+    ),
+    Reader(("lead",), refused=404, by="rust"),
+)

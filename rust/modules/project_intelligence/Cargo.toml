@@ -1,5 +1,5 @@
 [package]
-name = "oe-mod-project-intelligence"
+name = "oe-mod-project_intelligence"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
