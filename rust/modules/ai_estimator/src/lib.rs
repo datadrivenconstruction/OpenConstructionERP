@@ -1,8 +1,9 @@
-//! The AI estimator: a run, its work groups and its timeline, as stored. Everything that asks a
-//! model, matches or writes stays with Python.
+//! The AI estimator: a run, its work groups and its timeline, as stored, and a person's edit of a
+//! group. Everything that asks a model or matches stays with Python.
 
 use std::collections::BTreeMap;
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
     stored::{Fraction, Id, Record, Stored, failed, plain},
@@ -33,6 +34,17 @@ pub fn module() -> Module {
         .get("list_groups", "/api/v1/ai-estimator/runs/{run_id}/groups", read, State::On, list_groups)
         .get("get_group", "/api/v1/ai-estimator/runs/{run_id}/groups/{group_id}", read, State::On, get_group)
         .get("get_steps", "/api/v1/ai-estimator/runs/{run_id}/steps", read, State::On, get_steps)
+        .write_body(
+            "update_group",
+            Method::PATCH,
+            "/api/v1/ai-estimator/runs/{run_id}/groups/{group_id}",
+            Access::NoProject {
+                permission: Some("ai_estimator.run"),
+                reason: "the handler checks the project the run belongs to",
+            },
+            State::On,
+            write::group,
+        )
 }
 
 /// The run of the path, after its project is checked.
@@ -292,6 +304,9 @@ macro_rules! groups {
         )
     };
 }
+
+// Below the macros it uses.
+mod write;
 
 #[derive(Serialize)]
 struct Summary {
@@ -574,13 +589,17 @@ struct Detail {
 
 async fn get_group(ctx: Ctx, user: Principal) -> Outcome {
     let run = run_of(&ctx, &user).await?;
-    let mut group: Group = sqlx::query_as(groups!("r.id = $1 AND r.run_id = $2"))
+    let group: Group = sqlx::query_as(groups!("r.id = $1 AND r.run_id = $2"))
         .bind(ctx.id("group_id")?)
         .bind(run)
         .fetch_optional(&ctx.pool)
         .await
         .map_err(failed)?
         .ok_or(UNSURE)?;
+    detail(group)
+}
+
+fn detail(mut group: Group) -> Result<Reply, Stop> {
     let meta = std::mem::take(&mut group.metadata.0);
     let assumptions = match meta.get("assumptions") {
         Some(Value::Array(items)) => {

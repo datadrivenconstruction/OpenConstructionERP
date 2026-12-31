@@ -214,3 +214,31 @@ CASES += shipped.cases(
     "/api/v1/ai-estimator/catalogues",
     "/api/v1/ai-estimator/project-types",
 )
+
+GROUP_ROUTE = ROOT + "{run_id}/groups/{group_id}"
+BASE |= {"PATCH " + GROUP_ROUTE: group(RUN, GROUP_A)}
+BODY = {"PATCH " + GROUP_ROUTE: {"notes": "geprüft"}}
+
+
+def regroup(name: str, body: Any, row: str = GROUP_A, of: str = RUN, **how: Any) -> Case:
+    return Case(name, group(of, row), method="PATCH", body=body, **how)
+
+
+CASES += [
+    regroup("texts and quantities", {"description": " Wände Ü ", "chosen_unit": "m2", "notes": "",
+                                     "quantities": {"area_m2": 12, "volume_m3": 2.5}, "extra": 1}),
+    regroup("nothing to edit", {}, leaves={}),
+    regroup("nulls only", {"description": None, "status": None, "candidate_id": None}, leaves={}),
+    regroup("another candidate", {"candidate_id": "c1"}, check=lambda b: b["status"] == "overridden"),
+    regroup("a candidate and a status", {"candidate_id": "c1", "status": "tbd"}),
+    regroup("a candidate that is none of the group", {"candidate_id": "zz"}, expect=400, by="python"),
+    regroup("a group skipped", {"status": "skipped"}),
+    regroup("a decision set by hand", {"status": "confirmed"}, expect=400, by="python"),
+    regroup("no such status", {"status": "done"}, expect=422, by="python"),
+    regroup("an unknown group", {"notes": "x"}, row=UNKNOWN, expect=404, by="python"),
+    regroup("a group of another run", {"notes": "x"}, row=FOREIGN_GROUP, expect=404, by="python"),
+    regroup("a group of others", {"notes": "x"}, row=FOREIGN_GROUP, of=FOREIGN, who="stranger", expect=404),
+    regroup("edited by a role without the permission", {"notes": "x"}, who="nobody", expect=403, leaves={}),
+    regroup("edited twice", {"notes": "x"}, again=200),
+    regroup("edited four times at once", {"notes": "x"}, together=4),
+]
