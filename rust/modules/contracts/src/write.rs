@@ -63,7 +63,7 @@ const DOC_ROLES: [&str; 15] = [
     "other",
 ];
 
-fn done(change: Change, reply: Reply) -> Written {
+pub(crate) fn done(change: Change, reply: Reply) -> Written {
     let history = History::Silent("Python logs no activity for these records");
     change.done(reply, history, Events::Silent("and publishes no event"))
 }

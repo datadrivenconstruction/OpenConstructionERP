@@ -4,6 +4,7 @@
 
 mod breakdown;
 mod note;
+mod parties;
 mod payment;
 mod plan;
 mod plan_rules;
@@ -288,6 +289,30 @@ fn writes(module: Module) -> Module {
             delete,
             State::On,
             write::delete_contract_line,
+        )
+        .write_body(
+            "create_contract_party",
+            post.clone(),
+            "/api/v1/contracts/contracts/{contract_id}/parties",
+            create,
+            State::On,
+            parties::create,
+        )
+        .write_body(
+            "update_contract_party",
+            patch.clone(),
+            "/api/v1/contracts/contracts/parties/{party_id}",
+            update,
+            State::On,
+            parties::update,
+        )
+        .write(
+            "delete_contract_party",
+            remove.clone(),
+            "/api/v1/contracts/contracts/parties/{party_id}",
+            delete,
+            State::On,
+            parties::delete,
         )
         .write_body(
             "create_contract_milestone",

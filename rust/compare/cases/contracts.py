@@ -435,6 +435,7 @@ async def to_write(world: World) -> None:
             "security_id": ("security", {**security, "metadata": '{"a": 1}'}),
             "eot_id": ("eot_claim", {**extension, "eot_number": "EOT-0007", "status": "draft"}),
             "milestone_id": ("milestone", {"code": "W-1", "name": "Rohbau"}),
+            "party_id": ("party", {"party_role": "other", "display_name": "Büro", "contact_details": '{"a": 1}'}),
             "claim_id": ("progress_claim", {**nothing, "claim_number": "PC-0004", "status": "draft"}),
             "account_id": ("final_account", {**final, "status": "draft", "notes": "offen"}),
             "schedule_id": ("retention_schedule", {"accrual_rule": "{}", "release_rule": '{"a": 1}'}),
@@ -2387,3 +2388,53 @@ CASES += [
     ),
     note("note without the right", {"note": "neu"}, 403, who="viewer"),
 ]
+
+# ── The party register ───────────────────────────────────────────────────
+
+_PARTIES = f"{CONTRACTS}/{{contract_id}}/parties"
+_PARTY_ONE = f"{CONTRACTS}/parties/{{party_id}}"
+_NEW_PARTIES = f"{_NESTED}/parties"
+_PARTY = {
+    "contract_id": _WC,
+    "party_role": " guarantor ",
+    "party_type": "external",
+    "party_id": None,
+    "display_name": " Bürgschaft & Söhne ",
+    "is_primary": True,
+    "contact_details": {"z": 1, "a": "ü"},
+    "metadata": {"zz": 2, "a": None},
+}
+_PARTY_CHANGE = {name: value for name, value in _PARTY.items() if name not in ("contract_id", "party_id")}
+RECORDS |= {f"PATCH {_PARTY_ONE}": True, f"DELETE {_PARTY_ONE}": True}
+BASE |= {
+    f"POST {_PARTIES}": _NEW_PARTIES,
+    f"PATCH {_PARTY_ONE}": f"{CONTRACTS}/parties/{{party_id_shared}}",
+    f"DELETE {_PARTY_ONE}": f"{CONTRACTS}/parties/{{party_id_shared}}",
+}
+BODY |= {f"POST {_PARTIES}": {"contract_id": _WC}, f"PATCH {_PARTY_ONE}": {"display_name": "neu"}}
+
+WRITES_OF_PARTIES = [
+    *created(_PARTIES.replace("{contract_id}", _WC), "party", _PARTY, {"party_role": "owner"}),
+    *outside(f"{CONTRACTS}/{{of}}/parties", "party", {}),
+    post("another contract in the path", f"{_OTHER}/parties", {"contract_id": _WC}, "party", 400, by="python"),
+    post("a name too long", _NEW_PARTIES, {"contract_id": _WC, "display_name": "x" * 501}, "party", 422, by="python"),
+    post("details of null", _NEW_PARTIES, {"contract_id": _WC, "contact_details": None}, "party", 422, by="python"),
+    post("without the right", _NEW_PARTIES, {"contract_id": _WC}, "party", 403, who="viewer"),
+    *altered(f"{CONTRACTS}/parties", "party_id", "party", _PARTY_CHANGE, {"party_type": "company"}),
+    patch(
+        "a party linked",
+        f"{CONTRACTS}/parties/{{party_id_shared}}",
+        {"party_type": "contact", "party_id": UNKNOWN},
+        "party",
+    ),
+    patch(
+        "metadata of null",
+        f"{CONTRACTS}/parties/{{party_id_shared}}",
+        {"metadata": None},
+        "party",
+        422,
+        by="python",
+    ),
+    *removed(f"{CONTRACTS}/parties", "party_id", "party"),
+]
+CASES += WRITES_OF_PARTIES
