@@ -23,3 +23,6 @@ oe-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sqlx.workspace = true
+
+[build-dependencies]
+serde_json.workspace = true

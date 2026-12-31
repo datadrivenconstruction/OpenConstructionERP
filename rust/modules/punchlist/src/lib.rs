@@ -1,4 +1,5 @@
-//! The punch list: the items of a project, one item, its merge audit and the summary of a project.
+//! The punch list: the items of a project, one item, its merge audit, the summary of a project and the
+//! photo rules.
 
 use http::StatusCode;
 use oe_core::{
@@ -11,6 +12,7 @@ use serde_json::Value;
 
 mod audit;
 mod summary;
+mod validate;
 
 #[must_use]
 pub fn module() -> Module {
@@ -24,6 +26,7 @@ pub fn module() -> Module {
         .reading(|ctx| Filter::read(ctx).map(drop))
         .get("detail", "/api/v1/punchlist/items/{item_id}", by_id, State::On, detail)
         .get("summary", "/api/v1/punchlist/summary/", of_project, State::On, summary::summary)
+        .get("validate_punchlist", "/api/v1/punchlist/validate/", of_project, State::On, validate::validate)
         .get("merge_audit", "/api/v1/punchlist/items/{item_id}/merge-audit/", by_id, State::On, audit::merge_audit)
         .reading(|ctx| audit::page(ctx).map(drop))
 }

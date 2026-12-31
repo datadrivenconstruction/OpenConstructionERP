@@ -230,3 +230,12 @@ CASES = [
         before=add_late(NOON, due_date=datetime(2026, 6, 1, 12, tzinfo=UTC)),
     ),
 ]
+
+VALIDATE = ROOT + "validate/?project_id={shared}"
+CASES += [
+    Case("the photo rules", VALIDATE, check=lambda body: body["checked"] > 0),
+    Case("the photo rules, German", VALIDATE, headers={"Accept-Language": "de"}),
+    Case("the photo rules of a foreign project", ROOT + "validate/?project_id={foreign}", who="stranger", expect=404),
+    Case("the photo rules, an outsider", VALIDATE, who="stranger", expect=404),
+    Case("the photo rules, no sign-in", VALIDATE, who=None, expect=401),
+]
