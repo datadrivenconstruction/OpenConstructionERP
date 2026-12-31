@@ -1,7 +1,8 @@
-//! Bills of quantities: the reads behind the bill list, the editor and its side panels, and the writes
-//! that publish no event.
+//! Bills of quantities: the reads behind the bill list, the editor and its side panels, and part of
+//! its writes.
 
 mod access;
+mod bill_writes;
 mod bills;
 mod branches;
 mod cards;
@@ -15,6 +16,7 @@ mod layouts;
 mod links;
 mod log;
 mod lookup;
+mod markup_writes;
 mod markups;
 mod panels;
 mod positions;

@@ -5,7 +5,7 @@
 use http::Method;
 use oe_core::{Access, Change, Events, History, Module, Reply, Rule, State, Stop, Written};
 
-use crate::{cards, columns, edit, flags, layouts, remove, state};
+use crate::{bill_writes, cards, columns, edit, flags, layouts, markup_writes, remove, state};
 
 /// The project is found through the row in the path, and checked by the handler.
 const fn by_row(permission: &'static str) -> Access {
@@ -18,7 +18,28 @@ const fn by_row(permission: &'static str) -> Access {
 pub(crate) fn declare(module: Module) -> Module {
     let update = by_row("boq.update");
     let of_project = Access::Project { permission: Some("boq.update"), rule: Rule::Shared };
+    // No archived project, as `_verify_project_owner_for_boq`.
+    let new_bill = Access::ProjectInBody { permission: Some("boq.create"), rule: Rule::Live };
+    let markups = "/api/v1/boq/boqs/{boq_id}/markups/";
+    let markup = "/api/v1/boq/boqs/{boq_id}/markups/{markup_id}";
+    let bill = "/api/v1/boq/boqs/{boq_id}";
+    // The author of a bill removes it without the right, so the handler looks at both.
+    let own = Access::NoProject { permission: None, reason: "the handler checks the project and the author" };
     module
+        .write_body("create_boq", Method::POST, "/api/v1/boq/boqs/", new_bill, State::On, bill_writes::create)
+        .write_body("update_boq", Method::PATCH, bill, update, State::On, bill_writes::update)
+        .write("delete_boq", Method::DELETE, bill, own, State::On, bill_writes::delete)
+        .write_body(
+            "create_section",
+            Method::POST,
+            "/api/v1/boq/boqs/{boq_id}/sections/",
+            update,
+            State::On,
+            bill_writes::section,
+        )
+        .write_body("add_markup", Method::POST, markups, update, State::On, markup_writes::add)
+        .write_body("update_markup", Method::PATCH, markup, update, State::On, markup_writes::update)
+        .write("delete_markup", Method::DELETE, markup, by_row("boq.delete"), State::On, markup_writes::delete)
         .write_body(
             "update_rate_card",
             Method::PUT,

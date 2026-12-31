@@ -153,9 +153,18 @@ struct Told<'a> {
 
 /// The answer of a write that returns the bill itself, read on the connection of the write.
 pub(crate) async fn told(db: &mut PgConnection, bill: &str) -> Outcome {
+    told_with(db, bill, None).await
+}
+
+/// The same with the metadata as the write holds it, where Python does not read it again.
+pub(crate) async fn told_with(db: &mut PgConnection, bill: &str, metadata: Option<Fields>) -> Outcome {
     let row: Option<Row> = sqlx::query_as(rows!("b.id = $1")).bind(bill).fetch_optional(db).await?;
     let row = row.ok_or(Stop::Forward("the bill is gone"))?;
-    let head = Head { created_by: row.created_by.as_deref(), branch_of_id: row.branch_of_id.as_deref(), ..row.head()? };
+    let mut head =
+        Head { created_by: row.created_by.as_deref(), branch_of_id: row.branch_of_id.as_deref(), ..row.head()? };
+    if let Some(metadata) = metadata {
+        head.metadata = metadata;
+    }
     Reply::json(&Told { tax_included_in_prices: head.tax_included(), head })
 }
 

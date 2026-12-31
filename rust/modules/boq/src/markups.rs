@@ -46,6 +46,20 @@ const ROWS: &str = concat!(
     " AS updated FROM oe_boq_markup WHERE boq_id = ANY($1) ORDER BY sort_order, created_at"
 );
 
+const ONE: &str = concat!(
+    "SELECT id, boq_id, name, markup_type, category, percentage, fixed_amount, apply_to, sort_order, is_active, ",
+    "scope_position_id, overrides_id, metadata::text AS metadata, ",
+    moment!("created_at"),
+    " AS created, ",
+    moment!("updated_at"),
+    " AS updated FROM oe_boq_markup WHERE id = $1"
+);
+
+/// One line, read on the connection of a write.
+pub(crate) async fn one(db: &mut sqlx::PgConnection, markup: &str) -> Result<Row, Stop> {
+    Ok(sqlx::query_as(ONE).bind(markup).fetch_one(db).await?)
+}
+
 /// The markup lines of these bills, each bill's in its own order.
 pub async fn read(pool: &Db, bills: &[&str]) -> Result<Vec<Row>, Stop> {
     Ok(sqlx::query_as(ROWS).bind(bills).fetch_all(pool).await?)
@@ -188,7 +202,7 @@ fn threshold(metadata: &Fields) -> Result<Option<Num>, Stop> {
 }
 
 /// The rate card of a banded line, lowest ceiling first. Entries that cannot be read are left out.
-fn bands(metadata: &Fields) -> Result<Vec<(Option<Num>, Num)>, Stop> {
+pub(crate) fn bands(metadata: &Fields) -> Result<Vec<(Option<Num>, Num)>, Stop> {
     if ["rounding_step", "minimum_amount"].iter().any(|key| metadata.get(*key).is_some_and(truthy)) {
         return Err(Stop::Forward("a rate card with a minimum or a rounding step"));
     }

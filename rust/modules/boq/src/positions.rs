@@ -72,6 +72,12 @@ macro_rules! rows {
     };
 }
 
+/// One line, read on the connection of a write.
+pub(crate) async fn read(db: &mut sqlx::PgConnection, id: &str) -> Result<Position, Stop> {
+    let row = sqlx::query_as::<_, Row>(rows!("WHERE id = $1")).bind(id).fetch_one(db).await?;
+    Position::new(row)
+}
+
 /// Hand over every line of a bill in its order. No line is kept here.
 pub async fn each(pool: &Db, bill: &str, mut take: impl FnMut(Position) -> Result<(), Stop>) -> Result<(), Stop> {
     let rows = sqlx::query_as::<_, Row>(rows!("WHERE boq_id = $1 ORDER BY sort_order, ordinal")).bind(bill).fetch(pool);

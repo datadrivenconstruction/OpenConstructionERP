@@ -302,6 +302,7 @@ async def seed(world: World) -> None:
     await two_alternatives(add)
     await suggestions(add)
     await cards_in_force(add)
+    await priced_to_change(add)
     await world.db.execute("ANALYZE oe_boq_position")
 
 
@@ -517,6 +518,22 @@ async def rows_to_write(add: Seed) -> None:
         "status": "open",
     }
     await add.world.fill("oe_boq_branch", id=fixed("open branch"), **branch)
+
+
+async def priced_to_change(add: Seed) -> None:
+    """The bills and markup lines that the writes of bills and markups change."""
+    ann = add.world.people["ann"]
+    await add.bill("priced", "mine", metadata={"zz": 1, "a": {"k": True}})
+    await add.line("priced.head", "priced", ordinal="01", unit="section", quantity="0", unit_rate="0", total="0")
+    await add.line("priced.line", "priced", ordinal="01.001", parent_id=fixed("priced.head"))
+    await add.markup("plain", "priced", percentage="10.0")
+    await add.markup("banded", "priced", markup_type="banded", metadata={"bands": [{"percentage": 1}]})
+    await add.markup("carded", "priced", metadata={"rate_card": {"id": "x"}, "note": "n"})
+    await add.markup("scoped", "priced", scope_position_id=fixed("priced.head"))
+    await add.markup("last", "priced", apply_to="final_price", percentage="2.0")
+    await add.bill("authored", "mine", created_by=ann)
+    await add.line("authored.line", "authored")
+    await add.markup("authored.markup", "authored", percentage="3.0")
 
 
 def refused(name: str, path: str, expect: int = 404, **how: Any) -> Case:
@@ -1142,3 +1159,183 @@ READERS = dict.fromkeys(
     ),
     Reader(("lead",), refused=404),
 )
+
+NEW_BILL = f"{ROOT}/boqs/"
+PRICED = bill("priced")
+MARKUPS = bill("priced", "/markups/")
+SECTIONS = bill("priced", "/sections/")
+
+
+def markup_path(name: str, of: str = "priced") -> str:
+    return bill(of, f"/markups/{fixed(name)}")
+
+
+def change(name: str, path: str, expect: int, method: str = "POST", who: str = "ann", **how: Any) -> Case:
+    """A write that Rust answers when it succeeds and Python words when it refuses."""
+    how.setdefault("by", "rust" if expect < 300 else "python")
+    if expect >= 300:
+        how.setdefault("leaves", {})
+    return Case(name, path, method=method, expect=expect, who=who, **how)
+
+
+def new_bill(title: str, expect: int = 201, who: str = "ann", **body: Any) -> Case:
+    how = {key: body.pop(key) for key in ("by", "again", "together", "statuses") if key in body}
+    return change(title, NEW_BILL, expect, who=who, body={"project_id": "{mine}", "name": "Tender", **body}, **how)
+
+
+BODY = {
+    "POST " + NEW_BILL: {"project_id": "{project_id}", "name": "Tender"},
+}
+
+CASES += [
+    new_bill(
+        "a bill started",
+        name="  Tender & annex ",
+        description=" Phase 1 ",
+        estimate_type="detailed",
+        base_date="2026-Q2",
+        tax_date="2026-03-15",
+        tax_rate=None,
+    ),
+    new_bill("a bill with nulls", estimate_type=None, base_date=None, tax_date="", unknown=1),
+    new_bill("a bill started twice", again=201),
+    new_bill("bills started at once", together=3, statuses=(201,)),
+    new_bill("a bill with a tag", name="<b>x</b>", by="python"),
+    new_bill("a bill with no name", 422, name="  "),
+    new_bill("a bill with a tax rate", 422, tax_rate=19),
+    new_bill("a bill with a tax date nobody reads", 422, tax_date="soon"),
+    new_bill("a bill of no project", 404, project_id=NOTHING),
+    new_bill("a bill by a stranger", 403, who="stranger"),
+    change(
+        "a bill changed",
+        PRICED,
+        200,
+        "PATCH",
+        body={
+            "name": " New name ",
+            "description": "",
+            "status": "final",
+            "metadata": {"b": 2, "a": 1},
+            "tax_included_in_prices": True,
+            "estimate_type": "budget",
+            "base_date": "2026-03",
+            "tax_date": None,
+        },
+    ),
+    change("only the tax flag", PRICED, 200, "PATCH", body={"tax_included_in_prices": False}),
+    change("a bill not changed", PRICED, 200, "PATCH", body={}, leaves={}),
+    change("a bill changed to the same", PRICED, 200, "PATCH", body={"name": "priced"}, again=200),
+    change("a bill changed at once", PRICED, 200, "PATCH", body={"name": "n"}, together=3, statuses=(200,)),
+    change("the name of a locked bill", bill("base"), 200, "PATCH", body={"name": "n"}),
+    change("the state of a locked bill", bill("base"), 409, "PATCH", body={"status": "draft"}),
+    change("an unknown state", PRICED, 422, "PATCH", body={"status": "open"}),
+    change("no such bill changed", f"{NEW_BILL}{NOTHING}", 404, "PATCH", body={"name": "n"}),
+    change("a bill changed by a stranger", PRICED, 404, "PATCH", who="stranger", body={"name": "n"}),
+    change("a bill removed by its author", bill("authored"), 204, "DELETE"),
+    change("a bill removed by an administrator", PRICED, 204, "DELETE", who="admin"),
+    change("a bill removed twice", bill("authored"), 204, "DELETE", again=404),
+    change("a bill removed at once", bill("authored"), 204, "DELETE", together=3, statuses=(204, 404)),
+    change("a bill removed with the right", PRICED, 204, "DELETE", by="python"),
+    change("a locked bill removed", bill("base"), 409, "DELETE", who="admin"),
+    change("another's bill removed by a viewer", PRICED, 403, "DELETE", who="viewer"),
+    change("a bill removed by a stranger", bill("authored"), 404, "DELETE", who="stranger"),
+    change("no such bill removed", f"{NEW_BILL}{NOTHING}", 404, "DELETE", who="admin"),
+    change(
+        "a section added",
+        SECTIONS,
+        201,
+        body={"ordinal": " 02 ", "description": "Roof", "metadata": {"zz": 1, "a": 2}},
+    ),
+    change("a section below a section", SECTIONS, 201, body={"ordinal": "01.02", "parent_id": fixed("priced.head")}),
+    change("a section twice", SECTIONS, 201, body={"ordinal": "03"}, again=409),
+    change("a section with a taken place", SECTIONS, 409, body={"ordinal": "01"}, by="rust"),
+    change("a section below a line elsewhere", SECTIONS, 422, body={"ordinal": "9", "parent_id": fixed("wall")}),
+    change("a section without a place", SECTIONS, 422, body={"description": "x"}),
+    change("a section in a locked bill", bill("base", "/sections/"), 409, body={"ordinal": "9"}),
+    change("a section by a stranger", SECTIONS, 404, who="stranger", body={"ordinal": "9"}),
+    change("a section in no bill", f"{NEW_BILL}{NOTHING}/sections/", 404, body={"ordinal": "9"}),
+    change(
+        "a markup added",
+        MARKUPS,
+        201,
+        body={
+            "name": " Profit ",
+            "category": "profit",
+            "percentage": 7.5,
+            "fixed_amount": "12.50",
+            "apply_to": "cumulative",
+            "sort_order": 40,
+            "is_active": False,
+            "metadata": {"zz": 1, "a": 2, "rate_card": {"id": "y"}},
+        },
+    ),
+    change("a markup with defaults", MARKUPS, 201, body={"name": "Overhead"}),
+    change("a markup with whole numbers", MARKUPS, 201, body={"name": "x", "percentage": 10, "fixed_amount": 5}),
+    change(
+        "a discount on the offer",
+        MARKUPS,
+        201,
+        body={"name": "Rebate", "category": "tender_adjustment", "percentage": -3},
+    ),
+    change(
+        "a markup inside a section",
+        MARKUPS,
+        201,
+        body={"name": "x", "scope_position_id": fixed("priced.head"), "overrides_id": fixed("plain")},
+    ),
+    change(
+        "a banded markup",
+        MARKUPS,
+        201,
+        body={"name": "Bond", "markup_type": "banded", "metadata": {"bands": [{"up_to": 100, "percentage": 2}]}},
+    ),
+    change("a markup added twice", MARKUPS, 201, body={"name": "x"}, again=201),
+    change("a banded markup without bands", MARKUPS, 422, body={"name": "x", "markup_type": "banded"}),
+    change("a negative markup", MARKUPS, 422, body={"name": "x", "percentage": -1}),
+    change("a markup over the range", MARKUPS, 422, body={"name": "x", "percentage": 100.5}),
+    change("a negative sum", MARKUPS, 422, body={"name": "x", "fixed_amount": -1}),
+    change("an override without a scope", MARKUPS, 422, body={"name": "x", "overrides_id": fixed("plain")}, by="rust"),
+    change(
+        "a scope in another bill",
+        MARKUPS,
+        422,
+        body={"name": "x", "scope_position_id": fixed("wall")},
+        by="rust",
+    ),
+    change("a markup in a locked bill", bill("base", "/markups/"), 409, body={"name": "x"}),
+    change("a markup by a stranger", MARKUPS, 404, who="stranger", body={"name": "x"}),
+    change(
+        "a markup changed",
+        markup_path("plain"),
+        200,
+        "PATCH",
+        body={
+            "name": "Site overhead",
+            "category": "insurance",
+            "percentage": 12,
+            "fixed_amount": "1.25",
+            "apply_to": "subtotal",
+            "sort_order": 3,
+            "is_active": False,
+            "metadata": {"b": 2, "a": 1},
+        },
+    ),
+    change("a markup moved into a section", markup_path("plain"), 200, "PATCH", body={"scope_position_id": fixed("priced.head")}),
+    change("a markup taken out of its section", markup_path("scoped"), 200, "PATCH", body={"scope_position_id": None}),
+    change("a markup not changed", markup_path("plain"), 200, "PATCH", body={}, leaves={}),
+    change("a markup changed to the same", markup_path("plain"), 200, "PATCH", body={"name": "plain"}, again=200),
+    change("a markup changed at once", markup_path("plain"), 200, "PATCH", body={"name": "n"}, together=3, statuses=(200,)),
+    change("a banded markup changed", markup_path("banded"), 200, "PATCH", body={"metadata": {"note": "n"}}),
+    change("tiers of a line with a card", markup_path("carded"), 200, "PATCH", body={"metadata": {"bands": []}}, by="python"),
+    change("a markup overrides itself", markup_path("scoped"), 422, "PATCH", body={"overrides_id": fixed("scoped")}, by="rust"),
+    change("a markup made negative", markup_path("plain"), 422, "PATCH", body={"percentage": -1}),
+    change("a markup of another bill changed", markup_path("plain", "moving"), 404, "PATCH", body={"name": "n"}, by="rust"),
+    change("no such markup changed", markup_path("no markup"), 404, "PATCH", body={"name": "n"}, by="rust"),
+    change("a markup changed by a stranger", markup_path("plain"), 404, "PATCH", who="stranger", body={"name": "n"}),
+    change("a markup removed", markup_path("plain"), 204, "DELETE"),
+    change("a markup removed twice", markup_path("plain"), 204, "DELETE", again=404),
+    change("a markup removed at once", markup_path("plain"), 204, "DELETE", together=3, statuses=(204, 404)),
+    change("a markup of another bill removed", markup_path("plain", "moving"), 404, "DELETE", by="rust"),
+    change("a markup removed by a viewer", markup_path("plain"), 403, "DELETE", who="viewer"),
+    change("a markup removed by a stranger", markup_path("plain"), 404, "DELETE", who="stranger"),
+]
