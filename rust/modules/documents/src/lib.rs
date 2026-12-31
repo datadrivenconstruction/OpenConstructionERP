@@ -1,5 +1,7 @@
-//! Documents: the details of a site photo, and the link from a document to a model element. Files,
-//! sheets, folders and every read stay in Python, as does every refusal.
+//! Documents: the photos, the drawing sheets, the links to model elements and the shared links. Files,
+//! uploads and the document register stay in Python, as does every refusal.
+
+mod reads;
 
 use http::Method;
 use oe_core::{
@@ -23,7 +25,7 @@ pub fn module() -> Module {
         permission: Some(permission),
         reason: "the handler checks the project of the photo, or of the document and the element",
     };
-    Module::new("documents")
+    reads::add(Module::new("documents"))
         .write_body(
             "update_photo",
             Method::PATCH,
@@ -101,6 +103,22 @@ struct Photo {
     location_id: Option<Id>,
 }
 
+macro_rules! photo_columns {
+    () => {
+        concat!(
+            "p.id, p.project_id, p.document_id, p.filename, '' AS file_path, p.caption, p.gps_lat, p.gps_lon, ",
+            "p.tags::text AS tags, ",
+            moment!("p.taken_at"),
+            " AS taken_at, p.category, p.metadata::text AS metadata, p.created_by, ",
+            moment!("p.created_at"),
+            " AS created_at, ",
+            moment!("p.updated_at"),
+            " AS updated_at, coalesce(p.thumbnail_path, '') <> '' AS has_thumbnail, p.location_id"
+        )
+    };
+}
+pub(crate) use photo_columns;
+
 async fn update_photo(ctx: Ctx, user: Principal, patch: PhotoPatch, mut change: Change) -> Result<Written, Stop> {
     let photo = ctx.id("photo_id")?;
     let project: Option<String> =
@@ -124,21 +142,11 @@ async fn update_photo(ctx: Ctx, user: Principal, patch: PhotoPatch, mut change: 
         update.put("location_id", None::<String>, "");
     }
     update.run(photo, change.db()).await?;
-    let row: Photo = sqlx::query_as(concat!(
-        "SELECT id, project_id, document_id, filename, '' AS file_path, caption, gps_lat, gps_lon, ",
-        "tags::text AS tags, ",
-        moment!("taken_at"),
-        " AS taken_at, category, metadata::text AS metadata, created_by, ",
-        moment!("p.created_at"),
-        " AS created_at, ",
-        moment!("p.updated_at"),
-        " AS updated_at, coalesce(thumbnail_path, '') <> '' AS has_thumbnail, location_id ",
-        "FROM oe_documents_photo p WHERE p.id = $1"
-    ))
-    .bind(photo)
-    .fetch_one(change.db())
-    .await
-    .map_err(failed)?;
+    let row: Photo = sqlx::query_as(concat!("SELECT ", photo_columns!(), " FROM oe_documents_photo p WHERE p.id = $1"))
+        .bind(photo)
+        .fetch_one(change.db())
+        .await
+        .map_err(failed)?;
     Ok(done(change, Reply::json(&row)?))
 }
 
@@ -184,6 +192,20 @@ struct Link {
     updated_at: String,
 }
 
+macro_rules! link_columns {
+    () => {
+        concat!(
+            "l.id, l.document_id, l.bim_element_id, l.link_type, l.confidence, ",
+            "nullif(l.region_bbox::text, 'null') AS region_bbox, l.created_by, l.metadata::text AS metadata, ",
+            moment!("l.created_at"),
+            " AS created_at, ",
+            moment!("l.updated_at"),
+            " AS updated_at"
+        )
+    };
+}
+pub(crate) use link_columns;
+
 async fn create_bim_link(ctx: Ctx, user: Principal, new: NewLink, mut change: Change) -> Result<Written, Stop> {
     let document: Option<String> = sqlx::query_scalar("SELECT project_id FROM oe_documents_document WHERE id = $1")
         .bind(&new.document)
@@ -228,17 +250,11 @@ async fn create_bim_link(ctx: Ctx, user: Principal, new: NewLink, mut change: Ch
     .execute(change.db())
     .await
     .map_err(failed)?;
-    let row: Link = sqlx::query_as(concat!(
-        "SELECT id, document_id, bim_element_id, link_type, confidence, ",
-        "nullif(region_bbox::text, 'null') AS region_bbox, created_by, metadata::text AS metadata, ",
-        moment!("l.created_at"),
-        " AS created_at, ",
-        moment!("l.updated_at"),
-        " AS updated_at FROM oe_documents_bim_link l WHERE l.id = $1"
-    ))
-    .bind(&made)
-    .fetch_one(change.db())
-    .await
-    .map_err(failed)?;
+    let row: Link =
+        sqlx::query_as(concat!("SELECT ", link_columns!(), " FROM oe_documents_bim_link l WHERE l.id = $1"))
+            .bind(&made)
+            .fetch_one(change.db())
+            .await
+            .map_err(failed)?;
     Ok(done(change, Reply::json(&row)?.created()))
 }

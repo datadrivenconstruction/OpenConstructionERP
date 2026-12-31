@@ -111,6 +111,7 @@ NOTHING = {"items": [], "total": 0, "offset": 0, "limit": 50}
 SHARED = LIST + "?project_id={shared}"
 EMPTY = [
     Case("no tasks", SHARED, check=lambda body: body == NOTHING),
+    Case("no counts", LIST + "stats/?project_id={shared}", check=lambda body: body["avg_checklist_progress"] is None),
     Case("no own tasks", MINE, check=lambda body: body == NOTHING),
 ]
 CASES = [
@@ -259,4 +260,19 @@ CASES += [
     links("a link that is no text", expect=422, body={"bim_element_ids": [1]}, by="python"),
     links("links sent twice", again=200, leaves=None),
     links("links, four at once", together=4, leaves=None),
+]
+_STATS = LIST + "stats/?project_id="
+CASES += [
+    Case(
+        "counts",
+        _STATS + "{shared}",
+        check=lambda body: body["completed_count"] == 2 and body["by_type"]["topic"] == 1 and body["total"] > 10,
+    ),
+    Case("counts, someone else's private tasks", _STATS + "{shared}", who="viewer"),
+    Case("counts, administrator", _STATS + "{shared}", who="admin"),
+    Case("counts of an empty project", _STATS + "{mine}", check=lambda body: body["by_status"] == {}),
+    Case("counts of a foreign project", _STATS + "{foreign}", who="stranger", expect=404),
+    Case("counts of an unknown project", _STATS + UNKNOWN, expect=404),
+    Case("counts of no project", LIST + "stats/", expect=422, by="python"),
+    Case("counts of an id that is none", _STATS + "nothing", expect=422, by="python"),
 ]

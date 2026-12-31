@@ -6,6 +6,9 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[package.metadata.python]
+reads = ["backend/app/modules/cde/organisations.py"]
+
 [lints]
 workspace = true
 

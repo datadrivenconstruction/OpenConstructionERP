@@ -1,5 +1,6 @@
 //! Tasks: the list of a project, the user's own tasks and one task.
 
+mod stats;
 mod write;
 
 use http::{Method, StatusCode};
@@ -24,7 +25,7 @@ pub fn module() -> Module {
         permission: Some(permission),
         reason: "the handler takes only the tasks of the user's projects",
     };
-    Module::new("tasks")
+    stats::add(Module::new("tasks"))
         .write_body(
             "delete_many",
             Method::POST,
