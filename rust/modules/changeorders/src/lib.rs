@@ -1,8 +1,8 @@
 //! Change orders: the register of a project, one order with its lines and approvals, and the totals.
 
 mod outside;
+mod rules;
 mod summary;
-
 mod write;
 
 use http::Method;
@@ -27,6 +27,10 @@ pub fn module() -> Module {
         permission: Some("changeorders.delete"),
         reason: "the handler checks the project of the record",
     };
+    let change = Access::NoProject {
+        permission: Some("changeorders.update"),
+        reason: "the handler checks the project of the order",
+    };
     Module::new("changeorders")
         .get("list", "/api/v1/changeorders/", of_project, State::On, list)
         .reading(|ctx| page(ctx).map(drop))
@@ -41,6 +45,30 @@ pub fn module() -> Module {
             removal,
             State::On,
             write::delete,
+        )
+        .write_body(
+            "update_change_order",
+            Method::PATCH,
+            "/api/v1/changeorders/{order_id}",
+            change,
+            State::On,
+            write::update_order,
+        )
+        .write_body(
+            "update_item",
+            Method::PATCH,
+            "/api/v1/changeorders/{order_id}/items/{item_id}",
+            change,
+            State::On,
+            write::update_item,
+        )
+        .write(
+            "delete_item",
+            Method::DELETE,
+            "/api/v1/changeorders/{order_id}/items/{item_id}",
+            change,
+            State::On,
+            write::delete_item,
         )
 }
 
@@ -72,7 +100,7 @@ struct Order {
     schedule_impact_days: i32,
     currency: String,
     metadata: Stored<Record>,
-    /// Only a write finds something here.
+    /// A write does not pass on what it finds either.
     #[sqlx(skip)]
     validation_warnings: [(); 0],
     #[sqlx(rename = "created")]
@@ -193,14 +221,22 @@ struct Line {
     updated_at: String,
 }
 
-const LINES: &str = concat!(
-    "SELECT id, change_order_id, description, change_type, original_quantity, new_quantity, original_rate, ",
-    "new_rate, cost_delta, unit, sort_order, cost_line_id, cost_line_source, metadata::text AS metadata, ",
-    moment!("created_at"),
-    " AS created_at, ",
-    moment!("updated_at"),
-    " AS updated_at FROM oe_changeorders_item WHERE change_order_id = $1 ORDER BY sort_order",
-);
+macro_rules! lines {
+    ($rest:literal) => {
+        concat!(
+            "SELECT id, change_order_id, description, change_type, original_quantity, new_quantity, original_rate, ",
+            "new_rate, cost_delta, unit, sort_order, cost_line_id, cost_line_source, metadata::text AS metadata, ",
+            moment!("created_at"),
+            " AS created_at, ",
+            moment!("updated_at"),
+            " AS updated_at FROM oe_changeorders_item WHERE ",
+            $rest
+        )
+    };
+}
+
+const LINES: &str = lines!("change_order_id = $1 ORDER BY sort_order");
+const LINE: &str = lines!("id = $1");
 
 #[derive(Serialize)]
 struct WithLines {

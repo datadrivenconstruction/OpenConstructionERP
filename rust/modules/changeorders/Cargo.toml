@@ -8,6 +8,7 @@ publish.workspace = true
 
 [package.metadata.python]
 reads = [
+    "backend/app/core/db_types.py",
     "backend/app/core/party_names.py",
     "backend/app/modules/contacts/models.py",
     "backend/app/modules/projects/models.py",

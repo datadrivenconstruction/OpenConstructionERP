@@ -18,6 +18,10 @@ START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 ID = "c0de0000-0000-4000-8000-00000000000{}"
 FULL, BARE, FOREIGN, OUTSIDE, REJECTED, ODD, ARCHIVED = (ID.format(i) for i in range(7))
 UNKNOWN = ID.format(9)
+#: Orders to change, with their lines.
+OPEN_ID = "c0de0000-0000-4000-8001-00000000000{}"
+DRAFT, UNEVEN, YEN, SPLIT, MIRROR, SUBMITTED, FAR = (OPEN_ID.format(i) for i in range(7))
+LINE_ID = "c0de0000-0000-4000-8002-0000000000{}{}"
 
 BASE = {ROOT + "/{order_id}": f"{ROOT}/{FULL}"}
 
@@ -88,6 +92,40 @@ async def add_odd(world: World) -> None:
     await money(world, "company", "EUR", [{"code": "USD", "rate": "1e-1"}])
 
 
+async def add_open(world: World) -> None:
+    commitment = {"kind": "purchase_order", "id": UNKNOWN, "amount": "90.00"}
+    for id, code, values, lines in (
+        (DRAFT, "O-0", {"cost_impact": 150}, [("0", "0", "10", "20", "200"), ("5", "10", "0", "10", "-50")]),
+        (UNEVEN, "O-1", {"cost_impact": 999}, [("0", "0", "1", "10", "10")]),
+        (YEN, "O-2", {"cost_impact": 100, "currency": "JPY"}, [("0", "0", "3", "33.4", "100")]),
+        (SPLIT, "O-3", {"cost_impact": 100, "commitment_allocations": json.dumps([commitment])}, []),
+        (
+            MIRROR,
+            "O-4",
+            {"cost_impact": 1, "metadata": json.dumps({"variation_order_id": UNKNOWN})},
+            [("0", "0", "1", "1", "1")],
+        ),
+        (SUBMITTED, "O-5", {"status": "submitted", "cost_impact": 1}, [("0", "0", "1", "1", "1")]),
+        (FAR, "O-6", {"schedule_impact_days": 4000}, []),
+    ):
+        await order(world, "mine", code, **{"id": id, "currency": "EUR", **values})
+        for at, (was, rate, now, new_rate, delta) in enumerate(lines):
+            await world.add(
+                "oe_changeorders_item",
+                id=LINE_ID.format(id[-1], at),
+                change_order_id=id,
+                description=f"line {at}",
+                change_type="modified",
+                original_quantity=Decimal(was),
+                original_rate=Decimal(rate),
+                new_quantity=Decimal(now),
+                new_rate=Decimal(new_rate),
+                cost_delta=Decimal(delta),
+                unit="m3",
+                sort_order=at,
+            )
+
+
 async def seed(world: World) -> None:
     many = min(world.scale, 5000)
     await world.db.execute(_MANY, START, world.projects["shared"], many)
@@ -148,6 +186,7 @@ async def seed(world: World) -> None:
     await order(world, "own", "B-2", status="approved", cost_impact=8)
     await order(world, "foreign", "A-1", id=FOREIGN)
     await order(world, "archived", "A-1", id=ARCHIVED)
+    await add_open(world)
 
     for at in (3, 1, 2):
         await world.add(
@@ -263,7 +302,12 @@ CASES = [
 
 
 ONE = ROOT + "/{}"
-RECORDS = {"DELETE " + ROOT + "/{order_id}": True}
+RECORDS = {"DELETE " + ROOT + "/{order_id}": True, "PATCH " + ROOT + "/{order_id}": True}
+BASE["PATCH " + ROOT + "/{order_id}"] = ONE.format(BARE)
+BODY = {
+    "PATCH " + ROOT + "/{order_id}": {"title": "Changed"},
+    "PATCH " + ROOT + "/{order_id}/items/{item_id}": {"description": "Changed"},
+}
 BASE["DELETE " + ROOT + "/{order_id}"] = ONE.format(BARE)
 CASES += removal_cases(ONE, BARE, FOREIGN)
 CASES.append(at_once(ONE, BARE))
@@ -278,4 +322,117 @@ CASES += [
         headers={"Accept-Language": "de"},
         leaves={},
     ),
+]
+
+GERMAN = {"Accept-Language": "de"}
+ORDER, ITEM = "oe_changeorders_order", "oe_changeorders_item"
+
+
+def change(name: str, id: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    how.setdefault("leaves", {"UPDATE " + ORDER: 1} if expect == 200 else {})
+    return Case(f"change an order: {name}", ONE.format(id), method="PATCH", body=body, expect=expect, **how)
+
+
+def reprice(name: str, order: str, at: int, body: Any, expect: int = 200, total: bool = True, **how: Any) -> Case:
+    path = how.pop("path", f"{ONE.format(order)}/items/{LINE_ID.format(order[-1], at)}")
+    leaves = {"UPDATE " + ITEM: 1} | ({"UPDATE " + ORDER: 1} if total else {})
+    how.setdefault("leaves", leaves if expect == 200 else {})
+    return Case(f"change a line: {name}", path, method="PATCH", body=body, expect=expect, **how)
+
+
+def drop(name: str, order: str, at: int, expect: int = 204, **how: Any) -> Case:
+    path = how.pop("path", f"{ONE.format(order)}/items/{LINE_ID.format(order[-1], at)}")
+    how.setdefault("leaves", {"DELETE " + ITEM: 1, "UPDATE " + ORDER: 1} if expect == 204 else {})
+    return Case(f"remove a line: {name}", path, method="DELETE", expect=expect, **how)
+
+
+CASES += [
+    change(
+        "every field",
+        DRAFT,
+        {
+            "title": " Dämmung ",
+            "description": "a\nb",
+            "reason_category": "regulatory",
+            "variation_type": "claim",
+            "schedule_impact_days": 12,
+            "currency": "EUR",
+            "cost_impact": " 150.005 ",
+            "response_due_date": "2026-07-01",
+        },
+        check=lambda b: (b["title"], b["cost_impact"], b["variation_type"]) == ("Dämmung", "150.01", "claim"),
+    ),
+    change("what may be empty", DRAFT, {"variation_type": None, "response_due_date": None, "description": ""}),
+    change("the same again", DRAFT, {"title": "O-0"}),
+    change("nothing", DRAFT, {}, leaves={}),
+    change("an unknown field", DRAFT, {"code": "X"}, leaves={}),
+    change("another amount than the lines", DRAFT, {"cost_impact": "1234567.89"}, 422),
+    change("another amount than the lines, German", DRAFT, {"cost_impact": "-1234567.89"}, 422, headers=GERMAN),
+    change("an amount without a currency", BARE, {"cost_impact": "5"}, 422, who="manager"),
+    change("the currency goes", DRAFT, {"currency": " "}, 422, headers=GERMAN),
+    change("another currency", DRAFT, {"currency": "jpy"}),
+    change("too many days", DRAFT, {"schedule_impact_days": 3651}, 422),
+    change("too many days of old", FAR, {"title": "Far"}),
+    change("an amount that never was the sum", UNEVEN, {"title": "Uneven"}),
+    change("a split that never added up", SPLIT, {"title": "Split"}, 422),
+    change("a split that never added up, German", SPLIT, {"title": "Split"}, 422, headers=GERMAN),
+    change("a split adds up", SPLIT, {"cost_impact": "90"}),
+    change("a mirrored one", MIRROR, {"title": "Mirror", "currency": "CHF"}),
+    change("the amount of a mirrored one", MIRROR, {"cost_impact": "5"}, 409, by="python"),
+    change("a submitted one", SUBMITTED, {"title": "x"}, 400),
+    change("a submitted one, German", SUBMITTED, {}, 400, headers=GERMAN),
+    change("its status", DRAFT, {"status": "approved"}, 422, by="python"),
+    change("notes of a program", DRAFT, {"metadata": {"a": 1}}, by="python"),
+    change("whose turn it is", DRAFT, {"ball_in_court": "ann"}, by="python", leaves=None),
+    change("an amount that is a number", DRAFT, {"cost_impact": 150}, 422, by="python"),
+    change("an amount that is none", DRAFT, {"cost_impact": "NaN"}, 422, by="python"),
+    change("no title", DRAFT, {"title": "  "}, 422, by="python"),
+    change("a reason that is none", DRAFT, {"reason_category": "other"}, 422, by="python"),
+    change("unknown", UNKNOWN, {"title": "x"}, 404),
+    change("of another project", FOREIGN, {"title": "x"}, 404, who="stranger"),
+    change("a role without the permission", DRAFT, {"title": "x"}, 403, who="viewer"),
+    change("sent again", DRAFT, {"title": "x"}, again=200, leaves={"UPDATE " + ORDER: 2}),
+    change("at once", DRAFT, {"title": "x"}, together=4, leaves={"UPDATE " + ORDER: 4}),
+    reprice(
+        "every field",
+        DRAFT,
+        0,
+        {
+            "description": " Riss ",
+            "change_type": "added",
+            "original_quantity": "1",
+            "new_quantity": 12.5,
+            "original_rate": "2.345",
+            "new_rate": "20.0000005",
+            "unit": " m² ",
+            "sort_order": 7,
+        },
+        check=lambda b: (b["cost_delta"], b["unit"], b["new_rate"]) == ("247.66", "m²", "20.000001"),
+    ),
+    reprice("the words only", DRAFT, 1, {"description": "Neu"}, total=False),
+    reprice("nothing", DRAFT, 1, {}, leaves={}),
+    reprice("the quantity it has", DRAFT, 0, {"new_quantity": "10.0"}, total=False),
+    reprice("an amount that never was the sum", UNEVEN, 0, {"unit": "m"}),
+    reprice("in yen", YEN, 0, {"new_rate": "33.5"}, check=lambda b: b["cost_delta"] == "101.00"),
+    reprice("a rate beyond any", DRAFT, 0, {"new_rate": "1000000000000.5"}, 422),
+    reprice("a rate beyond any, German", DRAFT, 1, {"original_rate": 2e12}, 422, headers=GERMAN),
+    reprice("below zero", DRAFT, 0, {"new_rate": "-1"}, 422, by="python"),
+    reprice("a type that is none", DRAFT, 0, {"change_type": "moved"}, 422, by="python"),
+    reprice("no account", DRAFT, 0, {"cost_line_id": None}, by="python", leaves=None),
+    reprice("a mirrored one", MIRROR, 0, {"unit": "m"}, 409, by="python"),
+    reprice("a submitted one", SUBMITTED, 0, {"unit": "m"}, 400),
+    reprice("a line of another order", DRAFT, 0, {"unit": "m"}, 404, path=f"{ONE.format(DRAFT)}/items/{UNKNOWN}"),
+    reprice("an unknown order", UNKNOWN, 0, {"unit": "m"}, 404, headers=GERMAN),
+    reprice("from outside", FOREIGN, 0, {"unit": "m"}, 404, who="stranger"),
+    reprice("a role without the permission", DRAFT, 0, {"unit": "m"}, 403, who="viewer"),
+    reprice("sent again", DRAFT, 0, {"new_rate": "21"}, again=200, leaves={"UPDATE " + ITEM: 2, "UPDATE " + ORDER: 1}),
+    drop("one of two", DRAFT, 0),
+    drop("the last", YEN, 0),
+    drop("a mirrored one", MIRROR, 0, 409, by="python"),
+    drop("a submitted one", SUBMITTED, 0, 400),
+    drop("an unknown line", DRAFT, 0, 404, path=f"{ONE.format(DRAFT)}/items/{UNKNOWN}"),
+    drop("an unknown order", UNKNOWN, 0, 404),
+    drop("from outside", FOREIGN, 0, 404, who="stranger"),
+    drop("a role without the permission", DRAFT, 0, 403, who="viewer"),
+    drop("twice", DRAFT, 1, again=404),
 ]

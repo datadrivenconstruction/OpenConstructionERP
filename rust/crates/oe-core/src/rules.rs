@@ -113,7 +113,19 @@ impl Fail {
 
     /// `MoneyRule.total_mismatch`: a total that is more than a cent away from the sum of its parts.
     pub fn total(element: &str, label: &str, stated: Num, expected: Num, currency: &str) -> Result<Option<Self>, Stop> {
-        if !stated.minus(expected)?.abs().compare(Num::new(1, 2))?.is_gt() {
+        Self::total_within(Num::new(1, 2), element, label, stated, expected, currency)
+    }
+
+    /// The same for a set that allows another difference.
+    pub fn total_within(
+        slack: Num,
+        element: &str,
+        label: &str,
+        stated: Num,
+        expected: Num,
+        currency: &str,
+    ) -> Result<Option<Self>, Stop> {
+        if !stated.minus(expected)?.abs().compare(slack)?.is_gt() {
             return Ok(None);
         }
         let fail = Self::new("total_matches_lines", element).with("label", label);
