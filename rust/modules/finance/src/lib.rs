@@ -10,6 +10,7 @@ mod committed;
 mod dashboard;
 mod ledger;
 mod lists;
+mod payments;
 mod position;
 mod reads;
 mod runs;
@@ -46,8 +47,8 @@ pub fn module() -> Module {
             State::On,
             tr_fields,
         );
-    dashboard::routes(committed::routes(aged::routes(runs::routes(ledger::routes(lists::routes(books::routes(
-        reads::routes(module),
+    payments::routes(dashboard::routes(committed::routes(aged::routes(runs::routes(ledger::routes(lists::routes(
+        books::routes(reads::routes(module)),
     )))))))
 }
 

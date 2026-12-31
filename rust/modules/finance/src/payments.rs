@@ -1,0 +1,221 @@
+//! `POST /finance/payments/`: one payment or refund against an invoice. A replayed key and every
+//! refusal are answered by Python.
+
+use http::Method;
+use oe_core::{
+    Access, Activity, Change, Ctx, Events, Field, Fields, History, Input, Module, Principal, Reply, Rule, State, Stop,
+    Written,
+    body::{self, id, stripped},
+    moment, new_id,
+    num::Num,
+    projects,
+    stored::{Id, Record},
+};
+use serde::Serialize;
+use serde_json::{Map, Value, json};
+
+use crate::{MISSING, budget_sync, committed::dec};
+
+pub(crate) fn routes(module: Module) -> Module {
+    module.write_body(
+        "create_payment",
+        Method::POST,
+        "/api/v1/finance/payments/",
+        Access::NoProject {
+            permission: Some("finance.record_payment"),
+            reason: "the handler checks the project of the invoice",
+        },
+        State::On,
+        create_payment,
+    )
+}
+
+struct NewPayment {
+    invoice: String,
+    date: String,
+    amount: String,
+    currency: String,
+    rate: String,
+    reference: Option<String>,
+    key: Option<String>,
+    refund: bool,
+    claim: Option<String>,
+    metadata: Record,
+}
+
+/// A positive plain decimal the column of this many places keeps as it was sent.
+fn positive(places: usize) -> impl Fn(&Value) -> Option<String> {
+    move |value| {
+        let text = value.as_str()?.trim();
+        let (whole, part) = text.split_once('.').unwrap_or((text, ""));
+        let digits = |part: &str| part.bytes().all(|b| b.is_ascii_digit());
+        (!whole.is_empty()
+            && whole.len() <= 12
+            && part.len() <= places
+            && !text.ends_with('.')
+            && digits(whole)
+            && digits(part)
+            && text.bytes().any(|b| matches!(b, b'1'..=b'9')))
+        .then(|| text.to_owned())
+    }
+}
+
+/// `^\d{4}-\d{2}-\d{2}$`, which does not ask whether the day exists.
+fn dated(value: &Value) -> Option<String> {
+    let text = value.as_str()?.trim();
+    let shaped = text.len() == 10
+        && text.bytes().enumerate().all(|(at, b)| if at == 4 || at == 7 { b == b'-' } else { b.is_ascii_digit() });
+    shaped.then(|| text.to_owned())
+}
+
+impl Input for NewPayment {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        // Money held back is refused here, and the field has its own validator.
+        for name in ["withholding_amount", "withholding_release_date"] {
+            if !matches!(fields.get(name, |value| Some(value.clone()))?, Field::Absent) {
+                return Err(Stop::Forward("retainage is recorded by another route"));
+            }
+        }
+        Ok(Self {
+            invoice: fields.get("invoice_id", id)?.required()?,
+            date: fields.get("payment_date", dated)?.required()?,
+            amount: fields.get("amount", positive(2))?.required()?,
+            currency: fields.get("currency_code", stripped(0, 10))?.or(String::new())?,
+            rate: fields.get("exchange_rate_snapshot", positive(6))?.or("1".to_owned())?,
+            reference: fields.get("reference", stripped(0, 255))?.optional(),
+            key: fields.get("idempotency_key", stripped(0, 64))?.optional(),
+            refund: fields.get("is_refund", body::flag)?.or(false)?,
+            claim: fields.get("source_claim_id", id)?.optional(),
+            metadata: fields.get("metadata", body::record)?.or(Map::new())?,
+        })
+    }
+}
+
+#[derive(Serialize)]
+struct Recorded {
+    id: String,
+    invoice_id: String,
+    payment_date: String,
+    amount: String,
+    currency_code: String,
+    exchange_rate_snapshot: String,
+    reference: Option<String>,
+    idempotency_key: Option<String>,
+    is_refund: bool,
+    withholding_amount: &'static str,
+    withholding_release_date: Option<String>,
+    source_claim_id: Option<Id>,
+    invoice_number: Option<String>,
+    status: &'static str,
+    metadata: Record,
+    created_at: String,
+    updated_at: String,
+}
+
+async fn create_payment(ctx: Ctx, user: Principal, sent: NewPayment, mut change: Change) -> Result<Written, Stop> {
+    let found: Option<(String, String, Option<String>, Option<String>)> = sqlx::query_as(
+        "SELECT project_id, status, currency_code, source_claim_id::text FROM oe_finance_invoice WHERE id = $1",
+    )
+    .bind(&sent.invoice)
+    .fetch_optional(change.db())
+    .await?;
+    let (project, status, currency, claim) = found.ok_or(MISSING)?;
+    projects::check(&ctx.pool, &project, &user, Rule::Shared).await?;
+    if let Some(key) = sent.key.as_deref().filter(|key| !key.is_empty()) {
+        let used: bool =
+            sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM oe_finance_payment WHERE idempotency_key = $1)")
+                .bind(key)
+                .fetch_one(change.db())
+                .await?;
+        if used {
+            return Err(Stop::Forward("a replayed idempotency key"));
+        }
+    }
+    if !sent.refund && status == "cancelled" {
+        return Err(Stop::Forward("a cancelled invoice takes no payment"));
+    }
+    if sent.claim.is_some() && sent.claim != claim {
+        return Err(Stop::Forward("another claim than the invoice was raised from"));
+    }
+    let currency = currency.unwrap_or_default();
+    if !currency.is_empty()
+        && !sent.currency.is_empty()
+        && currency != sent.currency
+        && Num::read(&sent.rate)?.is_some_and(|rate| rate.compare(Num::ONE).is_ok_and(|order| order.is_eq()))
+    {
+        return Err(Stop::Forward("another currency without a rate"));
+    }
+    if sent.refund {
+        let paid_in = if sent.currency.is_empty() { &currency } else { &sent.currency }.trim().to_uppercase();
+        let net: Option<String> = sqlx::query_scalar(
+            "SELECT SUM(CASE WHEN is_refund THEN -amount ELSE amount END)::text FROM oe_finance_payment \
+             WHERE invoice_id = $1 AND upper(btrim(COALESCE(NULLIF(currency_code, ''), $2))) = $3",
+        )
+        .bind(&sent.invoice)
+        .bind(&currency)
+        .bind(paid_in)
+        .fetch_one(change.db())
+        .await?;
+        if dec(net.as_deref())?.minus(dec(Some(&sent.amount))?)?.is_negative() {
+            return Err(Stop::Forward("a refund over what was paid"));
+        }
+    }
+    let payment = new_id();
+    let (created_at, updated_at): (String, String) = sqlx::query_as(concat!(
+        "INSERT INTO oe_finance_payment (id, invoice_id, payment_date, amount, currency_code, \
+         exchange_rate_snapshot, reference, idempotency_key, is_refund, withholding_amount, source_claim_id, \
+         metadata) SELECT $1, $2, $3, $4::numeric, $5, $6::numeric, $7, $8, $9, 0, source_claim_id, \
+         $10::text::json FROM oe_finance_invoice WHERE id = $2 RETURNING ",
+        moment!("created_at"),
+        ", ",
+        moment!("updated_at")
+    ))
+    .bind(&payment)
+    .bind(&sent.invoice)
+    .bind(&sent.date)
+    .bind(&sent.amount)
+    .bind(&sent.currency)
+    .bind(&sent.rate)
+    .bind(&sent.reference)
+    .bind(&sent.key)
+    .bind(sent.refund)
+    .bind(Value::Object(sent.metadata.clone()).to_string())
+    .fetch_one(change.db())
+    .await?;
+    budget_sync::sync(change.db(), &project).await?;
+    let metadata = json!({
+        "invoice_id": sent.invoice,
+        "amount": sent.amount,
+        "currency_code": sent.currency,
+        "payment_date": sent.date,
+        "reference": sent.reference.clone().unwrap_or_default(),
+    });
+    let history = History::Rows(vec![Activity {
+        entity_type: "payment",
+        entity_id: payment.clone(),
+        action: "created",
+        module: None,
+        metadata: metadata.as_object().cloned().unwrap_or_default(),
+        reason: Some("Payment recorded via create_payment()".to_owned()),
+    }]);
+    let reply = Reply::json(&Recorded {
+        id: payment,
+        invoice_id: sent.invoice,
+        payment_date: sent.date,
+        amount: sent.amount,
+        currency_code: sent.currency,
+        exchange_rate_snapshot: sent.rate,
+        reference: sent.reference,
+        idempotency_key: sent.key,
+        is_refund: sent.refund,
+        withholding_amount: "0",
+        withholding_release_date: None,
+        source_claim_id: claim.map(Id),
+        invoice_number: None,
+        status: "completed",
+        metadata: sent.metadata,
+        created_at,
+        updated_at,
+    })?;
+    Ok(change.done(reply.created(), history, Events::Silent("Python publishes none for a payment")))
+}

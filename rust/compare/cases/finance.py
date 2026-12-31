@@ -1810,3 +1810,58 @@ CASES += [
     new_line("with metadata", {"metadata": {"note": "x"}}, by="python"),
     new_line("somebody outside", {}, 0, who="stranger", expect=404, by="python"),
 ]
+
+
+def pay(name: str, sent: dict[str, Any], rows: int = 1, **how: Any) -> Case:
+    how.setdefault("before", no_budget)
+    how.setdefault("expect", 201)
+    how.setdefault("who", "lead")
+    leaves = {"INSERT oe_finance_payment": rows, LOG_ROW: rows} if rows else {}
+    body = {
+        "invoice_id": BOOKS[15],
+        "payment_date": "2026-03-05",
+        "amount": "10.50",
+        **sent,
+    }
+    return Case(
+        f"payment: {name}",
+        ROOT + "payments/",
+        method="POST",
+        body=body,
+        leaves=leaves,
+        **how,
+    )
+
+
+CASES += [
+    pay("in the invoice currency", {"currency_code": "EUR", "reference": " R-1 "}),
+    pay("no currency", {}),
+    pay(
+        "another currency with a rate",
+        {"currency_code": "USD", "exchange_rate_snapshot": "0.905000"},
+    ),
+    pay(
+        "another currency without one",
+        {"currency_code": "USD"},
+        0,
+        expect=400,
+        by="python",
+    ),
+    pay("a key sent twice", {"idempotency_key": "K-1"}, again=201),
+    pay(
+        "a refund within what was paid",
+        {"is_refund": True, "amount": "0.05", "currency_code": "EUR"},
+    ),
+    pay(
+        "a refund over it",
+        {"is_refund": True, "amount": "999999", "currency_code": "EUR"},
+        0,
+        expect=400,
+        by="python",
+    ),
+    pay("three places", {"amount": "1.005"}, by="python"),
+    pay("nothing", {"amount": "0"}, 0, expect=422, by="python"),
+    pay("held back", {"withholding_amount": "1"}, 0, expect=422, by="python"),
+    pay("by an editor", {}, 0, who="ann", expect=403, by="python"),
+    pay("somebody outside", {}, 0, who="stranger", expect=404, by="python"),
+]
