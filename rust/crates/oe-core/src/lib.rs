@@ -11,6 +11,7 @@ pub mod bill;
 pub mod body;
 pub mod cache;
 pub mod catalogues;
+pub mod commitment;
 pub mod config;
 pub mod db;
 pub mod governance;
