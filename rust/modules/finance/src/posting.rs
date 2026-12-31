@@ -37,7 +37,6 @@ struct Sent {
     direction: String,
     number: Option<String>,
     date: Option<String>,
-    due: Option<String>,
     scheduled: Option<String>,
     currency: String,
     subtotal: String,
@@ -88,6 +87,8 @@ fn lines(value: &Value) -> Option<Vec<(Option<String>, String)>> {
 impl Input for Sent {
     fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
         let day = |name| Ok::<_, Stop>(fields.get(name, stripped(0, 20))?.optional());
+        // No rule looks at it, but a wrong one is refused.
+        day("due_date")?;
         Ok(Self {
             project: fields.get("project_id", id)?.required()?,
             invoice: fields.get("invoice_id", id)?.optional(),
@@ -95,7 +96,6 @@ impl Input for Sent {
             direction: fields.get("invoice_direction", direction)?.or("payable".to_owned())?,
             number: fields.get("invoice_number", stripped(0, 50))?.optional(),
             date: day("invoice_date")?,
-            due: day("due_date")?,
             scheduled: day("scheduled_payment_date")?,
             currency: fields.get("currency_code", stripped(0, 10))?.or(String::new())?,
             subtotal: fields.get("amount_subtotal", figure)?.or("0".to_owned())?,

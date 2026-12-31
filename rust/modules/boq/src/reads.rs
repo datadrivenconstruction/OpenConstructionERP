@@ -234,10 +234,9 @@ pub(crate) async fn abc(ctx: Ctx, user: Principal) -> Outcome {
 }
 
 /// What `BOQRepository.totals_for_boqs` gives for a bill: stored totals added by the database,
-/// without conversion, and the markups in their simple form.
+/// without conversion, and the same with the markups in their simple form.
 struct Money {
     direct: Num,
-    markups: Num,
     grand: Num,
 }
 
@@ -301,11 +300,7 @@ async fn plain_totals(pool: &Db, bills: &[&str]) -> Result<HashMap<String, Money
         }
         let currency = currencies.get(*bill).and_then(Option::as_deref).filter(|currency| !currency.is_empty());
         let places = currency.map_or(2, minor_units);
-        let money = Money {
-            direct: direct.round(places)?,
-            markups: running.minus(direct)?.round(places)?,
-            grand: running.round(places)?,
-        };
+        let money = Money { direct: direct.round(places)?, grand: running.round(places)? };
         totals.insert((*bill).to_owned(), money);
     }
     Ok(totals)
