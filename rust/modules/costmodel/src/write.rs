@@ -30,12 +30,12 @@ fn refused(status: StatusCode, detail: impl Into<Value>) -> Stop {
 }
 
 /// A null where the column takes none, which Python answers in its own way.
-fn some<T>(value: Option<T>) -> Result<T, Stop> {
+pub(crate) fn some<T>(value: Option<T>) -> Result<T, Stop> {
     value.ok_or(Stop::Forward("a null Python refuses"))
 }
 
 /// A `FiniteDecimal`, which keeps the digits that were sent.
-fn finite(value: &Value) -> Option<Num> {
+pub(crate) fn finite(value: &Value) -> Option<Num> {
     const LIMIT: Num = Num::new(10_u128.pow(22), 0);
     amount(value).filter(|number| number.abs().compare(LIMIT).is_ok_and(std::cmp::Ordering::is_lt))
 }

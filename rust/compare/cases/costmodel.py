@@ -437,3 +437,98 @@ CASES += [
     removal("delete a foreign forecast", f"cost-control/snapshots/{FAR_FORECAST}/", 404),
 ]
 
+
+
+# ── budget lines ──
+
+HAND_BUDGET, DOC_BUDGET, FOREIGN_BUDGET = (ID.format(i) for i in range(880, 883))
+BUDGET_AT = "/api/v1/costmodel/5d/budget-lines/"
+NEW_BUDGET = "/api/v1/costmodel/projects/{shared}/5d/budget-lines/"
+_EVERY = {
+    "category": " Labour ",
+    "description": "Los 1",
+    "planned_amount": "1500.50",
+    "committed_amount": 200,
+    "actual_amount": "0",
+    "forecast_amount": 1600.25,
+    "period_start": "2026-03-01",
+    "period_end": "2026-04-30",
+    "currency": "EUR",
+    "metadata": {"z": 1, "a": 2},
+}
+
+
+async def budget_rows(world: World) -> None:
+    for key, project, cost_line in (
+        (HAND_BUDGET, "shared", None),
+        (DOC_BUDGET, "shared", BUSY_LINE),
+        (FOREIGN_BUDGET, "foreign", None),
+    ):
+        await world.add(
+            "oe_costmodel_budget_line",
+            id=key,
+            project_id=world.projects[project],
+            cost_line_id=cost_line,
+            category="material",
+            description="alt",
+            planned_amount="100",
+            committed_amount="10.5",
+            actual_amount="0",
+            forecast_amount="120",
+            currency="",
+            overrun_alert_threshold_pct="0",
+            metadata='{"keep": 1, "b": 2}',
+        )
+
+
+_seed_before_budgets = seed
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    await _seed_before_budgets(world)
+    await budget_rows(world)
+
+
+def budget(name: str, method: str, path: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    rows = {"POST": "INSERT", "PATCH": "UPDATE"}[method]
+    how.setdefault("leaves", {f"{rows} oe_costmodel_budget_line": 1} if expect < 300 else {})
+    return Case(name, path, method=method, body=body, expect=expect, **how)
+
+
+_HAND = BUDGET_AT + HAND_BUDGET
+_ARM = _HAND + "/overrun-alert-threshold"
+
+CASES += [
+    budget("a budget line, every field", "POST", NEW_BUDGET, _EVERY, 201),
+    budget("a budget line, defaults", "POST", NEW_BUDGET, {"category": "steel"}, 201),
+    budget("a budget line, no category", "POST", NEW_BUDGET, {"description": "x"}, 422, by="python"),
+    budget("a budget line, an amount that is null", "POST", NEW_BUDGET, {"category": "a", "planned_amount": None}, 422, by="python"),
+    budget("a budget line in a foreign project", "POST", NEW_BUDGET.replace("shared", "foreign"), {"category": "a"}, 404),
+    budget("a budget line by a viewer", "POST", NEW_BUDGET, {"category": "a"}, 403, who="viewer"),
+    budget("a budget line twice", "POST", NEW_BUDGET, {"category": "a"}, 201, again=201, leaves={"INSERT oe_costmodel_budget_line": 2}),
+    budget("change a budget line", "PATCH", _HAND, _EVERY),
+    budget("change to nothing", "PATCH", _HAND, {}, leaves={}),
+    budget("clear the period", "PATCH", _HAND, {"period_start": None, "boq_position_id": None}),
+    budget("committed on a cost line", "PATCH", BUDGET_AT + DOC_BUDGET, {"committed_amount": "5"}, 0, by="python", leaves=None),
+    budget("description on a cost line", "PATCH", BUDGET_AT + DOC_BUDGET, {"description": "neu"}),
+    budget("an amount of null", "PATCH", _HAND, {"actual_amount": None}, 0, by="python", leaves=None),
+    budget("change a foreign budget line", "PATCH", BUDGET_AT + FOREIGN_BUDGET, {"description": "x"}, 404),
+    budget("change an unknown budget line", "PATCH", BUDGET_AT + ID.format(999), {"description": "x"}, 404),
+    budget("change a budget line by a viewer", "PATCH", _HAND, {"description": "x"}, 403, who="viewer"),
+    budget("change a budget line at once", "PATCH", _HAND, {"description": "x"}, together=3),
+    budget("arm the alert", "PATCH", _ARM + "?threshold=12.50", None),
+    budget("disarm the alert", "PATCH", _ARM + "?threshold=0", None),
+    budget("an alert over a hundred", "PATCH", _ARM + "?threshold=101", None, 422, by="python"),
+    budget("an alert without a threshold", "PATCH", _ARM, None, 422, by="python"),
+    budget("an alert on a foreign line", "PATCH", BUDGET_AT + FOREIGN_BUDGET + "/overrun-alert-threshold?threshold=5", None, 404),
+    budget("an alert by a viewer", "PATCH", _ARM + "?threshold=5", None, 403, who="viewer"),
+]
+
+BODY |= {
+    "POST /api/v1/costmodel/projects/{project_id}/5d/budget-lines/": {"category": "material"},
+    "PATCH /api/v1/costmodel/5d/budget-lines/{line_id}": {"description": "neu"},
+}
+BASE |= {
+    "PATCH /api/v1/costmodel/5d/budget-lines/{line_id}": _HAND,
+    "PATCH /api/v1/costmodel/5d/budget-lines/{line_id}/overrun-alert-threshold": _ARM + "?threshold=5",
+}

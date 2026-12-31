@@ -1,6 +1,7 @@
 //! The 5D cost model as it was stored: company accounts, the curves of a project, its accounts and cost lines,
 //! and the plain changes of them.
 
+mod budget;
 mod order;
 mod reads;
 mod signals;
@@ -85,6 +86,30 @@ fn writes(module: Module) -> Module {
             of_row,
             State::On,
             signals::delete_budget_line,
+        )
+        .write_body(
+            "create_budget_line",
+            Method::POST,
+            "/api/v1/costmodel/projects/{project_id}/5d/budget-lines/",
+            own,
+            State::On,
+            budget::create,
+        )
+        .write_body(
+            "update_budget_line",
+            Method::PATCH,
+            "/api/v1/costmodel/5d/budget-lines/{line_id}",
+            of_row,
+            State::On,
+            budget::update,
+        )
+        .write(
+            "set_overrun_alert_threshold",
+            Method::PATCH,
+            "/api/v1/costmodel/5d/budget-lines/{line_id}/overrun-alert-threshold",
+            of_row,
+            State::On,
+            budget::set_threshold,
         )
         .write(
             "delete_snapshot",

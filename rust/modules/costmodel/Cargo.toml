@@ -11,6 +11,8 @@ reads = [
     "backend/app/modules/boq/budget_basis.py",
     "backend/app/modules/boq/models.py",
     "backend/app/modules/boq/project_bills.py",
+    "backend/app/core/cost_types.py",
+    "backend/app/core/country_data/cost_type_synonyms.json",
 ]
 
 [lints]
