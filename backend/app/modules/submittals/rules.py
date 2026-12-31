@@ -27,6 +27,15 @@ from app.core.validation.engine import (
     rule_registry,
 )
 from app.core.validation.messages import translate as translate_shared
+from app.core.validation.rules import (
+    SubmittalApproverDistinctFromReviewer,
+    SubmittalLinkedScopePresent,
+    SubmittalRequiredDateAfterSubmitted,
+    SubmittalRequiredDatePresent,
+    SubmittalReviewerAssigned,
+    SubmittalReviewWindowSufficient,
+    SubmittalSpecSectionPresent,
+)
 from app.modules.submittals import validators as checks
 from app.modules.submittals.messages import translate
 
@@ -213,6 +222,19 @@ SUBMITTAL_REGISTER_RULES: tuple[type[_RegisterRule], ...] = (
 )
 
 
+#: The whole set in the order of registration, the core rules first: the front server has the same list.
+SUBMITTAL_RULES: tuple[type[ValidationRule], ...] = (
+    SubmittalReviewerAssigned,
+    SubmittalRequiredDatePresent,
+    SubmittalRequiredDateAfterSubmitted,
+    SubmittalReviewWindowSufficient,
+    SubmittalSpecSectionPresent,
+    SubmittalApproverDistinctFromReviewer,
+    SubmittalLinkedScopePresent,
+    *SUBMITTAL_REGISTER_RULES,
+)
+
+
 def register_submittal_register_rules() -> None:
     """Register the register rules into the ``submittal`` set. Safe to call twice."""
     for rule_class in SUBMITTAL_REGISTER_RULES:
@@ -222,6 +244,7 @@ def register_submittal_register_rules() -> None:
 
 __all__ = [
     "SUBMITTAL_REGISTER_RULES",
+    "SUBMITTAL_RULES",
     "SUBMITTAL_RULE_SET",
     "register_submittal_register_rules",
 ]

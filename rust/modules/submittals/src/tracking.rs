@@ -101,6 +101,11 @@ impl Tracking {
         self.review_overdue_days.is_some()
     }
 
+    /// The days past the date an approval was needed by, with that date; nothing while it is not late.
+    pub fn late_by(&self) -> Option<(i64, &str)> {
+        self.approval_late_days.filter(|days| *days > 0).zip(self.approval_needed_by.as_deref())
+    }
+
     pub fn needed_by_known(&self) -> bool {
         self.approval_needed_by.is_some()
     }
@@ -138,7 +143,7 @@ fn owes_a_copy(facts: &Facts) -> Result<bool, Stop> {
 
 /// The day a stored text begins with. Python also reads week dates and
 /// dates without dashes, whatever follows them.
-fn day(text: Option<&str>) -> Result<Option<Date>, Stop> {
+pub(crate) fn day(text: Option<&str>) -> Result<Option<Date>, Stop> {
     let text = py_strip(text.unwrap_or_default());
     let Some(text) = text.get(..10).filter(|text| text.is_ascii()) else { return Ok(None) };
     let start = text.as_bytes();
@@ -161,7 +166,7 @@ fn later(day: Option<Date>, days: Option<i64>) -> Result<Option<Date>, Stop> {
     moved.map(Some).ok_or(Stop::Forward("a date outside the calendar"))
 }
 
-fn written(day: Date) -> String {
+pub(crate) fn written(day: Date) -> String {
     format!("{:04}-{:02}-{:02}", day.year(), u8::from(day.month()), day.day())
 }
 

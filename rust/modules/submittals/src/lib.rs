@@ -2,6 +2,7 @@
 
 mod summary;
 mod tracking;
+mod validate;
 mod write;
 
 use std::collections::HashMap;
@@ -28,7 +29,8 @@ pub fn module() -> Module {
         .reading(|ctx| Filter::read(ctx).map(drop))
         .get("detail", "/api/v1/submittals/{submittal_id}", by_id, State::On, detail)
         .get("summary", "/api/v1/submittals/summary/", of_project, State::On, register_summary)
-        .get("attachments", "/api/v1/submittals/{submittal_id}/attachments/", by_id, State::On, attachments);
+        .get("attachments", "/api/v1/submittals/{submittal_id}/attachments/", by_id, State::On, attachments)
+        .get("validate", "/api/v1/submittals/{submittal_id}/validate/", by_id, State::On, validate::report);
     write::declare(reads)
 }
 

@@ -471,6 +471,8 @@ on:
       - "backend/app/modules/subcontractors/models.py"
       - "backend/app/modules/submittals/**"
       - "backend/app/modules/submittals/models.py"
+      - "backend/app/modules/submittals/rules.py"
+      - "backend/app/modules/submittals/validators.py"
       - "backend/app/modules/supplier_catalogs/**"
       - "backend/app/modules/supplier_catalogs/models.py"
       - "backend/app/modules/surfaces_volumes/**"

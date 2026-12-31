@@ -3,13 +3,17 @@
 
 use http::{Method, StatusCode};
 use oe_core::{
-    Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Refusal, Reply, Rule, State, Stop, Written,
+    Access, Activity, Change, Ctx, Events, Fields, History, Input, Module, Principal, Refusal, Reply, Rule, State,
+    Stop, Written,
     body::{id, stripped},
     json::merged,
-    projects,
+    permissions, projects,
 };
 use serde::Serialize;
 use serde_json::{Map, Value, json};
+use time::OffsetDateTime;
+
+use crate::{ONE, Submittal, finished};
 
 const UNSURE: Stop = Stop::Forward("a list of attachments of another shape");
 
@@ -139,12 +143,67 @@ async fn remove_attachment(ctx: Ctx, user: Principal, mut change: Change) -> Res
     Ok(done(change, Reply::nothing()))
 }
 
+/// Closing takes a manager and then the permission, in that order.
+async fn close(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    permissions::manager(&user.role, ctx.language)?;
+    if !ctx.holds(&user, "submittals.update")? {
+        return Err(Stop::Forward("Python words this refusal"));
+    }
+    let submittal = ctx.id("submittal_id")?;
+    let found: Option<(String, String)> =
+        sqlx::query_as("SELECT project_id, status FROM oe_submittals_submittal WHERE id = $1 FOR UPDATE")
+            .bind(submittal)
+            .fetch_optional(change.db())
+            .await?;
+    let (project, status) = found.ok_or_else(|| Refusal::new(StatusCode::NOT_FOUND, "Submittal not found"))?;
+    projects::check(&ctx.pool, &project, &user, Rule::Shared).await?;
+    let closed = status == "closed";
+    if !closed {
+        if !matches!(status.as_str(), "approved" | "approved_as_noted" | "rejected") {
+            let detail = format!("Cannot close submittal with status '{status}'");
+            return Err(Refusal::new(StatusCode::BAD_REQUEST, detail).into());
+        }
+        sqlx::query(
+            "UPDATE oe_submittals_submittal SET status = 'closed', ball_in_court = NULL, \
+             updated_at = clock_timestamp() WHERE id = $1",
+        )
+        .bind(submittal)
+        .execute(change.db())
+        .await?;
+    }
+    let row: Submittal = sqlx::query_as(ONE).bind(submittal).fetch_one(change.db()).await?;
+    let rows = finished(&ctx, vec![row], OffsetDateTime::now_utc().date()).await?;
+    let reply = Reply::json(&rows[0])?;
+    let events = Events::Silent("Python publishes no event");
+    // Closing what is closed changes nothing.
+    if closed {
+        return Ok(change.done(reply, History::Silent("nothing changed"), events));
+    }
+    let row = Activity {
+        entity_type: "submittal",
+        entity_id: submittal.to_owned(),
+        action: "status_changed",
+        module: Some("submittals"),
+        metadata: Map::new(),
+    };
+    let history = History::Moved { row, from: status.clone(), to: "closed".into() }
+        .under("project", project)
+        .because("Submittal closed via close_submittal()")
+        .between(Some(json!({"status": status})), Some(json!({"status": "closed", "ball_in_court": null})));
+    Ok(change.done(reply, history, events))
+}
+
 pub fn declare(module: Module) -> Module {
     let update = Access::NoProject {
         permission: Some("submittals.update"),
         reason: "the handler checks the project the submittal belongs to",
     };
+    let by_role = Access::NoProject {
+        permission: None,
+        reason: "the handler asks for the role before the permission, and then checks the project",
+    };
     module
+        .write("close_submittal", Method::POST, "/api/v1/submittals/{submittal_id}/close/", by_role, State::On, close)
         .write_body(
             "add_submittal_attachment",
             Method::POST,

@@ -79,11 +79,20 @@ static ROLE_REQUIRED: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
 
 /// Let administrators pass, those by title as well.
 pub fn admin(role: &str, language: &str) -> Result<(), Stop> {
-    if Role::parse(role) == Some(Role::Admin) {
+    at_least(role, Role::Admin, "admin", language)
+}
+
+/// Python's `RequireRole("manager")`.
+pub fn manager(role: &str, language: &str) -> Result<(), Stop> {
+    at_least(role, Role::Manager, "manager", language)
+}
+
+fn at_least(role: &str, needed: Role, name: &str, language: &str) -> Result<(), Stop> {
+    if Role::parse(role).is_some_and(|held| held.rank() >= needed.rank()) {
         return Ok(());
     }
     let text = ROLE_REQUIRED.get(language).ok_or(Stop::Forward("a refusal in a language not known here"))?;
-    Err(Refusal::new(StatusCode::FORBIDDEN, text.replace("{role}", "admin")).into())
+    Err(Refusal::new(StatusCode::FORBIDDEN, text.replace("{role}", name)).into())
 }
 
 /// The file as Python writes it, see `backend/app/core/permission_export.py`.
@@ -367,6 +376,8 @@ mod tests {
         for role in ["manager", "nobody", ""] {
             assert!(matches!(admin(role, "de"), Err(Stop::Refuse(_))), "{role}");
         }
+        assert!(manager("manager", "en").is_ok() && manager("admin", "en").is_ok());
+        assert!(matches!(manager("estimator", "de"), Err(Stop::Refuse(_))));
         let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../backend/app/core/validation/messages/");
         for language in crate::language::SUPPORTED {
             let python: serde_json::Value =

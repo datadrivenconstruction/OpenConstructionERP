@@ -305,3 +305,49 @@ CASES += [
     unlink("by a viewer", 403, who="viewer"),
     unlink("by a stranger", 404, who="stranger"),
 ]
+
+
+async def to_close(world: World) -> None:
+    """Submittals to close, made late and outside the project other modules count."""
+    if "close_approved" in world.objects:
+        return
+    of, ben = world.projects["company"], world.people["ben"]
+    for status in ("approved", "rejected", "closed", "draft"):
+        row = {**PLAIN, "project_id": of, "status": status, "ball_in_court": ben}
+        world.objects[f"close_{status}"] = await world.fill(SUBMITTAL, **row)
+
+
+TABLES.append("oe_activity_log")
+CLOSED = {f"UPDATE {SUBMITTAL}": 1, "INSERT oe_activity_log": 1}
+
+
+def close(name: str, of: str, expect: int = 200, **how: Any) -> Case:
+    how.setdefault("who", "admin")
+    how.setdefault("before", to_close)
+    how.setdefault("leaves", CLOSED if expect == 200 else {})
+    return Case(f"close: {name}", LIST + of + "/close/", method="POST", expect=expect, **how)
+
+
+def validated(name: str, one: str, **how: Any) -> Case:
+    return Case(f"validate: {name}", f"{LIST}{one}/validate/", **how)
+
+
+CASES += [
+    close("an approved one", "{close_approved}", check=lambda body: body["status"] == "closed"),
+    close("a rejected one", "{close_rejected}"),
+    close("by a manager, still under review", FULL, 400, who="manager"),
+    close("what is closed already", "{close_closed}", leaves={}),
+    close("a draft", "{close_draft}", 400),
+    close("by an editor", "{close_approved}", 403, who="ben"),
+    close("by an editor, in German", "{close_approved}", 403, who="ben", headers={"Accept-Language": "de"}),
+    close("unknown", UNKNOWN, 404),
+    validated(
+        "errors and warnings",
+        FULL,
+        check=lambda body: body["counts"]["total"] == 16 and body["status"] == "errors",
+    ),
+    validated("errors and warnings, German", FULL, headers={"Accept-Language": "de"}),
+    validated("a submittal of nulls", NULLS, check=lambda body: body["counts"]["total"] == 16),
+    validated("of a foreign project", FOREIGN, who="stranger", expect=404),
+    validated("unknown", UNKNOWN, expect=404),
+]

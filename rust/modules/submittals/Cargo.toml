@@ -11,6 +11,8 @@ reads = [
     "backend/app/core/party_names.py",
     "backend/app/modules/contacts/models.py",
     "backend/app/modules/documents/models.py",
+    "backend/app/modules/submittals/rules.py",
+    "backend/app/modules/submittals/validators.py",
     "backend/app/modules/users/models.py",
 ]
 
