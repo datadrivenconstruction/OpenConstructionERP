@@ -90,3 +90,55 @@ RECORDS = {"DELETE " + ROOT + "/{doc_id}/": True}
 ONCE = {"DELETE oe_compliance_docs_doc": 1}
 CASES += removal_cases(ONE, FULL, FOREIGN, ONCE)
 CASES.append(at_once(ONE, FULL, ONCE))
+
+
+# -- Registering and changing --
+
+NEW = {
+    "project_id": "{shared}", "doc_type": "bond_bid", "name": " Bürgschaft ", "effective_date": "2026-01-01",
+    "expires_at": "2099-05-06",
+}  # fmt: skip
+ONE_DOC = ROOT + "/{doc_id}/"
+BODY = {"POST " + ROOT + "/": NEW, "PATCH " + ONE_DOC: {"name": "Changed"}}
+ADDED = {f"INSERT {TABLES[0]}": 1}
+EDITED = {f"UPDATE {TABLES[0]}": 1}
+EVERY = {
+    "issuer": "Ü AG", "policy_number": "P-9", "coverage_amount": "1000", "currency": "chf",
+    "notify_days_before": 0, "status": "void", "notes": "ü", "metadata": {"z": 1, "a": 2},
+}  # fmt: skip
+LAPSED = {"effective_date": "2020-01-01", "expires_at": "2020-02-01"}
+
+
+def made(name: str, body: dict, expect: int = 201, **how) -> Case:
+    how.setdefault("leaves", ADDED if expect == 201 else {})
+    return Case(f"new: {name}", ROOT + "/", method="POST", body=NEW | body, expect=expect, **how)
+
+
+def amended(name: str, body: dict, expect: int = 200, id: str = FULL, **how) -> Case:
+    how.setdefault("leaves", EDITED if expect == 200 else {})
+    return Case(f"change: {name}", f"{ROOT}/{id}/", method="PATCH", body=body, expect=expect, **how)
+
+
+CASES += [
+    made("the least", {}),
+    made("every field", EVERY),
+    made("an amount with more places", {"coverage_amount": "10.005"}),
+    made("an amount as a number", {"coverage_amount": 12.5}),
+    made("lapsed already", LAPSED, leaves=None),
+    made("not yet in force", {"effective_date": "2098-01-01"}),
+    made("ends before it starts", {"expires_at": "2025-01-01"}, 400, by="python"),
+    made("a type that is none", {"doc_type": "permit"}, 422, by="python"),
+    made("an attachment nobody has", {"attachment_document_id": UNKNOWN}, 400, by="python"),
+    made("by a viewer", {}, 403, who="viewer"),
+    made("in a foreign project", {"project_id": "{foreign}"}, 404, who="stranger"),
+    made("twice", {}, again=201, leaves={f"INSERT {TABLES[0]}": 2}),
+    amended("every field", EVERY | {"status": None, "effective_date": "2026-01-01", "expires_at": "2099-05-06"}),
+    amended("no field", {}),
+    amended("nulls", {"issuer": None, "coverage_amount": None, "metadata": None}),
+    amended("lapsed now", LAPSED, leaves=None),
+    amended("a null for the name", {"name": None}, 422, by="python"),
+    amended("ends before it starts", {"expires_at": "2024-01-01"}, 400, by="python"),
+    amended("a foreign one", {"name": "x"}, 404, FOREIGN),
+    amended("no such one", {"name": "x"}, 404, UNKNOWN, by="python"),
+    amended("by a viewer", {"name": "x"}, 403, who="viewer"),
+]

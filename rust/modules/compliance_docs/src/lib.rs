@@ -25,6 +25,25 @@ pub fn module() -> Module {
         .get("list_expiring_soon", "/api/v1/compliance-docs/expiring-soon/", of_project, State::On, expiring)
         .reading(|ctx| most(ctx).map(drop))
         .get("get_compliance_doc", "/api/v1/compliance-docs/{doc_id}/", by_row, State::On, document)
+        .write_body(
+            "create_compliance_doc",
+            Method::POST,
+            "/api/v1/compliance-docs/",
+            Access::ProjectInBody { permission: Some("compliance_docs.create"), rule: Rule::Shared },
+            State::On,
+            write::create,
+        )
+        .write_body(
+            "update_compliance_doc",
+            Method::PATCH,
+            "/api/v1/compliance-docs/{doc_id}/",
+            Access::NoProject {
+                permission: Some("compliance_docs.update"),
+                reason: "the handler checks the project of the record",
+            },
+            State::On,
+            write::update,
+        )
         .write(
             "delete_compliance_doc",
             Method::DELETE,
@@ -75,6 +94,8 @@ macro_rules! documents {
         )
     };
 }
+
+pub(crate) use documents;
 
 async fn documents(ctx: Ctx, _: Principal) -> Outcome {
     let sql = concat!(
