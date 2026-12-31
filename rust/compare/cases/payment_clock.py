@@ -70,6 +70,11 @@ async def event(world: World, of: str, minutes: int, **values: object) -> None:
 
 
 async def seed(world: World) -> None:
+    from app.modules.payment_clock.data import PAYMENT_REGIMES
+
+    for number, regime in enumerate(PAYMENT_REGIMES):
+        corrected = {"due_date_days": 99, "notes": "corrected"} if number in (0, 3) else {}
+        await world.add("oe_payment_clock_regime", **{**regime, **corrected}, created_at=START, updated_at=START)
     await world.add(
         "oe_payment_clock_regime",
         id=REGIME,
@@ -208,3 +213,30 @@ CASES.append(
         leaves={"DELETE oe_payment_clock_application": 1},
     )
 )
+
+
+async def without_a_shipped_regime(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_payment_clock_regime WHERE code = 'uk_hgcra'")
+
+
+RELOAD = ROOT + "/regimes/reload"
+CASES += [
+    Case("regimes reloaded, a role without the permission", RELOAD, method="POST", who="nobody", expect=403),
+    Case(
+        "regimes reloaded",
+        RELOAD,
+        method="POST",
+        who="manager",
+        check=lambda body: body["created"] == body["unchanged"] == 0 and body["updated"] > 9,
+        leaves={"UPDATE oe_payment_clock_regime": 2},
+    ),
+    Case(
+        "regimes reloaded, one is missing",
+        RELOAD,
+        method="POST",
+        who="manager",
+        by="python",
+        before=without_a_shipped_regime,
+        check=lambda body: body["created"] == 1,
+    ),
+]

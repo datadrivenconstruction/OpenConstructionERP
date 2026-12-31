@@ -191,6 +191,13 @@ def _payment_forms() -> list[dict[str, Any]]:
     ]
 
 
+def _payment_regimes() -> list[dict[str, Any]]:
+    """The statutory payment regimes as they are stored, amounts and days as texts."""
+    from app.modules.payment_clock.data import PAYMENT_REGIMES
+
+    return [json.loads(json.dumps(regime, default=str)) for regime in PAYMENT_REGIMES]
+
+
 def _phase_capabilities() -> list[str]:
     from app.modules.project_governance.catalogue_kinds import phase_capabilities
 
@@ -234,6 +241,13 @@ def _subcontract_documents() -> dict[str, Any]:
         "by_country": {country: found for country, found in by_country.items() if found},
         "by_region": {region: found for region, found in by_region.items() if found},
     }
+
+
+def _submission_profiles() -> list[dict[str, str]]:
+    """What tells a built-in profile of an authority submission from the others."""
+    from app.modules.authority_submission.profiles import BUILTIN_PROFILES
+
+    return [{"name": profile["name"], "format_key": profile["format_key"]} for profile in BUILTIN_PROFILES]
 
 
 def _vat_regimes() -> dict[str, Any]:
@@ -313,10 +327,12 @@ TABLES: dict[str, Callable[[], Any]] = {
     "lps_transitions": _lps_transitions,
     "number_styles": _number_styles,
     "payment_forms": _payment_forms,
+    "payment_regimes": _payment_regimes,
     "phase_capabilities": _phase_capabilities,
     "procurement_profiles": _procurement_profiles,
     "site_logistics_catalogues": _site_logistics_catalogues,
     "subcontract_documents": _subcontract_documents,
+    "submission_profiles": _submission_profiles,
     "validation_rules": _validation_rules,
     "vat_rates": _vat_rates,
     "vat_regimes": _vat_regimes,

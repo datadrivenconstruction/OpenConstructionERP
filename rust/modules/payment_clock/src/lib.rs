@@ -39,6 +39,14 @@ pub fn module() -> Module {
             State::On,
             write::delete,
         )
+        .write(
+            "reload_regimes",
+            Method::POST,
+            "/api/v1/payment-clock/regimes/reload",
+            Access::Permission("payment_clock.manage"),
+            State::On,
+            write::reload,
+        )
 }
 
 /// The register as it is asked for.
