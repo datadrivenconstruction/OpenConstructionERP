@@ -202,8 +202,9 @@ pub enum Handler {
     Write(WriteHandler),
     /// A read whose answer is a file or a download.
     Download(DownloadHandler),
-    /// A write whose body is a form with one file, in the field named here.
-    Upload(&'static str, UploadHandler),
+    /// A write whose body is a form with one file: the field it is in, and the bytes of file above
+    /// which the body is not even read here.
+    Upload(&'static str, u64, UploadHandler),
 }
 
 /// One ported route.
@@ -335,6 +336,7 @@ impl Module {
         access: Access,
         state: State,
         field: &'static str,
+        most: u64,
         handler: F,
     ) -> Self
     where
@@ -349,7 +351,7 @@ impl Module {
             path,
             access,
             state,
-            handler: Handler::Upload(field, handler),
+            handler: Handler::Upload(field, most, handler),
             warm: None,
             query: None,
             anonymous: false,

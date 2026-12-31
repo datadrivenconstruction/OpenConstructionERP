@@ -51,6 +51,11 @@ def test_describes_the_running_server(registry: PermissionRegistry, monkeypatch:
     install(registry)
     content = exported()
     assert content.pop("fingerprint") == permission_export.running_fingerprint()
+    storage = content["settings"].pop("storage")
+    marker = Path(storage["data_dir"]) / permission_export.STORAGE_MARKER
+    assert storage["marker"] == marker.read_text(encoding="ascii")
+    assert storage["backend"] == "local"
+    assert storage["data_dir"] in storage["roots"]
     assert content == {
         "version": 1,
         "app_version": settings.app_version,

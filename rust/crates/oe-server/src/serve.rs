@@ -2,8 +2,10 @@
 
 use std::{
     collections::{BTreeMap, HashMap},
+    io,
     net::{IpAddr, SocketAddr},
     panic::AssertUnwindSafe,
+    pin::Pin,
     sync::{
         Arc, Mutex, RwLock,
         atomic::{AtomicU64, Ordering},
@@ -18,7 +20,7 @@ use axum::{
     response::Response,
     routing::any,
 };
-use futures_util::FutureExt;
+use futures_util::{FutureExt, Stream};
 use http::{HeaderMap, HeaderValue, Method, StatusCode, header, request::Parts};
 use http_body_util::{BodyExt, Limited};
 use hyper_util::{
@@ -26,19 +28,22 @@ use hyper_util::{
     rt::{TokioExecutor, TokioTimer},
 };
 use oe_core::{
-    Access, Body as Sent, Ctx, DATABASE_DOWN, Rule, Settings, Stop, auth, body,
+    Access, Body as Sent, Ctx, DATABASE_DOWN, Reply, Rule, Settings, Stop, auth, body,
     config::Pools,
+    files::{self, Payload},
     language,
     module::{Handler, segment},
     net::TrustedProxies,
     permissions::{self, Export},
     projects,
     room::Room,
-    write::{self, Origin},
+    upload,
+    write::{self, Origin, Ready},
 };
 use tokio::sync::Notify;
 
 use crate::{
+    incoming::Incoming,
     probe::{Learned, own},
     proxy,
     respond::{self, About, Answer},
@@ -323,8 +328,31 @@ async fn take(app: &App, index: usize, head: &Parts, body: Body) -> Taken {
     }
 }
 
+/// An upload: the body stays with the caller until the caller may upload, and Python gets it whole
+/// whenever this server does not answer.
+async fn handle_upload(app: Arc<App>, index: usize, peer: IpAddr, head: Parts, body: Body) -> Response {
+    let mut incoming = Incoming::new(body);
+    match answer(&app, index, peer, &head, None, Some(&mut incoming)).await {
+        Ok(response) => response,
+        Err(_) if incoming.cut => proxy::failure(StatusCode::BAD_REQUEST, "The request was cut short"),
+        Err(reason) => {
+            tracing::debug!(route = app.table.entries[index].route.path, reason, "forwarded");
+            match incoming.again() {
+                Ok(body) => proxy::forward(&app, peer, Request::from_parts(head, body)).await,
+                Err(error) => {
+                    tracing::error!(%error, "an upload cannot be read again");
+                    proxy::failure(StatusCode::INTERNAL_SERVER_ERROR, "Internal server error")
+                }
+            }
+        }
+    }
+}
+
 async fn handle(app: Arc<App>, index: usize, peer: IpAddr, request: Request) -> Response {
     let (head, body) = request.into_parts();
+    if matches!(app.table.entries[index].route.handler, Handler::Upload(..)) {
+        return handle_upload(app, index, peer, head, body).await;
+    }
     let (sent, body) = if app.table.entries[index].route.writes() {
         match take(&app, index, &head, body).await {
             Taken::Read(sent) => (Some(sent), Body::empty()),
@@ -335,7 +363,7 @@ async fn handle(app: Arc<App>, index: usize, peer: IpAddr, request: Request) -> 
     } else {
         (None, body)
     };
-    match answer(&app, index, peer, &head, sent.as_deref()).await {
+    match answer(&app, index, peer, &head, sent.as_deref(), None).await {
         Ok(response) => {
             if response.status().is_success() && app.warm_now(index) {
                 let (uri, headers) = (head.uri, head.headers);
@@ -352,7 +380,8 @@ async fn handle(app: Arc<App>, index: usize, peer: IpAddr, request: Request) -> 
 }
 
 /// Requests whose answer depends on something this server does not do.
-fn unusual(request: &Parts) -> Option<&'static str> {
+/// `form` is for a route that takes an upload.
+fn unusual(request: &Parts, form: bool) -> Option<&'static str> {
     let headers = &request.headers;
     if request.method != Method::GET
         && ["idempotency-key", "if-match"].iter().any(|condition| headers.contains_key(*condition))
@@ -368,7 +397,8 @@ fn unusual(request: &Parts) -> Option<&'static str> {
     let body = headers.get(header::CONTENT_LENGTH).is_some_and(|length| length != "0");
     if headers.contains_key(header::TRANSFER_ENCODING)
         || headers.contains_key(header::UPGRADE)
-        || body && (request.method == Method::GET || !is_json(headers))
+        || body
+            && (request.method == Method::GET || !(if form { boundary(headers).is_some() } else { is_json(headers) }))
     {
         return Some("another body than JSON, or an upgrade");
     }
@@ -377,6 +407,11 @@ fn unusual(request: &Parts) -> Option<&'static str> {
     }
     let odd_language = headers.get(header::ACCEPT_LANGUAGE).is_some_and(|value| value.to_str().is_err());
     odd_language.then_some("an unusual Accept-Language header")
+}
+
+fn boundary(headers: &HeaderMap) -> Option<&str> {
+    let kind = headers.get(header::CONTENT_TYPE).and_then(|kind| kind.to_str().ok())?;
+    upload::boundary(kind).filter(|_| !headers.contains_key(header::CONTENT_ENCODING))
 }
 
 fn is_json(headers: &HeaderMap) -> bool {
@@ -392,7 +427,8 @@ fn ready(app: &App, index: usize, request: &Parts) -> Result<Arc<Learned>, &'sta
     if app.database_is_down() {
         return Err(DATABASE_DOWN);
     }
-    unusual(request).map_or(Ok(learned), Err)
+    let form = matches!(app.table.entries[index].route.handler, Handler::Upload(..));
+    unusual(request, form).map_or(Ok(learned), Err)
 }
 
 /// The values of the parameters, decoded once as Python does.
@@ -435,13 +471,15 @@ async fn answer(
     peer: IpAddr,
     request: &Parts,
     body: Option<&[u8]>,
+    incoming: Option<&mut Incoming>,
 ) -> Result<Response, &'static str> {
     let started = Instant::now();
     let entry = &app.table.entries[index];
     let pools = app.pools.as_ref().ok_or("no database")?;
     let learned = ready(app, index, request)?;
     let headers = &request.headers;
-    if body.is_none() && headers.get(header::CONTENT_LENGTH).is_some_and(|length| length != "0") {
+    let length = headers.get(header::CONTENT_LENGTH).and_then(|length| length.to_str().ok()?.parse::<u64>().ok());
+    if body.is_none() && incoming.is_none() && headers.get(header::CONTENT_LENGTH).is_some_and(|length| length != "0") {
         return Err("a body that was not read");
     }
     // Python reads the text of a body before it looks at the caller.
@@ -516,7 +554,7 @@ async fn answer(
         }
         let write = match &entry.route.handler {
             Handler::Write(prepare) => Some(prepare(&ctx, &sent)?),
-            Handler::Read(_) => None,
+            Handler::Read(_) | Handler::Download(_) | Handler::Upload(..) => None,
         };
         match entry.route.access {
             Access::Project { rule, .. } => projects::check(&pools.door, ctx.project()?, &user, rule).await?,
@@ -529,13 +567,35 @@ async fn answer(
         match &entry.route.handler {
             Handler::Read(handler) => {
                 let read = handler(ctx, user);
-                let packed = async move {
-                    read.await.map(|reply| (reply.status, reply.typed, reply.headers, respond::pack(reply.body, gzip)))
-                };
-                app.room.run(packed).await
+                let answered = async move { read.await.map(|reply| in_memory(reply, gzip)) };
+                app.room.run(answered).await
             }
-            Handler::Write(_) => {
-                let write = write.ok_or(Stop::Forward("a write without a handler"))?;
+            Handler::Download(handler) => {
+                let read = handler(ctx, user);
+                let asked = headers.clone();
+                let sent = async move { Ok(download(read.await?.send(&asked, gzip)?, gzip)) };
+                app.room.run(sent).await
+            }
+            Handler::Write(_) | Handler::Upload(..) => {
+                let write = match &entry.route.handler {
+                    Handler::Upload(field, most, handler) => {
+                        let storage = files::storage(&ctx)?;
+                        let incoming = incoming.ok_or(Stop::Forward("an upload without a body"))?;
+                        // Room for the lines around the file.
+                        let too_long = |length: u64| {
+                            length > most.saturating_add(64 * 1024) || storage.ceiling > 0 && length > storage.ceiling
+                        };
+                        if storage.block_uploads || length.is_none_or(too_long) {
+                            return Err(Stop::Forward("an upload that Python refuses, or one too long for here"));
+                        }
+                        let boundary = boundary(headers).ok_or(Stop::Forward("an upload that is no form"))?;
+                        let form = incoming.form(&upload::spool(storage), boundary, field).await?;
+                        let handler = handler.clone();
+                        let ready: Ready = Box::new(move |ctx, user, change| handler(ctx, user, form, change));
+                        ready
+                    }
+                    _ => write.ok_or(Stop::Forward("a write without a handler"))?,
+                };
                 let agent = headers.get(header::USER_AGENT).map(HeaderValue::to_str).transpose();
                 let agent = agent.map_err(|_| Stop::Forward("an unusual User-Agent header"))?;
                 let origin = Origin {
@@ -552,7 +612,7 @@ async fn answer(
                     }
                 };
                 let reply = write::run(&pools.change, write, ctx, user, origin, after).await?;
-                Ok((reply.status, reply.typed, reply.headers, respond::pack(reply.body, gzip)))
+                Ok(in_memory(reply, gzip))
             }
         }
     };
@@ -560,11 +620,8 @@ async fn answer(
 
     let mut all: HeaderMap = fixed.clone();
     all.extend(from);
-    let (status, typed, (body, packed)) = match outcome {
-        Ok((status, typed, own, packed)) => {
-            all.extend(own);
-            (status, typed, packed)
-        }
+    let (status, typed, out) = match outcome {
+        Ok(answered) => answered,
         Err(Stop::Forward(reason)) => return Err(reason),
         Err(Stop::Refuse(refusal)) => {
             // Python words an unexpected error with the id of the request beside it.
@@ -575,7 +632,8 @@ async fn answer(
                 _ => refusal.body(),
             };
             all.extend(refusal.headers);
-            (refusal.status, true, respond::pack(body, gzip))
+            let (body, packed) = respond::pack(body, gzip);
+            (refusal.status, true, Out { own: HeaderMap::new(), body, packed, stream: None })
         }
     };
     if app.settings.mark {
@@ -585,10 +643,50 @@ async fn answer(
     if took > SLOW {
         tracing::warn!(route = entry.route.path, ?took, status = status.as_u16(), "slow request");
     }
-    Ok(respond::build(
+    let Out { own, body, packed, stream } = out;
+    let declared = own.get(header::CONTENT_LENGTH).cloned();
+    all.extend(own);
+    let mut response = respond::build(
         Answer { status, headers: all, body, packed, typed },
         &About { request_id: &request_id, language, took },
-    ))
+    );
+    if let Some(stream) = stream {
+        *response.body_mut() = Body::from_stream(stream);
+        response.headers_mut().remove(header::CONTENT_LENGTH);
+        if let Some(declared) = declared {
+            response.headers_mut().insert(header::CONTENT_LENGTH, declared);
+        }
+    }
+    Ok(response)
+}
+
+/// What is left to put together after a handler.
+struct Out {
+    own: HeaderMap,
+    body: Vec<u8>,
+    packed: bool,
+    /// In place of `body`, for a file.
+    stream: Option<Pin<Box<dyn Stream<Item = io::Result<Vec<u8>>> + Send>>>,
+}
+
+fn in_memory(reply: Reply, gzip: bool) -> (StatusCode, bool, Out) {
+    let mut own = HeaderMap::new();
+    for (name, value) in reply.headers {
+        own.append(name, value);
+    }
+    let (body, packed) = respond::pack(reply.body, gzip);
+    (reply.status, reply.typed, Out { own, body, packed, stream: None })
+}
+
+fn download(sent: files::Sent, gzip: bool) -> (StatusCode, bool, Out) {
+    let (body, packed, stream) = match sent.payload {
+        Payload::Whole(body) => {
+            let (body, packed) = respond::pack(body, gzip && sent.compresses);
+            (body, packed, None)
+        }
+        Payload::Stream(stream) => (Vec::new(), false, Some(stream)),
+    };
+    (sent.status, false, Out { own: sent.headers, body, packed, stream })
 }
 
 #[cfg(test)]
@@ -602,7 +700,7 @@ mod tests {
             for (name, value) in headers {
                 builder = builder.header(*name, *value);
             }
-            unusual(&builder.body(()).unwrap().into_parts().0)
+            unusual(&builder.body(()).unwrap().into_parts().0, false)
         };
         assert_eq!(request("GET", "/a/?x=%20", &[("content-length", "0"), ("accept-language", "de")]), None);
         assert_eq!(request("DELETE", "/a/", &[("content-length", "0")]), None);

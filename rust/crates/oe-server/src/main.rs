@@ -4,6 +4,7 @@
 mod database_tests;
 #[cfg(test)]
 mod forward_tests;
+mod incoming;
 mod probe;
 mod proxy;
 mod respond;
