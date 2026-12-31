@@ -27,7 +27,7 @@ pub(crate) fn rules_of(rows: Vec<Row>) -> Result<Vec<Rule>, Stop> {
 
 async fn rules(ctx: &Ctx, country: Option<&str>) -> Result<Vec<Rule>, Stop> {
     let sql = format!("{RULES} WHERE $1::text IS NULL OR country = $1{BY_CHAIN}");
-    let rows: Vec<Row> = sqlx::query_as(&sql).bind(country).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let rows: Vec<Row> = sqlx::query_as(sqlx::AssertSqlSafe(sql)).bind(country).fetch_all(&ctx.pool).await.map_err(failed)?;
     rules_of(rows)
 }
 
@@ -176,7 +176,7 @@ struct Saved {
     municipality: String,
     on_date: String,
     currency: String,
-    bases: Stored<HashMap<String, String>>,
+    bases: Stored<Record>,
     exemptions: Stored<Vec<String>>,
     charges: Stored<Vec<Record>>,
     body: String,
@@ -231,6 +231,7 @@ pub(crate) async fn calculations(ctx: Ctx, _: Principal) -> Outcome {
         }
         let mut bases = HashMap::new();
         for (code, written) in &row.bases.0 {
+            let written = written.as_str().ok_or(Stop::Forward("a base that is no text"))?;
             let amount = Num::read(written)?.ok_or(Stop::Forward("a base that is no number"))?;
             bases.insert(code.clone(), amount);
         }

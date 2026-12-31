@@ -143,7 +143,7 @@ impl Input for NewCharge {
 
 async fn stored(db: &mut PgConnection, id: &str) -> Result<Option<Rule>, Stop> {
     let sql = format!("{RULES} WHERE id = $1");
-    let row: Option<Row> = sqlx::query_as(&sql).bind(id).fetch_optional(db).await.map_err(failed)?;
+    let row: Option<Row> = sqlx::query_as(sqlx::AssertSqlSafe(sql)).bind(id).fetch_optional(db).await.map_err(failed)?;
     row.map(Rule::try_from).transpose()
 }
 
@@ -153,7 +153,7 @@ fn shown(rule: &Rule) -> Result<Record, Stop> {
 }
 
 fn done(change: Change, reply: Reply) -> Result<Written, Stop> {
-    change.done(reply, History::Silent("Python writes none"), Events::Silent("Python publishes none"))
+    Ok(change.done(reply, History::Silent("Python writes none"), Events::Silent("Python publishes none")))
 }
 
 pub(crate) async fn create(_: Ctx, user: Principal, new: NewCharge, mut change: Change) -> Result<Written, Stop> {
@@ -202,7 +202,7 @@ pub(crate) async fn review(ctx: Ctx, user: Principal, mut change: Change) -> Res
         return Err(refused(&ctx, "local_charges.errors.self_review")?);
     }
     let sql = format!("{RULES} WHERE country = $1 ORDER BY chain_id, version");
-    let rows: Vec<Row> = sqlx::query_as(&sql).bind(&rule.country).fetch_all(change.db()).await.map_err(failed)?;
+    let rows: Vec<Row> = sqlx::query_as(sqlx::AssertSqlSafe(sql)).bind(&rule.country).fetch_all(change.db()).await.map_err(failed)?;
     // The table as it would stand after this review: a waiting version only then takes over.
     let mut after = rules_of(rows)?;
     for other in after.iter_mut().filter(|other| other.id == rule.id) {

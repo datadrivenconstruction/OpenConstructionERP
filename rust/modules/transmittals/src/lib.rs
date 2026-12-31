@@ -184,8 +184,8 @@ async fn transmittal(ctx: Ctx, user: Principal) -> Outcome {
 
 /// The same inside a change, for the answer to it.
 async fn drafted(id: &str, db: &mut PgConnection) -> Result<Transmittal, Stop> {
-    let mut found: Transmittal = sqlx::query_as(TRANSMITTAL).bind(id).fetch_one(&mut *db).await.map_err(failed)?;
-    found.recipients = sqlx::query_as(RECIPIENTS).bind(id).fetch_all(&mut *db).await.map_err(failed)?;
-    found.items = sqlx::query_as(ITEMS).bind(id).fetch_all(db).await.map_err(failed)?;
+    let mut found: Transmittal = sqlx::query_as(transmittals!(" WHERE s.id = $1")).bind(id).fetch_one(&mut *db).await.map_err(failed)?;
+    found.recipients = sqlx::query_as(recipients!("= $1")).bind(id).fetch_all(&mut *db).await.map_err(failed)?;
+    found.items = sqlx::query_as(lines!("= $1")).bind(id).fetch_all(db).await.map_err(failed)?;
     Ok(found)
 }

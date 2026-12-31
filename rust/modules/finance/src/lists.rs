@@ -49,19 +49,19 @@ const COUNT: &str = concat!("SELECT count(*) FROM oe_finance_invoice i ", listed
 
 async fn invoices(ctx: Ctx, user: Principal) -> Outcome {
     let category = ask::one_of(&ctx, "category", &CATEGORIES)?;
-    page(ctx, user, category).await
+    page(&ctx, &user, category).await
 }
 
 /// The alias takes no category.
 async fn alias(ctx: Ctx, user: Principal) -> Outcome {
-    page(ctx, user, None).await
+    page(&ctx, &user, None).await
 }
 
-async fn page(ctx: Ctx, user: Principal, category: Option<&'static str>) -> Outcome {
-    let entity = ask::id(&ctx, "legal_entity_id")?;
-    let offset = ask::whole(&ctx, "offset", 0, i64::MAX)?.unwrap_or(0);
-    let limit = ask::whole(&ctx, "limit", 1, 100)?.unwrap_or(50);
-    let project = named(&ctx, &user).await?;
+async fn page(ctx: &Ctx, user: &Principal, category: Option<&str>) -> Outcome {
+    let entity = ask::id(ctx, "legal_entity_id")?;
+    let offset = ask::whole(ctx, "offset", 0, i64::MAX)?.unwrap_or(0);
+    let limit = ask::whole(ctx, "limit", 1, 100)?.unwrap_or(50);
+    let project = named(ctx, user).await?;
     let (direction, status) = (ctx.query("direction"), ctx.query("status"));
     let total: i64 = sqlx::query_scalar(COUNT)
         .bind(project)
@@ -87,7 +87,7 @@ async fn page(ctx: Ctx, user: Principal, category: Option<&'static str>) -> Outc
         .fetch_all(&ctx.pool)
         .await
         .map_err(failed)?;
-    complete(&ctx, &mut items).await?;
+    complete(ctx, &mut items).await?;
     Reply::json(&json!({ "items": items, "total": total, "offset": offset, "limit": limit }))
 }
 

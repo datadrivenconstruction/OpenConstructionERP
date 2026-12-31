@@ -21,7 +21,7 @@ const SETTABLE: [&str; 2] = ["draft", "awaiting_signatures"];
 const ODD: Stop = Stop::Forward("a session Python refuses or reads its own way");
 
 fn done(change: Change, reply: Reply) -> Result<Written, Stop> {
-    change.done(reply, History::Silent("Python writes none"), Events::Silent("Python publishes none"))
+    Ok(change.done(reply, History::Silent("Python writes none"), Events::Silent("Python publishes none")))
 }
 
 /// A `SignatoryEntry` as `model_dump` writes it.

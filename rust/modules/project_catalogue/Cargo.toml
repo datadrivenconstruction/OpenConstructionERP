@@ -13,10 +13,8 @@ workspace = true
 http.workspace = true
 oe-core.workspace = true
 serde.workspace = true
-sqlx.workspace = true
-
-[dev-dependencies]
 serde_json.workspace = true
+sqlx.workspace = true
 
 [package.metadata.python]
 reads = [

@@ -110,9 +110,9 @@ impl Input for New {
         Ok(Self {
             code: fields.get("code", catalogue_code)?.required()?,
             name: fields.get("name", stripped(1, 255))?.required()?,
-            based_on_source: fields.get("based_on_source", one_of(&["shipped", "tenant"]))?.optional()?,
-            based_on_id: fields.get("based_on_id", stripped(0, usize::MAX))?.optional()?,
-            based_on_version: fields.get("based_on_version", whole(i64::MIN, i64::MAX))?.optional()?,
+            based_on_source: fields.get("based_on_source", one_of(&["shipped", "tenant"]))?.optional(),
+            based_on_id: fields.get("based_on_id", stripped(0, usize::MAX))?.optional(),
+            based_on_version: fields.get("based_on_version", whole(i64::MIN, i64::MAX))?.optional(),
         })
     }
 }
@@ -175,8 +175,8 @@ impl Input for Edit {
     fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
         fields.only_known(&["name", "body"])?;
         Ok(Self {
-            name: fields.get("name", stripped(0, 255))?.optional()?,
-            body: fields.get("body", record)?.optional()?,
+            name: fields.get("name", stripped(0, 255))?.optional(),
+            body: fields.get("body", record)?.optional(),
         })
     }
 }

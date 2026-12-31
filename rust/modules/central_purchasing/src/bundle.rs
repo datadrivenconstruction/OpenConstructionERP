@@ -275,7 +275,7 @@ fn split_of(
         .zip(&shares)
         .map(|(line, shares)| {
             let rate = rates.and_then(|rates| rates.get(&line.id)).copied().or(line.unit_rate);
-            SplitLine { quantity: line.quantity, rate, shares }
+            SplitLine { rate, shares }
         })
         .collect();
     split_award(&lines, bundle.projects.len(), discount_pct, lump_sum)

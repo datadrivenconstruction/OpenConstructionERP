@@ -7,7 +7,7 @@ use oe_core::{
 };
 use serde_json::{Map, Value};
 
-use crate::{Adjustment, ONE_ADJUSTMENT, locale, survey_out};
+use crate::{Adjustment, ONE_ADJUSTMENT, locale};
 
 pub async fn delete(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let id = ctx.id("survey_id")?.to_owned();
@@ -86,10 +86,13 @@ async fn answer(change: &mut Change, row: &str) -> Result<Reply, Stop> {
     Ok(Reply::json(&adjustment)?.created())
 }
 
+/// The project, the pile, the status and the variance of a survey, and whether that is zero.
+type Measured = (String, String, String, Option<String>, Option<bool>);
+
 pub async fn propose(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     locale(&ctx)?;
     let id = ctx.id("survey_id")?.to_owned();
-    let found: Option<(String, String, String, Option<String>, Option<bool>)> = sqlx::query_as(
+    let found: Option<Measured> = sqlx::query_as(
         "SELECT project_id, stockpile_id, status, variance_t::text, variance_t = 0 \
            FROM oe_stockpile_survey WHERE id = $1 FOR UPDATE",
     )

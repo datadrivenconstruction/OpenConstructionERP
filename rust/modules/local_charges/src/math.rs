@@ -1,8 +1,8 @@
 //! `charge_math.py` and `validators.py` as far as the register and the saved calculations need them.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 
-use oe_core::{Stop, num::Num, registry::Currencies, stored::Stored, text::py_strip};
+use oe_core::{Stop, num::Num, registry::Currencies, stored::{Record, Stored}, text::py_strip};
 use serde_json::Value;
 
 /// Every column the arithmetic reads and the answer of one version, without `state`, `issues` and
@@ -50,7 +50,7 @@ pub(crate) struct Row {
     after: Option<String>,
     rate: Option<String>,
     fixed: Option<String>,
-    brackets: Stored<Option<Vec<BTreeMap<String, Value>>>>,
+    brackets: Stored<Option<Vec<Record>>>,
     exempt: Option<String>,
     minimum: Option<String>,
     maximum: Option<String>,

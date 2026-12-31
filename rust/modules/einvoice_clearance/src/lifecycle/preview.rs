@@ -26,7 +26,7 @@ pub struct Wanted {
 fn month(value: &Value) -> Option<String> {
     let text = value.as_str().filter(|text| text.len() == 7)?;
     let fits = text.bytes().enumerate().all(|(at, byte)| if at == 4 { byte == b'-' } else { byte.is_ascii_digit() });
-    (fits && matches!(&text[5..], "01"..="12")).then(|| text.to_owned())
+    (fits && ("01"..="12").contains(&&text[5..])).then(|| text.to_owned())
 }
 
 impl Input for Wanted {

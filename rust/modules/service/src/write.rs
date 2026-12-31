@@ -315,15 +315,6 @@ where
     done(change, reply)
 }
 
-async fn made<T>(mut change: Change, sql: &'static str, id: &str) -> Result<Written, Stop>
-where
-    T: for<'r> FromRow<'r, PgRow> + Serialize + Send + Unpin,
-{
-    let found: T = row(&mut change, sql, id).await?;
-    let reply = Reply::json(&found)?;
-    done(change, reply.created())
-}
-
 /// The shape `\d{4}-\d{2}-\d{2}`, where "0" stands for a digit.
 fn shaped(text: &[u8], shape: &str) -> bool {
     text.len() == shape.len()

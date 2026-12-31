@@ -16,7 +16,6 @@ use crate::{
 
 const LARGE_LAG: i64 = 10;
 const MOST_PATHS: usize = 10;
-const HIGH: u8 = 3;
 const MEDIUM: u8 = 2;
 const LOW: u8 = 1;
 

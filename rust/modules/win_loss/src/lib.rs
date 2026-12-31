@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, ask, moment,
+    Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, ask,
     num::Num,
     stored::{Id, Stored, failed},
     text::py_strip,
@@ -225,9 +225,9 @@ macro_rules! columns {
                  'null') AS locked_fields, to_char(t.submitted_on, 'YYYY-MM-DD') AS submitted, t.outcome, t.currency, \
              t.our_price::text AS our_price, t.winning_price::text AS winning_price, \
              t.second_price::text AS second_price, t.competitor_count, t.lost_reason, t.notes, t.version, ",
-            moment!("t.created_at"),
+            oe_core::moment!("t.created_at"),
             " AS created, ",
-            moment!("t.updated_at"),
+            oe_core::moment!("t.updated_at"),
             " AS updated FROM oe_win_loss_entry t "
         )
     };

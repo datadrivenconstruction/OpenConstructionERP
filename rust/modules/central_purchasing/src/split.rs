@@ -5,7 +5,6 @@ use std::cmp::Ordering;
 use oe_core::{Stop, num::Num};
 
 pub struct SplitLine<'a> {
-    pub quantity: Num,
     pub rate: Option<Num>,
     /// One per project, in the order of the projects.
     pub shares: &'a [Option<Num>],

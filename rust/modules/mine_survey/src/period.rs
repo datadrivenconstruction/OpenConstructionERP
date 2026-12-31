@@ -383,9 +383,9 @@ async fn line(ctx: &Ctx, db: &mut PgConnection, row: Row, locale: &str) -> Resul
     let compliance = percent(actual, plan)?;
     let factor = factor(truck, survey)?;
     let underground = matches!(row.unit_type.as_str(), "stope" | "drive");
-    let (drive, judged) = if underground {
-        let (drive, judged) = driven(db, &row).await?;
-        (Some(drive), Some(judged))
+    let (drive, subject_drive) = if underground {
+        let (drive, subject_drive) = driven(db, &row).await?;
+        (Some(drive), Some(subject_drive))
     } else {
         (None, None)
     };
@@ -397,7 +397,7 @@ async fn line(ctx: &Ctx, db: &mut PgConnection, row: Row, locale: &str) -> Resul
         truck_factor_pct: shown(factor)?,
         truck_tolerance_pct: row.truck_tolerance,
         material_coverage_pct: split.as_ref().filter(|split| !split.parts.is_empty()).and_then(|s| s.coverage_pct),
-        drive: judged,
+        drive: subject_drive,
     };
     let findings = judged(ctx, locale, &rules::RULES, &subject)?;
     let actual_advance = number(row.actual_advance.as_deref())?;

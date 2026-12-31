@@ -161,7 +161,7 @@ pub(crate) const BRANCHES: &str = concat!(
 
 async fn stored(change: &mut Change, id: &str) -> Result<Branch, Stop> {
     let sql = format!("{BRANCHES} WHERE id = $1");
-    sqlx::query_as(&sql).bind(id).fetch_one(change.db()).await.map_err(failed)
+    sqlx::query_as(sqlx::AssertSqlSafe(sql)).bind(id).fetch_one(change.db()).await.map_err(failed)
 }
 
 /// Whether another site of the company has the code. Python words that refusal.
@@ -263,7 +263,7 @@ pub async fn update_branch(ctx: Ctx, _: Principal, new: BranchChange, mut change
     let entity = ctx.id("entity_id")?;
     let id = ctx.id("branch_id")?;
     let (_, of_company) = company(&mut change, entity).await?;
-    let old: Branch = sqlx::query_as(BRANCH)
+    let old: Branch = sqlx::query_as(sqlx::AssertSqlSafe(format!("{BRANCHES} WHERE id = $1")))
         .bind(id)
         .fetch_optional(change.db())
         .await

@@ -261,7 +261,6 @@ pub(crate) async fn answer(ctx: &Ctx, db: &mut PgConnection, row: &Contract) -> 
     let basis = word(terms, "cap_basis", "committed")?;
     let (start, end) = (date(row.start_date.as_deref())?, date(row.end_date.as_deref())?);
     let mut subject = rules::Subject {
-        agreement: row.code.clone(),
         currency: row.currency.clone(),
         cap: cap_of(terms, used_on(&used, basis)?)?,
         over_max: over_max(ctx, &row.id).await?,

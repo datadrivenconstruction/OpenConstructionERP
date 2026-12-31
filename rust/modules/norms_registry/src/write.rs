@@ -185,7 +185,7 @@ async fn update_document(ctx: Ctx, user: Principal, sent: Edit, mut change: Chan
     if let Some(new) = sent.disciplines
         && new != old.disciplines.0
     {
-        update.put("disciplines", json::dumps(&json!(new))?, "::text::json");
+        update.put("disciplines", json::dumps(&json!(new)), "::text::json");
     }
     update.run(id, change.db()).await?;
     if let Some(licence) = licence.filter(|licence| licence != "full_text") {

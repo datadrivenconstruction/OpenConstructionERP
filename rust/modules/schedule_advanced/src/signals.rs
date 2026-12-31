@@ -1,9 +1,8 @@
 //! Changes of lean planning that Python announces on its event bus. Here the event goes to the outbox
 //! in the transaction of the change.
 
-use http::StatusCode;
 use oe_core::{
-    Activity, Change, Ctx, Event, Events, Fields, History, Input, Principal, Refusal, Reply, Stop, Update, Written,
+    Activity, Change, Ctx, Event, Events, Fields, History, Input, Principal, Reply, Stop, Update, Written,
     body::{decimal, id, list, one_of, stripped},
     json::dumps,
     new_id,

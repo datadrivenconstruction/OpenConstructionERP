@@ -21,7 +21,6 @@ pub struct Cap {
 
 #[derive(Default)]
 pub struct Subject {
-    pub agreement: String,
     pub currency: String,
     pub order_currency: String,
     pub lines: Vec<OrderLine>,

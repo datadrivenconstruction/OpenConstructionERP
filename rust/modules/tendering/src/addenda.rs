@@ -3,12 +3,11 @@
 
 use http::StatusCode;
 use oe_core::{
-    Activity, Change, Ctx, Event, Events, History, Principal, Reply, Rule, Stop, Written,
+    Activity, Change, Ctx, Event, Events, History, Principal, Reply, Stop, Written,
     body::{self, Fields, Input, id, stripped},
     json::{dumps, truthy},
     new_id,
     notice::{Notice, tell},
-    projects,
     stored::failed,
 };
 use serde::Deserialize;

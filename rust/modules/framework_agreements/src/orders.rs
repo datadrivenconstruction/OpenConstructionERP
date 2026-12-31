@@ -103,7 +103,6 @@ async fn answer(ctx: &Ctx, db: &mut PgConnection, order: &Contract, parent: &Con
         }));
     }
     let subject = rules::Subject {
-        agreement: parent.code.clone(),
         currency: parent.currency.clone(),
         order_currency: order.currency.clone(),
         lines: priced,

@@ -137,7 +137,7 @@ struct Limit {
     reference: &'static str,
     source_url: &'static str,
     exemption: &'static str,
-    applies_above: Option<i64>,
+    applies_above: Option<u128>,
 }
 
 const CHECKED_ON: &str = "2026-10-05";

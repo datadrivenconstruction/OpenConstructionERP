@@ -361,14 +361,14 @@ async fn confirm_volume(ctx: Ctx, user: Principal, new: Acknowledge, mut change:
         found.iter().filter(|f| f.severity == Severity::Error).map(|f| f.rule_id.as_str()).collect();
     if !errors.is_empty() {
         let text = format!("Fix {} before confirming", errors.join(", "));
-        return Err(Refusal::new(StatusCode::CONFLICT, &text).into());
+        return Err(Refusal::new(StatusCode::CONFLICT, text).into());
     }
     let warnings: BTreeSet<&str> =
         found.iter().filter(|f| f.severity == Severity::Warning).map(|f| f.rule_id.as_str()).collect();
     let missing: Vec<&str> = warnings.iter().copied().filter(|rule| !new.0.iter().any(|given| given == rule)).collect();
     if !missing.is_empty() {
         let text = format!("Acknowledge {} before confirming", missing.join(", "));
-        return Err(Refusal::new(StatusCode::CONFLICT, &text).into());
+        return Err(Refusal::new(StatusCode::CONFLICT, text).into());
     }
     let acknowledged = json!(warnings);
     let name: Option<String> =
