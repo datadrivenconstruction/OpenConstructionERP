@@ -582,3 +582,14 @@ CASES += [
     Case("a drive of a period", f"{UNUSED}/drive?period_id={ID.format(10)}"),
     Case("a bench has no drive findings", f"{UNIT_PATH}/drive", check=lambda body: body["findings"] == []),
 ]
+
+# ── Mine plan ────────────────────────────────────────────────────────────────
+
+_PLAN = f"{API}/{{shared}}/plan"
+CASES += [
+    Case("plan, the latest period", _PLAN, check=lambda body: len(body["periods"]) == 3),
+    Case("plan of one period", _PLAN + f"?period_id={ID.format(10)}", check=lambda body: body["reconciliation"]),
+    Case("plan of a period that is not there", _PLAN + f"?period_id={ID.format(99)}", expect=404, by="python"),
+    Case("plan without periods", f"{API}/{{own}}/plan", check=lambda body: body["period_id"] is None),
+    Case("plan, someone else's", f"{API}/{{foreign}}/plan", expect=404),
+]
