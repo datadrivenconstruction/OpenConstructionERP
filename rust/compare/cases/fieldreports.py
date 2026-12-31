@@ -32,6 +32,7 @@ BASE = {
     REPORTS + "{report_id}": REPORTS + FULL,
     ROOT + "/templates/{template_id}": f"{ROOT}/templates/{TEMPLATE}?project_id={{shared}}",
     "DELETE " + REPORTS + "{report_id}": REPORTS + BARE,
+    "PATCH " + REPORTS + "{report_id}": REPORTS + LOGGED,
     "DELETE " + ROOT + "/workforce/{entry_id}": f"{ROOT}/workforce/{WORKER}",
     "DELETE " + ROOT + "/equipment/{entry_id}": f"{ROOT}/equipment/{MACHINE}",
     "PATCH " + ROOT + "/workforce/{entry_id}": f"{ROOT}/workforce/{WORKER}",
@@ -51,6 +52,7 @@ BODY = {
     "POST " + REPORTS: {"project_id": "{project_id}", "report_date": "2026-05-06"},
     "POST " + REPORTS + "{report_id}/link-documents/": {"document_ids": ["a note"]},
     "PATCH " + ROOT + "/templates/{template_id}": {"name": "Renamed"},
+    "PATCH " + REPORTS + "{report_id}": {"notes": "n"},
     "PATCH " + ROOT + "/workforce/{entry_id}": {"headcount": 2},
     "PATCH " + ROOT + "/equipment/{entry_id}": {"hours_standby": "2"},
     "POST " + REPORTS + "{report_id}/workforce/": {"field_report_id": UNKNOWN, "worker_type": "mason"},
@@ -257,6 +259,7 @@ async def seed(world: World) -> None:
     await to_delete(world)
     await to_submit(world)
     await broken(world)
+    await link_papers(world)
     for table in TABLES:
         await world.db.execute(f"ANALYZE {table}")
 
@@ -268,7 +271,9 @@ def size(wanted: int):  # noqa: ANN201
 SUMMARY = REPORTS + "summary/?project_id="
 MONTH = REPORTS + "calendar/?project_id={shared}&month="
 TEMPLATES = ROOT + "/templates/"
+LISTED = REPORTS + "?project_id={shared}"
 EMPTY = [
+    Case("no reports in the list", LISTED, check=size(0)),
     Case("no reports", SUMMARY + "{shared}", check=lambda body: body["total"] == 0 and body["by_status"] == {}),
     Case("an empty month", MONTH + "2026-05", check=size(0)),
     Case("built-in templates only", TEMPLATES + "?project_id={shared}", check=size(3)),
@@ -707,4 +712,62 @@ CASES += [
     move("an unknown one", UNKNOWN, "approve", 404, who="manager"),
     move("by a viewer", HANDED_IN, "approve", 403, who="viewer"),
     move("twice", HANDED_IN, "approve", who="manager", again=400),
+]
+
+
+LINKED = "f1e50000-0000-4000-8000-000000000000"
+
+
+async def link_papers(world: World) -> None:
+    """A report that names a document, one of another project and a note."""
+    linked = json.dumps([PAPER, THEIR_PAPER, "a note"])
+    await report(world, "mine", date(2019, 3, 7), id=LINKED, document_ids=linked, metadata='{"b": 1, "a": 2}')
+
+
+def edit(name: str, body: dict[str, Any], expect: int = 200, id: str = LOGGED, **how: Any) -> Case:
+    how.setdefault("leaves", {f"UPDATE {WHOLE}": 1} if expect == 200 else {})
+    return Case(f"edit: {name}", REPORTS + id, method="PATCH", expect=expect, body=body, **how)
+
+
+PART = {key: value for key, value in EVERY_PART.items() if key != "lat"}
+CASES += [
+    Case("reports, the latest first", LISTED, check=lambda body: body[0]["report_date"] == "2026-06-01"),
+    Case("reports, a page", LISTED + "&limit=3&offset=2", check=size(3)),
+    Case("reports, the largest page", LISTED + "&limit=100"),
+    Case("reports of a type", LISTED + "&type=inspection", check=lambda body: body[0]["id"] == FULL),
+    Case("reports of a status", LISTED + "&status=submitted", check=lambda body: body[0]["id"] == HANDED_IN),
+    Case("reports of an unknown status", LISTED + "&status=nothing", check=size(0)),
+    Case("reports of some days", LISTED + "&date_from=2026-05-20&date_to=2026-05-20", check=size(3)),
+    Case("reports of days, a type and a status", LISTED + "&date_from=2026-05-01&type=daily&status=draft"),
+    Case("reports of a foreign project", REPORTS + "?project_id={foreign}", who="stranger", expect=404),
+    Case("reports, too many", LISTED + "&limit=101", expect=422, by="python"),
+    Case("reports from a bad day", LISTED + "&date_from=1.5.2026", expect=422, by="python"),
+    Case("documents of a report", f"{REPORTS}{LINKED}/documents/", check=size(1)),
+    Case("documents that are none", f"{REPORTS}{FULL}/documents/", check=size(0)),
+    Case("documents of a bare report", f"{REPORTS}{BARE}/documents/", check=size(0)),
+    Case("documents of a foreign report", f"{REPORTS}{FOREIGN}/documents/", who="stranger", expect=404),
+    Case("documents of an unknown report", f"{REPORTS}{UNKNOWN}/documents/", expect=404),
+    edit("every part", PART, check=lambda body: body["workforce"][0]["hours"] == 8.0),
+    edit("cleared", {"temperature_c": None, "humidity": None, "delays": None, "signature_data": None}),
+    edit("nothing", {}, leaves={}),
+    edit("an unknown field", {"status": "approved"}, leaves={}, check=lambda body: body["status"] == "draft"),
+    edit(
+        "more metadata",
+        {"metadata": {"a": [0.5], "c": None}},
+        id=LINKED,
+        check=lambda body: list(body["metadata"].items()) == [("b", 1), ("a", [0.5]), ("c", None)],
+    ),
+    edit("a delay without a reason", {"delay_hours": 1.5}, check=lambda body: len(body["validation_warnings"]) == 1),
+    edit("a crew without sleep", {"workforce": [{"trade": "m", "count": 1, "hours": 25}]}, 422),
+    edit("a crew without sleep, German", {"workforce": [{"trade": "m", "count": 1, "hours": 25}]}, 422, headers=GERMAN),
+    edit("a report that was broken before", {"notes": "n"}, id=LATE),
+    edit("an approved one", {"notes": "n"}, 400, id=FULL),
+    edit("an approved one, nothing", {}, 400, id=FULL),
+    edit("an unknown one", {"notes": "n"}, 404, id=UNKNOWN),
+    edit("one of others", {"notes": "n"}, 404, id=FOREIGN, who="stranger"),
+    edit("by a viewer", {"notes": "n"}, 403, who="viewer"),
+    edit("no crew at all", {"workforce": None}, 0, by="python", leaves=None),
+    edit("weather that is none", {"weather_condition": "windy"}, 422, by="python"),
+    edit("a tiny delay", {"delay_hours": 0.00001}, by="python"),
+    edit("a signature that is none", {"signature_data": "x"}, 422, by="python"),
 ]

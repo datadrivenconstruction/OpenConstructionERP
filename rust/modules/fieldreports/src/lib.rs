@@ -1,5 +1,6 @@
-//! Field reports: the counts and the month of a project, one report with its logs, and the templates.
+//! Field reports: the reports of a project with their logs and documents, and the templates.
 
+mod edits;
 mod lines;
 mod logs;
 mod reports;
@@ -75,7 +76,7 @@ pub fn module() -> Module {
             State::On,
             write::delete_equipment,
         );
-    reports::declare(lines::declare(module, change), change)
+    edits::declare(reports::declare(lines::declare(module, change), change), change)
 }
 
 #[derive(Serialize, sqlx::FromRow)]
@@ -138,6 +139,8 @@ macro_rules! rows {
         )
     };
 }
+
+pub(crate) use rows;
 
 const MONTH: &str = rows!("r.project_id = $1 AND r.report_date >= $2 AND r.report_date < $3 ORDER BY r.report_date");
 const ONE: &str = rows!("r.id = $1");

@@ -24,9 +24,10 @@ use crate::{
     write::{REPORT_TYPES, done, report},
 };
 
-const TABLE: &str = "oe_fieldreports_report";
-const GATE: &str = "field report";
-const WEATHER: [&str; 9] = ["clear", "partly_cloudy", "cloudy", "overcast", "rain", "snow", "fog", "hazy", "storm"];
+pub(crate) const TABLE: &str = "oe_fieldreports_report";
+pub(crate) const GATE: &str = "field report";
+pub(crate) const WEATHER: [&str; 9] =
+    ["clear", "partly_cloudy", "cloudy", "overcast", "rain", "snow", "fog", "hazy", "storm"];
 
 pub(crate) fn declare(module: Module, change: Access) -> Module {
     let create = Access::ProjectInBody { permission: Some("fieldreports.create"), rule: Rule::Shared };
@@ -89,12 +90,12 @@ struct New {
 }
 
 /// `float` with `ge` and `le`
-fn between(least: f64, most: f64) -> impl Fn(&Value) -> Option<f64> {
+pub(crate) fn between(least: f64, most: f64) -> impl Fn(&Value) -> Option<f64> {
     move |value| value.as_f64().filter(|number| (least..=most).contains(number))
 }
 
 /// `WorkforceEntry`, as it is stored.
-fn entry(value: &Value) -> Option<Value> {
+pub(crate) fn entry(value: &Value) -> Option<Value> {
     let trade = text(1, 100)(value.get("trade")?)?;
     let count = whole(0, i32::MAX.into())(value.get("count")?)?;
     let hours = between(0.0, 1e6)(value.get("hours")?)?;
@@ -102,7 +103,7 @@ fn entry(value: &Value) -> Option<Value> {
 }
 
 /// `_check_signature_data`
-fn signature(value: &Value) -> Option<String> {
+pub(crate) fn signature(value: &Value) -> Option<String> {
     let text = stripped(0, 2 * 1024 * 1024)(value)?;
     let head: String = text.chars().take(64).collect::<String>().to_lowercase();
     let kinds = ["png", "jpeg", "jpg", "webp", "svg+xml"];
@@ -152,7 +153,7 @@ fn on_the_map(address: &Value) -> bool {
     ["lat", "latitude", "lon", "lng", "longitude", "coordinates"].iter().any(|name| !address[*name].is_null())
 }
 
-async fn shown(id: &str, warnings: Vec<Finding>, db: &mut PgConnection) -> Result<Shown, Stop> {
+pub(crate) async fn shown(id: &str, warnings: Vec<Finding>, db: &mut PgConnection) -> Result<Shown, Stop> {
     let mut row: Shown = sqlx::query_as(ONE).bind(id).fetch_one(db).await.map_err(failed)?;
     row.validation_warnings = warnings;
     Ok(row)
@@ -179,7 +180,7 @@ fn planned(workforce: &[Value]) -> Result<Vec<Line>, Stop> {
     Ok(lines)
 }
 
-fn array(values: &[String]) -> String {
+pub(crate) fn array(values: &[String]) -> String {
     dumps(&json!(values))
 }
 
@@ -292,19 +293,19 @@ async fn link_documents(
     Ok(done(change, reply))
 }
 
-fn refused(what: &str, status: &str, rest: &str) -> Stop {
+pub(crate) fn refused(what: &str, status: &str, rest: &str) -> Stop {
     Refusal::new(StatusCode::BAD_REQUEST, format!("Cannot {what} with status '{status}' {rest}")).into()
 }
 
 /// A report with the lines of its logs, as it is stored and locked.
-struct Opened {
-    row: Shown,
+pub(crate) struct Opened {
+    pub(crate) row: Shown,
     crew: Vec<Workers>,
     kit: Vec<Machines>,
 }
 
 impl Opened {
-    async fn read(id: &str, db: &mut PgConnection) -> Result<Self, Stop> {
+    pub(crate) async fn read(id: &str, db: &mut PgConnection) -> Result<Self, Stop> {
         Ok(Self {
             row: shown(id, Vec::new(), db).await?,
             crew: sqlx::query_as(workers!("field_report_id = $1"))
@@ -321,7 +322,8 @@ impl Opened {
     }
 
     /// The report as the rules see it, once it has the status.
-    fn subject(&self, status: &str) -> Result<Subject, Stop> {
+    pub(crate) fn subject(&self, status: &str) -> Result<Subject, Stop> {
+        let draft = status == "draft";
         let row = &self.row;
         let said = |text: Option<&String>| text.is_some_and(|text| !py_strip(text).is_empty());
         let silent = !said(Some(&row.work_performed))
@@ -345,8 +347,8 @@ impl Opened {
         Ok(Subject {
             report: Report {
                 id: row.id.0.clone(),
-                draft: false,
-                left: Some(Left { state: status.to_owned(), silent }),
+                draft,
+                left: (!draft).then(|| Left { state: status.to_owned(), silent }),
                 date: oe_core::text::day(&row.report_date).ok_or(Stop::Forward("a day out of the ordinary"))?,
                 delays: row.delays.clone(),
                 delay_hours: row.delay_hours.0,
