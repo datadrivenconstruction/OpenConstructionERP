@@ -2319,6 +2319,61 @@ CASES += [
 RELEASE = ROOT + "retention/release"
 SENT = PAYMENTS + "{bill_sent}"
 APPROVE, REJECT = SENT + "/approve-foreman", SENT + "/reject"
+FINANCE = SENT + "/approve-finance"
+
+
+def claimed(*before: object) -> object:
+    """``bill_sent`` approved on site, 150.00 of its 200.00 on its one line, then ``before``."""
+
+    async def change(world: World) -> None:
+        await world.db.execute(
+            "UPDATE oe_subcontractors_payment_application SET status = 'foreman_approved' WHERE id = $1",
+            world.objects["bill_sent"],
+        )
+        await world.db.execute(
+            "UPDATE oe_subcontractors_payment_application_line SET claimed_amount = 150, approved_amount = 0 "
+            "WHERE id = $1",
+            world.objects["measured_sent"],
+        )
+        for step in before:
+            await step(world)
+
+    return change
+
+
+def told(sql: str, key: str) -> object:
+    async def change(world: World) -> None:
+        await world.db.execute(sql, world.objects[key])
+
+    return change
+
+
+def payable(status: str, paid: str = "") -> object:
+    """``bill_sent`` with a payable in ``status``, and a payment of ``paid`` on it."""
+
+    async def change(world: World) -> None:
+        invoice = await world.fill(
+            "oe_finance_invoice",
+            project_id=world.projects["own"],
+            invoice_direction="payable",
+            invoice_number="INV-P-007",
+            invoice_date="2026-03-01",
+            currency_code="EUR",
+            amount_subtotal=Decimal("200.00"),
+            amount_total=Decimal("200.00"),
+            status=status,
+        )
+        if paid:
+            await world.fill(
+                "oe_finance_payment", invoice_id=invoice, payment_date="2026-03-02", amount=Decimal(paid)
+            )
+        await world.db.execute(
+            "UPDATE oe_subcontractors_payment_application SET metadata = $2::text::json WHERE id = $1",
+            world.objects["bill_sent"],
+            json.dumps({"payable_invoice_id": str(invoice)}),
+        )
+
+    return change
 SCORES = {"quality_score": "80", "hse_score": "90.5", "schedule_score": 70, "cost_score": "60.25"}
 RATING = {"subcontractor_id": "{firm_bills}", "period": "2026-05"}
 MEASURED = ROOT + "payment-application-lines/{measured_sent}/quantities"
@@ -2471,7 +2526,66 @@ CASES += [
     own("POST", "reject a rejected one", PAYMENTS + "{bill_over}/reject?reason=x", None, 409, leaves={}),
     own("POST", "reject a paid one", PAYMENTS + "{bill_paid}/reject?reason=x", None, 409, leaves={}),
     own("POST", "reject one on an approved claim", PAYMENTS + "{bill_locked}/reject?reason=x", None, 409, leaves={}),
-    own("POST", "reject one with a payable", PAYMENTS + "{bill_owed}/reject?reason=x", by="python"),
+    own("POST", "reject one whose payable is gone", PAYMENTS + "{bill_owed}/reject?reason=x"),
+    own("POST", "reject with a draft payable", REJECT + "?reason=x", before=payable("draft")),
+    own("POST", "reject with an approved payable", REJECT + "?reason=x", before=payable("approved")),
+    own("POST", "reject with a cancelled payable", REJECT + "?reason=x", before=payable("cancelled")),
+    own("POST", "reject with a paid payable", REJECT + "?reason=x", None, 409, before=payable("paid"), leaves={}),
+    own(
+        "POST",
+        "reject with a part paid payable",
+        REJECT + "?reason=x",
+        None,
+        409,
+        before=payable("approved", "50.00"),
+        leaves={},
+    ),
+    # The approval of finance.
+    own("POST", "finance approves as claimed", FINANCE, {}, before=claimed()),
+    own(
+        "POST",
+        "finance approves a lower line",
+        FINANCE,
+        {"lines": [{"line_id": "{measured_sent}", "approved_amount": "100.5"}]},
+        before=claimed(),
+        check=is_(approved_gross_amount="150.50"),
+    ),
+    own(
+        "POST",
+        "finance approves in another currency",
+        FINANCE,
+        {},
+        before=claimed(
+            told("UPDATE oe_subcontractors_payment_application SET currency = 'CHF' WHERE id = $1", "bill_sent")
+        ),
+    ),
+    *(
+        own("POST", f"finance approval, {what}", FINANCE, body, expect, before=claimed(), leaves={})
+        for what, body, expect in (
+            (
+                "a line above its claim",
+                {"lines": [{"line_id": "{measured_sent}", "approved_amount": "150.01"}]},
+                422,
+            ),
+            ("a line of another one", {"lines": [{"line_id": "{measured_done}", "approved_amount": "1"}]}, 422),
+            ("a line twice", {"lines": [{"line_id": "{measured_sent}", "approved_amount": "1"}] * 2}, 422),
+        )
+    ),
+    own(
+        "POST",
+        "finance approval without a signed waiver",
+        FINANCE,
+        {},
+        409,
+        before=claimed(
+            told("UPDATE oe_subcontractors_agreement SET requires_lien_waiver = true WHERE id = $1", "ag_bills")
+        ),
+        leaves={},
+    ),
+    own("POST", "finance approval too early", FINANCE, {}, 400, leaves={}),
+    own("POST", "finance approval of an unknown one", f"{PAYMENTS}{UNKNOWN}/approve-finance", {}, 404, leaves={}),
+    own("POST", "finance approval of a foreign one", PAYMENTS + "{taken_foreign}/approve-finance", {}, 404, leaves={}),
+    write("POST", "finance approval without the right", FINANCE, {}, 403, who="viewer", leaves={}),
     own("POST", "reject an unknown one", f"{PAYMENTS}{UNKNOWN}/reject?reason=x", None, 404, leaves={}),
     own("POST", "reject a foreign one", PAYMENTS + "{taken_foreign}/reject?reason=x", None, 404, leaves={}),
     own("POST", "reject without the right", REJECT + "?reason=x", None, 403, who="viewer", leaves={}),

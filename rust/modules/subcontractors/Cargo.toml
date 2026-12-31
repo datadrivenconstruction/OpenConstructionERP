@@ -11,6 +11,14 @@ reads = [
     "backend/app/core/regional_packs.py",
     "backend/app/modules/*_pack/config.py",
     "backend/app/modules/projects/models.py",
+    "backend/app/modules/finance/budget_actuals.py",
+    "backend/app/modules/finance/cost_position.py",
+    "backend/app/modules/finance/po_link.py",
+    "backend/app/modules/finance/repository.py",
+    "backend/app/modules/costmodel/service.py",
+    "backend/app/modules/costmodel/repository.py",
+    "backend/app/core/cost_types.py",
+    "backend/app/core/country_data/cost_type_synonyms.json",
 ]
 
 [lints]

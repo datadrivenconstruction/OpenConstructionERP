@@ -13,15 +13,15 @@ use oe_core::{
 use serde_json::{Value, json};
 
 use crate::{
-    eligibility, of_agreement, of_payment,
+    eligibility, of_agreement, of_payment, payables,
     records::{Line, PaymentApplication, line, payment_application},
     write::{date, done, filled, missing, money},
 };
 
-const APPLICATION: &str = "oe_subcontractors_payment_application";
+pub(crate) const APPLICATION: &str = "oe_subcontractors_payment_application";
 const LINE: &str = "oe_subcontractors_payment_application_line";
 const ZERO: Num = Num::ZERO;
-const NO_AGREEMENT: Stop = Stop::Forward("Python translates that there is no such agreement");
+pub(crate) const NO_AGREEMENT: Stop = Stop::Forward("Python translates that there is no such agreement");
 
 pub(crate) fn routes(module: Module) -> Module {
     let of = |permission| Access::NoProject {
@@ -80,7 +80,7 @@ pub(crate) fn routes(module: Module) -> Module {
         )
 }
 
-fn conflict(detail: impl Into<Value>) -> Stop {
+pub(crate) fn conflict(detail: impl Into<Value>) -> Stop {
     Refusal::new(StatusCode::CONFLICT, detail.into()).into()
 }
 
@@ -89,7 +89,7 @@ fn told(name: &'static str, object: String, data: Value) -> Events {
 }
 
 /// A state inside Python's quotes, as `repr` writes a plain word.
-fn quoted(status: &str) -> Result<String, Stop> {
+pub(crate) fn quoted(status: &str) -> Result<String, Stop> {
     let plain = status.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_');
     plain.then(|| format!("'{status}'")).ok_or(Stop::Forward("a state that Python quotes in its own way"))
 }
@@ -101,17 +101,17 @@ fn currency(value: &Value) -> Option<String> {
         .then(|| code.to_ascii_uppercase())
 }
 
-fn read(stored: &str) -> Result<Num, Stop> {
+pub(crate) fn read(stored: &str) -> Result<Num, Stop> {
     Num::read(stored)?.ok_or(Stop::Forward("a stored amount that is no number"))
 }
 
 /// The retention held from a gross amount, to the cent, and what is left to pay.
-fn held(gross: Num, percent: Num) -> Result<(Num, Num), Stop> {
+pub(crate) fn held(gross: Num, percent: Num) -> Result<(Num, Num), Stop> {
     let retention = gross.times(percent)?.times(Num::new(1, 2))?.round(2)?;
     Ok((retention, gross.minus(retention)?))
 }
 
-async fn application(change: &mut Change, id: &str) -> Result<PaymentApplication, Stop> {
+pub(crate) async fn application(change: &mut Change, id: &str) -> Result<PaymentApplication, Stop> {
     let row: Option<PaymentApplication> = sqlx::query_as(concat!(
         "SELECT ",
         payment_application!(),
@@ -125,7 +125,7 @@ async fn application(change: &mut Change, id: &str) -> Result<PaymentApplication
 }
 
 /// The application of the path, once the caller may see its project.
-async fn wanted(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<PaymentApplication, Stop> {
+pub(crate) async fn wanted(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<PaymentApplication, Stop> {
     let row = application(change, ctx.id("payment_id")?).await?;
     of_agreement(ctx, user, &row.agreement_id.0).await?;
     Ok(row)
@@ -583,13 +583,14 @@ async fn reject(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written
     }
     unbilled(&row, &mut change, "be rejected").await?;
     let Stored(metadata) = &row.metadata;
-    if metadata.get("payable_invoice_id").is_some_and(|invoice| !invoice.is_null()) {
-        return Err(Stop::Forward("the payable goes with the application, and the budget follows it"));
-    }
+    let payable = payables::open(&mut change, metadata).await?;
     let mut update = Update::new(APPLICATION);
     update.put("status", "rejected", "");
     update.put("rejection_reason", reason, "");
     update.run(&row.id.0, change.db()).await?;
+    if let Some(payable) = payable {
+        payables::cancel(&mut change, payable).await?;
+    }
     // What was held from a refused application is owed to nobody.
     sqlx::query(
         "UPDATE oe_subcontractors_retention_ledger SET accrued_amount = 0, notes = COALESCE(notes, '') || $2, \
