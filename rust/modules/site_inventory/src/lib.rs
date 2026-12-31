@@ -19,9 +19,9 @@ macro_rules! items {
         concat!(
             "SELECT t.id, t.project_id, t.name, t.sku, t.unit, t.boq_position_id, t.procurement_req_item_id, \
              t.default_location_id, t.standard_unit_cost, t.currency, t.reorder_point, t.is_active, ",
-            moment!("t.created_at"),
+            oe_core::moment!("t.created_at"),
             " AS created_at, ",
-            moment!("t.updated_at"),
+            oe_core::moment!("t.updated_at"),
             " AS updated_at FROM oe_site_inventory_item t ",
             $tail
         )
