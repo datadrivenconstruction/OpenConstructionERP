@@ -22,8 +22,18 @@ PLACE = "4f191111-0000-4000-8000-000000000001"
 ASSIGNED, COSTED = "4f193333-0000-4000-8000-000000000001", "4f193333-0000-4000-8000-000000000002"
 MINE, USED, SPARE = (f"4f192222-0000-4000-8000-00000000000{i}" for i in range(3))
 TYPES, BATCH = LIST + "types/", LIST + "batch/"
-BASE = {"DELETE /api/v1/rfi/types/{type_id}": TYPES + SPARE}
+#: A type that asks for an assignee and a discipline, and a place and a document of "shared".
+STRICT, SPOT, FAR = ("4f193333-0000-4000-8000-00000000000" + str(i) for i in range(3))
+DRAFT, OPENED, READY, BARE = ("4f194444-0000-4000-8000-00000000000" + str(i) for i in range(4))
+BASE = {
+    "DELETE /api/v1/rfi/types/{type_id}": TYPES + SPARE,
+    "POST /api/v1/rfi/{rfi_id}/close/": LIST + READY + "/close/",
+    "POST /api/v1/rfi/{rfi_id}/route/": LIST + OPENED + "/route/",
+}
 BODY = {
+    "POST /api/v1/rfi/": {"project_id": "{project_id}", "subject": "x", "question": "?"},
+    "PATCH /api/v1/rfi/{rfi_id}": {"priority": "low"},
+    "POST /api/v1/rfi/{rfi_id}/route/": {"route_id": STEP.format(0)},
     "POST /api/v1/rfi/batch/delete/": {"ids": [PLAIN]},
     "PATCH /api/v1/rfi/batch/status/": {"ids": [PLAIN], "status": "closed"},
 }
@@ -143,6 +153,11 @@ async def seed(world: World) -> None:
     )
     await rfi(21, id=ASSIGNED, assigned_to=people["ann"])
     await rfi(22, id=COSTED, cost_impact=True, cost_impact_value="99.90", schedule_impact_days=3)
+    old = {"created_at": START - timedelta(days=400), "updated_at": START - timedelta(days=400)}
+    await rfi(15, id=DRAFT, status="draft", metadata=json.dumps({"b": 1, "a": 2}), **old)
+    await rfi(16, id=OPENED, assigned_to=people["ben"], ball_in_court=people["ben"], **old)
+    await rfi(17, id=READY, official_response="ja", response_due_date="2026-01-31", ball_in_court="Architect", **old)
+    await rfi(18, id=BARE, status="draft", request_type="QQ", **old)
     await rfi(1, "foreign", id=FOREIGN)
     await rfi(2, "own", status="closed", responded_at=START.replace(microsecond=0).isoformat())
     await rfi(30, "mine", id=MINE, request_type="SQ")
@@ -162,6 +177,12 @@ async def seed(world: World) -> None:
             is_active=True,
             sort_order=0,
         )
+    await world.add(
+        "oe_rfi_request_type", id=STRICT, project_id=world.projects["shared"], code="QQ", name_i18n="{}",
+        description_i18n="{}", number_prefix="Q1", number_digits=3, default_response_days=3,
+        required_fields=json.dumps(["assigned_to", "discipline"]), default_route_id=STEP.format(0), is_active=True,
+        sort_order=0,
+    )  # fmt: skip
 
 
 def subjects(*wanted: str):  # noqa: ANN201
@@ -173,7 +194,15 @@ SHARED = LIST + "?project_id={shared}"
 
 
 async def arrive(world: World) -> None:
-    """Approvals of requests, which other modules list as well."""
+    """Approvals of requests, which other modules list as well, two places and the versions of a document."""
+    for key, project in ((SPOT, "shared"), (FAR, "foreign")):
+        await world.fill("oe_locations_location", id=key, project_id=world.projects[project], code=key[-4:])
+    for number in (1, 2):
+        await world.fill(
+            "oe_file_version", id=STEP.format(90 + number), project_id=world.projects["shared"], file_kind="document",
+            file_id="rfi-plan", version_number=number, canonical_name="rfi-plan.pdf", is_current=number == 2,
+            uploaded_at=START,
+        )  # fmt: skip
     start = START.replace(microsecond=0)
     for at, (of, low) in enumerate(((FULL, None), (FOREIGN, None), (PLAIN, 100))):
         await world.fill(
@@ -209,6 +238,8 @@ async def leave(world: World) -> None:
     await world.db.execute(
         "DELETE FROM oe_approval_routes_route WHERE id = ANY($1)", [STEP.format(at) for at in range(3)]
     )
+    await world.db.execute("DELETE FROM oe_locations_location WHERE id = ANY($1)", [SPOT, FAR])
+    await world.db.execute("DELETE FROM oe_file_version WHERE file_id = 'rfi-plan'")
 
 
 EMPTY = [
@@ -521,3 +552,125 @@ CASES += [
     answer("with a tag", by="python", body={"official_response": "a <b>x</b>"}),
     answer("twice", again=400),
 ]
+def heard(events: int) -> dict[str, int]:
+    """The deliveries of the webhook that the events of a change leave."""
+    return {"INSERT oe_integrations_delivery": events, "UPDATE oe_integrations_delivery": events}
+
+
+def one(name: str, method: str, path: str, expect: int = 200, body: Any = None, **how: Any) -> Case:
+    if expect >= 400:
+        how.setdefault("leaves", {})
+    return Case(name, LIST + path, method=method, expect=expect, body=body, **{"who": "ann", **how})
+
+
+def new(name: str, body: dict[str, Any] | None = None, expect: int = 201, **how: Any) -> Case:
+    if expect == 201:
+        how.setdefault("leaves", {f"INSERT {ROW}": 1, **heard(1)})
+    body = {"project_id": "{shared}", "subject": " Tür ", "question": " \u00dcber? ", **(body or {})}
+    return one(f"new: {name}", "POST", "", expect, body, **how)
+
+
+def edit(name: str, body: Any, of: str = OPENED, expect: int = 200, **how: Any) -> Case:
+    if expect == 200:
+        how.setdefault("leaves", {f"UPDATE {ROW}": 1, **heard(1)})
+    return one(f"edit: {name}", "PATCH", of, expect, body, **how)
+
+
+def close(name: str, of: str, expect: int = 200, **how: Any) -> Case:
+    if expect == 200:
+        how.setdefault("leaves", {f"UPDATE {ROW}": 1, "INSERT oe_activity_log": 1, **heard(1)})
+    return one(f"close: {name}", "POST", f"{of}/close/", expect, **{"who": "manager", **how})
+
+
+def route(name: str, of: str, body: Any, expect: int = 201, **how: Any) -> Case:
+    how.setdefault("who", "manager")
+    return one(f"approval: {name}", "POST", f"{of}/route/", expect, body, **how)
+
+
+ALL = {
+    "request_type": " tq ", "location_id": SPOT, "assigned_to": "", "status": "answered", "ball_in_court": " Architect ",
+    "cost_impact": True, "cost_impact_value": " 1250.50 ", "schedule_impact": True, "schedule_impact_days": 0,
+    "date_required": "2026-02-30", "response_due_date": "2027-01-31", "linked_drawing_ids": [" b ", "a"],
+    "change_order_id": "co", "document_id": "rfi-plan", "priority": "critical", "discipline": " mep ",
+    "metadata": {"b": 1, "a": {"z": None}}, "raised_by": UNKNOWN, "x": 1,
+}  # fmt: skip
+CHANGED = {name: value for name, value in ALL.items() if name not in ("request_type", "status", "raised_by")}
+NULLS = dict.fromkeys(("location_id", "ball_in_court", "cost_impact_value", "schedule_impact_days", "date_required", "response_due_date", "change_order_id", "document_id", "file_version_id", "priority", "discipline"))  # fmt: skip
+CASES += [
+    new("a draft", check=lambda body: body["rfi_number"] == "RFI-021" and body["response_due_date"] is None),
+    new("open", {"status": "open"}, check=lambda body: body["response_due_date"] is not None),
+    new("all of it", ALL, check=lambda b: (b["rfi_number"], b["file_version_id"]) == ("TQ-0001", STEP.format(92))),
+    new("nulls", NULLS | {"assigned_to": None}),
+    new("a version by name", {"document_id": "rfi-plan", "file_version_id": STEP.format(91)}),
+    new("a document without versions", {"document_id": "none"}, check=lambda body: body["file_version_id"] is None),
+    new("for somebody", {"assigned_to": "{ben}"}, leaves=None),
+    new("the first of a project", {"project_id": "{own}"}, who="lead"),
+    new("in the default company", {"project_id": "{foreign}"}, who="clerk", expect=0, leaves=None),
+    new("of a strict type", {"request_type": "QQ"}, check=lambda body: body["rfi_number"] == "Q1-001"),
+    new("of a strict type, open", {"request_type": "QQ", "status": "open", "assigned_to": "Polier",
+                                    "discipline": "mep"}, leaves=None),
+    new("of a strict type, open and bare", {"request_type": "QQ", "status": "open"}, 422, by="python"),
+    new("of a type that is none", {"request_type": "NO"}, 422, by="python"),
+    new("a place of another project", {"location_id": FAR}, 422, by="python"),
+    new("markup", {"subject": "<b>x</b>"}, by="python"),
+    new("no subject", {"subject": " "}, 422, by="python"),
+    new("a cost that is none", {"cost_impact_value": "cheap"}, 422, by="python"),
+    new("a cost in another form", {"cost_impact_value": "1e3"}, by="python"),
+    new("days below zero", {"schedule_impact_days": -1}, 422, by="python"),
+    new("a priority that is none", {"priority": "urgent"}, 422, by="python"),
+    new("into a foreign project", {"project_id": "{foreign}"}, 404, who="stranger"),
+    new("by a viewer", None, 403, who="viewer"),
+    new("four at once", None, together=4, leaves=None),
+    edit("one field", {"priority": "low"}),
+    edit("all of it", CHANGED, who="manager", leaves=None),
+    edit("nulls", NULLS),
+    edit("nothing", {}, leaves={}),
+    edit("metadata", {"metadata": {"c": 3, "b": 9}}, DRAFT),
+    edit("the same person", {"assigned_to": "{ben}", "ball_in_court": "Architect"}),
+    edit("somebody else", {"assigned_to": "{ann}"}, who="manager", leaves=None),
+    edit("nobody", {"assigned_to": None}, who="manager", check=lambda body: body["ball_in_court"] is None),
+    edit("somebody else by an editor", {"assigned_to": "{ann}"}, expect=403, by="python"),
+    edit("issued", {"status": "open"}, DRAFT, check=lambda body: body["response_due_date"] is not None),
+    edit("issued with a deadline", {"status": "open", "response_due_date": "2027-02-01"}, DRAFT),
+    edit("issued without what its type asks for", {"status": "open"}, BARE, 422, by="python"),
+    edit("issued with it", {"status": "open", "discipline": "mep", "assigned_to": "Polier"}, BARE, who="manager",
+         leaves=None),
+    edit("void", {"status": "void"}),
+    edit("closed", {"status": "closed"}, READY),
+    edit("closed without an answer", {"status": "closed"}, expect=400, by="python"),
+    edit("answered without the answer", {"status": "answered"}, expect=400, by="python"),
+    edit("a move that is none", {"status": "closed"}, DRAFT, 400, by="python"),
+    edit("opened again", {"status": "open"}, FULL, who="manager"),
+    edit("opened again by an editor", {"status": "open"}, FULL, 403, by="python"),
+    edit("a null subject", {"subject": None}, expect=0, by="python", leaves=None),
+    edit("a place", {"location_id": SPOT}),
+    edit("a place of another project", {"location_id": FAR}, expect=422, by="python"),
+    edit("foreign", {"priority": "low"}, FOREIGN, 404, who="stranger"),
+    edit("unknown", {"priority": "low"}, UNKNOWN, 404),
+    edit("by a viewer", {"priority": "low"}, expect=403, who="viewer"),
+    edit("four at once", {"priority": "low"}, together=4, leaves=None),
+    close("open with an answer", READY),
+    close("answered", FULL),
+    close("without an answer", OPENED, 400, by="python"),
+    close("a draft", DRAFT, 400, by="python"),
+    close("twice", READY, again=400, leaves=None),
+    close("foreign", FOREIGN, 404),
+    close("unknown", UNKNOWN, 404),
+    close("by an editor", READY, 403, who="ann"),
+    route("an open request", OPENED, {"route_id": STEP.format(0)},
+          leaves={"INSERT oe_approval_routes_instance": 1, "INSERT oe_activity_log": 1, f"UPDATE {ROW}": 1, **heard(1)}),
+    route("a draft", DRAFT, {"route_id": STEP.format(2)}, leaves=None),
+    route("the route of the type, but not all fields", BARE, {}, 422, by="python"),
+    route("a type without a route", OPENED, {}, 422, by="python"),
+    route("no route", OPENED, {"route_id": UNKNOWN}, 404, by="python"),
+    route("one still runs", FULL, {"route_id": STEP.format(0)}, 409, by="python"),
+    route("no body", OPENED, None, 422, by="python"),
+    route("foreign", FOREIGN, {"route_id": STEP.format(1)}, 404),
+    route("unknown", UNKNOWN, {"route_id": STEP.format(0)}, 404),
+    route("by a viewer", OPENED, {"route_id": STEP.format(0)}, 403, who="viewer"),
+    one("deleted", "DELETE", PLAIN, 204, who="manager", leaves={f"DELETE {ROW}": 1, **heard(1)}),
+    one("deleted twice", "DELETE", DRAFT, 204, who="manager", again=404, leaves=None),
+    one("deleted by an editor", "DELETE", DRAFT, 403),
+    one("deleted, foreign", "DELETE", FOREIGN, 404, who="manager"),
+    one("deleted, unknown", "DELETE", UNKNOWN, 404, who="manager"),
+]  # fmt: skip

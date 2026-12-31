@@ -5,6 +5,7 @@
 
 pub mod amounts;
 pub mod answer;
+pub mod approval;
 pub mod ask;
 pub mod auth;
 pub mod bill;

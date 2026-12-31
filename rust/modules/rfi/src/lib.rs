@@ -3,6 +3,7 @@
 mod approval;
 mod clock;
 mod generated;
+mod one;
 mod presets;
 mod stats;
 mod types;
@@ -28,7 +29,7 @@ pub fn module() -> Module {
         permission: Some(permission),
         reason: "the handler checks the projects of the records",
     };
-    generated::declare(Module::new("rfi"))
+    one::routes(generated::declare(Module::new("rfi")))
         .get("list_request_types", "/api/v1/rfi/types/", of_project, State::On, types::list)
         .shipped("list_request_type_presets", "/api/v1/rfi/types/presets/", Access::Permission("rfi.read"))
         .write(
