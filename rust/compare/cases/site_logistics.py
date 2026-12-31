@@ -406,9 +406,8 @@ async def edited(world: World) -> None:
         if name == "shared":
             stage, case = objects["stage"], objects["customs_open"]
         else:
-            stage = await world.fill("oe_site_logistics_stage", code="S8", state="planned", **of)
+            stage = objects[f"stage_id_{name}"]
             case = await world.fill("oe_site_logistics_customs_case", incoterm="DAP", state="open", **CHECKLIST, **of)
-        objects[f"stage_id_{name}"] = stage
         # An area without a polygon, which Rust can change.
         bare = await world.fill("oe_site_logistics_area", code="B1", area_kind="storage", frame="local", **of)
         objects[f"area_bare_{name}"] = bare
