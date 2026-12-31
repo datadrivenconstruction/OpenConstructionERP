@@ -1,6 +1,7 @@
 //! The companies, their sites and members, and the company picker state. A change that a validation
 //! rule refuses is worded by Python.
 
+mod project;
 mod read;
 mod write;
 
@@ -8,7 +9,7 @@ use std::sync::LazyLock;
 
 use http::Method;
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, State, Stop,
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop,
     stored::{Id, failed},
     text::py_strip,
 };
@@ -37,6 +38,21 @@ pub fn module() -> Module {
             read::default_entity,
         )
         .get("get_entity", "/api/v1/legal-entities/entities/{entity_id}", company, State::On, read::get)
+        .get(
+            "get_project_entity",
+            "/api/v1/legal-entities/projects/{project_id}/entity",
+            Access::Project { permission: None, rule: Rule::Shared },
+            State::On,
+            project::get,
+        )
+        .write_body(
+            "assign_project_entity",
+            Method::PUT,
+            "/api/v1/legal-entities/projects/{project_id}/entity",
+            Access::Project { permission: None, rule: Rule::Shared },
+            State::On,
+            project::assign,
+        )
         .write_body(
             "create_entity",
             Method::POST,

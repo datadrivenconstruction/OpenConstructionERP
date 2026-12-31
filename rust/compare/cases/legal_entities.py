@@ -263,3 +263,34 @@ CASES += [
 CASES += [
     as_sent(CASES, "site: every field", "address"),
 ]
+
+
+def assigned(what: str, project: str, body: dict, expect: int = 200, **how: object) -> Case:
+    path = f"{API}/projects/{{{project}}}/entity"
+    return Case(f"project company: {what}", path, method="PUT", body=body, expect=expect, **how)
+
+
+async def billed(world: World) -> None:
+    await world.add(
+        "oe_finance_invoice", id=ID.format(20), project_id=world.projects["shared"], invoice_direction="receivable",
+        status="sent", invoice_number="LE-1", invoice_date="2026-05-06", currency_code="EUR",
+    )  # fmt: skip
+
+
+CASES += [
+    Case("company of a project", f"{API}/projects/{{shared}}/entity"),
+    Case("company of a project that names one", f"{API}/projects/{{company}}/entity", who="admin"),
+    Case("company of a project, viewer", f"{API}/projects/{{shared}}/entity", who="viewer"),
+    Case("company of a project, stranger", f"{API}/projects/{{shared}}/entity", who="stranger", expect=404),
+    assigned("named", "shared", {"legal_entity_id": MORE}),
+    assigned("named with a site", "shared", {"legal_entity_id": DOOMED, "legal_entity_branch_id": HOME}),
+    assigned("away from the billing one", "shared", {"legal_entity_id": MORE}, before=billed),
+    assigned("cleared", "company", {}, who="admin"),
+    assigned("nothing to change", "shared", {"legal_entity_id": None}, leaves={}),
+    assigned("an unknown company", "shared", {"legal_entity_id": NOBODY}, 404),
+    assigned("an unknown site", "shared", {"legal_entity_branch_id": NOBODY}, 404),
+    assigned("a closed company", "shared", {"legal_entity_id": CLOSED}, 422, by="python"),
+    assigned("a site of another", "shared", {"legal_entity_id": MORE, "legal_entity_branch_id": HOME}, 422, by="python"),
+    assigned("by a member who does not own it", "shared", {}, 403, who="clerk"),
+    assigned("by a stranger", "shared", {}, 404, who="stranger"),
+]
