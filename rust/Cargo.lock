@@ -2157,6 +2157,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-issue_anchors"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-issues"
 version = "0.1.0"
 dependencies = [
@@ -3379,6 +3390,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sqlx",
+ "time",
 ]
 
 [[package]]
@@ -3629,6 +3641,7 @@ dependencies = [
  "oe-mod-inspections",
  "oe-mod-integrations",
  "oe-mod-interface_management",
+ "oe-mod-issue_anchors",
  "oe-mod-issues",
  "oe-mod-jobs",
  "oe-mod-labor_rates",

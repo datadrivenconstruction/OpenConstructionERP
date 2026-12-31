@@ -11,7 +11,7 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 use sqlx::{Encode, PgConnection, PgPool, Postgres, QueryBuilder, Transaction, Type};
 
-use crate::{Body, Ctx, Principal, Refusal, Reply, Stop};
+use crate::{Body, Ctx, Principal, Refusal, Reply, Stop, json::dumps};
 
 /// The connections a change may use. Nobody but this module can take one.
 #[derive(Clone)]
@@ -157,11 +157,11 @@ pub enum History {
         after: Option<Value>,
         history: Box<History>,
     },
+    /// One row with more of what `log_activity` takes.
+    Full(Box<Entry>),
     /// Python writes none for this change either. The text says so.
     Silent(&'static str),
 }
-
-type Rows = Vec<(Activity, Option<(String, String)>)>;
 
 impl History {
     /// The same rows, filed under a parent record.
@@ -182,43 +182,47 @@ impl History {
         Self::Between { before, after, history: Box::new(self) }
     }
 
-    /// Both states as the column takes them: a missing one is the JSON value `null`.
-    fn states(&self) -> (String, String) {
-        let spelled = |state: &Option<Value>| state.as_ref().map_or_else(|| "null".to_owned(), crate::json::dumps);
+    /// The rows to add. What wraps other history gives each of its rows the same.
+    fn rows(self) -> Vec<Entry> {
+        let with = |history: Box<Self>, set: &dyn Fn(&mut Entry)| {
+            let mut rows = history.rows();
+            rows.iter_mut().for_each(set);
+            rows
+        };
         match self {
-            Self::Between { before, after, .. } => (spelled(before), spelled(after)),
-            Self::Under { history, .. } | Self::Because { history, .. } => history.states(),
-            _ => ("null".to_owned(), "null".to_owned()),
-        }
-    }
-
-    fn reason(&self) -> Option<&str> {
-        match self {
-            Self::Because { reason, .. } => Some(reason),
-            Self::Under { history, .. } | Self::Between { history, .. } => history.reason(),
-            _ => None,
-        }
-    }
-
-    /// The parent of the rows, when they name one, and the rows.
-    fn filed(self) -> (Option<(&'static str, String)>, Rows) {
-        match self {
-            Self::Under { kind, id, history } => (Some((kind, id)), history.rows()),
-            Self::Because { history, .. } | Self::Between { history, .. } => history.filed(),
-            other => (None, other.rows()),
-        }
-    }
-
-    /// The rows to add, each with the states it moved between.
-    fn rows(self) -> Rows {
-        match self {
-            Self::Rows(rows) => rows.into_iter().map(|row| (row, None)).collect(),
-            Self::Moved { row, from, to } => vec![(row, Some((from, to)))],
-            Self::Under { history, .. } | Self::Because { history, .. } | Self::Between { history, .. } => {
-                history.rows()
-            }
+            Self::Rows(rows) => rows.into_iter().map(Entry::of).collect(),
+            Self::Moved { row, from, to } => vec![Entry { from: Some(from), to: Some(to), ..Entry::of(row) }],
+            Self::Full(entry) => vec![*entry],
+            Self::Under { kind, id, history } => with(history, &|row| row.parent = Some((kind, id.clone()))),
+            Self::Because { reason, history } => with(history, &|row| row.reason = Some(reason.clone())),
+            Self::Between { before, after, history } => with(history, &|row| {
+                row.before.clone_from(&before);
+                row.after.clone_from(&after);
+            }),
             Self::Silent(_) => Vec::new(),
         }
+    }
+}
+
+/// A row of `oe_activity_log` with every argument of `log_activity`. Start from [`Entry::of`].
+#[derive(Debug, Clone)]
+pub struct Entry {
+    pub row: Activity,
+    pub from: Option<String>,
+    pub to: Option<String>,
+    pub reason: Option<String>,
+    /// Kind and id of what the entity belongs to.
+    pub parent: Option<(&'static str, String)>,
+    pub before: Option<Value>,
+    pub after: Option<Value>,
+    /// Where Python names somebody else than the user who asks.
+    pub actor: Option<String>,
+}
+
+impl Entry {
+    #[must_use]
+    pub const fn of(row: Activity) -> Self {
+        Self { row, from: None, to: None, reason: None, parent: None, before: None, after: None, actor: None }
     }
 }
 
@@ -309,12 +313,8 @@ async fn finish(written: Written, actor: &str, origin: &Origin) -> Result<Reply,
         tracing::error!("a write handler has ended its own transaction");
         return Err(outcome_unknown());
     }
-    let reason = history.reason().map(str::to_owned);
-    let changed = history.states();
-    let (parent, rows) = history.filed();
-    let shared = Shared { parent, reason, changed };
-    for (row, states) in rows {
-        add_activity(&mut tx, &row, states, &shared, actor, origin).await?;
+    for entry in history.rows() {
+        add_activity(&mut tx, entry, actor, origin).await?;
     }
     if let Events::Send(events) = events {
         add_events(&mut tx, &events, origin).await?;
@@ -387,31 +387,20 @@ pub fn new_id() -> String {
     uuid::Uuid::new_v4().to_string()
 }
 
-/// What all history rows of one change have in common.
-struct Shared {
-    parent: Option<(&'static str, String)>,
-    reason: Option<String>,
-    changed: (String, String),
-}
-
-async fn add_activity(
-    tx: &mut PgConnection,
-    row: &Activity,
-    states: Option<(String, String)>,
-    shared: &Shared,
-    actor: &str,
-    origin: &Origin,
-) -> Result<(), sqlx::Error> {
-    let (from, to) = states.unzip();
+async fn add_activity(tx: &mut PgConnection, entry: Entry, actor: &str, origin: &Origin) -> Result<(), sqlx::Error> {
+    let Entry { row, from, to, reason, parent, before, after, actor: named } = entry;
+    let (parent_type, parent_id) = parent.unzip();
     // Python stores a missing state as the JSON value null, not as NULL.
+    let state = |state: Option<Value>| dumps(&state.unwrap_or_default());
     sqlx::query(
         "INSERT INTO oe_activity_log (id, created_at, updated_at, actor_id, entity_type, entity_id, action, \
-         metadata, ip_address, user_agent, request_id, module, from_status, to_status, parent_entity_type, parent_entity_id, reason, before_state, after_state) \
-         SELECT $1, t, t, $2, $3, $4, $5, $6::text::json, $7, $8, $9, $10, $11, $12, $13, NULLIF($14, ''), $15, $16::text::json, $17::text::json \
-         FROM clock_timestamp() t",
+         metadata, ip_address, user_agent, request_id, module, from_status, to_status, reason, \
+         parent_entity_type, parent_entity_id, before_state, after_state) \
+         SELECT $1, t, t, $2, $3, $4, $5, $6::text::json, $7, $8, $9, $10, $11, $12, $13, $14, NULLIF($15, ''), \
+         $16::text::json, $17::text::json FROM clock_timestamp() t",
     )
     .bind(new_id())
-    .bind(actor)
+    .bind(named.as_deref().unwrap_or(actor))
     .bind(row.entity_type)
     .bind(&row.entity_id)
     .bind(row.action)
@@ -422,11 +411,11 @@ async fn add_activity(
     .bind(row.module)
     .bind(from)
     .bind(to)
-    .bind(shared.parent.as_ref().map(|(kind, _)| *kind))
-    .bind(shared.parent.as_ref().map(|(_, id)| id.as_str()))
-    .bind(shared.reason.as_deref())
-    .bind(&shared.changed.0)
-    .bind(&shared.changed.1)
+    .bind(reason)
+    .bind(parent_type)
+    .bind(parent_id)
+    .bind(state(before))
+    .bind(state(after))
     .execute(tx)
     .await?;
     Ok(())
@@ -464,7 +453,7 @@ async fn add_events(tx: &mut PgConnection, events: &[Event], origin: &Origin) ->
 
 #[cfg(test)]
 mod tests {
-    use super::{Activity, History};
+    use super::{Activity, Entry, History};
     use serde_json::Map;
 
     fn row() -> Activity {
@@ -481,33 +470,27 @@ mod tests {
     fn only_a_move_carries_states() {
         let moved = History::Moved { row: row(), from: "open".into(), to: "cancelled".into() }.rows();
         assert_eq!(moved.len(), 1);
-        assert_eq!(moved[0].1, Some(("open".into(), "cancelled".into())));
-        assert!(History::Rows(vec![row()]).rows()[0].1.is_none());
+        assert_eq!((moved[0].from.as_deref(), moved[0].to.as_deref()), (Some("open"), Some("cancelled")));
+        let bare = History::Rows(vec![row()]).rows().remove(0);
+        assert!(bare.from.is_none() && bare.to.is_none() && bare.actor.is_none());
+        let full = Entry { reason: Some("sent".into()), ..Entry::of(row()) };
+        assert_eq!(History::Full(Box::new(full)).rows()[0].reason.as_deref(), Some("sent"));
         assert!(History::Silent("none").rows().is_empty());
     }
 
     #[test]
-    fn states_are_kept_with_the_rows() {
-        let noted = History::Rows(vec![row()]).between(None, Some(serde_json::json!({"a": 1}))).because("sold");
-        assert_eq!(noted.states(), ("null".to_owned(), "{\"a\": 1}".to_owned()));
-        assert_eq!(noted.reason(), Some("sold"));
-        assert_eq!(noted.filed().1.len(), 1);
-    }
-
-    #[test]
-    fn a_reason_is_kept_with_the_rows() {
-        let noted = History::Rows(vec![row()]).under("project", "p").because("sold");
-        assert_eq!(noted.reason(), Some("sold"));
-        let (parent, rows) = noted.filed();
-        assert_eq!((parent, rows.len()), (Some(("project", "p".to_string())), 1));
-        assert!(History::Rows(vec![row()]).reason().is_none());
-    }
-
-    #[test]
-    fn a_parent_is_kept_with_the_rows() {
-        let (parent, rows) = History::Rows(vec![row()]).under("project", "p").filed();
-        assert_eq!(parent, Some(("project", "p".to_string())));
-        assert_eq!(rows.len(), 1);
-        assert!(History::Rows(vec![row()]).filed().0.is_none());
+    fn what_wraps_the_rows_reaches_each_of_them() {
+        let noted = History::Rows(vec![row(), row()])
+            .between(None, Some(serde_json::json!({"a": 1})))
+            .under("project", "p")
+            .because("sold")
+            .rows();
+        assert_eq!(noted.len(), 2);
+        for entry in noted {
+            assert_eq!(entry.parent, Some(("project", "p".to_string())));
+            assert_eq!((entry.reason.as_deref(), entry.before), (Some("sold"), None));
+            assert_eq!(entry.after, Some(serde_json::json!({"a": 1})));
+        }
+        assert!(History::Rows(vec![row()]).rows()[0].reason.is_none());
     }
 }

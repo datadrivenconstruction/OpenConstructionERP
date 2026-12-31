@@ -278,6 +278,7 @@ on:
       - "backend/app/modules/integrations/**"
       - "backend/app/modules/integrations/router.py"
       - "backend/app/modules/interface_management/**"
+      - "backend/app/modules/issue_anchors/**"
       - "backend/app/modules/issues/**"
       - "backend/app/modules/issues/deadlines.py"
       - "backend/app/modules/issues/sources.py"
