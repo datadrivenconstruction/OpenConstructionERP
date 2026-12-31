@@ -713,3 +713,43 @@ CASES += [
 CASES += [
     as_sent(CASES, "new pursuit", "sources"),
 ]
+
+
+AWARD_GIVEN, AWARD_TAKEN = ID.format(80), ID.format(81)
+GUARANTEE = "oe_guarantees_guarantee"
+GONE = ID.format(82)
+
+
+async def arrive(world: World) -> None:
+    """Guarantees an award can be linked to: one we gave and one we hold."""
+    for row_id, direction in ((AWARD_GIVEN, "given"), (AWARD_TAKEN, "received")):
+        await world.fill(GUARANTEE, id=row_id, direction=direction, project_id=world.projects["shared"])
+    await world.fill("oe_solicitation_award", id=GONE, solicitation_id=SHARED)
+
+
+async def leave(world: World) -> None:
+    for row_id in (AWARD_GIVEN, AWARD_TAKEN):
+        await world.db.execute(f"DELETE FROM {GUARANTEE} WHERE id = $1", row_id)
+    await world.db.execute("DELETE FROM oe_solicitation_award WHERE id = $1", GONE)
+
+
+CASES += [
+    write("POST", "award linked: a guarantee that is not there", BONDS + BOND_SHARED + "/link-award/",
+          {"guarantee_ids": [UNKNOWN]}, 404, by="python"),
+    write("POST", "award linked: no guarantee", BONDS + BOND_SHARED + "/link-award/", {"guarantee_ids": []}, 422,
+          by="python"),
+    write("POST", "award linked: an unknown bond", BONDS + UNKNOWN + "/link-award/", {"guarantee_ids": [UNKNOWN]},
+          404, by="python"),
+    write("DELETE", "award removed: none there", ROOT + SHARED + "/awards/" + UNKNOWN + "/", None, 404,
+          by="python"),
+    write("POST", "award linked: a given guarantee", BONDS + BOND_SHARED + "/link-award/",
+          {"guarantee_ids": [AWARD_GIVEN]}, leaves={"UPDATE oe_pursuit_bond": 1, "UPDATE oe_solicitation": 1}),
+    write("POST", "award linked: twice", BONDS + BOND_SHARED + "/link-award/", {"guarantee_ids": [AWARD_GIVEN]},
+          leaves={"UPDATE oe_pursuit_bond": 1, "UPDATE oe_solicitation": 1}, again=200),
+    write("POST", "award linked: a guarantee received", BONDS + BOND_SHARED + "/link-award/",
+          {"guarantee_ids": [AWARD_TAKEN]}, 422, by="python"),
+    write("DELETE", "award removed", ROOT + SHARED + "/awards/" + GONE + "/", None, 204,
+          leaves={"DELETE oe_solicitation_award": 1}, again=404),
+    write("DELETE", "award removed: of another pursuit", ROOT + LOOSE + "/awards/" + GONE + "/", None, 404,
+          by="python"),
+]

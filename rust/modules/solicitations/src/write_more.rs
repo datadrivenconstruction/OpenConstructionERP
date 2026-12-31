@@ -3,9 +3,9 @@
 
 use http::Method;
 use oe_core::{
-    Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Reply, State, Stop, Written,
-    body::{day, flag, id, one_of, stripped, text, whole},
-    json, new_id,
+    Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Reply, Rule, State, Stop, Update, Written,
+    body::{day, flag, id, list, one_of, stripped, text, whole},
+    json, new_id, projects,
     stored::{alike, failed},
     text::py_strip,
 };
@@ -72,6 +72,22 @@ pub(crate) fn routes(module: Module) -> Module {
             of("solicitations.update", "bond_id", BY_BOND),
             State::On,
             extend_bond,
+        )
+        .write_body(
+            "link_award",
+            Method::POST,
+            "/api/v1/solicitations/bonds/{bond_id}/link-award/",
+            of("solicitations.update", "bond_id", BY_BOND),
+            State::On,
+            link_award,
+        )
+        .write(
+            "delete_award",
+            Method::DELETE,
+            "/api/v1/solicitations/{solicitation_id}/awards/{award_id}/",
+            of("solicitations.award", "solicitation_id", BY_SOLICITATION),
+            State::On,
+            delete_award,
         )
 }
 
@@ -721,4 +737,113 @@ async fn extend_bond(ctx: Ctx, user: Principal, new: Extension, mut change: Chan
     let row: Option<Bond> = sqlx::query_as(BOND).bind(&bond_id).fetch_optional(change.db()).await.map_err(failed)?;
     let reply = Reply::json(&row.ok_or(MISSING)?)?;
     Ok(done(change, reply))
+}
+
+pub(crate) struct Awarded(Vec<String>);
+
+impl Input for Awarded {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self(fields.get("guarantee_ids", list(1, 20, id))?.required()?))
+    }
+}
+
+#[derive(FromRow)]
+struct Guarantee {
+    id: String,
+    direction: String,
+    project_id: Option<String>,
+}
+
+const GUARANTEES: &str = "SELECT id, direction, project_id FROM oe_guarantees_guarantee WHERE id = ANY($1)";
+
+/// A pursuit with an entry in the bid outcome ledger has that entry rewritten, which Python does.
+async fn outside_the_ledger(change: &mut Change, solicitation_id: &str) -> Result<(), Stop> {
+    let entry: Option<i32> =
+        sqlx::query_scalar("SELECT 1 FROM oe_win_loss_entry WHERE solicitation_id = $1 FOR UPDATE")
+            .bind(solicitation_id)
+            .fetch_optional(change.db())
+            .await?;
+    if entry.is_some() { Err(Stop::Forward("an entry of the bid ledger follows the pursuit")) } else { Ok(()) }
+}
+
+async fn link_award(ctx: Ctx, user: Principal, sent: Awarded, mut change: Change) -> Result<Written, Stop> {
+    let bond_id = ctx.id("bond_id")?;
+    let mut wanted = sent.0;
+    wanted.sort();
+    wanted.dedup();
+    let guarantees: Vec<Guarantee> = sqlx::query_as(GUARANTEES).bind(&wanted).fetch_all(change.db()).await?;
+    let mut held: Vec<&str> = guarantees.iter().filter_map(|g| g.project_id.as_deref()).collect();
+    held.sort_unstable();
+    held.dedup();
+    for project in &held {
+        projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
+    }
+    let bond: Option<(String, String, String)> = sqlx::query_as(
+        "SELECT solicitation_id, awarded_guarantee_ids::text, outcome FROM oe_pursuit_bond WHERE id = $1 FOR UPDATE",
+    )
+    .bind(bond_id)
+    .fetch_optional(change.db())
+    .await?;
+    let (solicitation_id, linked, outcome) = bond.ok_or(MISSING)?;
+    if guarantees.len() != wanted.len() {
+        return Err(MISSING);
+    }
+    if guarantees.iter().any(|g| g.direction != "given") {
+        return Err(MISSING);
+    }
+    let solicitation: Option<(Option<String>, String)> =
+        sqlx::query_as("SELECT project_id, status FROM oe_solicitation WHERE id = $1 FOR UPDATE")
+            .bind(&solicitation_id)
+            .fetch_optional(change.db())
+            .await?;
+    let (project, status) = solicitation.ok_or(MISSING)?;
+    let current: Option<String> = sqlx::query_scalar("SELECT p.id FROM oe_projects_project p WHERE p.id = $1")
+        .bind(&project)
+        .fetch_optional(change.db())
+        .await?;
+    if let Some(current) = &current
+        && held.iter().any(|other| other != current)
+    {
+        return Err(MISSING);
+    }
+    outside_the_ledger(&mut change, &solicitation_id).await?;
+    let linked: Vec<String> =
+        serde_json::from_str(&linked).map_err(|_| Stop::Forward("a stored value of another shape"))?;
+    let mut all = linked.clone();
+    all.extend(guarantees.iter().map(|g| g.id.clone()));
+    all.sort();
+    all.dedup();
+    let mut bond = Update::new("oe_pursuit_bond");
+    if all != linked {
+        bond.put("awarded_guarantee_ids", json::dumps(&json!(all)), "::text::json");
+    }
+    bond.set("outcome", &outcome.as_str(), "awarded_us");
+    bond.run(bond_id, change.db()).await?;
+    let mut pursuit = Update::new("oe_solicitation");
+    if let [only] = held[..]
+        && project.as_deref() != Some(only)
+    {
+        pursuit.put("project_id", only.to_owned(), "");
+    }
+    pursuit.set("status", &status.as_str(), "awarded");
+    pursuit.run(&solicitation_id, change.db()).await?;
+    let row: Bond = sqlx::query_as(BOND).bind(bond_id).fetch_one(change.db()).await.map_err(failed)?;
+    let reply = Reply::json(&row)?;
+    Ok(done(change, reply))
+}
+
+async fn delete_award(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {
+    let solicitation_id = ctx.id("solicitation_id")?;
+    let award = ctx.id("award_id")?;
+    let filed: Option<String> =
+        sqlx::query_scalar("SELECT solicitation_id FROM oe_solicitation_award WHERE id = $1 FOR UPDATE")
+            .bind(award)
+            .fetch_optional(change.db())
+            .await?;
+    if filed.as_deref() != Some(solicitation_id) {
+        return Err(MISSING);
+    }
+    outside_the_ledger(&mut change, solicitation_id).await?;
+    sqlx::query("DELETE FROM oe_solicitation_award WHERE id = $1").bind(award).execute(change.db()).await?;
+    Ok(done(change, Reply::nothing()))
 }
