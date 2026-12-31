@@ -18,7 +18,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use sqlx::FromRow;
 
-use crate::{Calibration, Mix, Point, iso, maturity::round};
+use crate::{Calibration, Mix, Point, maturity::round};
 
 const METHODS: &[&str] = &["nurse_saul", "equivalent_age"];
 
