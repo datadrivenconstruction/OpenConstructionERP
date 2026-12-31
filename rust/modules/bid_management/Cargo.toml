@@ -14,6 +14,7 @@ reads = [
     "backend/app/modules/bid_management/router.py",
     "backend/app/modules/bid_management/schemas.py",
     "backend/app/modules/bid_management/service.py",
+    "backend/app/modules/bid_management/tenders.py",
     "backend/app/modules/rfq_bidding/comparison.py",
     "backend/app/modules/rfq_bidding/router.py",
     "backend/app/modules/rfq_bidding/schemas.py",

@@ -47,6 +47,7 @@ macro_rules! lined {
 }
 
 const LINES: &str = lined!("l.package_id = $1 ORDER BY l.order_index, l.code");
+pub(crate) const TENDER_LINES: &str = lined!("l.package_id = $1 ORDER BY l.order_index, l.id");
 
 /// One line as the transaction of a write has left it.
 pub(crate) async fn line(db: &mut PgConnection, line: &str) -> Result<Value, Stop> {
@@ -104,6 +105,7 @@ macro_rules! invitees {
 }
 
 const BIDDERS: &str = invitees!("b.package_id = $1");
+pub(crate) const TENDER_BIDDERS: &str = invitees!("b.package_id = $1 ORDER BY b.created_at");
 
 pub(crate) async fn bidder(db: &mut PgConnection, bidder: &str) -> Outcome {
     let row: Bidder = sqlx::query_as(invitees!("b.id = $1")).bind(bidder).fetch_one(db).await?;
@@ -122,8 +124,8 @@ pub(crate) async fn bidders(ctx: Ctx, user: Principal) -> Outcome {
 
 /// The token of the bidder's link and the draft behind it stay in the database.
 #[derive(sqlx::FromRow, Serialize)]
-struct Invitation {
-    id: String,
+pub(crate) struct Invitation {
+    pub id: String,
     package_id: String,
     bidder_ref_id: Option<String>,
     invitee_email: String,
@@ -158,6 +160,7 @@ macro_rules! invited {
 
 const INVITATIONS: &str = invited!("i.package_id = $1 AND ($2::text IS NULL OR i.status = $2)");
 const INVITATION: &str = invited!("i.id = $1");
+pub(crate) const TENDER_INVITATIONS: &str = invited!("i.package_id = $1 ORDER BY i.created_at");
 
 /// One invitation as the transaction of a write has left it.
 pub(crate) async fn invitation(db: &mut PgConnection, invitation: &str) -> Outcome {
@@ -177,7 +180,7 @@ pub(crate) async fn invitations(ctx: Ctx, user: Principal) -> Outcome {
 }
 
 #[derive(sqlx::FromRow)]
-struct SubmissionRow {
+pub(crate) struct SubmissionRow {
     id: String,
     invitation_id: String,
     bidder_id: String,
@@ -204,8 +207,8 @@ struct SubmissionRow {
 }
 
 #[derive(Serialize)]
-struct Submission {
-    id: String,
+pub(crate) struct Submission {
+    pub id: String,
     invitation_id: String,
     bidder_id: String,
     submitted_at: Option<String>,
@@ -231,7 +234,7 @@ struct Submission {
 }
 
 impl Submission {
-    fn new(row: SubmissionRow) -> Result<Self, Stop> {
+    pub(crate) fn new(row: SubmissionRow) -> Result<Self, Stop> {
         Ok(Self {
             id: id(row.id)?,
             invitation_id: id(row.invitation_id)?,
@@ -280,6 +283,7 @@ macro_rules! submitted {
 
 const SUBMISSIONS: &str =
     submitted!("JOIN oe_bid_management_invitation i ON i.id = s.invitation_id WHERE i.package_id = $1");
+pub(crate) const OF_INVITATIONS: &str = submitted!("WHERE s.invitation_id = ANY($1) ORDER BY s.created_at");
 
 pub(crate) async fn submission(db: &mut PgConnection, submission: &str) -> Outcome {
     let row: SubmissionRow = sqlx::query_as(submitted!("WHERE s.id = $1")).bind(submission).fetch_one(db).await?;
@@ -354,7 +358,7 @@ pub(crate) async fn submission_lines(ctx: Ctx, user: Principal) -> Outcome {
 }
 
 #[derive(sqlx::FromRow)]
-struct QuestionRow {
+pub(crate) struct QuestionRow {
     id: String,
     package_id: String,
     bidder_id: Option<String>,
@@ -371,7 +375,7 @@ struct QuestionRow {
 }
 
 #[derive(Serialize)]
-struct Question {
+pub(crate) struct Question {
     id: String,
     package_id: String,
     bidder_id: Option<String>,
@@ -403,6 +407,7 @@ macro_rules! asked_of {
 
 const QUESTIONS: &str = asked_of!("q.package_id = $1 ORDER BY q.created_at");
 const QUESTION: &str = asked_of!("q.id = $1");
+pub(crate) const TENDER_QUESTIONS: &str = asked_of!("q.package_id = $1 ORDER BY q.asked_at, q.id");
 
 /// One question as the transaction of a write has left it.
 pub(crate) async fn question(db: &mut PgConnection, question: &str) -> Outcome {
@@ -411,7 +416,7 @@ pub(crate) async fn question(db: &mut PgConnection, question: &str) -> Outcome {
 }
 
 impl Question {
-    fn new(row: QuestionRow) -> Result<Self, Stop> {
+    pub(crate) fn new(row: QuestionRow) -> Result<Self, Stop> {
         Ok(Self {
             id: id(row.id)?,
             package_id: id(row.package_id)?,

@@ -11,7 +11,7 @@ use sqlx::PgConnection;
 use crate::{not_found, opened};
 
 #[derive(sqlx::FromRow)]
-struct Row {
+pub(crate) struct Row {
     id: String,
     project_id: String,
     tender_id: Option<String>,
@@ -31,6 +31,7 @@ struct Row {
     awarded_at: Option<String>,
     created_by: Option<String>,
     metadata: String,
+    legacy_source: Option<String>,
     boq_id: Option<String>,
     legal_entity_id: Option<String>,
     cost_line_ids: Option<String>,
@@ -41,9 +42,9 @@ struct Row {
 }
 
 #[derive(Serialize)]
-struct Package {
+pub(crate) struct Package {
     id: String,
-    project_id: String,
+    pub project_id: String,
     tender_id: Option<String>,
     code: String,
     title: String,
@@ -60,9 +61,9 @@ struct Package {
     closed_at: Option<String>,
     awarded_at: Option<String>,
     created_by: Option<String>,
-    metadata: Map<String, Value>,
-    /// Only packages without a source are read here.
-    legacy_source: Option<String>,
+    pub metadata: Map<String, Value>,
+    /// The module a copy comes from. Only the tenders show copies.
+    pub legacy_source: Option<String>,
     boq_id: Option<String>,
     legal_entity_id: Option<String>,
     cost_line_ids: Option<Vec<Value>>,
@@ -73,7 +74,7 @@ struct Package {
 }
 
 impl Package {
-    fn new(row: Row) -> Result<Self, Stop> {
+    pub(crate) fn new(row: Row) -> Result<Self, Stop> {
         let cost_line_ids = match row.cost_line_ids.as_deref() {
             None | Some("null") => None,
             Some(text) => Some(stored_list(text)?),
@@ -98,7 +99,7 @@ impl Package {
             awarded_at: row.awarded_at,
             created_by: row.created_by,
             metadata: record(&row.metadata)?,
-            legacy_source: None,
+            legacy_source: row.legacy_source,
             boq_id: row.boq_id.map(id).transpose()?,
             legal_entity_id: row.legal_entity_id.map(id).transpose()?,
             cost_line_ids,
@@ -116,20 +117,25 @@ macro_rules! rows {
             "SELECT p.id, p.project_id, p.tender_id, p.code, p.title, p.scope_description, ",
             "p.instructions_to_bidders, p.submission_deadline, p.decision_due_by, p.currency, ",
             "p.total_budget_estimate, p.status, p.confidentiality_level, p.package_type, p.published_at, ",
-            "p.closed_at, p.awarded_at, p.created_by, p.metadata::text AS metadata, p.boq_id, p.legal_entity_id, ",
+            "p.closed_at, p.awarded_at, p.created_by, p.metadata::text AS metadata, p.legacy_source, p.boq_id, ",
+            "p.legal_entity_id, ",
             "p.cost_line_ids::text AS cost_line_ids, p.evaluation_method, p.require_full_scope, ",
             moment!("p.created_at"),
             " AS created_at, ",
             moment!("p.updated_at"),
-            " AS updated_at FROM oe_bid_management_package p WHERE p.legacy_source IS NULL AND ",
+            " AS updated_at FROM oe_bid_management_package p WHERE ",
             $rest
         )
     };
 }
 
-const OF_PROJECT: &str =
-    rows!("p.project_id = $1 AND ($2::text IS NULL OR p.status = $2) ORDER BY p.created_at DESC LIMIT $3 OFFSET $4");
-const ONE: &str = rows!("p.id = $1");
+const OF_PROJECT: &str = rows!(
+    "p.legacy_source IS NULL AND p.project_id = $1 AND ($2::text IS NULL OR p.status = $2) \
+     ORDER BY p.created_at DESC LIMIT $3 OFFSET $4"
+);
+const ONE: &str = rows!("p.legacy_source IS NULL AND p.id = $1");
+/// A copy of another module too.
+pub(crate) const ANY: &str = rows!("p.id = $1");
 
 /// The package as a value, for a change that still has to put a figure as it was sent.
 pub(crate) async fn value(db: &mut PgConnection, package: &str) -> Result<serde_json::Value, Stop> {

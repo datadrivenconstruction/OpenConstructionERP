@@ -12,7 +12,7 @@ use crate::{
 };
 
 #[derive(sqlx::FromRow)]
-struct HeaderRow {
+pub(crate) struct HeaderRow {
     id: String,
     package_id: String,
     computed_at: Option<String>,
@@ -28,7 +28,7 @@ struct HeaderRow {
 }
 
 #[derive(Serialize)]
-struct Header {
+pub(crate) struct Header {
     id: String,
     package_id: String,
     computed_at: Option<String>,
@@ -43,7 +43,7 @@ struct Header {
     updated_at: String,
 }
 
-const HEADER: &str = concat!(
+pub(crate) const HEADER: &str = concat!(
     "SELECT c.id, c.package_id, c.computed_at, c.normalized_low, c.normalized_high, ",
     "c.technical_scoring_rule::text AS technical_scoring_rule, c.commercial_weight_pct, c.technical_weight_pct, ",
     "c.recommended_bidder_id, c.recommended_reason, ",
@@ -67,7 +67,7 @@ pub(crate) async fn reread(db: &mut PgConnection, package: &str) -> Outcome {
 }
 
 impl Header {
-    fn new(row: HeaderRow) -> Result<Self, Stop> {
+    pub(crate) fn new(row: HeaderRow) -> Result<Self, Stop> {
         Ok(Self {
             id: id(row.id)?,
             package_id: id(row.package_id)?,

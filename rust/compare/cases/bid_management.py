@@ -90,7 +90,8 @@ async def seed(world: World) -> None:
     )
     await package(BEFORE, "BP-2", status="published", cost_line_ids="null")
     await package(BARE, "BP-3", currency="JPY", package_type="supply")
-    await package(MIRROR, "BP-4", legacy_source="tendering", status="published")
+    copied = json.dumps({"legacy": {"source_id": OLD_TENDER, "table": "oe_tendering_package"}})
+    await package(MIRROR, "BP-4", legacy_source="tendering", status="published", metadata=copied)
     await package(FOREIGN, "BP-5", project="foreign")
     for table, old, new in (
         ("oe_tendering_package", OLD_TENDER, MIRROR),
@@ -1631,4 +1632,52 @@ CASES += [
     *bid_cases(),
     *price_cases(),
     *sheet_cases(),
+]
+TENDERS = API + "tenders/"
+
+
+def shows(*numbers: int, **values: Any):  # noqa: ANN201
+    """The tenders of these cases, and some values of the first."""
+
+    def same(body: dict[str, Any]) -> bool:
+        found = [row for row in body["items"] if row["id"][:8] == ID[:8]]
+        return [row["id"] for row in found] == [ID.format(n) for n in numbers] and all(
+            found[0][name] == value for name, value in values.items()
+        )
+
+    return same
+
+
+ALL = TENDERS + "?project_id={shared}"
+EMPTY.append(Case("no tenders", ALL, check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 100}))
+CASES += [
+    Case("tenders, copies too", ALL, check=shows(4, 3, 2, 1, source="tendering", lowest_total="888.88", bid_count=1)),
+    Case("tenders, German", ALL, headers={"Accept-Language": "de"}),
+    Case(
+        "a tender with an award",
+        ALL + "&source=native&status=closed",
+        check=shows(1, lowest_total="1050.00", lowest_total_lines=3, awarded_bidder="Müller Bau", bid_count=3),
+    ),
+    Case("tenders of one module", ALL + "&source=tendering", check=shows(4, source_id=OLD_TENDER)),
+    Case("tenders of a module without any", ALL + "&source=rfq_bidding", check=shows()),
+    Case("tenders for goods", ALL + "&kind=supply", check=shows(3, lowest_total=None, lowest_complete=True)),
+    Case("tenders for work", ALL + "&kind=subcontract", check=shows(4, 2, 1)),
+    Case("tenders of any status", ALL + "&status=", check=shows(4, 3, 2, 1)),
+    Case("a page of tenders", ALL + "&offset=1&limit=2", check=lambda body: len(body["items"]) == 2),
+    Case("a page after the last tender", ALL + "&offset=5000", check=shows()),
+    Case("many tenders", TENDERS + "?project_id={mine}&limit=500"),
+    Case("bids in two currencies", TENDERS + "?project_id={mine}&status=closed", check=shows(6, lowest_total="990.00")),
+    Case("tenders of a foreign project", TENDERS + "?project_id={foreign}", who="stranger", expect=404),
+    Case("tenders of no project", TENDERS, expect=422, by="python"),
+    Case("tenders of an unknown kind", ALL + "&kind=lease", expect=422, by="python"),
+    Case("tenders of an unknown module", ALL + "&source=other", expect=422, by="python"),
+    Case("too many tenders", ALL + "&limit=501", expect=422, by="python"),
+    Case("a tender", TENDERS + OPEN, check=lambda b: (b["question_count"], len(b["submission_lines"])) == (3, 6)),
+    Case("a copied tender", TENDERS + MIRROR, check=lambda b: b["read_only"] and b["source_id"] == OLD_TENDER),
+    Case("a bare tender", TENDERS + BARE, check=lambda b: b["award"] is None and b["comparison"] is None),
+    Case("a tender with many prices", TENDERS + PRICED),
+    Case("a tender, administrator", TENDERS + FOREIGN, who="admin"),
+    Case("a foreign tender", TENDERS + FOREIGN, who="stranger", expect=404),
+    Case("an unknown tender", TENDERS + NONE, expect=404, by="python"),
+    Case("a tender id that is none", TENDERS + "nothing", expect=0, by="python"),
 ]

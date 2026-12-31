@@ -2,7 +2,7 @@
 //! requests for quotation.
 //!
 //! A package copied from another module is read only through that module, so every look-up here
-//! asks for `legacy_source IS NULL`, as the Python queries do.
+//! asks for `legacy_source IS NULL`, as the Python queries do. Only the tenders show the copies.
 
 mod dec;
 mod leveling;
@@ -13,6 +13,7 @@ mod records;
 mod resolve;
 mod rfq;
 mod rfq_compare;
+mod tenders;
 mod write;
 mod write_more;
 
@@ -273,7 +274,7 @@ pub fn module() -> Module {
             State::On,
             write::delete_rejection,
         );
-    write_more::routes(module)
+    tenders::declare(write_more::routes(module), of_project, by_id)
 }
 
 /// An id that the query has to carry.
