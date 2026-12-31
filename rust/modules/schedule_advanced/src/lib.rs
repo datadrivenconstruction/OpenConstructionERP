@@ -7,6 +7,7 @@ mod dashboard;
 mod delay;
 mod delay_write;
 mod generated;
+mod leveling;
 mod lps;
 #[macro_use]
 mod records;
@@ -116,6 +117,25 @@ pub fn module() -> Module {
             },
             State::On,
             critical::compute,
+        )
+        .write_body(
+            "level_resources_for_schedule",
+            Method::POST,
+            "/api/v1/schedule-advanced/{schedule_id}/level-resources",
+            Access::NoProject {
+                permission: Some("schedule_advanced.update"),
+                reason: "the handler checks the project of the schedule",
+            },
+            State::On,
+            leveling::resources,
+        )
+        .write_body(
+            "level_preview_for_schedule",
+            Method::POST,
+            "/api/v1/schedule-advanced/{schedule_id}/level-preview",
+            records,
+            State::On,
+            leveling::preview,
         )
         .write_rows(
             "baseline_delta",

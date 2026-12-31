@@ -23,6 +23,7 @@ use crate::{
 };
 
 const MOST: i64 = 1_000_000_000;
+pub(crate) const SCHEDULE_OF: &str = "SELECT s.project_id FROM oe_schedule_schedule s WHERE s.id = $1";
 
 /// `CPMRequest`
 pub struct Sent {
@@ -290,8 +291,7 @@ fn small(value: i64) -> Result<i32, Stop> {
 /// Forward and backward pass over a stored schedule, kept on its activities.
 pub async fn compute(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let schedule = ctx.id("schedule_id")?;
-    let of_schedule = "SELECT s.project_id FROM oe_schedule_schedule s WHERE s.id = $1";
-    opened(&ctx, &user, &mut change, of_schedule, schedule, "Schedule not found").await?;
+    opened(&ctx, &user, &mut change, SCHEDULE_OF, schedule, "Schedule not found").await?;
     let rows: Vec<Planned> = sqlx::query_as(
         "SELECT id, duration_days, early_start, early_finish, late_start, late_finish, total_float, free_float, \
          is_critical FROM oe_schedule_activity WHERE schedule_id = $1 FOR UPDATE",

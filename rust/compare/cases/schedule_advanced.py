@@ -132,6 +132,7 @@ async def board_rows(world: World, like: Any) -> None:
             wbs_code=f"{at}", start_date=start, end_date=end, duration_days=5, progress_pct=progress,
             status="not_started", activity_type="task", color="#000000", sort_order=at,
             parent_id=None if under is None else tasks[under],
+            resources=CREW if at < 3 else "[]",
         )  # fmt: skip
 
     rfi, submittal, order, receipt = (ID.format(i) for i in range(60, 64))
@@ -459,6 +460,9 @@ DAYS = {"planned_start": "2026-03-02", "planned_finish": "2026-03-27"}
 #: The programme under the board, with its first three tasks.
 W_SCHEDULE, W_DIG, W_POUR, W_CURE = (ID.format(i) for i in (41, 50, 51, 52))
 W_MOVED, W_CUT = W.format(94), W.format(95)
+
+
+CREW = json.dumps([{"name": "mason", "count": 2}, {"name": "crane"}, {"type": "labour"}])
 
 
 async def path_rows(world: World) -> None:
@@ -1427,7 +1431,19 @@ def earning(at: str, budget: str, percent: Any, cost: str, start: int, finish: i
 
 EARNED = [earning("A", "1000", "50", "600", 0, 7), earning("B", "333.33", 33.3, "0", 2, 2)]
 
+LEVEL, PREVIEW = f"{API}/{W_SCHEDULE}/level-resources", f"{API}/{W_SCHEDULE}/level-preview"
+MASON = {"resource_limits": {"mason": 2}}
+
 PATHS_CASES = [
+    post("levelled", LEVEL, MASON, 200, check=lambda b: b["num_shifted"] == len(b["shifts"]) > 0),
+    post("levelled: no limits", LEVEL, {}, 200, check=lambda b: b["shifts"] == [] == b["unresolvable"]),
+    post("levelled: one too many", LEVEL, {"resource_limits": {"mason": 1}}, 200, check=lambda b: b["unresolvable"]),
+    post("levelled: unknown", f"{API}/{UNKNOWN}/level-resources", MASON, 404),
+    post("levelled: by a viewer", LEVEL, MASON, 403, who="viewer"),
+    post("previewed", PREVIEW, MASON, 200, check=lambda b: b["peak_after"]["mason"] <= 2.0 < b["peak_before"]["mason"]),
+    post("previewed in pieces", PREVIEW, {**MASON, "splittable": [W_POUR, W_CURE]}, 200),
+    post("previewed: nothing to hold", PREVIEW, {}, 200),
+    post("previewed: foreign", f"{API}/{FOREIGN_PLAN}/level-preview", MASON, 404),
     post(
         "impact: a delay that moves the end",
         TIA,
