@@ -2,6 +2,7 @@
 //! a unit. Computing, confirming, imports of files and claims
 //! stay with Python.
 
+mod depth;
 mod period;
 mod plan;
 mod reads;
@@ -20,7 +21,7 @@ pub fn module() -> Module {
     let module = Module::new("mine_survey")
         .get("list_units", "/api/v1/mine-survey/projects/{project_id}/units", read, State::On, list_units)
         .get("list_periods", "/api/v1/mine-survey/projects/{project_id}/periods", read, State::On, list_periods);
-    plan::routes(reads::routes(period::declare(write::routes(module))))
+    depth::declare(plan::routes(reads::routes(period::declare(write::routes(module)))))
 }
 
 #[derive(Serialize)]

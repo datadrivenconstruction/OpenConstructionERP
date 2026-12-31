@@ -53,6 +53,9 @@ async def seed(world: World) -> None:
         )
 
 
+SHOWN_MATERIAL, SHOWN_PATTERN = ID.format(90), ID.format(91)
+
+
 async def arrive(world: World) -> None:
     """What only the writes need. The reads do not see any of it."""
     shared = world.projects["shared"]
@@ -72,6 +75,23 @@ async def arrive(world: World) -> None:
             "oe_mine_blast_hole", project_id=shared, pattern_id=world.objects["pattern_id"], hole_id=name,
             design_e=Decimal("500000.1234"), design_n=Decimal("5400000.5"), design_depth_m=Decimal("10"),
             drilled_e=Decimal("500000.6"), drilled_n=Decimal("5400000.5"), drilled_depth_m=Decimal(depth),
+)
+    await world.add(
+        MATERIAL, id=SHOWN_MATERIAL, project_id=shared, unit_id=ID.format(2), name="Ärz", material="ore",
+        ring="[[500000.5, 0.25], [500010.5, 0.25], [500010.5, 7.75], [500000.5, 7.75]]", source="manual",
+        source_filename="",
+    )  # fmt: skip
+    await world.add(
+        PATTERN, id=SHOWN_PATTERN, project_id=shared, code="SP-9", name="Sohle 9", note="",
+        collar_tol_m=Decimal("0.100"), depth_tol_m=Decimal("0.200"),
+    )  # fmt: skip
+    # A hole in place, one off its collar and short, and one not drilled.
+    for name, east, depth in (("H1", "0.0500", "10.100"), ("H2", "0.3000", "9.500"), ("H3", None, None)):
+        await world.add(
+            "oe_mine_blast_hole", project_id=shared, pattern_id=SHOWN_PATTERN, hole_id=name,
+            design_e=Decimal("0"), design_n=Decimal("0"), design_depth_m=Decimal("10.000"),
+            drilled_e=Decimal(east) if east else None, drilled_n=Decimal("0") if east else None,
+            drilled_depth_m=Decimal(depth) if depth else None,
         )  # fmt: skip
     for name, status in (("draft_volume", "draft"), ("confirmed_volume", "confirmed")):
         world.objects[name] = await world.fill(VOLUME, project_id=shared, status=status)
@@ -97,6 +117,8 @@ async def leave(world: World) -> None:
     await world.db.execute(
         f"DELETE FROM {PATTERN} WHERE id = $1", world.objects["pattern_id"]
     )
+    await world.db.execute(f"DELETE FROM {MATERIAL} WHERE id = $1", SHOWN_MATERIAL)
+    await world.db.execute(f"DELETE FROM {PATTERN} WHERE id = $1", SHOWN_PATTERN)
     for name in ("draft_volume", "confirmed_volume"):
         await world.db.execute(
             f"DELETE FROM {VOLUME} WHERE id = $1", world.objects[name]
@@ -593,3 +615,19 @@ CASES += [
     Case("plan, someone else's", f"{API}/{{foreign}}/plan", expect=404),
 ]
 EMPTY.append(Case("plan without periods", _PLAN, check=lambda body: body["period_id"] is None))
+
+ASKED = f"{ROOT}/blast-patterns/{SHOWN_PATTERN}"
+PATTERNS = ROOT + "/projects/{shared}/blast-patterns"
+OF_UNIT = f"{ROOT}/units/{ID.format(2)}/materials"
+CASES += [
+    Case("materials of a unit", OF_UNIT, check=lambda body: body["items"][0]["area_m2"] == 75.0),
+    Case("materials, a unit without", f"{ROOT}/units/{ID.format(1)}/materials"),
+    Case("materials of no unit", f"{ROOT}/units/{UNKNOWN}/materials", expect=404),
+    Case("materials, an outsider", OF_UNIT, who="stranger", expect=404),
+    Case("patterns", PATTERNS),
+    Case("patterns, an outsider", PATTERNS, who="stranger", expect=404),
+    Case("a pattern", ASKED, check=lambda body: len(body["findings"]) == 2),
+    Case("a pattern, in German", ASKED + "?locale=de"),
+    Case("no pattern", f"{ROOT}/blast-patterns/{UNKNOWN}", expect=404),
+    Case("a pattern, an outsider", ASKED, who="stranger", expect=404),
+]

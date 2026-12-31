@@ -3,8 +3,8 @@
 
 use http::{Method, StatusCode};
 use oe_core::{
-    Access, Change, Ctx, Fields, Input, Module, Outcome, Principal, Reply, Rule, Severity, State, Stop, Update,
-    Written, ask,
+    Access, Change, Ctx, Fields, Input, Module, Outcome, Principal, Reply, Rule, RuleSet, Severity, State, Stop,
+    Update, Written, ask,
     body::{id, one_of, text},
     moment, new_id,
     num::{Num, sure},
@@ -95,7 +95,7 @@ struct Drive {
 }
 
 #[derive(Serialize)]
-struct Finding {
+pub(crate) struct Finding {
     rule_id: String,
     severity: Severity,
     message: String,
@@ -399,17 +399,7 @@ async fn line(ctx: &Ctx, db: &mut PgConnection, row: Row, locale: &str) -> Resul
         material_coverage_pct: split.as_ref().filter(|split| !split.parts.is_empty()).and_then(|s| s.coverage_pct),
         drive: judged,
     };
-    let findings = rules::RULES
-        .report(ctx, locale, &subject)?
-        .into_iter()
-        .map(|finding| Finding {
-            rule_id: finding.rule_id,
-            severity: finding.severity,
-            message: finding.message,
-            suggestion: finding.suggestion.unwrap_or_default(),
-            element_ref: finding.element_ref,
-        })
-        .collect();
+    let findings = judged(ctx, locale, &rules::RULES, &subject)?;
     let actual_advance = number(row.actual_advance.as_deref())?;
     let plan_advance = number(row.plan_advance.as_deref())?;
     Ok(Line {
@@ -459,6 +449,18 @@ async fn line(ctx: &Ctx, db: &mut PgConnection, row: Row, locale: &str) -> Resul
 async fn line_of(ctx: &Ctx, db: &mut PgConnection, id: &str, locale: &str) -> Result<Line, Stop> {
     let row: Row = sqlx::query_as(lines!("e.id = $1")).bind(id).fetch_one(&mut *db).await.map_err(failed)?;
     line(ctx, db, row, locale).await
+}
+
+/// `_findings`: what `set` finds against `subject`, as the API shows it.
+pub(crate) fn judged<S>(ctx: &Ctx, locale: &str, set: &RuleSet<S>, subject: &S) -> Result<Vec<Finding>, Stop> {
+    let findings = set.report(ctx, locale, subject)?.into_iter().map(|finding| Finding {
+        rule_id: finding.rule_id,
+        severity: finding.severity,
+        message: finding.message,
+        suggestion: finding.suggestion.unwrap_or_default(),
+        element_ref: finding.element_ref,
+    });
+    Ok(findings.collect())
 }
 
 fn locale(ctx: &Ctx) -> Result<&str, Stop> {

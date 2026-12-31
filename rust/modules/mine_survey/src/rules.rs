@@ -2,6 +2,8 @@
 
 use oe_core::{Fail, Found, RuleSet};
 
+use crate::depth::Hole;
+
 /// What one period entry is judged on.
 pub struct Subject {
     pub unit: String,
@@ -86,4 +88,34 @@ fn overbreak(subject: &Subject) -> Found {
 fn chainage(subject: &Subject) -> Found {
     let outside = subject.drive.iter().flat_map(|drive| &drive.outside);
     Ok(outside.map(|at| Fail::new("profile_outside", &subject.unit).with("c", short(*at))).collect())
+}
+
+/// The holes of one blast pattern and its tolerances as stored.
+pub struct Blast {
+    pub(crate) holes: Vec<Hole>,
+    pub(crate) collar_tol: Option<String>,
+    pub(crate) depth_tol: Option<String>,
+}
+
+pub static BLAST: RuleSet<Blast> = RuleSet { name: "mine_blast", checks: &[("SRV-093", holes_in_place)] };
+
+fn holes_in_place(blast: &Blast) -> Found {
+    let mut found = Vec::new();
+    for hole in &blast.holes {
+        let fail = |key, value: String, tolerance: &Option<String>| {
+            Fail::new(key, &hole.hole_id)
+                .with("id", hole.hole_id.clone())
+                .with("v", value)
+                .with("t", tolerance.clone().unwrap_or_default())
+        };
+        if hole.collar_ok == Some(false) {
+            let away = hole.collar_offset_m.map(|away| format!("{away:.3}")).unwrap_or_default();
+            found.push(fail("hole_collar", away, &blast.collar_tol));
+        }
+        if hole.depth_ok == Some(false) {
+            let deeper = hole.depth_diff_m.map(|deeper| format!("{deeper:+.3}")).unwrap_or_default();
+            found.push(fail("hole_depth", deeper, &blast.depth_tol));
+        }
+    }
+    Ok(found)
 }
