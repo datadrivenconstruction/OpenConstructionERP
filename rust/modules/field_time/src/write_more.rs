@@ -29,7 +29,7 @@ const ONE_OF_TWO: &str = "Each line records either a worker (labour) or a machin
                           Pick one for this line and save again.";
 
 fn refuse(status: StatusCode, detail: &'static str) -> Stop {
-    Stop::Refuse(Refusal::new(status, detail).into())
+    Stop::Refuse(Refusal::new(status, detail))
 }
 
 /// A string with a pattern, stripped before the pattern is asked.

@@ -171,11 +171,12 @@ async fn update_line(ctx: Ctx, user: Principal, sent: LineChange, mut change: Ch
     if status == "final" {
         return Err(REFUSED);
     }
-    if let Some(line) = sent.currency.as_deref().filter(|line| !line.is_empty()) {
-        if !line.is_ascii() || !code.is_ascii() || (!code.trim().is_empty() && !line.eq_ignore_ascii_case(code.trim()))
-        {
-            return Err(REFUSED);
-        }
+    if let Some(line) = sent.currency.as_deref().filter(|line| !line.is_empty())
+        && (!line.is_ascii()
+            || !code.is_ascii()
+            || (!code.trim().is_empty() && !line.eq_ignore_ascii_case(code.trim())))
+    {
+        return Err(REFUSED);
     }
 
     let mut changes = Update::new("oe_cvr_line");
@@ -339,16 +340,16 @@ async fn update_application(
     let id = ctx.id("app_id")?;
     let mut row = cash::held_application(change.db(), id).await?.ok_or(REFUSED)?;
     checked(&ctx, &user, &row.project_id).await?;
-    if let Some(Some(claim)) = &sent.claim {
-        if row.progress_claim_id.as_ref().map(|held| &held.0) != Some(claim) {
-            let here: Option<i32> = sqlx::query_scalar(CLAIM_HERE)
-                .bind(claim)
-                .bind(&row.project_id)
-                .fetch_optional(change.db())
-                .await
-                .map_err(failed)?;
-            here.ok_or(REFUSED)?;
-        }
+    if let Some(Some(claim)) = &sent.claim
+        && row.progress_claim_id.as_ref().map(|held| &held.0) != Some(claim)
+    {
+        let here: Option<i32> = sqlx::query_scalar(CLAIM_HERE)
+            .bind(claim)
+            .bind(&row.project_id)
+            .fetch_optional(change.db())
+            .await
+            .map_err(failed)?;
+        here.ok_or(REFUSED)?;
     }
 
     let mut changes = Update::new("oe_cvr_payment_application");

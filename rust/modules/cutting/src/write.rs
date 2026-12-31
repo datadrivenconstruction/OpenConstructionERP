@@ -32,7 +32,7 @@ fn figure(digits: u32, places: u32, most: u64, positive: bool) -> impl Fn(&Value
     move |value| {
         let limit = Num::new(u128::from(most), 0);
         let within = |number: Num| {
-            let above = !number.is_negative() && !(positive && number.is_zero());
+            let above = !(number.is_negative() || positive && number.is_zero());
             above && number.compare(limit).is_ok_and(|order| order.is_le())
         };
         amount(value).filter(|number| within(*number))?;

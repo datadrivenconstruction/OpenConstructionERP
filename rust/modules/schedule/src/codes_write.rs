@@ -153,15 +153,15 @@ pub async fn patch_code_dictionary(
 ) -> Result<Written, Stop> {
     let mut dictionary = writable(&ctx, &user, &mut change, ctx.id("dict_id")?).await?;
     let mut update = Update::new(DICTIONARY_TABLE);
-    if let Some(name) = kept(patch.name)? {
-        if name != dictionary.name {
-            let project = dictionary.project_id.as_ref().map_or("", |id| id.0.as_str());
-            if name_taken(&mut change, project, &name).await? {
-                return Err(TAKEN);
-            }
-            update.put("name", name.clone(), "");
-            dictionary.name = name;
+    if let Some(name) = kept(patch.name)?
+        && name != dictionary.name
+    {
+        let project = dictionary.project_id.as_ref().map_or("", |id| id.0.as_str());
+        if name_taken(&mut change, project, &name).await? {
+            return Err(TAKEN);
         }
+        update.put("name", name.clone(), "");
+        dictionary.name = name;
     }
     if let Some(description) = kept(patch.description)? {
         update.set("description", &dictionary.description, description.clone());
@@ -375,15 +375,15 @@ pub async fn patch_code_value(
             .await?;
     projects::check(&ctx.pool, &project.flatten().ok_or_else(missing)?, &user, Rule::Shared).await?;
     let mut update = Update::new(VALUE_TABLE);
-    if let Some(code) = kept(patch.code)? {
-        if code != value.code {
-            let parent = value.parent_id.as_ref().map(|id| id.0.as_str());
-            if code_taken(&mut change, &value.dictionary_id.0, parent, &code, Some(&value.id.0)).await? {
-                return Err(TAKEN);
-            }
-            update.put("code", code.clone(), "");
-            value.code = code;
+    if let Some(code) = kept(patch.code)?
+        && code != value.code
+    {
+        let parent = value.parent_id.as_ref().map(|id| id.0.as_str());
+        if code_taken(&mut change, &value.dictionary_id.0, parent, &code, Some(&value.id.0)).await? {
+            return Err(TAKEN);
         }
+        update.put("code", code.clone(), "");
+        value.code = code;
     }
     if let Some(label) = kept(patch.label)? {
         update.set("label", &value.label, label.clone());
@@ -514,11 +514,11 @@ pub async fn patch_udf(ctx: Ctx, user: Principal, patch: UdfPatch, mut change: C
         update.set("label", &field.label, label.clone());
         field.label = label;
     }
-    if let Some(values) = kept(patch.enum_values)? {
-        if values != field.enum_values {
-            update.put("enum_values", stored_list(&values), "::text::json");
-            field.enum_values = values;
-        }
+    if let Some(values) = kept(patch.enum_values)?
+        && values != field.enum_values
+    {
+        update.put("enum_values", stored_list(&values), "::text::json");
+        field.enum_values = values;
     }
     if let Some(sort_order) = kept(patch.sort_order)? {
         update.set("sort_order", &field.sort_order, sort_order);

@@ -178,10 +178,10 @@ impl Input for Progress {
             status: fields.get("status", status)?.sent(),
             metadata: fields.get("metadata", plain_record)?.sent(),
         };
-        if let (Some(Some(start)), Some(Some(finish))) = (&progress.actual_start, &progress.actual_finish) {
-            if finish < start {
-                return Err(Stop::Forward("a finish before the start, which Python refuses"));
-            }
+        if let (Some(Some(start)), Some(Some(finish))) = (&progress.actual_start, &progress.actual_finish)
+            && finish < start
+        {
+            return Err(Stop::Forward("a finish before the start, which Python refuses"));
         }
         Ok(progress)
     }
@@ -348,11 +348,13 @@ pub async fn update_progress_update(
     }
     let start = new.actual_start.as_ref().map_or(held.actual_start.as_ref(), Option::as_ref);
     let finish = new.actual_finish.as_ref().map_or(held.actual_finish.as_ref(), Option::as_ref);
-    if let (Some(start), Some(finish)) = (start, finish) {
-        if !start.is_empty() && !finish.is_empty() && finish < start {
-            let detail = "actual_finish must not be before actual_start";
-            return Err(refused(StatusCode::UNPROCESSABLE_ENTITY, detail));
-        }
+    if let (Some(start), Some(finish)) = (start, finish)
+        && !start.is_empty()
+        && !finish.is_empty()
+        && finish < start
+    {
+        let detail = "actual_finish must not be before actual_start";
+        return Err(refused(StatusCode::UNPROCESSABLE_ENTITY, detail));
     }
     if let Some(percent) = new.progress_pct {
         update.put("progress_pct", percent.map(percent_text).transpose()?, "");

@@ -548,10 +548,10 @@ impl Input for RuleChange {
             to: fields.get("effective_to", dated)?.sent(),
             most: fields.get("max_uses", count(1, i32::MAX))?.sent(),
         };
-        if let (Some(kind), Some(condition)) = (&sent.kind, &sent.condition) {
-            if !condition_holds(kind, condition) {
-                return Err(REFUSED);
-            }
+        if let (Some(kind), Some(condition)) = (&sent.kind, &sent.condition)
+            && !condition_holds(kind, condition)
+        {
+            return Err(REFUSED);
         }
         Ok(sent)
     }

@@ -346,19 +346,15 @@ async fn update_warranty(ctx: Ctx, _: Principal, new: WarrantyPatch, mut change:
     }
     macro_rules! ids {
         ($($column:ident),*) => {$(
-            if let Some(value) = sent.$column.clone() {
-                if row.$column.as_ref().map(|id| id.0.as_str()) != value.as_deref() {
-                    update.put(stringify!($column), value, "");
-                }
+            if let Some(value) = sent.$column.clone() && row.$column.as_ref().map(|id| id.0.as_str()) != value.as_deref() {
+                update.put(stringify!($column), value, "");
             }
         )*};
     }
     macro_rules! days {
         ($($column:ident),*) => {$(
-            if let Some(value) = sent.$column {
-                if row.$column != value.map(|day| day.to_string()) {
-                    update.put(stringify!($column), value, "");
-                }
+            if let Some(value) = sent.$column && row.$column != value.map(|day| day.to_string()) {
+                update.put(stringify!($column), value, "");
             }
         )*};
     }
@@ -521,19 +517,15 @@ async fn update_defect(ctx: Ctx, _: Principal, new: DefectPatch, mut change: Cha
     }
     macro_rules! days {
         ($($column:ident),*) => {$(
-            if let Some(value) = sent.$column {
-                if row.$column != value.map(|day| day.to_string()) {
-                    update.put(stringify!($column), value, "");
-                }
+            if let Some(value) = sent.$column && row.$column != value.map(|day| day.to_string()) {
+                update.put(stringify!($column), value, "");
             }
         )*};
     }
     macro_rules! degrees {
         ($($column:ident),*) => {$(
-            if let Some(value) = sent.$column {
-                if row.$column.as_ref().map(|stored| stored.0) != value {
-                    update.put(stringify!($column), value, "");
-                }
+            if let Some(value) = sent.$column && row.$column.as_ref().map(|stored| stored.0) != value {
+                update.put(stringify!($column), value, "");
             }
         )*};
     }

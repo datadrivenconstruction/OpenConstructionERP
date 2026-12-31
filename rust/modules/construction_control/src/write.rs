@@ -387,10 +387,10 @@ async fn update_criterion(
     }
     let mut moved = Vec::new();
     for name in BOUNDS {
-        if let Some(value) = patch.sent(name) {
-            if value != column::<Option<&str>>(&old, name)? {
-                moved.push(name);
-            }
+        if let Some(value) = patch.sent(name)
+            && value != column::<Option<&str>>(&old, name)?
+        {
+            moved.push(name);
         }
     }
     if !moved.is_empty() {
@@ -506,16 +506,16 @@ async fn update_inspection(
              the NCR a failure needs. Use the record-result action."
         )));
     }
-    if judged(next.unwrap_or(status)) {
-        if let Some(criterion) = patch.sent("criterion_id") {
-            let stored: Option<&str> = column(&old, "criterion_id")?;
-            if criterion.unwrap_or_default() != stored.unwrap_or_default() {
-                let number: &str = column(&old, "inspection_number")?;
-                return Err(conflict(&format!(
-                    "Inspection {number} carries a result judged against its criterion, so the criterion can no \
+    if judged(next.unwrap_or(status))
+        && let Some(criterion) = patch.sent("criterion_id")
+    {
+        let stored: Option<&str> = column(&old, "criterion_id")?;
+        if criterion.unwrap_or_default() != stored.unwrap_or_default() {
+            let number: &str = column(&old, "inspection_number")?;
+            return Err(conflict(&format!(
+                "Inspection {number} carries a result judged against its criterion, so the criterion can no \
                      longer change. Reopen the inspection to re-inspect against another one."
-                )));
-            }
+            )));
         }
     }
     if !patch.is_empty() {
@@ -999,10 +999,10 @@ async fn update_asbuilt(
     if ["surveyed", "verified", "superseded"].contains(&status) && next.unwrap_or(status) != "draft" {
         let mut changed = Vec::new();
         for (name, shown) in [("measured_value", "measured value"), ("criterion_id", "criterion")] {
-            if let Some(value) = patch.sent(name) {
-                if value.unwrap_or_default() != column::<Option<&str>>(&old, name)?.unwrap_or_default() {
-                    changed.push(shown);
-                }
+            if let Some(value) = patch.sent(name)
+                && value.unwrap_or_default() != column::<Option<&str>>(&old, name)?.unwrap_or_default()
+            {
+                changed.push(shown);
             }
         }
         if !changed.is_empty() {

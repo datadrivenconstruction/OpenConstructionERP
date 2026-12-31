@@ -456,7 +456,7 @@ fn apply(update: &mut Update, row: &mut Record, values: &Values) -> Result<(), S
     for (column, value) in values {
         let held = row.get_mut(*column).ok_or(Stop::Forward("a column that is not answered"))?;
         if value.differs(held)? {
-            value.put(*column, update);
+            value.put(column, update);
         }
         *held = value.shown();
     }

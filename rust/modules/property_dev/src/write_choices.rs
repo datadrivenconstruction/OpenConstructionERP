@@ -601,10 +601,10 @@ fn set_amount(
     old: Option<Money>,
     new: Option<Option<Num>>,
 ) -> Result<(), Stop> {
-    if let Some(new) = new {
-        if new.map(amounted).transpose()?.map(|money| money.0) != old.map(|money| money.0) {
-            update.put(column, text_of(new), "::text::numeric");
-        }
+    if let Some(new) = new
+        && new.map(amounted).transpose()?.map(|money| money.0) != old.map(|money| money.0)
+    {
+        update.put(column, text_of(new), "::text::numeric");
     }
     Ok(())
 }

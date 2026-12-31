@@ -194,10 +194,10 @@ pub(crate) async fn patch_plan(ctx: Ctx, _: Principal, new: PlanChange, mut chan
     if let Some(name) = new.name {
         update.set("name", &old.name, name);
     }
-    if let Some(node) = new.node_id {
-        if old.node_id.map(|id| id.0) != node {
-            update.put("node_id", node, "");
-        }
+    if let Some(node) = new.node_id
+        && old.node_id.map(|id| id.0) != node
+    {
+        update.put("node_id", node, "");
     }
     if let Some(currency) = new.currency {
         update.set("currency", &old.currency, currency);

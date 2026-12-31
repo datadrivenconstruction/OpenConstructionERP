@@ -105,10 +105,10 @@ pub(crate) async fn update_distribution_list(
     if let Some(name) = new.name {
         update.set("name", &old.name, name);
     }
-    if let Some(description) = new.description {
-        if old.description != description {
-            update.put("description", description, "");
-        }
+    if let Some(description) = new.description
+        && old.description != description
+    {
+        update.put("description", description, "");
     }
     if let Some(is_shared) = new.is_shared {
         update.set("is_shared", &old.is_shared, is_shared);
