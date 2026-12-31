@@ -1,7 +1,10 @@
-//! Central purchasing: the cost lines a bundle share can point at and the cost code catalogues
-//! of the markets concerned. The bundles themselves are split and checked by the Python server.
+//! Central purchasing: bundles with their split and checks, the cost lines a share can point at and
+//! the cost code catalogues of the markets concerned. Publishing, awarding and call-offs stay with Python.
 
+mod bundle;
 mod catalog;
+mod rules;
+mod split;
 mod write;
 
 use http::Method;
@@ -12,7 +15,27 @@ use sqlx::FromRow;
 #[must_use]
 pub fn module() -> Module {
     let manage = Access::Project { permission: Some("central_purchasing.manage"), rule: Rule::Shared };
+    let permitted = Access::Permission("central_purchasing.manage");
+    const ROOT: &str = "/api/v1/central-purchasing/";
+    const ONE: &str = "/api/v1/central-purchasing/{bundle_id}";
+    const PREVIEW: &str = "/api/v1/central-purchasing/{bundle_id}/preview";
+    const MEMBERS: &str = "/api/v1/central-purchasing/{bundle_id}/projects";
+    const MEMBER: &str = "/api/v1/central-purchasing/{bundle_id}/projects/{bp_id}";
+    const LINES: &str = "/api/v1/central-purchasing/{bundle_id}/lines";
+    const LINE: &str = "/api/v1/central-purchasing/{bundle_id}/lines/{line_id}";
     Module::new("central_purchasing")
+        .get("list_bundles", ROOT, permitted, State::On, list_bundles)
+        .reading(|ctx| page(ctx).map(drop))
+        .get("get_bundle", ONE, permitted, State::On, get_bundle)
+        .write_body("create_bundle", Method::POST, ROOT, permitted, State::On, write::create)
+        .write_body("update_bundle", Method::PATCH, ONE, permitted, State::On, write::update)
+        .write_body("preview", Method::POST, PREVIEW, permitted, State::On, write::preview)
+        .write_body("add_project", Method::POST, MEMBERS, permitted, State::On, write::add_project)
+        .write_body("update_project", Method::PATCH, MEMBER, permitted, State::On, write::update_project)
+        .write("remove_project", Method::DELETE, MEMBER, permitted, State::On, write::remove_project)
+        .write_body("add_line", Method::POST, LINES, permitted, State::On, write::add_line)
+        .write_body("update_line", Method::PATCH, LINE, permitted, State::On, write::update_line)
+        .write("delete_line", Method::DELETE, LINE, permitted, State::On, write::delete_line)
         .get("cost_lines", "/api/v1/central-purchasing/cost-lines", manage, State::On, cost_lines)
         .reading(|ctx| page(ctx).map(drop))
         .get(
@@ -74,4 +97,29 @@ async fn cost_lines(ctx: Ctx, _: Principal) -> Outcome {
         .fetch_one(&ctx.pool)
         .await?;
     Reply::json(&Lines { items, total, offset, limit })
+}
+
+#[derive(Serialize)]
+struct Bundles {
+    items: Vec<bundle::Summary>,
+    total: usize,
+    offset: i64,
+    limit: i64,
+}
+
+async fn list_bundles(ctx: Ctx, user: Principal) -> Outcome {
+    let (offset, limit) = page(&ctx)?;
+    let mut db = ctx.pool.acquire().await?;
+    let all = bundle::summaries(&ctx, &user, &mut db).await?;
+    let total = all.len();
+    let skip = usize::try_from(offset).unwrap_or(usize::MAX);
+    let take = usize::try_from(limit).unwrap_or(0);
+    let items = all.into_iter().skip(skip).take(take).collect();
+    Reply::json(&Bundles { items, total, offset, limit })
+}
+
+async fn get_bundle(ctx: Ctx, user: Principal) -> Outcome {
+    let mut db = ctx.pool.acquire().await?;
+    let bundle = bundle::open(&ctx, &user, &mut db, false).await?;
+    Reply::json(&bundle::detail(&ctx, &mut db, &bundle, None).await?)
 }

@@ -194,6 +194,8 @@ CHECKS: tuple[tuple[str, Severity, str, Any], ...] = (
 class _BundleRule(ValidationRule):
     standard = RULE_SET
     category = RuleCategory.CONSISTENCY
+    #: Where the texts are, for the Rust front server.
+    message_section = RULE_SET
     key = ""
     check: Any = None
 
