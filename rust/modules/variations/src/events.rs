@@ -9,6 +9,7 @@ use oe_core::{
     json, new_id,
     num::{Num, Plain},
     stored::{Stored, failed},
+    text::py_strip,
 };
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -16,10 +17,13 @@ use sqlx::{FromRow, postgres::PgRow};
 
 use crate::{
     _DAYWORK_ONE, _DISRUPTION_ONE, _EXTENSION_ONE, ACCOUNT, CHECKED, Daywork, Disruption, Extension, FinalAccount,
-    MEASUREMENT, Measurement, NOTICE, Notice,
-    write::{MISSING, choice, finite, locked},
+    MEASUREMENT, Measurement, NOTICE, Notice, REQUEST, Request,
+    write::{MISSING, choice, done, finite, locked},
 };
 
+const CLASSIFICATIONS: [&str; 6] = ["scope_change", "unforeseen", "owner_change", "design_dev", "regulatory", "other"];
+const URGENCIES: [&str; 3] = ["low", "med", "high"];
+const REQUEST_STATUSES: [&str; 6] = ["draft", "submitted", "under_review", "approved", "rejected", "converted_to_vo"];
 const NOTICE_STATUSES: [&str; 4] = ["issued", "acknowledged", "responded", "closed"];
 const RECIPIENTS: [&str; 5] = ["owner", "contractor", "architect", "engineer", "consultant"];
 const SOURCE_TYPES: [&str; 5] = ["daily_diary", "daily_diary_entry", "field_report", "rfi", "site_instruction"];
@@ -62,6 +66,22 @@ pub(crate) fn routes(module: Module) -> Module {
     let decide = by("variations.decide_claim");
     module
         .write_body("create_notice", Method::POST, "/api/v1/variations/notices/", new, State::On, create_notice)
+        .write_body(
+            "raise_notice_from_field_event",
+            Method::POST,
+            "/api/v1/variations/notices/from-field-event/",
+            new,
+            State::On,
+            raise_from_field_event,
+        )
+        .write_body(
+            "create_variation_request",
+            Method::POST,
+            "/api/v1/variations/variation-requests/",
+            new,
+            State::On,
+            create_variation_request,
+        )
         .write(
             "acknowledge_notice",
             Method::POST,
@@ -337,6 +357,13 @@ impl Input for NewNotice {
 }
 
 async fn create_notice(_: Ctx, user: Principal, new: NewNotice, mut change: Change) -> Result<Written, Stop> {
+    let (made, issued) = issue(&mut change, &user, new).await?;
+    let reply = created(&made)?;
+    Ok(change.done(reply, History::Silent("Python logs no activity for these"), Events::Send(vec![issued])))
+}
+
+/// `create_notice`: the notice as answered, and the event about it.
+async fn issue(change: &mut Change, user: &Principal, new: NewNotice) -> Result<(Notice, Event), Stop> {
     let codes: Vec<String> = sqlx::query_scalar("SELECT code FROM oe_variations_notice WHERE project_id = $1")
         .bind(&new.project_id)
         .fetch_all(change.db())
@@ -370,7 +397,7 @@ async fn create_notice(_: Ctx, user: Principal, new: NewNotice, mut change: Chan
     .bind(json::dumps(&metadata))
     .execute(change.db())
     .await?;
-    let mut made: Notice = row(&mut change, NOTICE, &notice).await?;
+    let mut made: Notice = row(change, NOTICE, &notice).await?;
     made.metadata = Stored::sent(metadata)?;
     let data = json!({
         "project_id": new.project_id,
@@ -378,8 +405,8 @@ async fn create_notice(_: Ctx, user: Principal, new: NewNotice, mut change: Chan
         "code": code,
         "recipient_type": new.recipient_type,
     });
-    let reply = created(&made)?;
-    Ok(told(change, reply, "variations.notice.issued", format!("variation_notice:{notice}"), data))
+    let object = format!("variation_notice:{notice}");
+    Ok((made, Event { name: "variations.notice.issued", source_module: "variations", object, data }))
 }
 
 /// The record of the path, held, when the table of moves lets it go to `to`.
@@ -1024,4 +1051,268 @@ async fn close_final_account(ctx: Ctx, user: Principal, mut change: Change) -> R
     });
     let reply = Reply::json(&held)?;
     Ok(told(change, reply, "variations.final_account.closed", format!("final_account:{id}"), data))
+}
+
+// ── Notices raised from a field event ────────────────────────────────────────
+
+struct FromEvent {
+    project_id: String,
+    source_type: String,
+    source_id: Option<String>,
+    source_ref: String,
+    title: String,
+    description: String,
+    recipient_type: String,
+    recipient_name: String,
+    target: Option<String>,
+}
+
+impl Input for FromEvent {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self {
+            project_id: fields.get("project_id", id)?.required()?,
+            source_type: fields.get("source_type", choice(&SOURCE_TYPES))?.required()?,
+            source_id: fields.get("source_id", id)?.optional(),
+            source_ref: fields.get("source_ref", words(120))?.or(String::new())?,
+            title: fields.get("title", words(500))?.or(String::new())?,
+            description: fields.get("description", words(10_000))?.or(String::new())?,
+            recipient_type: fields.get("recipient_type", choice(&RECIPIENTS))?.or("owner".into())?,
+            recipient_name: fields.get("recipient_name", words(255))?.or(String::new())?,
+            target: fields.get("target_response_date", words(20))?.optional(),
+        })
+    }
+}
+
+/// `_resolve_field_event`: project, title, description and readable reference of each source.
+fn event_query(source_type: &str) -> &'static str {
+    match source_type {
+        "rfi" => "SELECT project_id::text, subject, question, rfi_number FROM oe_rfi_rfi WHERE id = $1",
+        "field_report" => {
+            "SELECT project_id::text, '', concat_ws(E'\\n', NULLIF(work_performed, ''), NULLIF(delays, '')), \
+             report_date::text FROM oe_fieldreports_report WHERE id = $1"
+        }
+        "daily_diary" => "SELECT project_id::text, '', notes, diary_date::text FROM oe_daily_diary_diary WHERE id = $1",
+        "daily_diary_entry" => {
+            "SELECT d.project_id::text, e.title, e.description, d.diary_date::text \
+             FROM oe_daily_diary_entry e LEFT JOIN oe_daily_diary_diary d ON d.id = e.diary_id WHERE e.id = $1"
+        }
+        _ => "SELECT NULL::text, '', '', '' WHERE $1 IS NULL",
+    }
+}
+
+type Seen = (Option<String>, Option<String>, Option<String>, Option<String>);
+
+/// `value[:most]` as the schema of the notice then strips it.
+fn cut(value: &str, most: usize) -> String {
+    py_strip(&value.chars().take(most).collect::<String>()).to_owned()
+}
+
+async fn raise_from_field_event(_: Ctx, user: Principal, new: FromEvent, mut change: Change) -> Result<Written, Stop> {
+    if let Some(source) = &new.source_id {
+        let raised: Option<String> = sqlx::query_scalar(
+            "SELECT id::text FROM oe_variations_notice WHERE project_id = $1 AND source_type = $2 AND source_id = $3 \
+             ORDER BY created_at LIMIT 1",
+        )
+        .bind(&new.project_id)
+        .bind(&new.source_type)
+        .bind(source)
+        .fetch_optional(change.db())
+        .await?;
+        if let Some(raised) = raised {
+            let held: Notice = row(&mut change, NOTICE, &raised).await?;
+            let reply = created(&held)?;
+            return Ok(done(change, reply));
+        }
+    }
+    let (title, description, reference) = match &new.source_id {
+        None if new.source_type == "site_instruction" => Default::default(),
+        None => return Err(MISSING),
+        // A paper instruction named by an id has no row anywhere.
+        Some(_) if new.source_type == "site_instruction" => return Err(MISSING),
+        Some(source) => {
+            let seen: Option<Seen> =
+                sqlx::query_as(event_query(&new.source_type)).bind(source).fetch_optional(change.db()).await?;
+            let Some((project, title, description, reference)) = seen else { return Err(MISSING) };
+            if project.as_deref() != Some(new.project_id.as_str()) {
+                return Err(MISSING);
+            }
+            (title.unwrap_or_default(), description.unwrap_or_default(), reference.unwrap_or_default())
+        }
+    };
+    let heading = or_else(Some(new.title), or_else(Some(title), or_else(Some(reference.clone()), &*new.source_ref)));
+    let description = or_else(Some(new.description), description);
+    let description = py_strip(&description).to_owned();
+    if description.chars().count() > 10_000 {
+        return Err(Stop::Forward("a description past the limit, which Python fails on"));
+    }
+    let source_ref = cut(&or_else(Some(new.source_ref), reference), 120);
+    let notice = NewNotice {
+        project_id: new.project_id.clone(),
+        title: cut(&heading, 500),
+        description,
+        raised_at: None,
+        raised_by: None,
+        recipient_type: new.recipient_type,
+        recipient_name: new.recipient_name,
+        target: new.target,
+        summary: String::new(),
+        status: "issued".into(),
+        order: None,
+        source_type: Some(new.source_type.clone()),
+        source_id: new.source_id.clone(),
+        source_ref,
+        metadata: serde_json::Map::new(),
+    };
+    let (made, issued) = issue(&mut change, &user, notice).await?;
+    let data = json!({
+        "project_id": new.project_id,
+        "notice_id": made.id.0,
+        "source_type": new.source_type,
+        "source_id": new.source_id.unwrap_or_default(),
+    });
+    let object = format!("variation_notice:{}", made.id.0);
+    let raised = Event { name: "variations.notice.raised_from_field_event", source_module: "variations", object, data };
+    let reply = created(&made)?;
+    Ok(change.done(reply, History::Silent("Python logs no activity for these"), Events::Send(vec![issued, raised])))
+}
+
+// ── Variation requests ───────────────────────────────────────────────────────
+
+struct NewRequest {
+    project_id: String,
+    notice_id: Option<String>,
+    title: String,
+    description: String,
+    requested_by: Option<String>,
+    requested_at: Option<String>,
+    classification: String,
+    urgency: String,
+    cost: Num,
+    days: i32,
+    currency: String,
+    status: String,
+    standard: String,
+    clause: String,
+    quotation_due: Option<String>,
+    assessment_due: Option<String>,
+    metadata: serde_json::Map<String, Value>,
+}
+
+/// `FiniteDecimal` inside `_MONEY_LIMIT` on both sides.
+fn money_figure(value: &Value) -> Option<Num> {
+    let limit = Num::new(10_u128.pow(15), 0);
+    finite(value).filter(|number| number.abs().compare(limit).is_ok_and(std::cmp::Ordering::is_lt))
+}
+
+impl Input for NewRequest {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        // Taken and checked by the schema, but not written by the service.
+        fields.get("source_document_id", id)?.optional();
+        fields.get("source_revision", words(40))?.optional();
+        fields.get("source_page", span(1, i64::from(i32::MAX)))?.optional();
+        Ok(Self {
+            project_id: fields.get("project_id", id)?.required()?,
+            notice_id: fields.get("notice_id", id)?.optional(),
+            title: fields.get("title", words(500))?.or(String::new())?,
+            description: fields.get("description", words(20_000))?.or(String::new())?,
+            requested_by: fields.get("requested_by", words(36))?.optional(),
+            requested_at: fields.get("requested_at", words(40))?.optional(),
+            classification: fields.get("classification", choice(&CLASSIFICATIONS))?.or("scope_change".into())?,
+            urgency: fields.get("urgency", choice(&URGENCIES))?.or("med".into())?,
+            cost: fields.get("estimated_cost_impact", money_figure)?.or(Num::ZERO)?,
+            days: fields.get("estimated_schedule_days", span(-3650, 3650))?.or(0)?,
+            currency: fields.get("currency", words(10))?.or(String::new())?,
+            status: fields.get("status", choice(&REQUEST_STATUSES))?.or("draft".into())?,
+            standard: fields.get("contract_standard", words(20))?.or(String::new())?,
+            clause: fields.get("contract_clause_ref", words(60))?.or(String::new())?,
+            quotation_due: fields.get("quotation_due_at", words(40))?.optional(),
+            assessment_due: fields.get("assessment_due_at", words(40))?.optional(),
+            metadata: fields.get("metadata", record)?.or(serde_json::Map::new())?,
+        })
+    }
+}
+
+/// `_VARIATION_CLAUSES`
+fn clause_of(standard: &str) -> &'static str {
+    match standard {
+        "FIDIC_RED_2017" | "FIDIC_YELLOW_2017" | "FIDIC_SILVER_2017" => "Sub-Clause 13",
+        "JCT_SBC_2016" => "Clause 5",
+        "NEC4_ECC" => "Clause 60-65",
+        "PPC2000" => "Part 5 - Pricing & Payment",
+        "VOB_B" => "§ 2 Abs. 5 VOB/B",
+        "GENERIC" => "-",
+        _ => "",
+    }
+}
+
+async fn create_variation_request(
+    _: Ctx,
+    user: Principal,
+    new: NewRequest,
+    mut change: Change,
+) -> Result<Written, Stop> {
+    let complete = match new.classification.as_str() {
+        "regulatory" => !new.description.is_empty() && new.days >= 0,
+        "unforeseen" => !new.description.is_empty(),
+        _ => !new.title.is_empty() || !new.description.is_empty(),
+    };
+    if !complete {
+        return Err(MISSING);
+    }
+    if !new.standard.is_ascii() {
+        return Err(Stop::Forward("a standard beyond ASCII"));
+    }
+    let standard = new.standard.to_ascii_uppercase();
+    if standard.starts_with("NEC4") && (new.quotation_due.is_none() || new.assessment_due.is_none()) {
+        return Err(Stop::Forward("NEC4 deadlines, which Python counts"));
+    }
+    let codes: Vec<String> = sqlx::query_scalar("SELECT code FROM oe_variations_request WHERE project_id = $1")
+        .bind(&new.project_id)
+        .fetch_all(change.db())
+        .await?;
+    let code = next_code("VR-", &codes)?;
+    let now = change.now().await?;
+    let clause = or_else(Some(new.clause), clause_of(&standard));
+    let key = new_id();
+    let metadata = Value::Object(new.metadata);
+    sqlx::query(
+        "INSERT INTO oe_variations_request (id, project_id, notice_id, code, title, description, requested_by, \
+         requested_at, classification, urgency, estimated_cost_impact, estimated_schedule_days, currency, status, \
+         decision_notes, agreed_basis, agreed_variance_note, contract_standard, contract_clause_ref, \
+         quotation_due_at, assessment_due_at, metadata, created_at, updated_at) SELECT $1, $2, $3, $4, $5, $6, $7, \
+         $8, $9, $10, $11::text::numeric, $12, $13, $14, '', '', '', $15, $16, $17, $18, $19::text::json, t, t \
+         FROM clock_timestamp() t",
+    )
+    .bind(&key)
+    .bind(&new.project_id)
+    .bind(&new.notice_id)
+    .bind(&code)
+    .bind(&new.title)
+    .bind(&new.description)
+    .bind(or_else(new.requested_by, user.id.clone()))
+    .bind(or_else(new.requested_at, now))
+    .bind(&new.classification)
+    .bind(&new.urgency)
+    .bind(new.cost.to_string())
+    .bind(new.days)
+    .bind(&new.currency)
+    .bind(&new.status)
+    .bind(&standard)
+    .bind(&clause)
+    .bind(&new.quotation_due)
+    .bind(&new.assessment_due)
+    .bind(json::dumps(&metadata))
+    .execute(change.db())
+    .await?;
+    let mut made: Request = row(&mut change, REQUEST, &key).await?;
+    made.estimated_cost_impact = new.cost.to_string();
+    made.metadata = Stored::sent(metadata)?;
+    let data = json!({
+        "project_id": new.project_id,
+        "request_id": key,
+        "code": code,
+        "classification": new.classification,
+    });
+    let reply = created(&made)?;
+    Ok(told(change, reply, "variations.request.created", format!("variation_request:{key}"), data))
 }

@@ -2020,3 +2020,73 @@ MOMENTS |= {
     MEASUREMENTS + "{sm_id_shared}/agree": ("agreed_with_owner_at",),
     ACCOUNTS + "{fa_id_company}/close": ("closed_at",),
 }
+
+
+# ── A notice from a field event, and a new variation request ─────────────
+
+
+def from_events() -> list[Case]:
+    path = NOTICES + "from-field-event/"
+    paper = {"project_id": "{shared}", "source_type": "site_instruction", "source_ref": " SI-7 "}
+    full = paper | {
+        "title": "Verbal instruction",
+        "description": "d",
+        "recipient_type": "architect",
+        "recipient_name": "A",
+        "target_response_date": "2026-12-01",
+    }
+    return [
+        post("a paper instruction, every field", path, full, who="manager"),
+        post("a paper instruction, the reference only", path, paper, who="manager"),
+        post(
+            "an event already raised",
+            path,
+            {"project_id": "{shared}", "source_type": "rfi", "source_id": ORIGIN},
+            who="manager",
+        ),
+        *refused("an instruction, without the right", "POST", path, 403, paper, who="viewer"),
+        *refused("an instruction, foreign project", "POST", path, 404, paper | {"project_id": "{foreign}"}),
+        *refused("an instruction, a bad source", "POST", path, 422, paper | {"source_type": "email"}),
+        *refused("a report with no id", "POST", path, 422, paper | {"source_type": "field_report"}),
+        *refused(
+            "an unknown entry",
+            "POST",
+            path,
+            404,
+            paper | {"source_type": "daily_diary_entry", "source_id": UNKNOWN},
+        ),
+    ]
+
+
+def new_requests() -> list[Case]:
+    mine = {"project_id": "{shared}", "title": " Wand "}
+    full = mine | {
+        "description": "d",
+        "requested_at": "2026-11-01",
+        "classification": "regulatory",
+        "urgency": "high",
+        "estimated_cost_impact": "1234.50",
+        "estimated_schedule_days": 3,
+        "currency": "EUR",
+        "contract_standard": "vob_b",
+        "metadata": {"z": 1, "a": 2},
+    }
+    nec = full | {
+        "contract_standard": "NEC4_ECC",
+        "quotation_due_at": "2026-12-01",
+        "assessment_due_at": "2027-01-01",
+    }
+    return [
+        post("a request, every field", REQUESTS, full, who="manager"),
+        post("a request, the title only", REQUESTS, mine, who="manager"),
+        post("a request, NEC4 with both dates", REQUESTS, nec, who="manager"),
+        post("a request, twice", REQUESTS, mine, who="manager", again=201),
+        *refused("a request with nothing said", "POST", REQUESTS, 422, {"project_id": "{shared}"}),
+        *refused("a request, without the right", "POST", REQUESTS, 403, mine, who="viewer"),
+        *refused("a request, foreign project", "POST", REQUESTS, 404, mine | {"project_id": "{foreign}"}),
+        *refused("a request, a bad urgency", "POST", REQUESTS, 422, mine | {"urgency": "now"}),
+    ]
+
+
+CASES += [*from_events(), *new_requests()]
+MOMENTS |= {NOTICES + "from-field-event/": ("raised_at",), REQUESTS: ("requested_at",)}
