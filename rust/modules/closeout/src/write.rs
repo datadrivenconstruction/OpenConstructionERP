@@ -1,4 +1,4 @@
-//! Writing the checklist: a slot, its evidence and the sign-off.
+//! The package as a whole, its checklist slots, their evidence and the sign-off.
 //!
 //! A change clears the build stamp of the package, so no generated artifact counts as delivered
 //! here and the answer needs none of the open-work counts. Whether the caller may see a document
@@ -6,8 +6,9 @@
 
 use http::{Method, StatusCode};
 use oe_core::{
-    Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Refusal, Reply, Rule, State, Stop, Written,
-    body::{flag, id, record, text, whole},
+    Access, Change, Ctx, Events, Fields, History, Input, Module, Outcome, Principal, Refusal, Reply, Rule, State, Stop,
+    Written,
+    body::{flag, id, list, record, text, whole},
     json, projects,
     stored::{Id, failed},
     text::py_strip,
@@ -16,6 +17,8 @@ use oe_core::{
 use serde::Serialize;
 use serde_json::{Map, Value};
 use sqlx::{FromRow, PgConnection};
+
+use crate::normalised;
 
 const UNSURE: Stop = Stop::Forward("a body that Python judges");
 const NOT_TOLD: &str = "Python publishes nothing for the checklist";
@@ -175,16 +178,15 @@ fn stored(metadata: Option<String>) -> Result<Map<String, Value>, Stop> {
     metadata.map_or_else(|| Ok(Map::new()), |text| json::record(&text))
 }
 
-/// `_slot_response`
-async fn answer(db: &mut PgConnection, slot: &str) -> Result<Reply, Stop> {
-    let row: SlotRow = sqlx::query_as(SLOT).bind(slot).fetch_one(&mut *db).await.map_err(failed)?;
-    let bound: Option<BindingRow> = sqlx::query_as(BINDING).bind(slot).fetch_optional(db).await.map_err(failed)?;
+/// A slot with its evidence; `delivered` says whether a generated artifact stands without one.
+fn view(row: SlotRow, bound: Option<BindingRow>, delivered: bool) -> Result<SlotOut, Stop> {
     if bound.as_ref().is_some_and(|found| found.document_id.is_some()) {
         return Err(A_DOCUMENT);
     }
     let status = match &bound {
         Some(found) if found.is_verified => "verified",
         Some(_) => "bound",
+        None if delivered => "bound",
         None => "empty",
     };
     let binding = match bound {
@@ -204,7 +206,7 @@ async fn answer(db: &mut PgConnection, slot: &str) -> Result<Reply, Stop> {
         }),
         None => None,
     };
-    Reply::json(&SlotOut {
+    Ok(SlotOut {
         id: row.id,
         package_id: row.package_id,
         slot_key: row.slot_key,
@@ -219,6 +221,13 @@ async fn answer(db: &mut PgConnection, slot: &str) -> Result<Reply, Stop> {
         status,
         binding,
     })
+}
+
+/// `_slot_response` after a change: the build stamp is gone, so nothing is delivered by a build.
+async fn answer(db: &mut PgConnection, slot: &str) -> Result<Reply, Stop> {
+    let row: SlotRow = sqlx::query_as(SLOT).bind(slot).fetch_one(&mut *db).await.map_err(failed)?;
+    let bound: Option<BindingRow> = sqlx::query_as(BINDING).bind(slot).fetch_optional(db).await.map_err(failed)?;
+    Reply::json(&view(row, bound, false)?)
 }
 
 fn done(change: Change, reply: Reply) -> Written {
@@ -497,14 +506,242 @@ async fn verify_slot(ctx: Ctx, user: Principal, sent: SignOff, mut change: Chang
     Ok(done(change, reply))
 }
 
+#[derive(FromRow)]
+struct PackageRow {
+    id: Id,
+    project_id: String,
+    title: String,
+    project_type: String,
+    status: String,
+    checklist_template: String,
+    required_slot_count: i32,
+    delivered_slot_count: i32,
+    completeness_pct: i32,
+    last_built_job_id: Option<Id>,
+    last_built_at: Option<String>,
+    built: bool,
+    metadata: Option<String>,
+    created_at: Option<String>,
+    updated_at: Option<String>,
+}
+
+#[derive(Serialize, FromRow)]
+struct Outstanding {
+    punch: i64,
+    inspection: i64,
+    commissioning: i64,
+    defects: i64,
+}
+
+#[derive(Serialize)]
+struct PackageOut {
+    id: Id,
+    project_id: String,
+    title: String,
+    project_type: String,
+    status: String,
+    checklist_template: String,
+    required_slot_count: i32,
+    delivered_slot_count: i32,
+    completeness_pct: i32,
+    last_built_job_id: Option<Id>,
+    last_built_at: Option<String>,
+    has_built_package: bool,
+    metadata: Map<String, Value>,
+    created_at: Option<String>,
+    updated_at: Option<String>,
+    issued_at: Option<String>,
+    issued_by: Option<String>,
+    slots: Vec<SlotOut>,
+    gaps: Vec<String>,
+    ready: bool,
+    outstanding_work: Outstanding,
+}
+
+const PACKAGE: &str = concat!(
+    "SELECT id, project_id, title, project_type, status, checklist_template, required_slot_count, \
+     delivered_slot_count, completeness_pct, last_built_job_id, last_built_at, \
+     COALESCE(package_key, '') <> '' AS built, metadata::text AS metadata, ",
+    oe_core::moment!("created_at"),
+    " AS created_at, ",
+    oe_core::moment!("updated_at"),
+    " AS updated_at FROM oe_closeout_package WHERE "
+);
+/// `_outstanding_work`
+const OUTSTANDING: &str = "SELECT \
+     (SELECT count(*) FROM oe_punchlist_item WHERE project_id = $1 \
+        AND lower(COALESCE(status, '')) NOT IN ('closed', 'verified')) AS punch, \
+     (SELECT count(*) FROM oe_inspections_inspection WHERE project_id = $1 \
+        AND lower(COALESCE(result, '')) <> 'pass') AS inspection, \
+     (SELECT GREATEST(0, count(*) - count(*) FILTER (WHERE status = 'commissioned')) \
+        FROM oe_commissioning_system WHERE project_id = $1) \
+     + (SELECT count(*) FROM oe_commissioning_issue i JOIN oe_commissioning_system s ON s.id = i.system_id \
+        WHERE s.project_id = $1 AND i.status = 'open' AND i.severity = 'critical') AS commissioning, \
+     (SELECT count(*) FROM oe_dlp_defect WHERE project_id = $1 \
+        AND lower(COALESCE(status, '')) IN ('open', 'rectifying')) AS defects";
+const SLOT_IDS: &str = "SELECT id FROM oe_closeout_slot WHERE package_id = $1 ORDER BY ordinal, slot_key";
+
+/// `_generated_slot_delivered` for the slot of a generated artifact.
+fn produced(row: &SlotRow, built: bool, open: &Outstanding) -> bool {
+    built
+        && row.source_kind == "generated"
+        && match row.generated_artifact.as_deref() {
+            Some("cobie_xlsx") => true,
+            Some("punch_closure_report") => open.punch == 0,
+            Some("inspection_cert_pdf") => open.inspection == 0,
+            _ => false,
+        }
+}
+
+fn said(metadata: &Map<String, Value>, key: &str) -> Result<Option<String>, Stop> {
+    match metadata.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(text)) => Ok(Some(text.clone())),
+        Some(_) => Err(Stop::Forward("a stored value of another shape")),
+    }
+}
+
+/// `_package_response`
+async fn whole_view(ctx: &Ctx, row: PackageRow) -> Outcome {
+    let mut db = ctx.pool.acquire().await?;
+    let open: Outstanding =
+        sqlx::query_as(OUTSTANDING).bind(&row.project_id).fetch_one(&mut *db).await.map_err(failed)?;
+    let ids: Vec<String> = sqlx::query_scalar(SLOT_IDS).bind(&row.id.0).fetch_all(&mut *db).await?;
+    let (mut slots, mut gaps) = (Vec::with_capacity(ids.len()), Vec::new());
+    for id in ids {
+        let slot: SlotRow = sqlx::query_as(SLOT).bind(&id).fetch_one(&mut *db).await.map_err(failed)?;
+        let bound: Option<BindingRow> =
+            sqlx::query_as(BINDING).bind(&id).fetch_optional(&mut *db).await.map_err(failed)?;
+        let delivered = produced(&slot, row.built, &open);
+        if slot.is_required && !delivered && !bound.as_ref().is_some_and(|found| found.is_verified) {
+            gaps.push(slot.title.clone());
+        }
+        slots.push(view(slot, bound, delivered)?);
+    }
+    let metadata = stored(row.metadata)?;
+    let ready = gaps.is_empty() && row.required_slot_count > 0;
+    Reply::json(&PackageOut {
+        issued_at: said(&metadata, "issued_at")?,
+        issued_by: said(&metadata, "issued_by")?,
+        id: row.id,
+        project_id: row.project_id,
+        title: row.title,
+        project_type: row.project_type,
+        status: row.status,
+        checklist_template: row.checklist_template,
+        required_slot_count: row.required_slot_count,
+        delivered_slot_count: row.delivered_slot_count,
+        completeness_pct: row.completeness_pct,
+        last_built_job_id: row.last_built_job_id,
+        last_built_at: row.last_built_at,
+        has_built_package: row.built,
+        metadata,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+        slots,
+        gaps,
+        ready,
+        outstanding_work: open,
+    })
+}
+
+async fn found(ctx: &Ctx, column: &str, key: &str) -> Result<PackageRow, Stop> {
+    let sql = format!("{PACKAGE}{column} = $1");
+    let row: Option<PackageRow> =
+        sqlx::query_as(sqlx::AssertSqlSafe(sql)).bind(key).fetch_optional(&ctx.pool).await.map_err(failed)?;
+    row.ok_or(Stop::Forward("Python translates this refusal"))
+}
+
+async fn of_project(ctx: Ctx, _: Principal) -> Outcome {
+    let row = found(&ctx, "project_id", ctx.project()?).await?;
+    whole_view(&ctx, row).await
+}
+
+async fn by_id(ctx: Ctx, user: Principal) -> Outcome {
+    let row = found(&ctx, "id", ctx.id("package_id")?).await?;
+    projects::check(&ctx.pool, &row.project_id, &user, Rule::Shared).await?;
+    whole_view(&ctx, row).await
+}
+
+const DOSSIER_BOOLS: [&str; 5] = [
+    "require_punch_resolved",
+    "require_punch_photos",
+    "require_commissioning_complete",
+    "require_signed_acceptance",
+    "require_verified_evidence",
+];
+
+/// The fields of `DossierConfig` that were sent with a value.
+struct Checklist(Map<String, Value>);
+
+impl Input for Checklist {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let mut sent = Map::new();
+        let categories = fields.get("required_categories", list(0, usize::MAX, text(0, usize::MAX)))?;
+        if let Some(categories) = categories.optional() {
+            sent.insert("required_categories".to_owned(), Value::from(categories));
+        }
+        for name in DOSSIER_BOOLS {
+            if let Some(value) = fields.get(name, flag)?.optional() {
+                sent.insert(name.to_owned(), Value::from(value));
+            }
+        }
+        if let Some(days) = fields.get("share_expires_in_days", whole(1, 365))?.optional() {
+            sent.insert("share_expires_in_days".to_owned(), Value::from(days));
+        }
+        Ok(Self(sent))
+    }
+}
+
+async fn put_config(ctx: Ctx, user: Principal, sent: Checklist, mut change: Change) -> Result<Written, Stop> {
+    let id = ctx.id("package_id")?;
+    package(&ctx, &user, change.db(), id).await?;
+    let kept: Option<String> = sqlx::query_scalar("SELECT metadata::text FROM oe_closeout_package WHERE id = $1")
+        .bind(id)
+        .fetch_one(change.db())
+        .await?;
+    let before = stored(kept)?;
+    let current = serde_json::to_value(normalised(&before)?).map_err(|_| UNSURE)?;
+    let Value::Object(mut merged) = current else { return Err(UNSURE) };
+    merged.extend(sent.0);
+    let mut wrapped = Map::new();
+    wrapped.insert("dossier".to_owned(), Value::Object(merged));
+    let config = normalised(&wrapped)?;
+    let mut after = before.clone();
+    after.insert("dossier".to_owned(), serde_json::to_value(&config).map_err(|_| UNSURE)?);
+    if after != before {
+        sqlx::query(
+            "UPDATE oe_closeout_package SET metadata = $2::text::json, updated_at = clock_timestamp() WHERE id = $1",
+        )
+        .bind(id)
+        .bind(json::dumps(&Value::Object(after)))
+        .execute(change.db())
+        .await?;
+    }
+    let reply = Reply::json(&config)?;
+    Ok(done(change, reply))
+}
+
 pub(crate) fn declare(module: Module) -> Module {
     let of = |permission| Access::NoProject {
         permission: Some(permission),
         reason: "the handler checks the project of the package",
     };
     let change = of("closeout.update");
+    let of_record = of("closeout.read");
+    let read = Access::Project { permission: Some("closeout.read"), rule: Rule::Shared };
     let slot = "/api/v1/closeout/slots/{slot_id}";
     module
+        .get("get_project_package", "/api/v1/closeout/projects/{project_id}/package", read, State::On, of_project)
+        .get("get_package", "/api/v1/closeout/packages/{package_id}", of_record, State::On, by_id)
+        .write_body(
+            "put_dossier_config",
+            Method::PUT,
+            "/api/v1/closeout/packages/{package_id}/dossier/config",
+            change,
+            State::On,
+            put_config,
+        )
         .write_body(
             "add_slot",
             Method::POST,

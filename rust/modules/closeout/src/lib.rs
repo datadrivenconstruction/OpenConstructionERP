@@ -1,6 +1,6 @@
-//! Handover close-out: the dossier checklist of a package and where a dossier can be sent. A
-//! package and its dossiers show only what the caller's folders allow and stay in Python, as do
-//! the checks, whose messages are translated, and the downloads.
+//! Handover close-out: the package with its checklist, the dossier settings and where a dossier can
+//! be sent. Whatever shows a document stays in Python, which knows the caller's folders, as do the
+//! dossiers, the checks, whose messages are translated, and the downloads.
 
 mod write;
 
