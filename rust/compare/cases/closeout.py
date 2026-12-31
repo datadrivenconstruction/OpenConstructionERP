@@ -420,3 +420,41 @@ CASES += [
     put("someone else", {}, 404, who="stranger"),
     put("unknown package", {}, 404, record=UNKNOWN),
 ]
+
+
+def open_package(label: str, project: str, sent: dict, expect: int = 201, **how) -> Case:
+    path = OF_PROJECT.replace("{project_id}", project)
+    return Case(f"new package, {label}", path, method="POST", body=sent, expect=expect, **how)
+
+
+async def unpacked(world: World) -> None:
+    """The shared project has no package yet."""
+    await world.db.execute("DELETE FROM oe_closeout_package WHERE id = $1", world.objects["co_stored"])
+
+
+SEEDED = {"INSERT oe_closeout_package": 1, "INSERT oe_closeout_slot": 9}
+
+CASES += [
+    open_package("there is one already", "{mine}", {"project_type": "custom", "title": "Other"}, leaves={}),
+    open_package("the commercial list", "{shared}", {}, before=unpacked, leaves=SEEDED),
+    open_package(
+        "a custom list with a title",
+        "{shared}",
+        {"project_type": "custom", "title": "Übergabe Haus B"},
+        before=unpacked,
+        leaves={"INSERT oe_closeout_package": 1, "INSERT oe_closeout_slot": 3},
+    ),
+    open_package(
+        "residential, an optional slot and an empty title",
+        "{shared}",
+        {"project_type": "residential", "title": ""},
+        before=unpacked,
+        leaves={"INSERT oe_closeout_package": 1, "INSERT oe_closeout_slot": 8},
+    ),
+    open_package("unknown type", "{shared}", {"project_type": "industrial"}, 422, by="python"),
+    open_package("type null", "{shared}", {"project_type": None}, 422, by="python"),
+    open_package("title too long", "{shared}", {"title": "x" * 256}, 422, by="python"),
+    open_package("viewer", "{mine}", {}, 403, who="viewer"),
+    open_package("someone else", "{shared}", {}, 404, who="stranger"),
+    open_package("unknown project", UNKNOWN, {}, 404),
+]

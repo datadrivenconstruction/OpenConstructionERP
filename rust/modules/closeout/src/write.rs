@@ -604,6 +604,10 @@ fn said(metadata: &Map<String, Value>, key: &str) -> Result<Option<String>, Stop
 /// `_package_response`
 async fn whole_view(ctx: &Ctx, row: PackageRow) -> Outcome {
     let mut db = ctx.pool.acquire().await?;
+    package_view(&mut db, row).await
+}
+
+async fn package_view(db: &mut PgConnection, row: PackageRow) -> Outcome {
     let open: Outstanding =
         sqlx::query_as(OUTSTANDING).bind(&row.project_id).fetch_one(&mut *db).await.map_err(failed)?;
     let ids: Vec<String> = sqlx::query_scalar(SLOT_IDS).bind(&row.id.0).fetch_all(&mut *db).await?;
@@ -661,6 +665,114 @@ async fn by_id(ctx: Ctx, user: Principal) -> Outcome {
     let row = found(&ctx, "id", ctx.id("package_id")?).await?;
     projects::check(&ctx.pool, &row.project_id, &user, Rule::Shared).await?;
     whole_view(&ctx, row).await
+}
+
+/// A slot of a checklist template: key, title, category, discipline, required, the generated
+/// artifact (a slot without one holds a CDE document) and the place in the list.
+type SlotDef = (&'static str, &'static str, &'static str, Option<&'static str>, bool, Option<&'static str>, i32);
+
+const AS_BUILT: SlotDef = ("as_built_drawings", "As-built drawing set", "as_built", None, true, None, 10);
+const OM_MANUAL: SlotDef = ("om_manual", "O&M manual", "om_manual", None, true, None, 20);
+const WARRANTY: SlotDef = ("warranty", "Warranties and guarantees", "warranty", None, true, None, 30);
+const COBIE: SlotDef =
+    ("cobie_asset_register", "COBie / asset register", "asset_register", None, true, Some("cobie_xlsx"), 40);
+const PUNCH: SlotDef =
+    ("punch_closure", "Punch list closure evidence", "punch_closure", None, true, Some("punch_closure_report"), 50);
+const INSPECTION: SlotDef = (
+    "final_inspection_cert",
+    "Final inspection certificate",
+    "inspection",
+    None,
+    true,
+    Some("inspection_cert_pdf"),
+    60,
+);
+const HS_FILE: SlotDef = ("hs_file", "Health & safety file", "hs_file", None, true, None, 70);
+const COMMISSIONING: SlotDef =
+    ("commissioning_certs", "Test and commissioning certificates", "commissioning", Some("mechanical"), true, None, 80);
+const ACCEPTANCE: SlotDef = ("signed_acceptance", "Signed acceptance certificate", "acceptance", None, true, None, 95);
+const ENERGY: SlotDef = ("epc_certificate", "Energy performance certificate", "other", None, false, None, 90);
+const SURVEY: SlotDef =
+    ("geotechnical_records", "Geotechnical and survey records", "other", Some("civil"), false, None, 100);
+
+fn template(kind: &str) -> Option<&'static [SlotDef]> {
+    Some(match kind {
+        "commercial" => &[AS_BUILT, OM_MANUAL, WARRANTY, COBIE, PUNCH, INSPECTION, HS_FILE, COMMISSIONING, ACCEPTANCE],
+        "residential" => &[AS_BUILT, OM_MANUAL, WARRANTY, PUNCH, INSPECTION, HS_FILE, ACCEPTANCE, ENERGY],
+        "infrastructure" => {
+            &[AS_BUILT, OM_MANUAL, WARRANTY, COBIE, PUNCH, INSPECTION, HS_FILE, COMMISSIONING, ACCEPTANCE, SURVEY]
+        }
+        "fitout" => &[AS_BUILT, OM_MANUAL, WARRANTY, PUNCH, INSPECTION, HS_FILE, COMMISSIONING, ACCEPTANCE],
+        "custom" => &[AS_BUILT, PUNCH, INSPECTION],
+        _ => return None,
+    })
+}
+
+struct NewPackage {
+    project_type: String,
+    title: Option<String>,
+}
+
+impl Input for NewPackage {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let project_type = kept(fields.get("project_type", text(0, usize::MAX))?.sent(), "commercial".to_owned())?;
+        if template(&project_type).is_none() {
+            return Err(UNSURE);
+        }
+        Ok(Self { project_type, title: fields.get("title", text(0, 255))?.optional() })
+    }
+}
+
+const ADD_PACKAGE: &str = "INSERT INTO oe_closeout_package (id, created_at, updated_at, project_id, title, \
+     project_type, status, checklist_template, required_slot_count, delivered_slot_count, completeness_pct, \
+     metadata) SELECT $1, t, t, $2, $3, $4, 'draft', $4, 0, 0, 0, '{}'::json FROM clock_timestamp() t";
+
+/// The project's one package, seeded from its template; an existing one is answered as it is.
+async fn create_package(ctx: Ctx, _: Principal, new: NewPackage, mut change: Change) -> Result<Written, Stop> {
+    let project = ctx.project()?;
+    let existing: Option<String> = sqlx::query_scalar("SELECT id FROM oe_closeout_package WHERE project_id = $1")
+        .bind(project)
+        .fetch_optional(change.db())
+        .await?;
+    let id = match existing {
+        Some(id) => id,
+        None => {
+            let id = new_id();
+            let title = new.title.filter(|title| !title.is_empty());
+            sqlx::query(ADD_PACKAGE)
+                .bind(&id)
+                .bind(project)
+                .bind(title.as_deref().unwrap_or("Handover & Closeout Package"))
+                .bind(&new.project_type)
+                .execute(change.db())
+                .await?;
+            for &(key, title, category, discipline, required, artifact, place) in
+                template(&new.project_type).ok_or(UNSURE)?
+            {
+                sqlx::query(ADD_SLOT)
+                    .bind(new_id())
+                    .bind(&id)
+                    .bind(key)
+                    .bind(title)
+                    .bind(category)
+                    .bind(discipline)
+                    .bind(required)
+                    .bind(if artifact.is_some() { "generated" } else { "cde_document" })
+                    .bind(artifact)
+                    .bind(place)
+                    .bind("{}")
+                    .execute(change.db())
+                    .await?;
+            }
+            recompute(change.db(), &id).await?;
+            id
+        }
+    };
+    let sql = format!("{PACKAGE}id = $1");
+    let row: PackageRow =
+        sqlx::query_as(sqlx::AssertSqlSafe(sql)).bind(&id).fetch_one(change.db()).await.map_err(failed)?;
+    let reply = package_view(change.db(), row).await?.created();
+    Ok(done(change, reply))
 }
 
 const DOSSIER_BOOLS: [&str; 5] = [
@@ -734,6 +846,14 @@ pub(crate) fn declare(module: Module) -> Module {
     module
         .get("get_project_package", "/api/v1/closeout/projects/{project_id}/package", read, State::On, of_project)
         .get("get_package", "/api/v1/closeout/packages/{package_id}", of_record, State::On, by_id)
+        .write_body(
+            "create_project_package",
+            Method::POST,
+            "/api/v1/closeout/projects/{project_id}/package",
+            Access::Project { permission: Some("closeout.create"), rule: Rule::Shared },
+            State::On,
+            create_package,
+        )
         .write_body(
             "put_dossier_config",
             Method::PUT,
