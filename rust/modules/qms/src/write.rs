@@ -81,7 +81,7 @@ fn put<T>(
     shown: impl FnOnce(T) -> String,
     cast: &'static str,
 ) -> Result<(), Stop> {
-    let field = fields.get(name, |value| read(value))?.sent();
+    let field = fields.get(name, read)?.sent();
     if let Some(value) = needed(field)? {
         sent.push((name, Some(shown(value)), cast));
     }
@@ -97,7 +97,7 @@ fn put_or_null<T>(
     shown: impl FnOnce(T) -> String,
     cast: &'static str,
 ) -> Result<(), Stop> {
-    if let Some(value) = fields.get(name, |value| read(value))?.sent() {
+    if let Some(value) = fields.get(name, read)?.sent() {
         sent.push((name, value.map(shown), cast));
     }
     Ok(())

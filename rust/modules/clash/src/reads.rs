@@ -471,10 +471,8 @@ async fn proposal(ctx: Ctx, _: Principal) -> Outcome {
 
 async fn grouped(ctx: Ctx, _: Principal) -> Outcome {
     let run = run_of_path(&ctx).await?;
-    let dimension = match ctx.query("dimension") {
-        Some(known @ ("level" | "level_discipline" | "discipline_system")) => known,
-        _ => "discipline_pair",
-    };
+    let known = ["level", "level_discipline", "discipline_system"];
+    let dimension = ctx.query("dimension").filter(|asked| known.contains(asked)).unwrap_or("discipline_pair");
     let rows = clashes(&ctx, run).await?;
     let has_system_data =
         rows.iter().any(|r| !r.a_element_system.trim().is_empty() || !r.b_element_system.trim().is_empty());

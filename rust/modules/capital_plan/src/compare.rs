@@ -241,7 +241,7 @@ mod tests {
     #[test]
     fn a_deferred_item_costs_nothing_and_is_named() {
         let (a, b) = ([row("a", 2027, 1, 500, "[]", "funded")], [row("a", 2027, 1, 500, "[]", "deferred")]);
-        let both = compared(2027, 2, &[(2027, Num::new(700, 2))], &a, &b).ok().expect("a comparison");
+        let both = compared(2027, 2, &[(2027, Num::new(700, 2))], &a, &b).unwrap();
         assert_eq!(both.years[0].gap_a.to_string(), "2.00");
         assert_eq!(both.totals.delta_demand.to_string(), "-5.00");
         assert_eq!(both.totals.delta_gap.to_string(), "5.00");

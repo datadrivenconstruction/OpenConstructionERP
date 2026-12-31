@@ -283,22 +283,6 @@ async fn get_run(ctx: Ctx, user: Principal) -> Outcome {
     })
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn job_messages() {
-        for none in [None, Some("null"), Some("{}"), Some(r#"{"message": null}"#)] {
-            assert_eq!(message(none).unwrap(), None);
-        }
-        assert_eq!(message(Some(r#"{"message": "Größe", "type": "x"}"#)).unwrap(), Some(Value::from("Größe")));
-        for odd in ["[]", "5", r#"{"message": 5}"#] {
-            assert!(message(Some(odd)).is_err(), "{odd}");
-        }
-    }
-}
-
 /// The runs and their node states go with the row, by the foreign keys.
 async fn delete(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let id = ctx.id("pipeline_id")?;
@@ -313,4 +297,20 @@ async fn delete(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written
     sqlx::query("DELETE FROM oe_pipeline WHERE id = $1").bind(id).execute(change.db()).await?;
     let history = History::Silent("Python keeps no history of this");
     Ok(change.done(Reply::nothing(), history, Events::Silent("nor does it publish an event")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn job_messages() {
+        for none in [None, Some("null"), Some("{}"), Some(r#"{"message": null}"#)] {
+            assert_eq!(message(none).unwrap(), None);
+        }
+        assert_eq!(message(Some(r#"{"message": "Größe", "type": "x"}"#)).unwrap(), Some(Value::from("Größe")));
+        for odd in ["[]", "5", r#"{"message": 5}"#] {
+            assert!(message(Some(odd)).is_err(), "{odd}");
+        }
+    }
 }

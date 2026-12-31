@@ -179,7 +179,7 @@ pub async fn reconcile_batch(ctx: Ctx, user: Principal) -> Outcome {
     let mut rows = Vec::with_capacity(keys.len());
     for key in keys {
         let source = site.get(&key).copied().unwrap_or(Num::ZERO);
-        let (own, resource_id, worker_key) = paid.remove(&key).unwrap_or_else(|| (Num::ZERO, None, key.0));
+        let (own, resource_id, worker_key) = paid.remove(&key).unwrap_or((Num::ZERO, None, key.0));
         let delta = own.minus(source)?.round_even(2)?;
         batch_total = batch_total.plus(own)?;
         source_total = source_total.plus(source)?;

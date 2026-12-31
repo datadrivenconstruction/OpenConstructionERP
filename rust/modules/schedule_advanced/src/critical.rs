@@ -580,10 +580,13 @@ fn picked(day: Date, snapshots: &[(String, Date)]) -> Option<usize> {
 }
 
 /// Cut the schedule of a delay analysis into windows, without keeping them.
+/// A column that may be empty.
+type Text = Option<String>;
+
 pub async fn preview_windows(ctx: Ctx, user: Principal) -> Outcome {
     let asked = mode(&ctx)?;
     let id = ctx.id("analysis_id")?;
-    let analysis: Option<(String, Option<String>, Option<String>, Option<String>)> = sqlx::query_as(
+    let analysis: Option<(String, Text, Text, Text)> = sqlx::query_as(
         "SELECT project_id, schedule_id, data_date::text, as_planned_baseline_id \
          FROM oe_schedule_advanced_delay_analysis WHERE id = $1",
     )

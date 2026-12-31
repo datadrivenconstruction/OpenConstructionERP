@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use http::{Method, StatusCode};
 use oe_core::{
-    Access, Activity, Change, Ctx, Entry, Event, Events, Fail, Fields, Found, History, Input, Module, Money, Principal,
+    Access, Activity, Change, Ctx, Entry, Event, Events, Fields, Found, History, Input, Module, Money, Principal,
     Refusal, Reply, Rule, RuleSet, State, Stop, Update, Written,
     body::{self, id, stripped},
     json::dumps,
@@ -1192,7 +1192,7 @@ async fn patch(ctx: Ctx, user: Principal, mut patch: Patch, mut change: Change) 
             meta.extend(patch.metadata.clone().unwrap_or_default());
             update.put("metadata", dumps(&Value::Object(meta)), "::text::json");
         } else {
-            update.put(*name, patch.texts[name].clone(), "");
+            update.put(name, patch.texts[name].clone(), "");
         }
     }
     update.run(id, change.db()).await?;

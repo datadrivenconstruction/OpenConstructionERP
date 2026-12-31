@@ -194,8 +194,11 @@ async fn invoices(db: &mut PgConnection, projects: &[String]) -> Result<Vec<Invo
     Ok(found)
 }
 
+/// A column that may be empty.
+type Text = Option<String>;
+
 async fn payments(db: &mut PgConnection, projects: &[String]) -> Result<Vec<Payment>, Stop> {
-    let rows: Vec<(String, Option<String>, Option<String>, Option<bool>, Option<String>)> = sqlx::query_as(
+    let rows: Vec<(String, Text, Text, Option<bool>, Text)> = sqlx::query_as(
         "SELECT p.invoice_id, p.currency_code, p.amount::text, p.is_refund, p.withholding_amount::text \
          FROM oe_finance_payment p JOIN oe_finance_invoice i ON i.id = p.invoice_id \
          WHERE i.invoice_direction = 'payable' AND i.project_id = ANY($1) ORDER BY p.id",
@@ -228,7 +231,7 @@ fn filled(text: Option<String>) -> Option<String> {
 
 /// The lines of each invoice, in their order.
 async fn lines(db: &mut PgConnection, projects: &[String]) -> Result<HashMap<String, Vec<Line>>, Stop> {
-    let rows: Vec<(String, Option<String>, Option<String>, Option<String>)> = sqlx::query_as(
+    let rows: Vec<(String, Text, Text, Text)> = sqlx::query_as(
         "SELECT l.invoice_id, l.wbs_id, l.cost_category, l.amount::text FROM oe_finance_invoice_item l \
          JOIN oe_finance_invoice i ON i.id = l.invoice_id \
          WHERE i.invoice_direction = 'payable' AND i.project_id = ANY($1) ORDER BY l.sort_order, l.id",
@@ -263,7 +266,7 @@ async fn order_wbs(db: &mut PgConnection, orders: &[&str]) -> Result<HashMap<Str
 }
 
 async fn orders(db: &mut PgConnection, projects: &[String]) -> Result<Vec<Order>, Stop> {
-    let rows: Vec<(String, Option<String>, Option<String>, Option<String>, Option<String>)> = sqlx::query_as(
+    let rows: Vec<(String, Text, Text, Text, Text)> = sqlx::query_as(
         "SELECT id, status, currency_code, amount_subtotal::text, metadata::text FROM oe_procurement_po \
          WHERE project_id = ANY($1) AND status IN ('approved', 'issued', 'partially_received', 'completed') \
          ORDER BY id",
@@ -285,7 +288,7 @@ async fn orders(db: &mut PgConnection, projects: &[String]) -> Result<Vec<Order>
 
 /// `received_net_by_po`: accepted quantity times the rate of the order line.
 async fn received(db: &mut PgConnection, orders: &[&str]) -> Result<HashMap<String, Num>, Stop> {
-    let rows: Vec<(String, Option<String>, Option<String>, Option<String>)> = sqlx::query_as(
+    let rows: Vec<(String, Text, Text, Text)> = sqlx::query_as(
         "SELECT r.po_id, l.quantity_received, l.quantity_rejected, o.unit_rate::text \
          FROM oe_procurement_goods_receipt r JOIN oe_procurement_gr_item l ON l.receipt_id = r.id \
          JOIN oe_procurement_po_item o ON o.id = l.po_item_id \
@@ -308,7 +311,7 @@ async fn agreements(
     db: &mut PgConnection,
     projects: &[String],
 ) -> Result<(Vec<Agreement>, Vec<(String, String)>), Stop> {
-    let rows: Vec<(String, Option<String>, Option<String>, Option<String>, Option<String>)> = sqlx::query_as(
+    let rows: Vec<(String, Text, Text, Text, Text)> = sqlx::query_as(
         "SELECT id, status, currency, total_value::text, contract_id FROM oe_subcontractors_agreement \
          WHERE project_id = ANY($1) ORDER BY id",
     )
@@ -329,7 +332,7 @@ async fn agreements(
             awards: HashSet::new(),
         });
     }
-    let contracts: Vec<(String, Option<String>, Option<String>, Option<String>, Option<String>)> = sqlx::query_as(
+    let contracts: Vec<(String, Text, Text, Text, Text)> = sqlx::query_as(
         "SELECT id, status, currency, total_value::text, metadata::text FROM oe_contracts_contract \
          WHERE counterparty_type = 'subcontractor' AND project_id = ANY($1) ORDER BY id",
     )
@@ -349,7 +352,7 @@ async fn agreements(
 }
 
 async fn pay_apps(db: &mut PgConnection, projects: &[String]) -> Result<Vec<PayApp>, Stop> {
-    let rows: Vec<(String, String, Option<String>, Option<String>, Option<String>, Option<String>)> = sqlx::query_as(
+    let rows: Vec<(String, String, Text, Text, Text, Text)> = sqlx::query_as(
         "SELECT p.id, p.agreement_id, p.status, p.currency, \
              COALESCE(p.approved_gross_amount, p.gross_amount)::text, \
              COALESCE(p.approved_net_amount, p.net_amount)::text \

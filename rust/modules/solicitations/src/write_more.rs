@@ -676,9 +676,12 @@ impl Input for Extension {
     }
 }
 
+/// A column that may be empty.
+type Text = Option<String>;
+
 async fn extend_bond(ctx: Ctx, user: Principal, new: Extension, mut change: Change) -> Result<Written, Stop> {
     let bond_id = ctx.id("bond_id")?.to_owned();
-    let held: Option<(String, Option<String>, Option<String>, String, String)> = sqlx::query_as(
+    let held: Option<(String, Text, Text, String, String)> = sqlx::query_as(
         "SELECT release_status, expiry_date::text, bid_validity_until::text, extensions::text, \
          (now() AT TIME ZONE 'UTC')::date::text FROM oe_pursuit_bond WHERE id = $1 FOR UPDATE",
     )

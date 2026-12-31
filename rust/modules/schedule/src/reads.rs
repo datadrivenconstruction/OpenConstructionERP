@@ -250,7 +250,8 @@ pub async fn delete_impact(ctx: Ctx, user: Principal) -> Outcome {
     .map_err(failed)?
     .ok_or(GONE)?;
     let purges = user.is_admin() && ctx.holds(&user, "schedule.purge")?;
-    let blocked_reason = if !purges && !(ctx.holds(&user, "schedule.delete")? && row.owned) {
+    let own = ctx.holds(&user, "schedule.delete")? && row.owned;
+    let blocked_reason = if !purges && !own {
         Some("permission_denied")
     } else if !purges && row.baseline_count > 0 {
         Some("schedule_has_baselines")

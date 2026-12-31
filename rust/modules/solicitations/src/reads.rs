@@ -551,7 +551,7 @@ fn findings(
             found.warn("solicitations.result_matches_award", message.to_owned(), None);
         }
     }
-    if decided && !offers.iter().filter(live).filter(|o| o.is_ours).next_back().is_some_and(|o| o.priced) {
+    if decided && !offers.iter().filter(live).rfind(|o| o.is_ours).is_some_and(|o| o.priced) {
         found.warn("solicitations.own_offer_missing", "Our own offer has no amount.".to_owned(), None);
     }
     for bond in bonds {

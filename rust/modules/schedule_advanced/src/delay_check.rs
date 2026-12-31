@@ -9,6 +9,9 @@ use time::{Date, Duration, Weekday};
 
 use crate::{critical::day, write::missing};
 
+/// An activity, its duration, start and finish.
+type Bar = (String, Option<i32>, Option<String>, Option<String>);
+
 #[derive(Serialize)]
 struct Details<'a> {
     message_key: String,
@@ -186,7 +189,7 @@ pub async fn validate(ctx: Ctx, user: Principal) -> Outcome {
     let mut start: Option<Date> = None;
     let mut finish: Option<Date> = None;
     if let Some(schedule) = &schedule {
-        let rows: Vec<(String, Option<i32>, Option<String>, Option<String>)> = sqlx::query_as(
+        let rows: Vec<Bar> = sqlx::query_as(
             "SELECT id, duration_days, start_date::text, end_date::text FROM oe_schedule_activity \
              WHERE schedule_id = $1",
         )

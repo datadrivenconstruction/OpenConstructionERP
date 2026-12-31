@@ -197,7 +197,7 @@ async fn list_prompt_templates(ctx: Ctx, user: Principal) -> Outcome {
     if seeded < 4 {
         return Err(Stop::Forward("Python writes the system prompts first"));
     }
-    let rows: Vec<Prompt> = sqlx::query_as(PROMPTS).bind(&user.id).bind(&key).fetch_all(&ctx.pool).await?;
+    let rows: Vec<Prompt> = sqlx::query_as(PROMPTS).bind(&user.id).bind(key).fetch_all(&ctx.pool).await?;
     Reply::json(&rows)
 }
 

@@ -510,7 +510,8 @@ impl<'a> Plan<'a> {
         }
         let scheduled = self.scheduled()?;
         let contract_sum = self.state.contract.total_value.unwrap_or(Num::ZERO);
-        if !equal(scheduled, contract_sum)? && !(self.state.lines.is_empty() && self.new_lines.is_empty()) {
+        let empty = self.state.lines.is_empty() && self.new_lines.is_empty();
+        if !equal(scheduled, contract_sum)? && !empty {
             let difference = contract_sum.minus(scheduled)?;
             self.fact(
                 "difference",
@@ -640,9 +641,12 @@ fn allocate(total: Num, weights: &[Num], places: u32) -> Result<Vec<Num>, Stop> 
     Ok(parts)
 }
 
+/// The amounts and the percents of the shares.
+type Shares = (Vec<Num>, Vec<Num>);
+
 /// `split_position`: the amounts and percents of the shares of one position, or `None` where they
 /// cannot be split as stated.
-fn split(value: Num, shares: &[(&str, Num)], places: u32) -> Result<Option<(Vec<Num>, Vec<Num>)>, Stop> {
+fn split(value: Num, shares: &[(&str, Num)], places: u32) -> Result<Option<Shares>, Stop> {
     if shares.iter().filter(|(basis, _)| *basis == REST).count() > 1 {
         return Ok(None);
     }

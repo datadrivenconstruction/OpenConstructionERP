@@ -205,7 +205,7 @@ fn written(number: f64) -> String {
 }
 
 async fn read_back(change: &mut Change, id: &str) -> Result<Markup, Stop> {
-    Ok(sqlx::query_as(markups!("m.id = $1")).bind(id).fetch_one(change.db()).await.map_err(failed)?)
+    sqlx::query_as(markups!("m.id = $1")).bind(id).fetch_one(change.db()).await.map_err(failed)
 }
 
 async fn insert(change: &mut Change, user: &Principal, new: &New) -> Result<Markup, Stop> {

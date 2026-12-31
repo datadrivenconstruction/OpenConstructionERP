@@ -394,10 +394,10 @@ pub(crate) async fn revalue(ctx: Ctx, _: Principal, asked: Revalue, change: Chan
                 .bind(project)
                 .fetch_optional(&ctx.pool)
                 .await?;
-        if let Some((mode, pinned)) = policy {
-            if mode == "pinned" {
-                set = Some(pinned.ok_or(REFUSED)?);
-            }
+        if let Some((mode, pinned)) = policy
+            && mode == "pinned"
+        {
+            set = Some(pinned.ok_or(REFUSED)?);
         }
     }
     let current = resolve(&ctx, "EUR", asked.current_date.as_deref(), set.as_deref()).await?;

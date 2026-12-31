@@ -637,8 +637,11 @@ mod tests {
 
     use super::*;
 
-    fn network(activities: &[(&str, i64, &[(&str, &str, i64)])]) -> Network {
-        let of = |&(id, duration, after): &(&str, i64, &[(&str, &str, i64)])| Activity {
+    /// `(id, duration, links to those before it)`
+    type Given<'a> = (&'a str, i64, &'a [(&'a str, &'a str, i64)]);
+
+    fn network(activities: &[Given<'_>]) -> Network {
+        let of = |&(id, duration, after): &Given<'_>| Activity {
             id: id.into(),
             duration,
             after: after.iter().map(|&(from, code, lag)| (from.into(), Link::read(code), lag)).collect(),

@@ -89,8 +89,11 @@ struct Invoices {
     statuses: HashMap<String, i64>,
 }
 
+/// A column that may be empty.
+type Text = Option<String>;
+
 async fn invoices(ctx: &Ctx, projects: &[String]) -> Result<Invoices, Stop> {
-    let rows: Vec<(String, String, Option<String>, i64, Option<String>, i64, Option<String>)> = sqlx::query_as(
+    let rows: Vec<(String, String, Text, i64, Text, i64, Text)> = sqlx::query_as(
         "SELECT invoice_direction, status, currency_code, count(*), sum(amount_total::numeric)::text, \
          count(*) FILTER (WHERE due_date < to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD') AND due_date <> ''), \
          sum(amount_total::numeric) FILTER (WHERE due_date < to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD') \
@@ -157,7 +160,7 @@ async fn budgets(ctx: &Ctx, projects: &[String]) -> Result<Budgets, Stop> {
 
 /// `_change_order_only_baselines`: the original budget of projects whose rows are all change orders.
 async fn baselines(ctx: &Ctx, projects: &[String], budgets: &mut Budgets) -> Result<(), Stop> {
-    let rows: Vec<(String, Option<String>, Option<String>, Option<String>)> = sqlx::query_as(
+    let rows: Vec<(String, Text, Text, Text)> = sqlx::query_as(
         "SELECT b.project_id, b.currency_code, b.original_budget::text, b.revised_budget::text \
          FROM oe_finance_budget b WHERE b.project_id IN (SELECT project_id FROM oe_finance_budget \
          WHERE project_id = ANY($1) GROUP BY project_id \
@@ -177,7 +180,7 @@ async fn baselines(ctx: &Ctx, projects: &[String], budgets: &mut Budgets) -> Res
         deltas.entry(project).or_default().push((currency, effect));
     }
     let ids: Vec<&str> = deltas.keys().map(String::as_str).collect();
-    let found: Vec<(String, Option<String>, Option<String>, Option<String>)> = sqlx::query_as(
+    let found: Vec<(String, Text, Text, Text)> = sqlx::query_as(
         "SELECT id, currency, budget_estimate::text, fx_rates::text FROM oe_projects_project \
          WHERE id = ANY($1) ORDER BY id",
     )

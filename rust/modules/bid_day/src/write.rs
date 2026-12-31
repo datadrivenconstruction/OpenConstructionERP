@@ -282,8 +282,11 @@ pub async fn choose(ctx: Ctx, user: Principal, new: Choice, mut change: Change) 
     log(&ctx, &user, change, before, "quote_chosen", &message, params).await
 }
 
+/// The three texts of an exclusion and its amount.
+type Exclusion = (Option<String>, String, String, Num);
+
 /// `ExclusionIn`, cleaned as `clean_exclusions` cleans it. The id is filled in by the caller.
-fn exclusion(value: &Value) -> Option<(Option<String>, String, String, Num)> {
+fn exclusion(value: &Value) -> Option<Exclusion> {
     let fields = Fields::of(value)?;
     Some((
         fields.get("id", text(0, 40)).ok()?.optional(),
@@ -293,7 +296,7 @@ fn exclusion(value: &Value) -> Option<(Option<String>, String, String, Num)> {
     ))
 }
 
-fn cleaned(sent: Vec<(Option<String>, String, String, Num)>) -> Result<Value, Stop> {
+fn cleaned(sent: Vec<Exclusion>) -> Result<Value, Stop> {
     let mut out = Vec::new();
     for (at, (id, words, status, plug)) in sent.into_iter().enumerate() {
         let id = id.filter(|id| !id.is_empty()).unwrap_or_else(|| format!("x{}", at + 1));
@@ -326,7 +329,7 @@ async fn rate(db: &mut PgConnection, board: &Board, currency: &str) -> Result<St
     let entries: Vec<Value> = stated.and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default();
     for entry in &entries {
         let code = entry.get("code").and_then(Value::as_str);
-        if !code.is_some_and(|code| code.to_uppercase() == currency) {
+        if code.is_none_or(|code| code.to_uppercase() != currency) {
             continue;
         }
         let text = match entry.get("rate") {
@@ -356,7 +359,7 @@ pub struct NewQuote {
     channel: String,
     received: Option<String>,
     note: String,
-    exclusions: Vec<(Option<String>, String, String, Num)>,
+    exclusions: Vec<Exclusion>,
 }
 
 impl Input for NewQuote {
@@ -419,7 +422,7 @@ pub struct QuoteChange {
     currency: Option<String>,
     received: Option<String>,
     note: Option<String>,
-    exclusions: Option<Vec<(Option<String>, String, String, Num)>>,
+    exclusions: Option<Vec<Exclusion>>,
 }
 
 impl Input for QuoteChange {

@@ -297,11 +297,11 @@ async fn create_budget(_: Ctx, _: Principal, sent: NewBudget, mut change: Change
     budget_sync::sync(change.db(), &sent.project).await?;
     let mut line: Budget = sqlx::query_as(BUDGET).bind(&budget).fetch_one(change.db()).await?;
     derive(&mut line)?;
-    change.done(
+    Ok(change.done(
         Reply::json(&line)?.created(),
         History::Silent("Python keeps none for a new budget line"),
         Events::Silent("Python publishes none"),
-    )
+    ))
 }
 
 async fn update_budget(ctx: Ctx, user: Principal, sent: BudgetChange, mut change: Change) -> Result<Written, Stop> {
@@ -548,9 +548,12 @@ pub(crate) async fn complete(ctx: &Ctx, rows: &mut [Invoice]) -> Result<(), Stop
     Ok(())
 }
 
+/// A column that may be empty.
+type Text = Option<String>;
+
 /// `_fetch_counterparty_names`: the company, else the person, else the legal name, else the address.
 pub(crate) async fn contact_names(ctx: &Ctx, ids: &[String]) -> Result<HashMap<String, String>, Stop> {
-    let rows: Vec<(String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>)> =
+    let rows: Vec<(String, Text, Text, Text, Text, Text)> =
         sqlx::query_as(
             "SELECT id, company_name, legal_name, first_name, last_name, primary_email \
              FROM oe_contacts_contact WHERE id = ANY($1)",

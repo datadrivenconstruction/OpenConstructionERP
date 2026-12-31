@@ -207,14 +207,14 @@ async fn log(ctx: Ctx, user: Principal) -> Outcome {
     let found = one(&ctx).await?;
     let total: i64 = sqlx::query_scalar(ENTRY_COUNT)
         .bind(&found.id.0)
-        .bind(&status)
+        .bind(status)
         .bind(&user.id)
         .bind(user.is_admin())
         .fetch_one(&ctx.pool)
         .await?;
     let items: Vec<Entry> = sqlx::query_as(ENTRIES)
         .bind(&found.id.0)
-        .bind(&status)
+        .bind(status)
         .bind(&user.id)
         .bind(user.is_admin())
         .bind(limit)

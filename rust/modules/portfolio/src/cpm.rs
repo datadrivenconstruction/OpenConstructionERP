@@ -398,7 +398,7 @@ mod tests {
         let network = Network::new(&[4, 5, 3, 1], &links);
         let order = network.order().expect("no cycle");
         assert_eq!(order, [0, 1, 3, 2]);
-        let spans = network.spans(&order).ok().expect("spans");
+        let spans = network.spans(&order).unwrap();
         assert_eq!((spans[2].es, spans[2].ef, spans[0].ls), (7, 10, 3));
         assert_eq!((spans[3].lf, spans[3].critical()), (1, true));
         assert_eq!(network.path(&order, &spans), [1, 2, 3]);

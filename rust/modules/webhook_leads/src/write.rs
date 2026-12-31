@@ -237,7 +237,7 @@ fn usable(target: &str, rule: &Value) -> Result<bool, Stop> {
     };
     let present = |key| rule.get(key).filter(|value: &&Value| !value.is_null());
     if !rule.keys().all(|key| RULE_KEYS.contains(&key.as_str()))
-        || present("path").is_none() == !rule.contains_key("const")
+        || present("path").is_none() != rule.contains_key("const")
         || present("path").is_some_and(|value| !path(value))
         || present("type").is_some_and(|kind| !kind.as_str().is_some_and(|kind| TYPES.contains(&kind)))
         || present("type").is_some_and(|kind| kind == "resource_ref") && target != "resource_id"

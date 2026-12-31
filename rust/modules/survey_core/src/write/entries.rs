@@ -23,7 +23,7 @@ const PLANE: f64 = 9_999_999_999.0;
 const HEIGHT: f64 = 999_999.0;
 
 fn refuse(status: StatusCode, detail: &'static str) -> Stop {
-    Stop::Refuse(Refusal::new(status, detail).into())
+    Stop::Refuse(Refusal::new(status, detail))
 }
 
 /// `Decimal(str(value)).quantize(places=4)`

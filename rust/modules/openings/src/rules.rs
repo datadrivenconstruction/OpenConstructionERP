@@ -96,11 +96,11 @@ fn size_plausible(opening: &Subject) -> Found {
         found.push(Fail::new("host_thickness_implausible", &opening.id).with("value", depth).with("unit", "mm"));
     }
     let beam = opening.host_type.as_ref().is_some_and(|host| host.to_lowercase().contains("beam"));
-    if let Some(size) = gross(opening)?.filter(|_| beam && depth.is_positive()) {
-        if size.compare(depth.times(OF_THE_BEAM)?)? == Ordering::Greater {
-            let fail = Fail::new("beam_depth_ratio", &opening.id).with("size", size).with("depth", depth);
-            found.push(fail.with("ratio", 40));
-        }
+    if let Some(size) = gross(opening)?.filter(|_| beam && depth.is_positive())
+        && size.compare(depth.times(OF_THE_BEAM)?)? == Ordering::Greater
+    {
+        let fail = Fail::new("beam_depth_ratio", &opening.id).with("size", size).with("depth", depth);
+        found.push(fail.with("ratio", 40));
     }
     Ok(found)
 }

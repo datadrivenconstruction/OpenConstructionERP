@@ -159,11 +159,11 @@ async fn update_config(ctx: Ctx, user: Principal, sent: ConfigChange, mut change
     if let Some(active) = sent.active {
         update.set("is_active", &before.is_active, active);
     }
-    if let Some(events) = sent.events {
-        if events != before.events.0 {
-            let events = Value::Array(events.into_iter().map(Value::String).collect());
-            update.put("events", json::dumps(&events), "::text::json");
-        }
+    if let Some(events) = sent.events
+        && events != before.events.0
+    {
+        let events = Value::Array(events.into_iter().map(Value::String).collect());
+        update.put("events", json::dumps(&events), "::text::json");
     }
     put_metadata(&mut update, &before.metadata.0, sent.metadata);
     update.run(id, change.db()).await?;

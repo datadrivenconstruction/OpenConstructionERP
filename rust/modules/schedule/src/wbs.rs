@@ -142,7 +142,7 @@ pub(crate) fn suggest(parent: Option<&str>, rows: &[Row]) -> Result<String, Stop
             code.strip_prefix(prefix)
                 .is_some_and(|rest| !rest.is_empty() && !rest.starts_with(|c: char| c.is_ascii_digit()))
         };
-        if numbered.iter().any(|code| follows(code)) {
+        if numbered.iter().any(&follows) {
             numbered.retain(|code| follows(code));
         }
     }

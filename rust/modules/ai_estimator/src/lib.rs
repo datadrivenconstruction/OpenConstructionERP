@@ -199,7 +199,7 @@ struct Listed {
     updated_at: String,
 }
 
-fn runs_asked<'a>(ctx: &'a Ctx) -> Result<(Option<&'a str>, i64, i64), Stop> {
+fn runs_asked(ctx: &Ctx) -> Result<(Option<&str>, i64, i64), Stop> {
     let project = ask::id(ctx, "project_id")?;
     let limit = ask::whole(ctx, "limit", 1, 1000)?.unwrap_or(50);
     let offset = ask::whole(ctx, "offset", 0, i64::MAX)?.unwrap_or(0);

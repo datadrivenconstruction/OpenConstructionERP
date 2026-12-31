@@ -671,10 +671,10 @@ async fn patch_walk(ctx: Ctx, user: Principal, sent: WalkPatch, mut change: Chan
     if let Some(title) = sent.title {
         update.set("title", &walk.title, title);
     }
-    if let Some(day) = sent.date {
-        if day != walk.walk_date {
-            update.put("walk_date", day, "::text::date");
-        }
+    if let Some(day) = sent.date
+        && day != walk.walk_date
+    {
+        update.put("walk_date", day, "::text::date");
     }
     if let Some(page) = sent.page {
         update.set("page", &walk.page, page);

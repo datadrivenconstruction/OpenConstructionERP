@@ -5,7 +5,7 @@
 //! Where Python cuts or takes rows in no order, this side orders them: candidates by the number
 //! of matches and the work, a code by region and work, a catalogue resource by its own id.
 
-use std::collections::HashMap;
+use std::{cmp::Reverse, collections::HashMap};
 
 use oe_core::{
     Change, Ctx, Events, Fields, History, Input, Principal, Reply, Stop, Written,
@@ -238,7 +238,7 @@ fn scored(weights: &[(String, f64)], item: Item, edges: &[Edge]) -> Result<Optio
     }
     missing_codes.sort();
     // The dearest first; equal ones stay in the order they were asked for.
-    matched.sort_by(|a, b| b.0.cmp(&a.0));
+    matched.sort_by_key(|one| Reverse(one.0));
     let rate = exact(&item.rate)?;
     let coverage = (carried / total).clamp(0.0, 1.0);
     let cost_weight =

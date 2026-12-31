@@ -282,7 +282,8 @@ pub(crate) async fn digest(ctx: Ctx, _: Principal) -> Outcome {
     .await
     .map_err(failed)?;
     // Threads in the order their first letter came in.
-    let mut grouped: Vec<(String, Vec<(Letter, Option<i128>)>)> = Vec::new();
+    type Sent = (Letter, Option<i128>);
+    let mut grouped: Vec<(String, Vec<Sent>)> = Vec::new();
     for letter in letters {
         let at = match letter.sent_at.as_deref() {
             Some(written) if !py_strip(written).is_empty() => Some(instant(written)?),

@@ -284,7 +284,7 @@ async fn held(
     lock: &'static str,
     missing: &'static str,
 ) -> Result<String, Stop> {
-    let gone = || Stop::Refuse(Refusal::new(StatusCode::NOT_FOUND, missing).into());
+    let gone = || Stop::Refuse(Refusal::new(StatusCode::NOT_FOUND, missing));
     let id = ctx.id(param)?.to_owned();
     let project: Option<String> =
         sqlx::query_scalar(lock).bind(&id).fetch_optional(change.db()).await.map_err(failed)?;
