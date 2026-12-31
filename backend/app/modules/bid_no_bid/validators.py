@@ -134,7 +134,13 @@ class LowRatingHasNote(ValidationRule):
         ]
 
 
-_RULES: tuple[ValidationRule, ...] = (WeightsSum100(), AllCriteriaRated(), OverrideHasReason(), LowRatingHasNote())
+RULE_CLASSES: tuple[type[ValidationRule], ...] = (
+    WeightsSum100,
+    AllCriteriaRated,
+    OverrideHasReason,
+    LowRatingHasNote,
+)
+_RULES: tuple[ValidationRule, ...] = tuple(rule() for rule in RULE_CLASSES)
 RULE_IDS: tuple[str, ...] = tuple(r.rule_id for r in _RULES)
 
 

@@ -1,4 +1,7 @@
-//! Whether to bid for a tender. The scorecards stay with Python, the ledger of a project is here.
+//! Whether to bid for a tender: the scorecard of a tender and the ledger of a project. The first opening
+//! of a card makes it, which is Python's, and so is every 409.
+
+mod scorecard;
 
 use http::StatusCode;
 use oe_core::{
@@ -18,7 +21,9 @@ const BEST: u128 = 5;
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("bid_no_bid.read"), rule: Rule::Shared };
-    Module::new("bid_no_bid").get("win_loss_ledger", "/api/v1/bid-no-bid/ledger", of_project, State::On, ledger)
+    let module =
+        Module::new("bid_no_bid").get("win_loss_ledger", "/api/v1/bid-no-bid/ledger", of_project, State::On, ledger);
+    scorecard::declare(module)
 }
 
 #[derive(sqlx::FromRow)]
