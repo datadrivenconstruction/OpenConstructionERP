@@ -1,9 +1,10 @@
 //! Multi-year capital plans with their envelopes and scenarios, which belong to no project, and
 //! the writes of all of them and of their items.
 //!
-//! Comparisons, summaries, the copy of a scenario and the import of projects stay with Python, as do a
+//! Summaries, the copy of a scenario and the import of projects stay with Python, as do a
 //! plan or a scenario that is not on file and a list narrowed to a portfolio node.
 
+mod compare;
 mod write;
 
 use http::Method;
@@ -37,6 +38,7 @@ pub fn module() -> Module {
             State::On,
             list_items,
         )
+        .get("compare", "/api/v1/capital-plan/plans/{plan_id}/compare/", portfolio, State::On, compare::read)
         .write_body("create_plan", Method::POST, "/api/v1/capital-plan/plans/", author, State::On, write::create_plan)
         .write_body(
             "patch_plan",
@@ -188,20 +190,24 @@ impl Shape for Share {
     }
 }
 
-/// The items of the scenario `$1` that the user `$2` sees, or an administrator, which `$3` says.
-macro_rules! seen {
-    ($what:literal, $tail:literal) => {
-        concat!(
-            "SELECT ",
-            $what,
-            " FROM oe_capital_plan_item t WHERE t.scenario_id = $1 AND ($3::bool OR t.project_id IS NULL \
+/// Whether the user `$2` sees the item `t`, or an administrator, which `$3` says.
+macro_rules! seen_as {
+    () => {
+        "($3::bool OR t.project_id IS NULL \
              OR t.project_id IN (SELECT j.id FROM oe_projects_project j WHERE j.owner_id = $2 \
              OR j.id IN (SELECT g.project_id FROM oe_teams_membership m JOIN oe_teams_team g ON g.id = m.team_id \
                          WHERE m.user_id = $2) \
              OR COALESCE(j.legal_entity_id, (SELECT id FROM oe_legal_entities_entity WHERE is_default LIMIT 1)) \
-                IN (SELECT legal_entity_id FROM oe_legal_entities_member WHERE user_id = $2))) ",
-            $tail
-        )
+                IN (SELECT legal_entity_id FROM oe_legal_entities_member WHERE user_id = $2)))"
+    };
+}
+
+pub(crate) use seen_as;
+
+/// The items of the scenario `$1` that the user sees.
+macro_rules! seen {
+    ($what:literal, $tail:literal) => {
+        concat!("SELECT ", $what, " FROM oe_capital_plan_item t WHERE t.scenario_id = $1 AND ", seen_as!(), " ", $tail)
     };
 }
 

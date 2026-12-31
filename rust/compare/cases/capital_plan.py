@@ -87,7 +87,31 @@ async def seed(world: World) -> None:
             phasing_json='["100.00", "0.5"]',
             status="funded",
         )
+        await seed_reserve(world, plan)
     await seed_writes(world)
+
+
+async def seed_reserve(world: World, plan: str) -> None:
+    """What became of the items of "Basis" in another scenario."""
+    reserve = await world.add("oe_capital_plan_scenario", plan_id=plan, name="Reserve", is_baseline=False, notes="")
+    world.objects["Reserve"] = reserve
+    for project, title, start, status, phasing in (
+        ("shared", "Maßnahme 1, später", 2028, "funded", '["0.3333", "0.6667"]'),
+        ("mine", "Maßnahme 2", 2029, "proposed", '["12.340"]'),
+        (None, "Ohne Projekt", 2027, "deferred", "[]"),
+        (None, "Neubau", 2030, "proposed", "[]"),
+    ):
+        await world.add(
+            "oe_capital_plan_item",
+            scenario_id=reserve,
+            project_id=world.projects[project] if project else None,
+            title=title,
+            start_year=start,
+            duration_years=3,
+            total_cost=Decimal("1000000.01"),
+            phasing_json=phasing,
+            status=status,
+        )
 
 
 ITEMS = "/api/v1/capital-plan/scenarios/{Basis}/items/"
@@ -152,6 +176,14 @@ def one(tail: str = "") -> str:
     return PLANS + "{plan}/" + tail
 
 
+COMPARED = one("compare/?a={Sparen}&b={Basis}")
+
+
+def changes(body: Any) -> bool:
+    kinds = [row["change"] for row in body["changed_items"]]
+    return sorted(kinds) == ["added", "changed", "changed", "removed", "removed", "removed"]
+
+
 EMPTY = [
     Case("no envelopes", PLANS + NOBODY + "/envelopes/", expect=404, by="python"),
 ]
@@ -173,6 +205,17 @@ CASES = [
     Case("items, none", ITEMS.replace("Basis", "Sparen"), check=lambda body: body["total"] == 0),
     Case("items with a share Python writes another way", ITEMS.replace("Basis", "Ausbau"), by="python"),
     Case("items of no scenario", ITEMS.replace("{Basis}", NOBODY), expect=404, by="python"),
+    Case("compared", COMPARED, check=lambda body: len(body["years"]) == 5 and len(body["changed_items"]) == 3),
+    Case("compared, administrator", COMPARED, who="admin", check=lambda body: len(body["changed_items"]) == 6),
+    Case("compared, no project at all", COMPARED, who="stranger"),
+    Case("compared, changed items", one("compare/?a={Basis}&b={Reserve}"), who="admin", check=changes),
+    Case("compared, the other way", one("compare/?a={Reserve}&b={Basis}"), who="admin"),
+    Case("compared with itself", one("compare/?a={Basis}&b={Basis}"), check=lambda b: b["changed_items"] == []),
+    Case("compared, a share Python writes another way", one("compare/?a={Basis}&b={Ausbau}"), by="python"),
+    Case("compared, no such scenario", one("compare/?a={Basis}&b=" + NOBODY), expect=404, by="python"),
+    Case("compared, scenario of another plan", one("compare/?a={Basis}&b={cp_alt}"), expect=404, by="python"),
+    Case("compared, one scenario only", one("compare/?a={Basis}"), expect=422, by="python"),
+    Case("compared, no such plan", f"{PLANS}{NOBODY}/compare/?a={{Basis}}&b={{Basis}}", expect=404, by="python"),
     Case("too many items", ITEMS + "?limit=5001", expect=422, by="python"),
     Case("too many scenarios", one("scenarios/?limit=501"), expect=422, by="python"),
 ]
