@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from kit import Case, World
+from kit import Case, World, changed_rules
 
 API = "/api/v1/lessons-learned/"
 SEEN = f"{API}seen"
@@ -92,3 +92,5 @@ CASES += [
         by="python",
     ),
 ]
+
+CASES += changed_rules("lessons_learned", f"{API}?status=draft")

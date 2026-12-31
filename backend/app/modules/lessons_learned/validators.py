@@ -103,6 +103,8 @@ class ConfirmedHasRecommendation(ValidationRule):
 
 
 _RULES: tuple[ValidationRule, ...] = (TitleRequired(), HasTag(), HasContent(), ConfirmedHasRecommendation())
+#: The classes, for the front server, which runs the same checks.
+RULE_CLASSES: tuple[type[ValidationRule], ...] = tuple(type(rule) for rule in _RULES)
 RULE_IDS = tuple(r.rule_id for r in _RULES)
 
 

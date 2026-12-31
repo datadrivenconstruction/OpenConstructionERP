@@ -176,6 +176,7 @@ async fn list_lessons(ctx: Ctx, user: Principal) -> Outcome {
     .fetch_all(&ctx.pool)
     .await
     .map_err(failed)?;
+    ctx.state.runs_as_shipped("lessons_learned")?;
     let mut items = Vec::with_capacity(rows.len());
     for row in rows {
         known(&row)?;
