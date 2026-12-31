@@ -104,15 +104,6 @@ CASES = [
 LARGE = [LIST + "?limit=5000"]
 
 
-async def arrive(world: World) -> None:
-    """A row that only the delete removes."""
-    world.objects["gone"] = await world.fill("oe_win_loss_entry", project_id=world.projects["shared"])
-
-
-async def leave(world: World) -> None:
-    await world.db.execute("DELETE FROM oe_win_loss_entry WHERE id = $1", world.objects["gone"])
-
-
 CASES += [
     Case("delete", "/api/v1/win-loss/{gone}", method="DELETE", expect=204, leaves={"DELETE oe_win_loss_entry": 1}),
     Case("delete twice", "/api/v1/win-loss/{gone}", method="DELETE", expect=204, again=404),
@@ -130,6 +121,55 @@ CASES += [
         "/api/v1/win-loss/7c2e0000-0000-4000-8041-000000000001",
         method="DELETE",
         expect=404,
+        by="python",
+    ),
+]
+
+
+async def arrive(world: World) -> None:
+    """A row that only the delete removes, and one that no rule finds anything on."""
+    project = world.projects["shared"]
+    world.objects["gone"] = await world.fill("oe_win_loss_entry", project_id=project)
+    world.objects["clean"] = await world.fill(
+        "oe_win_loss_entry",
+        project_id=project,
+        title="Clean",
+        outcome="pending",
+        currency="EUR",
+        our_price=Decimal("10.5"),
+        solicitation_id=None,
+        metadata="{}",
+    )
+
+
+async def leave(world: World) -> None:
+    for name in ("gone", "clean"):
+        await world.db.execute("DELETE FROM oe_win_loss_entry WHERE id = $1", world.objects[name])
+
+
+ONE = "/api/v1/win-loss/{clean}"
+NEW = {"title": "New bid", "our_price": "1200.50", "currency": " eur ", "submitted_on": "2026-05-01"}
+INSERT, UPDATE = {"INSERT oe_win_loss_entry": 1}, {"UPDATE oe_win_loss_entry": 1}
+CASES += [
+    Case("one entry", ONE),
+    Case("one entry, an outsider", ONE, who="stranger", expect=404, by="python"),
+    Case("record a bid", LIST, method="POST", body=NEW, expect=201, leaves=INSERT),
+    Case(
+        "record a lost bid without the winner",
+        LIST,
+        method="POST",
+        body={**NEW, "outcome": "lost"},
+        expect=201,
+        by="python",
+    ),
+    Case("record a bid without a price", LIST, method="POST", body={"title": "x"}, expect=422, by="python"),
+    Case("change a bid", ONE, method="PATCH", body={"notes": "seen", "our_price": 11, "version": 1}, leaves=UPDATE),
+    Case(
+        "change a bid on an old version",
+        ONE,
+        method="PATCH",
+        body={"notes": "x", "version": 9},
+        expect=409,
         by="python",
     ),
 ]

@@ -216,20 +216,25 @@ macro_rules! order {
 }
 
 const COUNT: &str = concat!("SELECT count(*) FROM oe_win_loss_entry t WHERE ", asked!());
-const LIST: &str = concat!(
-    "SELECT t.id, t.title, t.client_name, t.trade, t.project_id, t.tender_id, t.solicitation_id, \
-     coalesce(CASE WHEN t.solicitation_id IS NOT NULL THEN (t.metadata::json -> 'from_solicitation')::text END, 'null') \
-         AS locked_fields, to_char(t.submitted_on, 'YYYY-MM-DD') AS submitted, t.outcome, t.currency, \
-     t.our_price::text AS our_price, t.winning_price::text AS winning_price, t.second_price::text AS second_price, \
-     t.competitor_count, t.lost_reason, t.notes, t.version, ",
-    moment!("t.created_at"),
-    " AS created, ",
-    moment!("t.updated_at"),
-    " AS updated FROM oe_win_loss_entry t WHERE ",
-    asked!(),
-    order!(),
-    "LIMIT $5 OFFSET $6"
-);
+/// An entry as `entry` reads it.
+macro_rules! columns {
+    () => {
+        concat!(
+            "SELECT t.id, t.title, t.client_name, t.trade, t.project_id, t.tender_id, t.solicitation_id, \
+             coalesce(CASE WHEN t.solicitation_id IS NOT NULL THEN (t.metadata::json -> 'from_solicitation')::text END, \
+                 'null') AS locked_fields, to_char(t.submitted_on, 'YYYY-MM-DD') AS submitted, t.outcome, t.currency, \
+             t.our_price::text AS our_price, t.winning_price::text AS winning_price, \
+             t.second_price::text AS second_price, t.competitor_count, t.lost_reason, t.notes, t.version, ",
+            moment!("t.created_at"),
+            " AS created, ",
+            moment!("t.updated_at"),
+            " AS updated FROM oe_win_loss_entry t "
+        )
+    };
+}
+use columns;
+
+const LIST: &str = concat!(columns!(), "WHERE ", asked!(), order!(), "LIMIT $5 OFFSET $6");
 /// As many entries as Python looks at.
 const FIGURES: &str = concat!(
     "SELECT t.outcome, t.currency, t.client_name, t.trade, t.our_price::text AS our_price, \
