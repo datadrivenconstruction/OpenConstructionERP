@@ -12,6 +12,7 @@ pub fn module() -> Module {
     let module = Module::new("dispatch")
         .get("list_locations", "/api/v1/dispatch/locations", read, State::On, list_locations)
         .get("list_crews", "/api/v1/dispatch/crews", read, State::On, list_crews)
+        .get("list_cards", "/api/v1/dispatch/cards", read, State::On, cards::list_cards)
         .get("list_moves", "/api/v1/dispatch/moves", read, State::On, list_moves)
         .get("get_preferences", "/api/v1/dispatch/preferences", read, State::On, get_preferences);
     write::declare(module)
@@ -30,6 +31,7 @@ macro_rules! visible {
     };
 }
 
+mod cards;
 mod write;
 
 #[derive(Serialize)]

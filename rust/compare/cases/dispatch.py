@@ -314,3 +314,38 @@ WRITES = [
 ]
 
 CASES += WRITES
+
+
+async def things(world: World) -> None:
+    """Workers, machines and a rental for the card lists. Added once, before the first of those cases."""
+    if await world.db.fetchval("SELECT count(*) FROM oe_resources_resource WHERE code LIKE 'CARD-%'"):
+        return
+    for i, status in enumerate(("active", "inactive", "retired")):
+        await world.fill(
+            "oe_resources_resource", code=f"CARD-{i}", name=f"Maurer {i} Ü", resource_type="person", status=status
+        )
+    for i, status in enumerate(("available", "under_maintenance", "decommissioned")):
+        machine = await world.fill(
+            "oe_equipment_equipment", code=f"CARD-{i}", name=f"Kran {i}", type_code="crane", status=status
+        )
+        await world.fill(
+            "oe_equipment_rental", equipment_id=machine, project_id=world.projects["mine"], status="active",
+            start_date="2026-01-05", end_date=None if i else "2026-02-01",
+        )  # fmt: skip
+
+
+def cards(name: str, query: str = "", expect: int = 200, by: str = "rust") -> Case:
+    return Case(name, f"{API}/cards{query}", before=things, expect=expect, by=by)
+
+
+CASES += [
+    cards("worker cards"),
+    cards("worker cards by code", "?kind=worker&q=%20card-2%20"),
+    cards("equipment cards", "?kind=equipment"),
+    cards("equipment cards, a page", "?kind=equipment&limit=1&offset=1"),
+    cards("rental cards", "?kind=rental&q=kran"),
+    cards("crew cards", "?kind=crew"),
+    cards("no such card", "?kind=crew&q=zzz"),
+    cards("an unknown kind of card", "?kind=van", 422, "python"),
+    cards("too many cards", "?limit=201", 422, "python"),
+]
