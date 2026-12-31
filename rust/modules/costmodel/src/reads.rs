@@ -41,7 +41,7 @@ pub(crate) struct Kept {
     spi: String,
     cpi: String,
     notes: String,
-    metadata_: Stored<Record>,
+    pub(crate) metadata_: Stored<Record>,
     created_at: String,
     updated_at: String,
 }
@@ -103,6 +103,16 @@ const SNAPSHOTS: &str = concat!(
     "ORDER BY s.period OFFSET $4 LIMIT $5"
 );
 
+/// A monthly snapshot as the API shows it.
+pub(crate) const ONE_SNAPSHOT: &str = concat!(
+    "SELECT s.id, s.project_id, s.period, s.planned_cost, s.earned_value, s.actual_cost, s.forecast_eac, ",
+    "s.spi, s.cpi, s.notes, s.metadata::text AS metadata_, ",
+    moment!("s.created_at"),
+    " AS created_at, ",
+    moment!("s.updated_at"),
+    " AS updated_at FROM oe_costmodel_snapshot s WHERE s.id = $1"
+);
+
 pub async fn snapshots(ctx: Ctx, _: Principal) -> Outcome {
     let asked = Periods::read(&ctx)?;
     let rows: Vec<Kept> = sqlx::query_as(SNAPSHOTS)
@@ -124,13 +134,13 @@ fn method(stored: &str) -> &str {
 }
 
 /// `format(Decimal(text), "f")`.
-fn decimal(text: &str) -> Result<String, Stop> {
+pub(crate) fn decimal(text: &str) -> Result<String, Stop> {
     let number = Num::read(text)?.ok_or(Stop::Forward("an amount that is no number"))?;
     Ok(Plain(number).to_string())
 }
 
 #[derive(Serialize)]
-struct Settings<'a> {
+pub(crate) struct Settings<'a> {
     project_id: &'a str,
     forecast_method: &'a str,
     evidence_threshold_amount: String,
@@ -141,7 +151,7 @@ struct Settings<'a> {
 }
 
 #[derive(FromRow)]
-struct SettingsRow {
+pub(crate) struct SettingsRow {
     forecast_method: String,
     amount: String,
     pct: Option<String>,
@@ -149,18 +159,16 @@ struct SettingsRow {
     updated_at: String,
 }
 
-const SETTINGS: &str = concat!(
+pub(crate) const SETTINGS: &str = concat!(
     "SELECT s.forecast_method, s.evidence_threshold_amount::text AS amount, ",
     "s.evidence_threshold_pct::text AS pct, s.updated_by, ",
     moment!("s.updated_at"),
     " AS updated_at FROM oe_costmodel_cost_control_settings s WHERE s.project_id = $1 LIMIT 1"
 );
 
-pub async fn settings(ctx: Ctx, _: Principal) -> Outcome {
-    let project = ctx.project()?;
-    let row: Option<SettingsRow> =
-        sqlx::query_as(SETTINGS).bind(project).fetch_optional(&ctx.pool).await.map_err(failed)?;
-    let answer = match &row {
+/// The stored settings of a project, or the defaults.
+pub(crate) fn settled<'a>(project: &'a str, row: Option<&'a SettingsRow>) -> Result<Settings<'a>, Stop> {
+    let answer = match row {
         None => Settings {
             project_id: project,
             forecast_method: METHODS[0],
@@ -180,7 +188,14 @@ pub async fn settings(ctx: Ctx, _: Principal) -> Outcome {
             updated_at: Some(&row.updated_at),
         },
     };
-    Reply::json(&answer)
+    Ok(answer)
+}
+
+pub async fn settings(ctx: Ctx, _: Principal) -> Outcome {
+    let project = ctx.project()?;
+    let row: Option<SettingsRow> =
+        sqlx::query_as(SETTINGS).bind(project).fetch_optional(&ctx.pool).await.map_err(failed)?;
+    Reply::json(&settled(project, row.as_ref())?)
 }
 
 pub struct Paged {
@@ -315,6 +330,6 @@ pub async fn forecasts(ctx: Ctx, _: Principal) -> Outcome {
             threshold_pct,
         })
     };
-    let items = rows.into_iter().map(shown).collect::<Result<_, _>>()?;
+    let items = rows.into_iter().map(answer).collect::<Result<_, _>>()?;
     Reply::json(&SummaryPage { items, total, offset: asked.offset, limit: asked.limit })
 }

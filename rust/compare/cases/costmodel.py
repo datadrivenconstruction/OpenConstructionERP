@@ -261,6 +261,9 @@ RECORDS = {
     f"PATCH {ACCOUNT}{{account_id}}": True,
     f"DELETE {CONTROL}{{line_id}}/forecast/": True,
     f"DELETE {CONTROL}{{line_id}}/method/": True,
+    f"PUT {CONTROL}{{line_id}}/method/": True,
+    f"PUT {CONTROL}{{line_id}}/forecast/": True,
+    "PATCH /api/v1/costmodel/5d/snapshots/{snapshot_id}": True,
 }
 BASE = {
     f"PATCH {LINE}{{line_id}}": ONE_LINE,
@@ -268,8 +271,21 @@ BASE = {
     f"DELETE {CONTROL}{{line_id}}/forecast/": f"{CONTROL}{ID.format(200)}/forecast/",
     f"DELETE {CONTROL}{{line_id}}/method/": f"{CONTROL}{ID.format(200)}/method/",
     f"DELETE {LISTS}{{key}}/": of(LISTS) + "eigen/",
+    f"PATCH {COMPANY}{{account_id}}": f"{COMPANY}{ID.format(1)}",
+    f"PUT {SETTINGS}": of(SETTINGS),
+    f"PUT {CONTROL}{{line_id}}/method/": f"{CONTROL}{ID.format(200)}/method/",
+    f"PUT {CONTROL}{{line_id}}/forecast/": f"{CONTROL}{ID.format(200)}/forecast/",
+    "PATCH /api/v1/costmodel/5d/snapshots/{snapshot_id}": f"{API}5d/snapshots/{OWN_SNAP}",
 }
 BODY = {f"PATCH {LINE}{{line_id}}": {"code": "N"}, f"PATCH {ACCOUNT}{{account_id}}": {"name": "neu"}}
+BODY |= {
+    f"POST {COMPANY}": {"code": "700", "title": "Neu"},
+    f"PATCH {COMPANY}{{account_id}}": {"title": "neu"},
+    f"PUT {SETTINGS}": {"forecast_method": "manual"},
+    f"PUT {CONTROL}{{line_id}}/method/": {"method": "maximum"},
+    f"PUT {CONTROL}{{line_id}}/forecast/": {"amount": "12.50", "reason": "Nachtrag"},
+    "PATCH /api/v1/costmodel/5d/snapshots/{snapshot_id}": {"notes": "neu"},
+}
 GERMAN = {"Accept-Language": "de"}
 
 
@@ -596,3 +612,87 @@ BODY |= {
     "POST /api/v1/costmodel/projects/{project_id}/spine/lines/": {"code": "L-1"},
 }
 BASE |= {"POST /api/v1/costmodel/projects/{project_id}/spine/accounts/from-company/{account_id}/": _P + _USE}
+
+
+def company(name: str, body: dict[str, Any], expect: int = 201, key: int = 0, **how: Any) -> Case:
+    path = f"{COMPANY}{ID.format(key)}" if key else COMPANY
+    verb = "UPDATE" if key else "INSERT"
+    how.setdefault("leaves", {f"{verb} oe_costmodel_company_account": 1} if expect in (200, 201) else {})
+    return Case(f"company account: {name}", path, method="PATCH" if key else "POST", body=body, expect=expect, **how)
+
+
+def put(name: str, path: str, body: dict[str, Any], expect: int = 200, **how: Any) -> Case:
+    how.setdefault("leaves", {})
+    return Case(name, path, method="PUT", body=body, expect=expect, **how)
+
+
+def figures(name: str, body: dict[str, Any], expect: int = 200, key: str = OWN_SNAP, **how: Any) -> Case:
+    how.setdefault("leaves", {"UPDATE oe_costmodel_snapshot": 1} if expect == 200 else {})
+    path = f"{API}5d/snapshots/{key}"
+    return Case(f"snapshot: {name}", path, method="PATCH", body=body, expect=expect, **how)
+
+
+_SETTINGS, _FAR_SETTINGS = of(SETTINGS), of(SETTINGS, "foreign")
+_NEW_SETTINGS = {"INSERT oe_costmodel_cost_control_settings": 1}
+_EDIT_SETTINGS = {"UPDATE oe_costmodel_cost_control_settings": 1}
+_METHOD, _FORECAST = f"{CONTROL}{ID.format(200)}/method/", f"{CONTROL}{ID.format(200)}/forecast/"
+_REPLACED = {"UPDATE oe_costmodel_forecast_override": 1, "UPDATE oe_costmodel_forecast_method": 1}
+_FORECAST_SET = {
+    "UPDATE oe_costmodel_forecast_override": 1, "INSERT oe_costmodel_forecast_override": 1,
+    "DELETE oe_costmodel_forecast_method": 1,
+}  # fmt: skip
+_AMOUNT = {"amount": "1234.5", "reason": "  Angebot liegt vor  ", "document_ref": " A-7 ", "document_id": None}
+
+CASES += [
+    company("every field", {"code": " 700 ", "title": " Ausbau "}),
+    company("only a code", {"code": "701"}),
+    company("a code in use", {"code": "300"}, 409, by="python"),
+    company("a code in use, German", {"code": "300"}, 409, by="python", headers=GERMAN),
+    company("a blank code", {"code": "  "}, 422, by="python"),
+    company("a title of null", {"code": "702", "title": None}, 422, by="python"),
+    company("twice", {"code": "703"}, again=409),
+    company("renamed at once", {"title": "x"}, 200, key=1, together=3),
+    company("renamed and retired", {"title": " Neu ", "is_active": False}, 200, key=1),
+    company("nothing sent", {}, 200, key=1, leaves={}),
+    company("nulls", {"title": None, "is_active": None}, 200, key=1, leaves={}),
+    company("the same values", {"title": "Bauwerk", "is_active": True}, 200, key=1, leaves={}),
+    company("edit an unknown one", {"title": "x"}, 404, key=999, by="python"),
+    company("no flag", {"is_active": "perhaps"}, 422, key=1, by="python"),
+    put("settings: first stored", _SETTINGS,
+        {"forecast_method": "evm_cpi", "evidence_threshold_amount": "250.5", "evidence_threshold_pct": "7.25"},
+        leaves=_NEW_SETTINGS),  # fmt: skip
+    put("settings: defaults", _SETTINGS, {}, leaves=_NEW_SETTINGS),
+    put("settings: no percentage", _SETTINGS, {"evidence_threshold_pct": None}, leaves=_NEW_SETTINGS),
+    put("settings: changed", _FAR_SETTINGS, {"forecast_method": "manual"}, who="ben", leaves=_EDIT_SETTINGS),
+    put("settings: an unknown method", _SETTINGS, {"forecast_method": "gone"}, 422, by="python"),
+    put("settings: three places", _SETTINGS, {"evidence_threshold_amount": "1.005"}, 422, by="python"),
+    put("settings: below zero", _SETTINGS, {"evidence_threshold_amount": "-1"}, 422, by="python"),
+    put("settings: over a thousand percent", _SETTINGS, {"evidence_threshold_pct": "1000.01"}, 422, by="python"),
+    put("settings: of someone else", _FAR_SETTINGS, {}, 404),
+    put("method: replaced", _METHOD, {"method": "evm_cpi", "comment": "  Stand  "}, leaves=_REPLACED),
+    put("method: first choice", f"{CONTROL}{FREE_LINE}/method/", {"method": "maximum"},
+        leaves={"INSERT oe_costmodel_forecast_method": 1}),  # fmt: skip
+    put("method: manual is not one", _METHOD, {"method": "manual"}, 422, by="python"),
+    put("method: none sent", _METHOD, {}, 422, by="python"),
+    put("method: unknown line", f"{CONTROL}{ID.format(555)}/method/", {"method": "maximum"}, 404),
+    put("method: line of someone else", f"{CONTROL}{OTHER_LINE}/method/", {"method": "maximum"}, 404),
+    put("forecast: every field", _FORECAST, _AMOUNT, leaves=_FORECAST_SET),
+    put("forecast: first one, below zero", f"{CONTROL}{FREE_LINE}/forecast/", {"amount": -5, "reason": "Gutschrift"},
+        leaves={"INSERT oe_costmodel_forecast_override": 1}),  # fmt: skip
+    put("forecast: an unknown document", _FORECAST, {**_AMOUNT, "document_id": ID.format(999)}, 409, by="python"),
+    put("forecast: a reason too short", _FORECAST, {"amount": "1", "reason": "  a  "}, 422, by="python"),
+    put("forecast: three places", _FORECAST, {"amount": "1.005", "reason": "Nachtrag"}, 422, by="python"),
+    put("forecast: no amount", _FORECAST, {"reason": "Nachtrag"}, 422, by="python"),
+    put("forecast: unknown line", f"{CONTROL}{ID.format(555)}/forecast/", _AMOUNT, 404),
+    put("forecast: line of someone else", f"{CONTROL}{OTHER_LINE}/forecast/", _AMOUNT, 404),
+    figures("every field", {
+        "planned_cost": "1000.50", "earned_value": "1e3", "actual_cost": 12, "forecast_eac": 99.5, "spi": 0.95,
+        "cpi": "1", "notes": "  neu  ", "metadata": {"zz": 1, "a": [2]},
+    }),  # fmt: skip
+    figures("nothing sent", {}, leaves={}),
+    figures("changed twice", {"notes": "x"}, again=200, leaves={"UPDATE oe_costmodel_snapshot": 1}),
+    figures("a figure of null", {"planned_cost": None}, 0, by="python", leaves={}),
+    figures("a ratio too long", {"spi": 0.123456789012}, 0, by="python", leaves={}),
+    figures("unknown", {"notes": "x"}, 404, ID.format(999)),
+    figures("of a project of someone else", {"notes": "x"}, 404, FAR_SNAP),
+]

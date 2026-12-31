@@ -2,6 +2,7 @@
 //! and the plain changes of them.
 
 mod budget;
+mod changes;
 mod making;
 mod order;
 mod reads;
@@ -223,6 +224,54 @@ fn writes(module: Module) -> Module {
             of_row,
             State::On,
             write::clear_cost_line_method,
+        )
+        .write_body(
+            "create_company_account",
+            Method::POST,
+            "/api/v1/costmodel/company-accounts/",
+            Access::NoProject { permission: Some("costmodel.manage"), reason: "company accounts have no project" },
+            State::On,
+            changes::create_company_account,
+        )
+        .write_body(
+            "update_company_account",
+            Method::PATCH,
+            "/api/v1/costmodel/company-accounts/{account_id}",
+            Access::NoProject { permission: Some("costmodel.manage"), reason: "company accounts have no project" },
+            State::On,
+            changes::update_company_account,
+        )
+        .write_body(
+            "put_cost_control_settings",
+            Method::PUT,
+            "/api/v1/costmodel/projects/{project_id}/cost-control/settings/",
+            manage,
+            State::On,
+            changes::put_settings,
+        )
+        .write_body(
+            "set_cost_line_method",
+            Method::PUT,
+            "/api/v1/costmodel/cost-control/lines/{line_id}/method/",
+            of_row,
+            State::On,
+            changes::set_line_method,
+        )
+        .write_body(
+            "set_cost_line_forecast",
+            Method::PUT,
+            "/api/v1/costmodel/cost-control/lines/{line_id}/forecast/",
+            of_row,
+            State::On,
+            changes::set_line_forecast,
+        )
+        .write_body(
+            "update_snapshot",
+            Method::PATCH,
+            "/api/v1/costmodel/5d/snapshots/{snapshot_id}",
+            of_row,
+            State::On,
+            changes::update_snapshot,
         )
 }
 

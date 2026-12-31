@@ -7,7 +7,7 @@ use oe_core::{
     Change, Ctx, Event, Events, Fields, History, Input, Principal, Refusal, Reply, Stop, Written,
     body::{amount, flag, id, record, stripped},
     json::dumps,
-    moment, new_id,
+    new_id,
     num::{Num, float_of, sure},
     stored::{Record, Stored, failed},
     text,
@@ -128,18 +128,8 @@ pub(crate) async fn create_snapshot(
     .execute(change.db())
     .await
     .map_err(failed)?;
-    let mut row: reads::Kept = sqlx::query_as(concat!(
-        "SELECT s.id, s.project_id, s.period, s.planned_cost, s.earned_value, s.actual_cost, s.forecast_eac, ",
-        "s.spi, s.cpi, s.notes, s.metadata::text AS metadata_, ",
-        moment!("s.created_at"),
-        " AS created_at, ",
-        moment!("s.updated_at"),
-        " AS updated_at FROM oe_costmodel_snapshot s WHERE s.id = $1"
-    ))
-    .bind(&made)
-    .fetch_one(change.db())
-    .await
-    .map_err(failed)?;
+    let mut row: reads::Kept =
+        sqlx::query_as(reads::ONE_SNAPSHOT).bind(&made).fetch_one(change.db()).await.map_err(failed)?;
     row.metadata_ = Stored::sent(Value::Object(new.metadata))?;
     let reply = Reply::json(&reads::shown(row)?)?.created();
     let data = json!({ "snapshot_id": made, "project_id": project, "period": new.period });

@@ -20,7 +20,7 @@ use crate::{Account, AccountRow, Line, LineRow, written};
 const LINES: &str = "oe_costmodel_cost_line";
 const ACCOUNTS: &str = "oe_costmodel_control_account";
 
-fn done(change: Change, reply: Reply) -> Written {
+pub(crate) fn done(change: Change, reply: Reply) -> Written {
     let history = History::Silent("Python logs no activity for the cost model");
     change.done(reply, history, Events::Silent("and publishes no event"))
 }
@@ -57,7 +57,7 @@ fn patch(fields: &Fields) -> Result<Option<Record>, Stop> {
 }
 
 /// The project of the row in the path, which stays locked until the change is done.
-async fn project_of(
+pub(crate) async fn project_of(
     ctx: &Ctx,
     user: &Principal,
     change: &mut Change,
@@ -71,7 +71,7 @@ async fn project_of(
     Ok(project)
 }
 
-const LINE_PROJECT: &str = "SELECT project_id FROM oe_costmodel_cost_line WHERE id = $1 FOR NO KEY UPDATE";
+pub(crate) const LINE_PROJECT: &str = "SELECT project_id FROM oe_costmodel_cost_line WHERE id = $1 FOR NO KEY UPDATE";
 
 pub struct LineChange {
     account: Option<Option<String>>,
