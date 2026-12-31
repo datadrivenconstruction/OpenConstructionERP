@@ -19,7 +19,7 @@ MORE, CLOSED = ID.format(1), ID.format(2)
 DOOMED, HOME, ABROAD = ID.format(3), ID.format(4), ID.format(5)
 MEMBERS = f"{API}/entities/{MORE}/members/"
 
-TABLES: list[str] = []
+TABLES: list[str] = ["oe_projects_project"]
 
 
 async def seed(world: World) -> None:
@@ -267,6 +267,7 @@ CASES += [
 
 def assigned(what: str, project: str, body: dict, expect: int = 200, **how: object) -> Case:
     path = f"{API}/projects/{{{project}}}/entity"
+    how.setdefault("who", "ben")
     return Case(f"project company: {what}", path, method="PUT", body=body, expect=expect, **how)
 
 
@@ -291,6 +292,6 @@ CASES += [
     assigned("an unknown site", "shared", {"legal_entity_branch_id": NOBODY}, 404),
     assigned("a closed company", "shared", {"legal_entity_id": CLOSED}, 422, by="python"),
     assigned("a site of another", "shared", {"legal_entity_id": MORE, "legal_entity_branch_id": HOME}, 422, by="python"),
-    assigned("by a member who does not own it", "shared", {}, 403, who="clerk"),
+    assigned("by a member who does not own it", "shared", {}, 403, who="ann"),
     assigned("by a stranger", "shared", {}, 404, who="stranger"),
 ]
