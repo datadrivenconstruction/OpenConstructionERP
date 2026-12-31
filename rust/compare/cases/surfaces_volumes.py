@@ -154,9 +154,7 @@ async def seed(world: World) -> None:
         user_name="",
     )
     world.objects.update(sv_volume=volumes[0], sv_bare=volumes[1], sv_draft=volumes[2])
-    world.objects.update(
-        sv_volume=volumes[0], sv_bare=volumes[1], sv_bad=volumes[2], sv_draft=volumes[3]
-    )
+    world.objects.update(sv_volume=volumes[0], sv_bare=volumes[1], sv_bad=volumes[2], sv_draft=volumes[3])
     world.objects.update(sv_volume=volumes[0], sv_bare=volumes[1])
     world.objects.update(sv_mesh=surfaces[0], sv_tiny=surfaces[3], sv_empty=surfaces[1])
 
