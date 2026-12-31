@@ -1,5 +1,6 @@
 //! Saved views of the issue list and the answers guests left on shared issues.
 
+mod shares;
 mod write;
 
 use http::Method;
@@ -28,6 +29,13 @@ pub fn module() -> Module {
         .write_body("update_view", Method::PATCH, VIEW, view, State::On, write::update)
         .write("delete_view", Method::DELETE, VIEW, view, State::On, write::delete)
         .write("acknowledge_guest_response", Method::POST, ACKNOWLEDGE, answer, State::On, write::acknowledge)
+        .get(
+            "issue_share_events",
+            "/api/v1/issues/share-links/{link_id}/events/",
+            Access::NoProject { permission: Some("issues.read"), reason: "the handler checks the project of the link" },
+            State::On,
+            shares::events,
+        )
 }
 
 #[derive(sqlx::FromRow)]

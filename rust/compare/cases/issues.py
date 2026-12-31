@@ -13,7 +13,16 @@ VIEWS = f"{API}/views/?project_id={{shared}}"
 ANSWERS = f"{API}/guest-responses/?project_id={{shared}}"
 START = datetime(2026, 4, 1, 12, 30, tzinfo=UTC)
 
-TABLES = ["oe_issues_guest_response", "oe_issues_saved_view", "oe_documents_share_link"]
+EVENTS = f"{API}/share-links/{{link}}/events/"
+
+TABLES = [
+    "oe_issues_guest_response",
+    "oe_issues_saved_view",
+    "oe_documents_share_link_event",
+    "oe_documents_share_link",
+]
+# What the role cases ask for: the project with the whole team.
+BASE = {API + "/share-links/{link_id}/events/": VIEWS}
 
 VIEW = f"{API}/views/{{view_id}}/"
 ACKNOWLEDGE = f"{API}/guest-responses/{{response_id}}/acknowledge/"
@@ -43,6 +52,20 @@ async def seed(world: World) -> None:
             "oe_issues_guest_response", project_id=world.projects[project], share_link_id=link, source="ncr",
             source_id="1", kind="comment", guest_name="Gast", guest_email="a@example.com", body="x",
             acknowledged=False, created_at=START,
+)
+    links = {"issue_link": ("mine", "issue_set"), "bare_link": ("mine", "issue_set"),
+             "document_link": ("mine", "document"), "foreign_link": ("foreign", "issue_set")}  # fmt: skip
+    for at, (key, (project, scope)) in enumerate(links.items()):
+        world.objects[key] = await world.add(
+            "oe_documents_share_link", id=ID.format(10 + at), token=str(at) * 40, scope=scope,
+            created_by=world.people["ann"], project_id=world.projects[project],
+        )  # fmt: skip
+    for at, action in enumerate(("created", "opened", "viewed", "responded")):
+        await world.add(
+            "oe_documents_share_link_event", link_id=world.objects["issue_link"], action=action,
+            target_kind="ncr" if at > 1 else None, target_id=str(at) if at > 1 else None,
+            guest_name="Jörg Gast" if at == 3 else None, guest_email="a@example.com" if at == 3 else None,
+            ip_hash="0" * 32, user_agent="x", detail="internal", created_at=START + timedelta(minutes=at),
         )  # fmt: skip
     for at in range(6):
         world.objects["response_id_shared" if at == 1 else f"answer_{at}"] = await world.add(
@@ -156,6 +179,24 @@ CASES = [
     Case("answers, open", f"{ANSWERS}&unacknowledged=true", check=lambda body: body["total"] == 4),
     Case("answers, a page", f"{ANSWERS}&offset=2&limit=2"),
     Case("answers, too long an id", f"{ANSWERS}&issue_id={'x' * 81}", expect=422, by="python"),
+    Case("events of a link", EVENTS.format(link="{issue_link}"), check=lambda body: body["total"] == 4),
+    Case(
+        "events, a page",
+        EVENTS.format(link="{issue_link}") + "?offset=1&limit=2",
+        check=lambda body: body["total"] == 4,
+    ),
+    Case(
+        "events, past the end",
+        EVENTS.format(link="{issue_link}") + "?offset=900",
+        check=lambda body: body["items"] == [],
+    ),
+    Case("events of a link nobody used", EVENTS.format(link="{bare_link}"), check=lambda body: body["total"] == 0),
+    Case("events, limit too large", EVENTS.format(link="{issue_link}") + "?limit=501", expect=422, by="python"),
+    Case("events of a link to a document", EVENTS.format(link="{document_link}"), expect=404, by="python"),
+    Case("events of no link", EVENTS.format(link="{unknown}"), expect=404, by="python"),
+    Case("events of a foreign link", EVENTS.format(link="{foreign_link}"), expect=404),
+    Case("events, stranger", EVENTS.format(link="{issue_link}"), who="stranger", expect=404),
+    Case("events, no sign-in", EVENTS.format(link="{issue_link}"), who=None, expect=401),
     Case("answers, someone else's", f"{API}/guest-responses/?project_id={{foreign}}", expect=404),
     *WRITES,
 ]
