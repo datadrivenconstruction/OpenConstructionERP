@@ -194,3 +194,23 @@ CASES = [
     act("deleted twice", DRAFT, "", 204, again=404),
     act("deleted at once", DRAFT, "", 0, together=4, statuses=(204, 404), leaves={f"DELETE {REPORTS}": 1}),
 ]
+
+
+async def fresh(world: World) -> None:
+    """A snapshot no day makes stale."""
+    await world.db.execute(
+        "INSERT INTO oe_reporting_kpi_snapshot SELECT (json_populate_record(t, json_build_object('id', "
+        "gen_random_uuid()::text, 'project_id', $1::text, 'snapshot_date', '2999-01-01'))).* "
+        "FROM oe_reporting_kpi_snapshot t LIMIT 1",
+        world.projects["shared"],
+    )
+
+
+LATEST = "/api/v1/reporting/kpi/?project_id={shared}"
+CASES += [
+    Case("latest figures", LATEST, before=fresh),
+    Case("latest figures, viewer", LATEST, before=fresh, who="viewer"),
+    Case("latest figures, stranger", LATEST, who="stranger", expect=404),
+    Case("latest figures, a role without the permission", LATEST, who="field_worker", expect=403),
+    Case("latest figures, no project", "/api/v1/reporting/kpi/", expect=422, by="python"),
+]

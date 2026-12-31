@@ -21,6 +21,13 @@ use generated::{
 pub fn module() -> Module {
     generated::declare(Module::new("reporting"))
         .get(
+            "get_latest_kpi",
+            "/api/v1/reporting/kpi/",
+            Access::Project { permission: Some("reporting.read"), rule: Rule::Shared },
+            State::On,
+            latest_kpi,
+        )
+        .get(
             "list_templates",
             "/api/v1/reporting/templates/",
             Access::Permission("reporting.read"),
@@ -86,6 +93,21 @@ async fn list_kpi_history(ctx: Ctx, _: Principal) -> Outcome {
     .await
     .map_err(failed)?;
     Reply::json(&rows)
+}
+
+/// Today's snapshot. Without one Python works the figures out and stores them.
+async fn latest_kpi(ctx: Ctx, _: Principal) -> Outcome {
+    let found: Option<KPISnapshotResponse> = sqlx::query_as(concat!(
+        "SELECT ",
+        kpisnapshot_response!(),
+        "FROM oe_reporting_kpi_snapshot t WHERE t.project_id = $1 \
+         AND t.snapshot_date >= to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD') ORDER BY t.snapshot_date DESC LIMIT 1"
+    ))
+    .bind(ctx.project()?)
+    .fetch_optional(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    Reply::json(&found.ok_or(Stop::Forward("no snapshot of today, which Python works out"))?)
 }
 
 async fn list_reports(ctx: Ctx, _: Principal) -> Outcome {
