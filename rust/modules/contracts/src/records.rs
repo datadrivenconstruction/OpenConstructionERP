@@ -188,16 +188,20 @@ impl ClaimLine {
     }
 }
 
-pub(crate) const CLAIM_LINES: &str = rows!(
-    "t.id, t.progress_claim_id, t.contract_line_id, t.period_completed_qty, t.period_completed_value, \
-     t.period_completed_pct, t.cumulative_completed_value, t.prior_completed_value, t.materials_stored_value, \
-     t.retention_to_date, t.retention_stored_to_date, t.retention_rate, t.assessed_qty, t.certified_qty, \
-     (t.assessed_recorded_at IS NOT NULL OR t.assessed_qty <> 0) AS assessed_recorded, \
-     (t.certified_recorded_at IS NOT NULL OR t.certified_qty <> 0) AS certified_recorded, \
-     t.submitted_qty, t.submitted_value, t.submitted_pct",
-    "oe_contracts_progress_claim_line",
-    "t.progress_claim_id = $1"
-);
+macro_rules! claim_line_columns {
+    () => {
+        "t.id, t.progress_claim_id, t.contract_line_id, t.period_completed_qty, t.period_completed_value, \
+         t.period_completed_pct, t.cumulative_completed_value, t.prior_completed_value, t.materials_stored_value, \
+         t.retention_to_date, t.retention_stored_to_date, t.retention_rate, t.assessed_qty, t.certified_qty, \
+         (t.assessed_recorded_at IS NOT NULL OR t.assessed_qty <> 0) AS assessed_recorded, \
+         (t.certified_recorded_at IS NOT NULL OR t.certified_qty <> 0) AS certified_recorded, \
+         t.submitted_qty, t.submitted_value, t.submitted_pct"
+    };
+}
+
+pub(crate) const CLAIM_LINES: &str =
+    rows!(claim_line_columns!(), "oe_contracts_progress_claim_line", "t.progress_claim_id = $1");
+pub(crate) const CLAIM_LINE: &str = rows!(claim_line_columns!(), "oe_contracts_progress_claim_line", "t.id = $1");
 
 /// A party, and the three directories its `party_type` may point into.
 macro_rules! parties {
@@ -266,15 +270,15 @@ pub(crate) struct Milestone {
     pub percent_of_contract: Option<Money>,
     pub trigger: String,
     pub status: String,
-    kind: String,
-    activity_id: Option<Id>,
+    pub kind: String,
+    pub activity_id: Option<Id>,
     schedule_id: Option<Id>,
-    lag_days: i32,
-    payment_terms_days: Option<i32>,
+    pub lag_days: i32,
+    pub payment_terms_days: Option<i32>,
     forecast_reached_date: Option<String>,
     forecast_due_date: Option<String>,
     pub reached_at: Option<String>,
-    client_visible: bool,
+    pub client_visible: bool,
     pub metadata: Stored<Record>,
     #[sqlx(rename = "created")]
     created_at: String,

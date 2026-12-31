@@ -1,5 +1,6 @@
 """Contracts: the register, one contract and what hangs on it, the claims and two summaries."""
 
+import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -328,6 +329,86 @@ EOT_PART, EOT_NO, EOT_GONE, EOT_REVIEW, REJECTED = (ID.format(i) for i in range(
 BILLED_IN, BILLED_LINE, BILLED_CLAIM = (ID.format(i) for i in range(69, 72))
 
 
+PAY_IN, DUE, TO_APPROVE, TO_REJECT, TO_PAY = (ID.format(i) for i in range(70, 75))
+
+
+PLANNED, BARE_PLAN, PLAN_SCHEDULE, DONE_ACTIVITY = (ID.format(i) for i in range(75, 79))
+
+
+async def to_plan(world: World) -> None:
+    """A draft whose plan breaks every rule that needs no law, and one without instalments."""
+    terms = '{"payment_terms": {"payment_period_days": 14}}'
+    # A project of its own: other cases count the schedules of "shared". Its subdivision has a deposit limit.
+    project = str(uuid.uuid5(uuid.NAMESPACE_URL, "plan_case"))
+    await world.db.execute(
+        "INSERT INTO oe_projects_project SELECT (json_populate_record(p, json_build_object('id', $1::text, "
+        "'name', 'plan_case', 'subdivision_code', 'US-CA'))).* FROM oe_projects_project p WHERE p.id = $2",
+        project,
+        world.projects["shared"],
+    )
+    world.projects["plan_case"] = project
+    await contract(world, PLANNED, "plan_case", "W-plan", 115, total_value=Decimal("1000"), terms=terms)
+    await contract(world, BARE_PLAN, "plan_case", "W-noplan", 116)
+    await world.add(
+        "oe_schedule_schedule", id=PLAN_SCHEDULE, project_id=project, name="plan", description="", status="draft"
+    )
+    await world.add(
+        "oe_schedule_activity",
+        id=DONE_ACTIVITY,
+        schedule_id=PLAN_SCHEDULE,
+        name="Rohbau fertig",
+        description="",
+        wbs_code="1",
+        start_date="2026-03-01",
+        end_date="2026-03-02",
+        duration_days=1,
+        progress_pct="100",
+        status="completed",
+        activity_type="milestone",
+        color="#000000",
+        sort_order=1,
+        bim_element_ids="[]",
+    )
+    for code, percent, more in (
+        ("A", "20", {"trigger": "completion", "planned_date": "2026-01-10", "client_visible": True}),
+        ("B", "30", {"trigger": "completion", "activity_id": DONE_ACTIVITY, "lag_days": 7}),
+        ("C", "10.5", {"trigger": "date", "status": "reached", "reached_at": "2026-02-01T10:00:00+00:00"}),
+        ("D", "15", {"trigger": "date", "kind": "deposit"}),
+    ):
+        values = {"code": code, "name": f"Rate {code}", "percent_of_contract": Decimal(percent), **more}
+        await world.add("oe_contracts_milestone", contract_id=PLANNED, **values)
+
+
+OPEN_LINE, PAID_LINE, PAY_POSITION = (ID.format(i) for i in range(79, 82))
+
+
+async def to_value(world: World) -> None:
+    """A line of a submitted claim and one of a certified claim, neither valued yet."""
+    money = {name: Decimal("100") for name in ("period_completed_value", "cumulative_completed_value")}
+    await world.add(
+        "oe_contracts_contract_line",
+        id=PAY_POSITION,
+        contract_id=PAY_IN,
+        code="01",
+        description="Dach",
+        line_type="work",
+        unit="m2",
+        quantity=Decimal("10"),
+        unit_rate=Decimal("10"),
+        total_value=Decimal("100"),
+        order_index=1,
+    )
+    figures = {"period_completed_qty": Decimal("10"), "period_completed_pct": Decimal("100"), **money}
+    for line, claim in ((OPEN_LINE, TO_APPROVE), (PAID_LINE, TO_PAY)):
+        await world.add(
+            "oe_contracts_progress_claim_line",
+            id=line,
+            progress_claim_id=claim,
+            contract_line_id=PAY_POSITION,
+            **figures,
+        )
+
+
 async def to_write(world: World) -> None:
     security = {"security_type": "insurance_car", "provider_name": "Alte Leipziger", "amount": Decimal("5000.5")}
     extension = {"cause_category": "weather", "description": "Regen", "days_claimed": 9, "days_granted": 0}
@@ -393,6 +474,16 @@ async def to_write(world: World) -> None:
         await world.add("oe_contracts_eot_claim", id=id, eot_number=number, status=status, **shared, **extension)
     values = {**nothing, "claim_number": "PC-rejected", "status": "rejected"}
     await world.add("oe_contracts_progress_claim", id=REJECTED, **shared, **values)
+    # Claims that only change status, on a contract of their own so that no other case counts them.
+    await contract(world, PAY_IN, "shared", "W-pay", 114)
+    await world.add("oe_contracts_milestone", id=DUE, contract_id=PAY_IN, code="W-due", name="Dach", status="reached")
+    for id, number, status, milestone in (
+        (TO_APPROVE, "PC-0001", "submitted", None),
+        (TO_REJECT, "PC-0002", "approved", None),
+        (TO_PAY, "PC-0003", "certified", DUE),
+    ):
+        values = {**nothing, "claim_number": number, "status": status, "milestone_id": milestone}
+        await world.add("oe_contracts_progress_claim", id=id, contract_id=PAY_IN, **values)
 
 
 async def to_plan(world: World) -> None:
@@ -585,6 +676,7 @@ async def valued(world: World) -> None:
 async def seed(world: World) -> None:
     await to_write(world)
     await to_plan(world)
+    await to_value(world)
     await people(world)
     many = min(world.scale, 5000)
     await world.db.execute(_MANY, START, world.projects["shared"], many)
@@ -1591,4 +1683,69 @@ CASES += [
     Case("regimes of a country without any", _VAT, check=shows(country_code="GB", regimes=[]), before=taxed("UK")),
     Case("regimes of no country", _VAT, check=shows(country_code=None, regimes=[]), before=taxed(None)),
     Case("regimes as the project stands", _VAT, before=untaxed),
+]
+
+def move(name: str, verb: str, claim: str, expect: int = 200, told: bool = True, **how: Any) -> Case:
+    leaves: dict[str, int] = {}
+    if expect == 200:
+        leaves = {"UPDATE oe_contracts_progress_claim": 1, **(_TOLD if told else {})}
+    how = {"who": "manager", "leaves": leaves, **how}
+    return Case(name, f"{_C}/{claim}/{verb}", method="POST", expect=expect, **how)
+
+
+def plan(name: str, contract_id: str, **how: Any) -> Case:
+    return Case(name, f"{CONTRACTS}/{contract_id}/payment-plan", **how)
+
+
+CASES += [
+    plan("a plan with findings", PLANNED, check=lambda body: len(body["findings"]) == 5),
+    plan("a plan with findings, German", PLANNED, headers=GERMAN),
+    plan("a contract without instalments", BARE_PLAN, check=lambda body: body["lines"] == []),
+    plan("the plan of an unknown contract", UNKNOWN, expect=404, by="python"),
+    plan("the plan of a foreign contract", FOREIGN, who="stranger", expect=404),
+]
+
+_VALUED = {"UPDATE oe_contracts_progress_claim_line": 1, "INSERT oe_activity_log": 1}
+
+
+def value(name: str, body: dict[str, Any], line: str = OPEN_LINE, expect: int = 200, **how: Any) -> Case:
+    how = {"who": "manager", "leaves": _VALUED if expect == 200 else {}, **how}
+    path = f"{ROOT}/progress-claim-lines/{line}/quantities"
+    return Case(name, path, method="PATCH", body=body, expect=expect, **how)
+
+
+CASES += [
+    value("assessed", {"assessed_qty": "9.5"}),
+    value("assessed and certified", {"assessed_qty": 9, "certified_qty": 8.5}),
+    value("a zero is written down", {"certified_qty": 0}),
+    value("more places than the column", {"assessed_qty": "9.123456"}),
+    value("assessed twice", {"assessed_qty": 9}, again=200),
+    value("nothing sent", {}, leaves={}),
+    value("nulls", {"assessed_qty": None, "certified_qty": None}, leaves={}),
+    value("assessed above submitted", {"assessed_qty": 11}, by="python"),
+    value("certified above assessed", {"assessed_qty": 5, "certified_qty": 6}, by="python"),
+    value("a negative quantity", {"assessed_qty": -1}, expect=422, by="python"),
+    value("a quantity on a certified claim", {"certified_qty": 1}, PAID_LINE, 409, by="python"),
+    value("a quantity on a certified claim, German", {"certified_qty": 1}, PAID_LINE, 409, by="python", headers=GERMAN),
+    value("an unknown claim line", {"assessed_qty": 1}, UNKNOWN, 404, by="python"),
+    value("a line of a project of someone else", {"assessed_qty": 1}, expect=404, who="stranger"),
+]
+
+CASES += [
+    move("a submitted claim approved", "approve", TO_APPROVE),
+    move("approved twice", "approve", TO_APPROVE, again=400),
+    move("a submitted claim rejected", "reject", TO_APPROVE, told=False),
+    move("an approved claim rejected", "reject", TO_REJECT, told=False),
+    move(
+        "a certified claim paid with its instalment",
+        "mark-paid",
+        TO_PAY,
+        leaves={"UPDATE oe_contracts_progress_claim": 1, "UPDATE oe_contracts_milestone": 1, **_TOLD},
+    ),
+    move("approve an unknown claim", "approve", UNKNOWN, 404, by="python"),
+    move("approve for a stranger", "approve", TO_APPROVE, 404, who="stranger"),
+    move("approve a rejected claim", "approve", REJECTED, 400, by="python"),
+    move("reject a certified claim", "reject", TO_PAY, 409, by="python"),
+    move("reject a certified claim, German", "reject", TO_PAY, 409, by="python", headers=GERMAN),
+    move("pay a claim that is not certified", "mark-paid", TO_APPROVE, 400, by="python"),
 ]

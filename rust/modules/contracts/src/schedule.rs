@@ -7,7 +7,7 @@ use serde::Serialize;
 use crate::{MILESTONES, MISSING, all, may_open, records::Milestone};
 
 /// The stated value, else the share of the contract sum to four decimals (half to even, as Python).
-fn value(stated: Option<Decimal>, percent: Option<Decimal>, contract: Decimal) -> Option<Decimal> {
+pub(crate) fn value(stated: Option<Decimal>, percent: Option<Decimal>, contract: Decimal) -> Option<Decimal> {
     if let Some(stated) = stated {
         // Python reads a stored zero as the whole number 0.
         return Some(if stated.is_zero() { Decimal::ZERO } else { stated });
@@ -22,7 +22,7 @@ fn value(stated: Option<Decimal>, percent: Option<Decimal>, contract: Decimal) -
 }
 
 /// The sum with the decimals of the longer side.
-fn add(total: Decimal, more: Decimal) -> Option<Decimal> {
+pub(crate) fn add(total: Decimal, more: Decimal) -> Option<Decimal> {
     let mut sum = total.checked_add(more)?;
     sum.rescale(total.scale().max(more.scale()));
     if sum.is_zero() {

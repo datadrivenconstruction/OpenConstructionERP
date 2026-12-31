@@ -3,11 +3,15 @@
 //! A record Python would not find is left to Python, which words that refusal in the user's language.
 
 mod payment;
+mod plan;
+mod plan_rules;
+mod quantities;
 mod reads;
 mod records;
 mod regimes;
 mod schedule;
 mod settle;
+mod transitions;
 mod write;
 
 use http::Method;
@@ -25,6 +29,11 @@ use sqlx::{FromRow, Postgres, QueryBuilder, postgres::PgRow};
 
 const MISSING: Stop = Stop::Forward("Python translates this refusal");
 const PERMISSION: Option<&str> = Some("contracts.read");
+const APPROVE: &str = "/api/v1/contracts/progress-claims/{claim_id}/approve";
+const QUANTITIES: &str = "/api/v1/contracts/progress-claim-lines/{line_id}/quantities";
+const PLAN: &str = "/api/v1/contracts/contracts/{contract_id}/payment-plan";
+const REJECT: &str = "/api/v1/contracts/progress-claims/{claim_id}/reject";
+const PAID: &str = "/api/v1/contracts/progress-claims/{claim_id}/mark-paid";
 
 #[must_use]
 pub fn module() -> Module {
@@ -56,6 +65,7 @@ fn reads_of(of_project: Access, by_id: Access, catalogue: Access) -> Module {
         })
         .get("milestones", "/api/v1/contracts/contracts/{contract_id}/milestones", by_id, State::On, milestones)
         .get("milestone", "/api/v1/contracts/contracts/milestones/{milestone_id}", by_id, State::On, milestone)
+        .get("payment_plan", PLAN, by_id, State::On, plan::answer)
         .get(
             "milestone_schedule",
             "/api/v1/contracts/contracts/{contract_id}/milestone-schedule",
@@ -291,6 +301,20 @@ fn settling(module: Module) -> Module {
         permission: Some(permission),
         reason: "the handler checks the project of the contract",
     };
+    let approving = may("contracts.approve_claim");
+    let paying = may("contracts.mark_paid");
+    let module = module
+        .write("approve_claim", Method::POST, APPROVE, approving, State::On, transitions::approve)
+        .write("reject_claim", Method::POST, REJECT, approving, State::On, transitions::reject)
+        .write("mark_claim_paid", Method::POST, PAID, paying, State::On, transitions::mark_paid)
+        .write_body(
+            "update_claim_line_quantities",
+            Method::PATCH,
+            QUANTITIES,
+            may("contracts.update"),
+            State::On,
+            quantities::update,
+        );
     module
         .write_body(
             "create_progress_claim",
