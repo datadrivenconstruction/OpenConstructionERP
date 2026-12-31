@@ -105,7 +105,7 @@ macro_rules! requests {
             "t.tolerance_source, t.tolerance_reference, t.tol_h_mm::float8 AS tol_h_mm, ",
             "t.tol_v_mm::float8 AS tol_v_mm, t.element_ref_type, t.element_ref_id, t.element_ref_label, ",
             "t.alignment::text AS alignment, t.instrument, t.control_ref, t.source_filename, t.note, ",
-            moment!("t.created_at"),
+            oe_core::moment!("t.created_at"),
             " AS created_at, c.point_count, c.open_count, c.pass_count, c.fail_count ",
             "FROM oe_setting_out_request t CROSS JOIN LATERAL (SELECT count(*) AS point_count, ",
             "count(*) FILTER (WHERE COALESCE(l.verdict, 'open') = 'open') AS open_count, ",
