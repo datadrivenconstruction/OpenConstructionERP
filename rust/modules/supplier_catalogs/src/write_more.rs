@@ -48,7 +48,7 @@ pub(crate) fn routes(module: Module) -> Module {
             "create_price_list",
             Method::POST,
             "/api/v1/supplier-catalogs/price-lists/{vendor_id}",
-            Access::Permission(WRITE),
+            Access::NoProject { permission: Some(WRITE), reason: "price lists and terms belong to no project" },
             State::On,
             create_price_list,
         )
@@ -56,7 +56,7 @@ pub(crate) fn routes(module: Module) -> Module {
             "create_vendor_discount",
             Method::POST,
             "/api/v1/supplier-catalogs/vendors/{vendor_id}/discounts",
-            Access::Permission(DISCOUNT),
+            Access::NoProject { permission: Some(DISCOUNT), reason: "price lists and terms belong to no project" },
             State::On,
             create_vendor_discount,
         )
@@ -64,7 +64,7 @@ pub(crate) fn routes(module: Module) -> Module {
             "update_vendor_discount",
             Method::PATCH,
             "/api/v1/supplier-catalogs/discounts/{agreement_id}",
-            Access::Permission(DISCOUNT),
+            Access::NoProject { permission: Some(DISCOUNT), reason: "price lists and terms belong to no project" },
             State::On,
             update_vendor_discount,
         )
@@ -72,7 +72,7 @@ pub(crate) fn routes(module: Module) -> Module {
             "delete_vendor_discount",
             Method::DELETE,
             "/api/v1/supplier-catalogs/discounts/{agreement_id}",
-            Access::Permission(DISCOUNT),
+            Access::NoProject { permission: Some(DISCOUNT), reason: "price lists and terms belong to no project" },
             State::On,
             delete_vendor_discount,
         )
@@ -104,7 +104,7 @@ pub(crate) fn routes(module: Module) -> Module {
             "update_tolerance_profile",
             Method::PATCH,
             "/api/v1/supplier-catalogs/tolerance-profiles/{profile_id}",
-            Access::Permission(ADMIN),
+            Access::NoProject { permission: Some(ADMIN), reason: "price lists and terms belong to no project" },
             State::On,
             update_tolerance_profile,
         )
@@ -112,7 +112,7 @@ pub(crate) fn routes(module: Module) -> Module {
             "delete_tolerance_profile",
             Method::DELETE,
             "/api/v1/supplier-catalogs/tolerance-profiles/{profile_id}",
-            Access::Permission(ADMIN),
+            Access::NoProject { permission: Some(ADMIN), reason: "price lists and terms belong to no project" },
             State::On,
             delete_tolerance_profile,
         )

@@ -19,7 +19,10 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_id = Access::NoProject { permission, reason: "the handler checks the project of the container" };
     let update = Access::Project { permission: Some("cde.update"), rule: Rule::Shared };
-    let naming = Access::Project { permission: Some("cde.naming.manage"), rule: Rule::Shared };
+    let naming = Access::NoProject {
+        permission: Some("cde.naming.manage"),
+        reason: "the handler checks the project the query names",
+    };
     Module::new("cde")
         .shipped("list_functional_roles", "/api/v1/cde/functional-roles/", Access::SignedIn)
         .or_anonymous()

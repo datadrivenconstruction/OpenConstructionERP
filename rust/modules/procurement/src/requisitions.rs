@@ -363,9 +363,10 @@ struct OfPosition<'a> {
     items: Vec<Traced>,
 }
 
-pub(crate) async fn trace_position(ctx: Ctx, _: Principal) -> Outcome {
+pub(crate) async fn trace_position(ctx: Ctx, user: Principal) -> Outcome {
     let position = ctx.id("boq_position_id")?;
     let project = ctx.project()?;
+    projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
     let rows: Vec<Fed> = sqlx::query_as(
         "SELECT r.id AS requisition_id, r.req_number, r.status AS requisition_status, i.id AS requisition_item_id, \
          i.description, i.unit AS line_unit, i.quantity_requested, i.quantity_ordered, s.resource_key, \

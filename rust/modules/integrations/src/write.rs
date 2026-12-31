@@ -16,8 +16,14 @@ use crate::{CONFIG, Config, DELIVERY, Delivery, WEBHOOK, Webhook, redact};
 const NOBODYS: Stop = Stop::Forward("not a row of this user, which Python says in the reader's language");
 
 pub fn declare(module: Module) -> Module {
-    let update = Access::Permission("integrations.update");
-    let delete = Access::Permission("integrations.delete");
+    let update = Access::NoProject {
+        permission: Some("integrations.update"),
+        reason: "the handler checks the owner of the record",
+    };
+    let delete = Access::NoProject {
+        permission: Some("integrations.delete"),
+        reason: "the handler checks the owner of the record",
+    };
     module
         .write_body(
             "update_integration_config",

@@ -83,7 +83,10 @@ pub fn module() -> Module {
             "update_profile",
             Method::PUT,
             "/api/v1/field-time/payroll-export/profiles/{profile_id}",
-            export,
+            Access::NoProject {
+                permission: Some("field_time.export_payroll"),
+                reason: "an export layout belongs to no project",
+            },
             State::On,
             write::update_profile,
         )
@@ -91,7 +94,10 @@ pub fn module() -> Module {
             "delete_profile",
             Method::DELETE,
             "/api/v1/field-time/payroll-export/profiles/{profile_id}",
-            export,
+            Access::NoProject {
+                permission: Some("field_time.export_payroll"),
+                reason: "an export layout belongs to no project",
+            },
             State::On,
             write::delete_profile,
         )

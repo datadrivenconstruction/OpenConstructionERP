@@ -39,7 +39,10 @@ pub(crate) fn routes(module: Module) -> Module {
             "delete_scale",
             Method::DELETE,
             "/api/v1/condition/scales/{key}",
-            Access::Project { permission: Some("condition.delete"), rule: Rule::Shared },
+            Access::NoProject {
+                permission: Some("condition.delete"),
+                reason: "the handler checks the project the query names",
+            },
             State::On,
             delete_scale,
         )
@@ -58,8 +61,9 @@ fn done(change: Change, reply: Reply) -> Written {
     change.done(reply, history, Events::Silent("and publish no event"))
 }
 
-async fn delete_scale(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {
+async fn delete_scale(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let project = ctx.project()?;
+    projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
     let key = ctx.word("key")?;
     let row: Option<String> =
         sqlx::query_scalar("SELECT id FROM oe_condition_scale WHERE project_id = $1 AND key = $2 FOR UPDATE")

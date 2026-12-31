@@ -40,26 +40,49 @@ pub fn declare(module: Module) -> Module {
             "update_location",
             Method::PATCH,
             "/api/v1/dispatch/locations/{location_id}",
-            manage,
+            Access::NoProject {
+                permission: Some("dispatch.manage"),
+                reason: "the handler checks the project of the board column",
+            },
             State::On,
             update_location,
         )
         .write_body("create_crew", Method::POST, "/api/v1/dispatch/crews", manage, State::On, create_crew)
-        .write_body("update_crew", Method::PATCH, "/api/v1/dispatch/crews/{crew_id}", manage, State::On, update_crew)
+        .write_body(
+            "update_crew",
+            Method::PATCH,
+            "/api/v1/dispatch/crews/{crew_id}",
+            Access::NoProject { permission: Some("dispatch.manage"), reason: "a crew belongs to no project" },
+            State::On,
+            update_crew,
+        )
         .write_body("place_cards", Method::POST, "/api/v1/dispatch/placements", update, State::On, place_cards)
         .write_body("move_cards", Method::POST, "/api/v1/dispatch/placements/move", update, State::On, move_cards)
         .write_body(
             "update_placement",
             Method::PATCH,
             "/api/v1/dispatch/placements/{placement_id}",
-            update,
+            Access::NoProject {
+                permission: Some("dispatch.update"),
+                reason: "the handler checks the project of the board column",
+            },
             State::On,
             update_placement,
         )
         .write_body("remove_cards", Method::POST, "/api/v1/dispatch/placements/remove", update, State::On, remove_cards)
         .write_body("copy_day", Method::POST, "/api/v1/dispatch/copy-day", update, State::On, copy_day)
         .write_body("schedule_move", Method::POST, "/api/v1/dispatch/moves", update, State::On, schedule_move)
-        .write("cancel_move", Method::POST, "/api/v1/dispatch/moves/{move_id}/cancel", update, State::On, cancel_move)
+        .write(
+            "cancel_move",
+            Method::POST,
+            "/api/v1/dispatch/moves/{move_id}/cancel",
+            Access::NoProject {
+                permission: Some("dispatch.update"),
+                reason: "the handler checks the project of the board column",
+            },
+            State::On,
+            cancel_move,
+        )
         .write_body("set_preferences", Method::PUT, "/api/v1/dispatch/preferences", read, State::On, set_preferences)
 }
 

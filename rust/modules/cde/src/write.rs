@@ -2,9 +2,9 @@
 //! either on these routes.
 
 use oe_core::{
-    Change, Ctx, Event, Events, Fields, History, Input, Principal, Reply, Stop, Update, Written,
+    Change, Ctx, Event, Events, Fields, History, Input, Principal, Reply, Rule, Stop, Update, Written,
     body::{flag, one_of, stripped, whole},
-    moment,
+    moment, projects,
     stored::{Id, Record, Stored, failed},
 };
 use serde::Serialize;
@@ -129,8 +129,9 @@ pub async fn settings(ctx: Ctx, _: Principal, new: Setup, mut change: Change) ->
 }
 
 /// The folder inherits again. Python tells of it also when there was no mask.
-pub async fn delete_folder_naming(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {
+pub async fn delete_folder_naming(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let project = ctx.project()?;
+    projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
     let folder = ctx.id("folder_id")?;
     sqlx::query("DELETE FROM oe_cde_naming_rule WHERE project_id = $1 AND scope_key = $2")
         .bind(project)

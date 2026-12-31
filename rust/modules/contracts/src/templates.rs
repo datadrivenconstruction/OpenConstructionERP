@@ -22,7 +22,10 @@ const LONG: usize = 1_000_000;
 
 pub(crate) fn add(module: Module) -> Module {
     let author = || Access::Permission("contracts.author_template");
-    let publisher = || Access::Permission("contracts.publish_template");
+    let publisher = || Access::NoProject {
+        permission: Some("contracts.publish_template"),
+        reason: "the templates belong to no project",
+    };
     module
         .write_body(
             "create_clause_template",
@@ -36,7 +39,10 @@ pub(crate) fn add(module: Module) -> Module {
             "fork_clause_template",
             Method::POST,
             "/api/v1/contracts/contract-templates/{template_code}/fork",
-            author(),
+            Access::NoProject {
+                permission: Some("contracts.author_template"),
+                reason: "the templates belong to no project",
+            },
             State::On,
             fork_clause_template,
         )
@@ -44,7 +50,10 @@ pub(crate) fn add(module: Module) -> Module {
             "open_next_clause_template_version",
             Method::POST,
             "/api/v1/contracts/contract-templates/{template_code}/versions",
-            author(),
+            Access::NoProject {
+                permission: Some("contracts.author_template"),
+                reason: "the templates belong to no project",
+            },
             State::On,
             open_next_clause_template_version,
         )
@@ -52,7 +61,10 @@ pub(crate) fn add(module: Module) -> Module {
             "update_clause_template",
             Method::PATCH,
             "/api/v1/contracts/contract-templates/{template_code}/versions/{version}",
-            author(),
+            Access::NoProject {
+                permission: Some("contracts.author_template"),
+                reason: "the templates belong to no project",
+            },
             State::On,
             update_clause_template,
         )
@@ -60,7 +72,10 @@ pub(crate) fn add(module: Module) -> Module {
             "set_clause_template_clauses",
             Method::PUT,
             "/api/v1/contracts/contract-templates/{template_code}/versions/{version}/clauses",
-            author(),
+            Access::NoProject {
+                permission: Some("contracts.author_template"),
+                reason: "the templates belong to no project",
+            },
             State::On,
             set_clause_template_clauses,
         )

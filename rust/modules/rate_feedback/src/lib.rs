@@ -12,7 +12,10 @@ use serde::Serialize;
 #[must_use]
 pub fn module() -> Module {
     let read = Access::Permission("rate_feedback.read");
-    let decide = Access::Permission("rate_feedback.confirm");
+    let decide = Access::NoProject {
+        permission: Some("rate_feedback.confirm"),
+        reason: "a proposal belongs to a cost item, not to a project",
+    };
     let path = "/api/v1/rate-feedback/proposals/{proposal_id}/reject";
     Module::new("rate_feedback")
         .get("list_proposals", "/api/v1/rate-feedback/proposals", read, State::On, proposals)

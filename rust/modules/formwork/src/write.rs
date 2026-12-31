@@ -43,7 +43,10 @@ pub fn declare(module: Module) -> Module {
             "update_system",
             Method::PATCH,
             "/api/v1/formwork/systems/{system_id}",
-            catalogue,
+            Access::NoProject {
+                permission: Some("formwork.manage_catalogue"),
+                reason: "the catalogue belongs to no project",
+            },
             State::On,
             update_system,
         )
@@ -51,7 +54,10 @@ pub fn declare(module: Module) -> Module {
             "reprice_system",
             Method::POST,
             "/api/v1/formwork/systems/{system_id}/reprice",
-            catalogue,
+            Access::NoProject {
+                permission: Some("formwork.manage_catalogue"),
+                reason: "the catalogue belongs to no project",
+            },
             State::On,
             reprice_system,
         )
@@ -59,7 +65,10 @@ pub fn declare(module: Module) -> Module {
             "delete_system",
             Method::DELETE,
             "/api/v1/formwork/systems/{system_id}",
-            catalogue,
+            Access::NoProject {
+                permission: Some("formwork.manage_catalogue"),
+                reason: "the catalogue belongs to no project",
+            },
             State::On,
             delete_system,
         )

@@ -49,7 +49,7 @@ pub fn module() -> Module {
         .get(
             "get_shipped_catalogue",
             "/api/v1/permits/catalogues/shipped/{catalogue_id}",
-            Access::Permission(READ),
+            Access::NoProject { permission: Some(READ), reason: "the shipped catalogues belong to no project" },
             State::On,
             shipped_catalogue,
         )

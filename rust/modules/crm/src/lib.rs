@@ -53,7 +53,13 @@ pub fn module() -> Module {
         .get("revenue_by_month", "/api/v1/crm/opportunities/revenue-by-month", all, State::On, views::revenue_by_month)
         .get("activity_timeline", "/api/v1/crm/activities/timeline", all, State::On, views::timeline)
         .get("activity_summary", "/api/v1/crm/activities/summary", all, State::On, views::summary)
-        .get("get_forecast", "/api/v1/crm/forecasts/{period}", all, State::On, deals::forecast)
+        .get(
+            "get_forecast",
+            "/api/v1/crm/forecasts/{period}",
+            Access::NoProject { permission: Some("crm.read"), reason: "a forecast belongs to no project" },
+            State::On,
+            deals::forecast,
+        )
         .get("count_sample_accounts", "/api/v1/crm/accounts/samples/", Access::Admin, State::On, samples::count)
         .write_body(
             "win_opportunity",

@@ -30,7 +30,7 @@ pub fn declare(module: Module) -> Module {
             "delete_document",
             Method::DELETE,
             "/api/v1/norms-registry/documents/{document_id}",
-            Access::Permission("norms_registry.delete"),
+            Access::NoProject { permission: Some("norms_registry.delete"), reason: "norms belong to no project" },
             State::On,
             delete_document,
         )
@@ -38,7 +38,7 @@ pub fn declare(module: Module) -> Module {
             "update_document",
             Method::PATCH,
             "/api/v1/norms-registry/documents/{document_id}",
-            Access::Permission("norms_registry.update"),
+            Access::NoProject { permission: Some("norms_registry.update"), reason: "norms belong to no project" },
             State::On,
             update_document,
         )

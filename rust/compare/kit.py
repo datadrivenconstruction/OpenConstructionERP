@@ -474,6 +474,7 @@ def project_cases(route: dict[str, Any]) -> list[Case]:
     if route["project"] == "owner":
         return owner_cases(route)
     live = route["project"] == "live"
+    mapped = route["project"] == "mapped"
     strict = live or route["project"] == "own"
     refused = 403 if live else 404
 
@@ -481,15 +482,16 @@ def project_cases(route: dict[str, Any]) -> list[Case]:
         return Case(name, project_path(route, project), who=who, expect=expect, body=example(route, project), **how)
 
     untranslated = {"by": "python"} if strict else {}
-    refusal = {"by": "python"} if live else {}
+    refusal = {"by": "python"} if live or mapped else {}
     # A module may leave a record that is not on file to Python, which words that refusal.
-    missing = {"by": "python"} if route.get("missing_by_python") else untranslated
+    missing = {"by": "python"} if route.get("missing_by_python") or mapped else untranslated
     answer = 404
     if isinstance(route.get("missing"), int):
         answer = route["missing"]
     elif route.get("missing"):
         missing = {"by": route["missing"]}
     # The id of a record says nothing about how its project was written.
+    by_admin = {"expect": 200} if mapped else {"expect": answer, **missing}
     ids = [
         case("project id in capitals", "lead", "0B9D0C52-6F0B-4B38-8B1E-0D8A3F0D9A11", 0, by="python"),
         case("project id that is none", "lead", "nothing", 0, by="python"),
@@ -505,9 +507,9 @@ def project_cases(route: dict[str, Any]) -> list[Case]:
         case("administrator", "admin", "{foreign}", 200),
         case("administrator by title", "superuser", "{foreign}", refused, **refusal),
         case("archived project", "lead", "{archived}", 404 if strict else 200, **untranslated),
-        case("archived project of someone else", "stranger", "{archived}", 404, **untranslated),
+        case("archived project of someone else", "stranger", "{archived}", 404, **(refusal | untranslated)),
         case("unknown project", "lead", "{unknown}", answer, **missing),
-        case("unknown project, administrator", "admin", "{unknown}", answer, **missing),
+        case("unknown project, administrator", "admin", "{unknown}", **by_admin),
         case("no token for a foreign project", None, "{foreign}", 401),
         *([] if route.get("record") else ids),
     ]

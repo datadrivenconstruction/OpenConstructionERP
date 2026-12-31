@@ -23,6 +23,7 @@ const OWNED: &str = "the handler checks the project; an administrator also reads
 #[must_use]
 pub fn module() -> Module {
     let owned = Access::NoProject { permission: Some(READ), reason: OWNED };
+    let on_map = Access::Project { permission: Some(READ), rule: Rule::Mapped };
     let module = Module::new("geo_hub")
         .get("list_anchors", "/api/v1/geo-hub/anchors/", owned, State::On, list_anchors)
         .get("get_anchor", "/api/v1/geo-hub/anchors/{anchor_id}", owned, State::On, get_anchor)
@@ -43,20 +44,20 @@ pub fn module() -> Module {
         .get("list_raster_overlays", "/api/v1/geo-hub/raster-overlays/", owned, State::On, list_rasters)
         .get("get_raster_overlay", "/api/v1/geo-hub/raster-overlays/{overlay_id}", owned, State::On, get_raster)
         .get("list_anchored_projects", "/api/v1/geo-hub/projects", owned, State::On, pins::list_anchored_projects)
-        .get("get_map_config", "/api/v1/geo-hub/map-config/{project_id}", owned, State::On, mapped::config)
-        .get("get_map_summary", "/api/v1/geo-hub/map-summary/{project_id}", owned, State::On, mapped::summary)
-        .get("list_hse_pins", "/api/v1/geo-hub/projects/{project_id}/hse-pins", owned, State::On, mapped::incidents)
+        .get("get_map_config", "/api/v1/geo-hub/map-config/{project_id}", on_map, State::On, mapped::config)
+        .get("get_map_summary", "/api/v1/geo-hub/map-summary/{project_id}", on_map, State::On, mapped::summary)
+        .get("list_hse_pins", "/api/v1/geo-hub/projects/{project_id}/hse-pins", on_map, State::On, mapped::incidents)
         .get(
             "list_punchlist_pins",
             "/api/v1/geo-hub/projects/{project_id}/punchlist-pins",
-            owned,
+            on_map,
             State::On,
             mapped::snags,
         )
         .get(
             "list_diary_photo_pins",
             "/api/v1/geo-hub/projects/{project_id}/diary-photo-pins",
-            owned,
+            on_map,
             State::On,
             mapped::photos,
         );
@@ -248,13 +249,7 @@ owned!(Anchor, Tileset, Job, Raster);
 /// The rule of this module: an administrator passes, also for a project that is not on file.
 /// Python words the refusal in the language of the reader.
 async fn may_see(ctx: &Ctx, user: &Principal, project: &str) -> Result<(), Stop> {
-    if user.is_admin() {
-        return Ok(());
-    }
-    match projects::check(&ctx.pool, project, user, Rule::Shared).await {
-        Err(Stop::Refuse(_)) => Err(Stop::Forward("Python words this refusal")),
-        other => other,
-    }
+    projects::check(&ctx.pool, project, user, Rule::Mapped).await
 }
 
 /// The `?project_id=` of a list, once the user may see it.

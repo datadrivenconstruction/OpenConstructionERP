@@ -1,7 +1,9 @@
 //! Copying a shipped catalogue of request types into a project.
 
 use http::StatusCode;
-use oe_core::{Change, Ctx, Events, History, Principal, Refusal, Reply, Stop, Written, json::dumps, new_id};
+use oe_core::{
+    Change, Ctx, Events, History, Principal, Refusal, Reply, Rule, Stop, Written, json::dumps, new_id, projects,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
@@ -53,8 +55,9 @@ pub fn default_type() -> Result<Kind, Stop> {
         .ok_or(Stop::Forward("a preset without its request type"))
 }
 
-pub async fn load(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {
+pub async fn load(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let project = ctx.project()?;
+    projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
     let code = ctx.word("preset_code")?;
     let preset = shipped(code)?.ok_or_else(|| Refusal::new(StatusCode::NOT_FOUND, "Preset not found"))?;
     let rows: Vec<(String, String)> =

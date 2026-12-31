@@ -5,7 +5,7 @@ use serde_json::json;
 
 use crate::{Db, Principal, Refusal, Stop};
 
-/// Python has four versions of the check.
+/// Python has five versions of the check.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Rule {
     /// `dependencies.verify_project_access`, used by every module but `projects`.
@@ -16,6 +16,9 @@ pub enum Rule {
     Owner,
     /// The check of the `boq` module: no archived project, and Python words every refusal.
     Live,
+    /// The check of the `geo_hub` module: an administrator passes, also for a project that is not
+    /// on file, and Python words every refusal.
+    Mapped,
 }
 
 #[derive(sqlx::FromRow)]
@@ -47,6 +50,12 @@ pub async fn check(pool: &Db, project: &str, user: &Principal, rule: Rule) -> Re
 
 /// The rule itself, in one place.
 fn decide(facts: Option<&Facts>, user: &Principal, rule: Rule) -> Result<(), Stop> {
+    if rule == Rule::Mapped {
+        if user.is_admin() {
+            return Ok(());
+        }
+        return decide(facts, user, Rule::Shared).map_err(|_| Stop::Forward("Python words this refusal"));
+    }
     let not_found = || Stop::from(Refusal::new(StatusCode::NOT_FOUND, "Project not found"));
     let facts = match (facts, rule) {
         (Some(facts), Rule::Shared) => facts,
@@ -124,6 +133,17 @@ mod tests {
         assert_eq!(ask(project("me", false, false, false), "viewer"), 200);
         assert_eq!(ask(project("you", false, false, false), "admin"), 200);
         assert_eq!(ask(project("you", false, true, true), "manager"), 403);
+    }
+
+    #[test]
+    fn the_rule_of_the_map() {
+        let ask = |facts, role| answer(facts, role, Rule::Mapped);
+        assert_eq!(ask(None, "admin"), 200);
+        assert_eq!(ask(None, "manager"), 0);
+        assert_eq!(ask(project("me", true, false, false), "viewer"), 200);
+        assert_eq!(ask(project("you", false, true, true), "viewer"), 200);
+        assert_eq!(ask(project("you", false, false, false), "admin"), 200);
+        assert_eq!(ask(project("you", false, false, true), "manager"), 0);
     }
 
     #[test]

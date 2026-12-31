@@ -56,7 +56,7 @@ pub(crate) fn routes(module: Module) -> Module {
             "reverse_journal_entry",
             Method::POST,
             "/api/v1/finance/gaap/journal-entries/{transaction_ref}/reverse",
-            Access::Project { permission: post, rule: Rule::Shared },
+            Access::NoProject { permission: post, reason: "the handler checks the project the query names" },
             State::On,
             reverse,
         )

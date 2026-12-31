@@ -44,7 +44,10 @@ pub fn module() -> Module {
             "load_request_type_preset",
             Method::POST,
             "/api/v1/rfi/types/presets/{preset_code}/load/",
-            Access::Project { permission: Some("rfi.types.manage"), rule: Rule::Shared },
+            Access::NoProject {
+                permission: Some("rfi.types.manage"),
+                reason: "the handler checks the project the query names",
+            },
             State::On,
             presets::load,
         )

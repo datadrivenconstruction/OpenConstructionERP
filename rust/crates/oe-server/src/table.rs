@@ -25,6 +25,7 @@ const fn name_of(rule: Rule) -> &'static str {
         Rule::Own => "own",
         Rule::Owner => "owner",
         Rule::Live => "live",
+        Rule::Mapped => "mapped",
     }
 }
 

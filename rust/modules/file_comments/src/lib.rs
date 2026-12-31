@@ -16,7 +16,10 @@ pub fn module() -> Module {
             "acknowledge_my_mention",
             Method::POST,
             "/api/v1/file-comments/mentions/{mention_id}/acknowledge/",
-            read,
+            Access::NoProject {
+                permission: Some("file_comments.read"),
+                reason: "a mention belongs to the user it names",
+            },
             State::On,
             acknowledge,
         )

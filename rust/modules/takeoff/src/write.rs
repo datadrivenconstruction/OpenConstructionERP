@@ -26,7 +26,10 @@ pub(crate) fn routes(module: Module) -> Module {
     let item =
         Access::NoProject { permission: Some("takeoff.delete"), reason: "the handler checks the project of the item" };
     let named = Access::NoProject { permission: Some("takeoff.read"), reason: "the handler checks a named project" };
-    let profile = Access::Permission("takeoff.profiles.manage");
+    let profile = Access::NoProject {
+        permission: Some("takeoff.profiles.manage"),
+        reason: "a recognition profile belongs to no project",
+    };
     module
         .write("delete_scope_item", Method::DELETE, "/api/v1/takeoff/scope/{item_id}/", item, State::On, delete_item)
         .write(

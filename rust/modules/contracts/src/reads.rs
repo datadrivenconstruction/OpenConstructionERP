@@ -27,12 +27,18 @@ pub(crate) fn add(module: Module) -> Module {
     let catalogue = Access::Permission("contracts.read");
     module
         .get("templates", "/api/v1/contracts/contract-templates/", catalogue, State::On, templates)
-        .get("template", "/api/v1/contracts/contract-templates/{template_code}", catalogue, State::On, template)
+        .get(
+            "template",
+            "/api/v1/contracts/contract-templates/{template_code}",
+            Access::NoProject { permission: Some("contracts.read"), reason: "the templates belong to no project" },
+            State::On,
+            template,
+        )
         .reading(|ctx| version(ctx).map(drop))
         .get(
             "template_versions",
             "/api/v1/contracts/contract-templates/{template_code}/versions",
-            catalogue,
+            Access::NoProject { permission: Some("contracts.read"), reason: "the templates belong to no project" },
             State::On,
             versions,
         )

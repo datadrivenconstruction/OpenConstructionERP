@@ -63,7 +63,7 @@ pub fn module() -> Module {
         .get(
             "trace_position",
             "/api/v1/procurement/requisitions/trace/position/{boq_position_id}",
-            of_project,
+            Access::NoProject { permission: PERMISSION, reason: "the handler checks the project the query names" },
             State::On,
             requisitions::trace_position,
         )

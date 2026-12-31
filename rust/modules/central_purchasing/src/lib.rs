@@ -16,6 +16,10 @@ use sqlx::FromRow;
 pub fn module() -> Module {
     let manage = Access::Project { permission: Some("central_purchasing.manage"), rule: Rule::Shared };
     let permitted = Access::Permission("central_purchasing.manage");
+    let bundled = Access::NoProject {
+        permission: Some("central_purchasing.manage"),
+        reason: "the handler checks the projects of the bundle",
+    };
     const ROOT: &str = "/api/v1/central-purchasing/";
     const ONE: &str = "/api/v1/central-purchasing/{bundle_id}";
     const PREVIEW: &str = "/api/v1/central-purchasing/{bundle_id}/preview";
@@ -26,16 +30,16 @@ pub fn module() -> Module {
     Module::new("central_purchasing")
         .get("list_bundles", ROOT, permitted, State::On, list_bundles)
         .reading(|ctx| page(ctx).map(drop))
-        .get("get_bundle", ONE, permitted, State::On, get_bundle)
+        .get("get_bundle", ONE, bundled, State::On, get_bundle)
         .write_body("create_bundle", Method::POST, ROOT, permitted, State::On, write::create)
-        .write_body("update_bundle", Method::PATCH, ONE, permitted, State::On, write::update)
-        .write_body("preview", Method::POST, PREVIEW, permitted, State::On, write::preview)
-        .write_body("add_project", Method::POST, MEMBERS, permitted, State::On, write::add_project)
-        .write_body("update_project", Method::PATCH, MEMBER, permitted, State::On, write::update_project)
-        .write("remove_project", Method::DELETE, MEMBER, permitted, State::On, write::remove_project)
-        .write_body("add_line", Method::POST, LINES, permitted, State::On, write::add_line)
-        .write_body("update_line", Method::PATCH, LINE, permitted, State::On, write::update_line)
-        .write("delete_line", Method::DELETE, LINE, permitted, State::On, write::delete_line)
+        .write_body("update_bundle", Method::PATCH, ONE, bundled, State::On, write::update)
+        .write_body("preview", Method::POST, PREVIEW, bundled, State::On, write::preview)
+        .write_body("add_project", Method::POST, MEMBERS, bundled, State::On, write::add_project)
+        .write_body("update_project", Method::PATCH, MEMBER, bundled, State::On, write::update_project)
+        .write("remove_project", Method::DELETE, MEMBER, bundled, State::On, write::remove_project)
+        .write_body("add_line", Method::POST, LINES, bundled, State::On, write::add_line)
+        .write_body("update_line", Method::PATCH, LINE, bundled, State::On, write::update_line)
+        .write("delete_line", Method::DELETE, LINE, bundled, State::On, write::delete_line)
         .get("cost_lines", "/api/v1/central-purchasing/cost-lines", manage, State::On, cost_lines)
         .reading(|ctx| page(ctx).map(drop))
         .get(
