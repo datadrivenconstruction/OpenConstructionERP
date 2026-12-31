@@ -125,10 +125,13 @@ pub struct Finding {
 
 type Rules = HashMap<String, Vec<About>>;
 
+/// A rule id and the function that looks for what breaks the rule.
+pub type Check<S> = (&'static str, fn(&S) -> Found);
+
 /// The rules of one set over the records `S`. `checks` holds one function per rule id, in any order.
 pub struct RuleSet<S: 'static> {
     pub name: &'static str,
-    pub checks: &'static [(&'static str, fn(&S) -> Found)],
+    pub checks: &'static [Check<S>],
 }
 
 impl<S: 'static> RuleSet<S> {

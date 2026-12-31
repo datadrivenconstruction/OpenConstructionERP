@@ -2778,6 +2778,7 @@ CASES += [
             "metadata": {"a": 1},
         },
     ),
+    *rest("DELETE", "one without documents", "handovers/{handover2}", "handover", again=404),
     # Snags.
     *rest(
         "PATCH",

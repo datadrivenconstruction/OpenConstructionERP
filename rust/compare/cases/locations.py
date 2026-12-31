@@ -80,7 +80,8 @@ async def seed(world: World) -> None:
         ("oe_rfi_rfi", FOREIGN, "foreign"),
     ):
         owner = "own" if project == "shared" else project
-        await world.fill(table, project_id=world.projects[owner], location_id=location)
+        named = {"ncr_number": "NCR-LOC"} if table == "oe_ncr_ncr" else {}
+        await world.fill(table, project_id=world.projects[owner], location_id=location, **named)
     # A branch nothing points at, for the writes.
     await add(TOWER, "T", None, kind="building", sort_order=9, name="Türm", bim_storey=" eg ")
     await add(LEVEL, "T1", TOWER, kind="level", sort_order=1, bim_storey="OG", takt_location_id=LINKED)

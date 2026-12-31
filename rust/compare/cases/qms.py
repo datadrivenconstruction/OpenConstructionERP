@@ -180,7 +180,7 @@ async def to_link(world: World) -> None:
         boq = await world.fill(BOQ, project_id=project)
         await world.fill(POSITION, id=position, boq_id=boq)
         await world.fill(DOCUMENT, id=document, project_id=project)
-        await world.fill(VARIATION, id=variation, project_id=project)
+        await world.fill(VARIATION, id=variation, project_id=project, code=f"VO-Q-{place}")
 
 
 async def to_tell(world: World) -> None:

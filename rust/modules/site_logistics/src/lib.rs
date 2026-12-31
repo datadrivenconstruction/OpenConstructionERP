@@ -54,26 +54,55 @@ pub fn module() -> Module {
         State::On,
         write::update_zone,
     );
-    macro_rules! removes {
-        ($($name:literal, $path:literal, $handler:path;)*) => {$(
-            module = module.write(
-                $name,
-                Method::DELETE,
-                concat!("/api/v1/site-logistics/projects/{project_id}/", $path),
-                plan,
-                State::On,
-                $handler,
-            );
-        )*};
-    }
-    removes! {
-        "plan_delete_demand", "demands/{demand_id}", remove::demand;
-        "plan_delete_transport", "transports/{transport_id}", remove::transport;
-        "plan_delete_permit", "permits/{permit_id}", remove::permit;
-        "plan_delete_customs", "customs/{case_id}", remove::customs;
-        "plan_delete_complaint", "neighbour-issues/{issue_id}", remove::complaint;
-        "plan_delete_coordination", "coordination/{entry_id}", remove::coordination;
-    }
+    module = module
+        .write(
+            "plan_delete_demand",
+            Method::DELETE,
+            "/api/v1/site-logistics/projects/{project_id}/demands/{demand_id}",
+            plan,
+            State::On,
+            remove::demand,
+        )
+        .write(
+            "plan_delete_transport",
+            Method::DELETE,
+            "/api/v1/site-logistics/projects/{project_id}/transports/{transport_id}",
+            plan,
+            State::On,
+            remove::transport,
+        )
+        .write(
+            "plan_delete_permit",
+            Method::DELETE,
+            "/api/v1/site-logistics/projects/{project_id}/permits/{permit_id}",
+            plan,
+            State::On,
+            remove::permit,
+        )
+        .write(
+            "plan_delete_customs",
+            Method::DELETE,
+            "/api/v1/site-logistics/projects/{project_id}/customs/{case_id}",
+            plan,
+            State::On,
+            remove::customs,
+        )
+        .write(
+            "plan_delete_complaint",
+            Method::DELETE,
+            "/api/v1/site-logistics/projects/{project_id}/neighbour-issues/{issue_id}",
+            plan,
+            State::On,
+            remove::complaint,
+        )
+        .write(
+            "plan_delete_coordination",
+            Method::DELETE,
+            "/api/v1/site-logistics/projects/{project_id}/coordination/{entry_id}",
+            plan,
+            State::On,
+            remove::coordination,
+        );
     module.write(
         "delete_area",
         Method::DELETE,

@@ -312,8 +312,9 @@ async fn finish(written: Written, actor: &str, origin: &Origin) -> Result<Reply,
     let reason = history.reason().map(str::to_owned);
     let changed = history.states();
     let (parent, rows) = history.filed();
+    let shared = Shared { parent, reason, changed };
     for (row, states) in rows {
-        add_activity(&mut tx, &row, states, parent.as_ref(), reason.as_deref(), &changed, actor, origin).await?;
+        add_activity(&mut tx, &row, states, &shared, actor, origin).await?;
     }
     if let Events::Send(events) = events {
         add_events(&mut tx, &events, origin).await?;
@@ -386,13 +387,18 @@ pub fn new_id() -> String {
     uuid::Uuid::new_v4().to_string()
 }
 
+/// What all history rows of one change have in common.
+struct Shared {
+    parent: Option<(&'static str, String)>,
+    reason: Option<String>,
+    changed: (String, String),
+}
+
 async fn add_activity(
     tx: &mut PgConnection,
     row: &Activity,
     states: Option<(String, String)>,
-    parent: Option<&(&'static str, String)>,
-    reason: Option<&str>,
-    changed: &(String, String),
+    shared: &Shared,
     actor: &str,
     origin: &Origin,
 ) -> Result<(), sqlx::Error> {
@@ -416,11 +422,11 @@ async fn add_activity(
     .bind(row.module)
     .bind(from)
     .bind(to)
-    .bind(parent.map(|(kind, _)| *kind))
-    .bind(parent.map(|(_, id)| id.as_str()))
-    .bind(reason)
-    .bind(&changed.0)
-    .bind(&changed.1)
+    .bind(shared.parent.as_ref().map(|(kind, _)| *kind))
+    .bind(shared.parent.as_ref().map(|(_, id)| id.as_str()))
+    .bind(shared.reason.as_deref())
+    .bind(&shared.changed.0)
+    .bind(&shared.changed.1)
     .execute(tx)
     .await?;
     Ok(())

@@ -125,7 +125,7 @@ fn mean(values: &[f64]) -> f64 {
     let sum: i128 = values.iter().map(|value| (value * 2f64.powi(UNIT)) as i128).sum();
     let (count, sum) = (values.len() as i128, sum << MORE);
     // What is left over only decides between two neighbours.
-    let quotient = sum / count | i128::from(sum % count != 0);
+    let quotient = (sum / count) | i128::from(sum % count != 0);
     quotient as f64 / 2f64.powi(UNIT + MORE)
 }
 
@@ -171,9 +171,12 @@ impl Held {
 
 type Decided = HashMap<(String, i32), i64>;
 
+/// A step of a route by name and position, its role, its limit in hours and how long it was held.
+type Taken = ((String, i32), Option<String>, Option<i32>, Held);
+
 struct Measured {
     roles: Vec<(Option<String>, Held)>,
-    steps: Vec<((String, i32), Option<String>, Option<i32>, Held)>,
+    steps: Vec<Taken>,
     cycles: Vec<f64>,
     approved: usize,
     breaches: usize,

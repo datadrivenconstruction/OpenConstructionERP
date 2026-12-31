@@ -12,6 +12,8 @@ central_purchasing oe_costmodel_cost_line 12
 changeorders oe_variations_order 125
 construction_control oe_cc_asbuilt_record 3
 construction_control oe_cc_inspection 3
+enterprise_workflows oe_boq_boq 1
+file_references oe_file_reference 1
 haul_tickets oe_site_logistics_delivery 6
 hse_advanced oe_safety_incident 1
 leasing oe_documents_document 2
@@ -37,11 +39,10 @@ subcontractors oe_finance_invoice 3
 survey_core oe_daily_diary_diary 1
 survey_core oe_documents_document 1
 survey_core oe_documents_photo 1
+survey_core oe_file_reference 3
 survey_core oe_survey_surface 1
 survey_core oe_survey_volume 1
 wip_report oe_changeorders_order 4
 wip_report oe_contracts_contract 6
 wip_report oe_cvr_report 2
 wip_report oe_finance_invoice 3
-enterprise_workflows oe_boq_boq 1
-file_references oe_file_reference 1
