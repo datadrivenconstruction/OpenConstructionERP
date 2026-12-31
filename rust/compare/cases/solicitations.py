@@ -275,6 +275,43 @@ def bond_writes() -> list[Case]:
     return cases
 
 
+def new_bond_writes() -> list[Case]:
+    least = {"solicitation_id": LOOSE, "reference": "B-9", "currency": "eur"}
+    every = least | {
+        "issuer": "Bank",
+        "obligee": "Stadt",
+        "currency": "EUR",
+        "bid_amount": "100000.5",
+        "face_amount": "5000",
+        "premium": "12.25",
+        "premium_covers_payment_performance": True,
+        "reserved_amount": "0",
+        "bid_validity_until": "2026-01-01",
+        "expiry_date": "2025-12-01",
+        "notes": "Ü",
+    }
+    made = {"INSERT " + BOND: 1}
+
+    def new(name: str, body: dict, expect: int = 201, **how: Any) -> Case:
+        return write("POST", "new bond" + name, BONDS, body, expect, **how)
+
+    return [
+        new("", every, leaves=made),
+        new(": least, the validity of the pursuit", least, leaves=made),
+        new(": face from the share of the bid", least | {"bid_amount": "1000.10"}, leaves=made),
+        new(": twice the same reference", least, again=201, leaves={"INSERT " + BOND: 2}),
+        new(": at once", least, together=2, leaves={"INSERT " + BOND: 2}),
+        new(": under a programme", least | {"program_id": UNKNOWN}, 404, by="python"),
+        new(": no reference", least | {"reference": ""}, 422, by="python"),
+        new(": an amount with five places", least | {"face_amount": "1.00001"}, 422, by="python"),
+        new(": a negative amount", least | {"bid_amount": "-1"}, 422, by="python"),
+        new(": unknown pursuit", least | {"solicitation_id": UNKNOWN}, 404, by="python"),
+        new(": a foreign pursuit", least | {"solicitation_id": FOREIGN}, 404, who="stranger"),
+        new(": a viewer", least, 403, by="python", who="viewer"),
+        new(": no sign-in", least, 401, who=None),
+    ]
+
+
 def record_writes() -> list[Case]:
     """Documents and checklist items."""
     loose, shared, foreign = (under("documents", row) for row in (LOOSE, SHARED, FOREIGN))
@@ -523,6 +560,7 @@ CASES = [
     *pages("programmes", PROGRAMS, 2, 1000),
     *program_writes(),
     *bond_writes(),
+    *new_bond_writes(),
     *record_writes(),
     *estimate_writes(),
     *line_writes(),

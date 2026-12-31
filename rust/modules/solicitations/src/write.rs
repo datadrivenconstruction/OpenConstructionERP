@@ -5,12 +5,13 @@ use std::cmp::Ordering;
 
 use http::Method;
 use oe_core::{
-    Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Reply, State, Stop, Update, Written,
+    Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Reply, Rule, State, Stop, Update, Written,
     bill::minor_units,
     body::{amount, day, decimal, flag, id, list, one_of, text},
     json::{self, exact},
     new_id,
     num::{Num, Plain},
+    projects,
     stored::{Id, Record, Stored, failed},
 };
 use serde::Serialize;
@@ -57,7 +58,12 @@ pub(crate) fn routes(module: Module) -> Module {
         permission: Some("solicitations.create"),
         reason: "a surety programme belongs to no project",
     };
+    let new_bond = Access::NoProject {
+        permission: Some("solicitations.create"),
+        reason: "the handler checks the project of the pursuit named",
+    };
     module
+        .write_body("create_bond", Method::POST, "/api/v1/solicitations/bonds/", new_bond, State::On, create_bond)
         .write_body(
             "create_program",
             Method::POST,
@@ -239,6 +245,116 @@ pub async fn create_program(_: Ctx, _: Principal, new: NewProgram, mut change: C
         id: Id(id),
         limit_warnings: [],
     };
+    let reply = Reply::json(&row)?.created();
+    Ok(answer(change, reply))
+}
+
+// ── A new bid bond ─────────────────────────────────────────────────────────
+
+/// `BondCreate`. A bond under a surety programme is judged against its limits, which Python does.
+pub struct NewBond {
+    solicitation: String,
+    reference: String,
+    issuer: String,
+    obligee: String,
+    currency: String,
+    bid: Option<Num>,
+    face: Option<Num>,
+    premium: Option<Num>,
+    covers: bool,
+    reserved: Option<Num>,
+    validity: Option<String>,
+    expiry: Option<String>,
+    notes: String,
+}
+
+impl Input for NewBond {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        if fields.get("program_id", id)?.optional().is_some() {
+            return Err(Stop::Forward("the limits of a surety programme are Python's to check"));
+        }
+        fields.get("confirm_over_limit", flag)?.or(false)?;
+        Ok(Self {
+            solicitation: fields.get("solicitation_id", id)?.required()?,
+            reference: fields.get("reference", text(1, 60))?.required()?,
+            issuer: fields.get("issuer", text(0, 255))?.or(String::new())?,
+            obligee: fields.get("obligee", text(0, 255))?.or(String::new())?,
+            currency: fields.get("currency", currency)?.required()?,
+            bid: fields.get("bid_amount", money)?.optional(),
+            face: fields.get("face_amount", money)?.optional(),
+            premium: fields.get("premium", money)?.optional(),
+            covers: fields.get("premium_covers_payment_performance", flag)?.or(false)?,
+            reserved: fields.get("reserved_amount", money)?.optional(),
+            validity: fields.get("bid_validity_until", date)?.optional(),
+            expiry: fields.get("expiry_date", date)?.optional(),
+            notes: fields.get("notes", text(0, LONG))?.or(String::new())?,
+        })
+    }
+}
+
+/// The face a solicitation requires, only when it states a share of a known bid.
+const FACE: &str = "SELECT round($1::text::numeric * s.bond_required_pct * 0.01, $2)::text \
+    FROM oe_solicitation s WHERE s.id = $3";
+
+pub async fn create_bond(ctx: Ctx, user: Principal, new: NewBond, mut change: Change) -> Result<Written, Stop> {
+    let pursuit: Option<(Option<String>, Option<String>)> = sqlx::query_as(
+        "SELECT p.id, s.bid_validity_until::text FROM oe_solicitation s \
+         LEFT JOIN oe_projects_project p ON p.id = s.project_id WHERE s.id = $1",
+    )
+    .bind(&new.solicitation)
+    .fetch_optional(change.db())
+    .await?;
+    let (project, usual_validity) = pursuit.ok_or(REFUSED)?;
+    if let Some(project) = &project {
+        projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
+    }
+    let bid = new.bid.map(|number| Plain(number).to_string());
+    let face: Option<String> = match new.face {
+        Some(number) => Some(number.to_string()),
+        None => {
+            sqlx::query_scalar(FACE)
+                .bind(bid.as_deref())
+                .bind(places(&new.currency)?)
+                .bind(&new.solicitation)
+                .fetch_one(change.db())
+                .await?
+        }
+    };
+    let validity = new.validity.or(usual_validity);
+    let premium = new.premium.map(|number| Plain(number).to_string());
+    let reserved = new.reserved.map(|number| Plain(number).to_string());
+    let bond = new_id();
+    sqlx::query(
+        "INSERT INTO oe_pursuit_bond (id, created_at, updated_at, solicitation_id, reference, issuer, obligee, \
+         currency, bid_amount, face_amount, premium, premium_covers_payment_performance, reserved_amount, \
+         bid_validity_until, expiry_date, extensions, outcome, release_status, awarded_guarantee_ids, notes, \
+         created_by) SELECT $1, t, t, $2, $3, $4, $5, $6, $7::text::numeric, $8::text::numeric, \
+         $9::text::numeric, $10, $11::text::numeric, $12::text::date, $13::text::date, '[]'::json, 'pending', \
+         'held', '[]'::json, $14, $15 FROM clock_timestamp() t",
+    )
+    .bind(&bond)
+    .bind(&new.solicitation)
+    .bind(&new.reference)
+    .bind(&new.issuer)
+    .bind(&new.obligee)
+    .bind(&new.currency)
+    .bind(bid.as_deref())
+    .bind(face.as_deref())
+    .bind(premium.as_deref())
+    .bind(new.covers)
+    .bind(reserved.as_deref())
+    .bind(validity.as_deref())
+    .bind(new.expiry.as_deref())
+    .bind(&new.notes)
+    .bind(&user.id)
+    .execute(change.db())
+    .await?;
+    // The flags come from the row; the amounts are answered as they were sent, as Python does.
+    let mut row: Bond = sqlx::query_as(BOND).bind(&bond).fetch_one(change.db()).await.map_err(failed)?;
+    row.bid_amount = new.bid.map(|number| number.to_string());
+    row.face_amount = face;
+    row.premium = new.premium.map(|number| number.to_string());
+    row.reserved_amount = new.reserved.map(|number| number.to_string());
     let reply = Reply::json(&row)?.created();
     Ok(answer(change, reply))
 }
