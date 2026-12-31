@@ -82,12 +82,12 @@ pub struct Assign {
 
 impl Input for Assign {
     fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
-        if fields.get("company_contact_id", id)?.flatten().is_some() {
+        if fields.get("company_contact_id", id)?.optional().is_some() {
             return Err(Stop::Forward("a contact as the company, whose access rules are Python's"));
         }
         Ok(Self {
-            entity: fields.get("legal_entity_id", id)?.flatten(),
-            branch: fields.get("legal_entity_branch_id", id)?.flatten(),
+            entity: fields.get("legal_entity_id", id)?.optional(),
+            branch: fields.get("legal_entity_branch_id", id)?.optional(),
         })
     }
 }
