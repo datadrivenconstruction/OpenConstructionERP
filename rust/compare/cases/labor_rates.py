@@ -138,3 +138,31 @@ CASES += [
     drop("a template an assembly is priced with", YEN, 409, by="python"),
     drop("an unknown template removed", UNKNOWN, 404),
 ]
+
+
+def computed(name: str, body: dict, expect: int = 200, by: str = "rust") -> Case:
+    path = "/api/v1/labor-rates/compute"
+    return Case(name, path, method="POST", body=body, expect=expect, by=by, leaves={})
+
+
+ON_COSTS = [
+    {"label": " Lohnnebenkosten ", "value": "83.5"},
+    {"label": "Auslöse", "kind": "fixed", "value": 4.75},
+    {"label": "Abzug", "value": "-1.23456"},
+]
+GANG = [
+    {"trade": "Maurer", "count": 3, "all_in_rate": "48.125"},
+    {"trade": "Helfer", "count": 0, "all_in_rate": 30},
+    {"trade": "Polier", "all_in_rate": "61.00005"},
+]
+CASES += [
+    computed("nothing sent", {}),
+    computed("a wage with on-costs", {"base_wage": "22.50", "currency": "EUR", "components": ON_COSTS}),
+    computed("a wage in yen", {"base_wage": 2250.55, "currency": "jpy", "components": ON_COSTS}),
+    computed("a wage in dinars with a crew", {"base_wage": "3.1415", "currency": "KWD", "crew": GANG}),
+    computed("a crew without heads", {"crew": [{"trade": "Niemand", "count": 0}]}),
+    computed("a label missing", {"components": [{"value": "1"}]}, 422, "python"),
+    computed("a kind unknown", {"components": [{"label": "x", "kind": "other"}]}, 422, "python"),
+    computed("a long currency", {"currency": "EURO"}, 422, "python"),
+    computed("fewer than nobody", {"crew": [{"trade": "x", "count": -1}]}, 422, "python"),
+]

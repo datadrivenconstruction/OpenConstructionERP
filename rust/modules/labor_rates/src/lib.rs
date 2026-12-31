@@ -1,6 +1,7 @@
 //! Labour rates: the templates of a user with the rate they add up to, and one crew.
 mod write_more;
 
+mod compute;
 mod write;
 
 use std::collections::HashMap;
@@ -22,6 +23,14 @@ const READ: &str = "labor_rates.read";
 pub fn module() -> Module {
     let owned = Access::NoProject { permission: Some(READ), reason: "only the rows of the user are read" };
     write_more::declare(Module::new("labor_rates"))
+        .write_body(
+            "compute_rate",
+            Method::POST,
+            "/api/v1/labor-rates/compute",
+            Access::NoProject { permission: Some(READ), reason: "nothing is read or kept" },
+            State::On,
+            compute::compute,
+        )
         .get("list_templates", "/api/v1/labor-rates/templates/", Access::Permission(READ), State::On, list_templates)
         .get("get_template", "/api/v1/labor-rates/templates/{template_id}", owned, State::On, get_template)
         .get("get_crew", "/api/v1/labor-rates/crews/{crew_id}", owned, State::On, get_crew)
