@@ -427,3 +427,29 @@ CASES += [
     choose_mode("a sensor choice that is no text", {"mode": 1}, 422, by="python"),
     choose_mode("a sensor choice without the permission", {"mode": "off"}, 403, who="viewer"),
 ]
+
+
+def amend(name: str, body: Any, expect: int = 200, path: str = INCIDENTS + NULLS, **how: Any) -> Case:
+    how.setdefault("leaves", {f"UPDATE {INCIDENT}": 1} if expect == 200 else {})
+    how.setdefault("who", "lead")
+    return Case(f"change incident: {name}", path, method="PATCH", expect=expect, body=body, **how)
+
+
+BASE["PATCH /api/v1/safety/incidents/{incident_id}"] = INCIDENTS + NULLS
+BODY["PATCH /api/v1/safety/incidents/{incident_id}"] = {"status": "investigating"}
+CASES += [
+    amend("its texts", {"title": " Sturz ", "location": "Achse B", "root_cause": "Geländer fehlt"}),
+    amend("a location taken away", {"location": None}),
+    amend("the figures", {"severity": "major", "days_lost": 3, "reported_to_regulator": True}),
+    amend("its date and kind", {"incident_date": "2026-04-30", "incident_type": "injury"}),
+    amend("the records", {"metadata": {"man_hours_total": 1200}, "injured_person_details": {"role": "Maurer"}}),
+    amend("nothing", {}, leaves={}),
+    amend("a day to come", {"incident_date": "2999-01-01"}, 422, by="python"),
+    amend("a death called minor", {"treatment_type": "fatality", "severity": "minor"}, 422, by="python"),
+    amend("an unknown kind", {"incident_type": "theft"}, 422, by="python"),
+    amend("an unknown incident", {"title": "x"}, 404, INCIDENTS + UNKNOWN),
+    amend("of a foreign project", {"title": "x"}, 404, INCIDENTS + FOREIGN),
+    amend("without the permission", {"title": "x"}, 403, who="viewer"),
+    amend("by a stranger", {"title": "x"}, 404, who="stranger"),
+    amend("twice at once", {"status": "closed", "severity": "minor"}, together=2, leaves={f"UPDATE {INCIDENT}": 1}),
+]

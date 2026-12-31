@@ -1,17 +1,18 @@
-//! Deleting incidents and observations, and editing an observation. No history is kept of them. The one
+//! Deleting and editing incidents and observations. No history is kept of them. The one
 //! event is that of an observation whose risk becomes critical. Also what a sensor exceedance becomes.
 
 use http::StatusCode;
 use oe_core::{
     Change, Ctx, Event, Events, Fields, History, Input, Principal, Refusal, Reply, Rule, Stop, Update, Written,
-    body::{one_of, record, stripped, whole},
+    body::{flag, one_of, record, stripped, whole},
     json::{self, dumps},
     projects,
     stored::{Record, failed},
+    text::day,
 };
 use serde_json::{Value, json};
 
-use super::{OBSERVATION, Observation};
+use super::{INCIDENT, Incident, OBSERVATION, Observation};
 
 /// The highest risk score that is not critical yet.
 const TOLERABLE: i32 = 15;
@@ -209,5 +210,141 @@ pub(crate) async fn put_sensor_exceedance_setting(
         sqlx::query(STORE).bind(project).bind(dumps(&Value::Object(settings))).execute(change.db()).await?;
     }
     let reply = Reply::json(&json!({ "mode": mode }))?;
+    Ok(done(change, reply, silent()))
+}
+
+/// The fields of an incident a patch may name here. Corrective actions and the position stay
+/// Python's, and so does a `null` for anything but the three texts that may be empty.
+pub(crate) struct IncidentFields {
+    texts: [(&'static str, Option<String>); 6],
+    may_be_empty: [(&'static str, Option<Option<String>>); 3],
+    injured: Option<Record>,
+    days_lost: Option<i32>,
+    reported: Option<bool>,
+    metadata: Option<Record>,
+}
+
+/// A field that was sent with a value.
+fn filled<T>(sent: Option<Option<T>>) -> Result<Option<T>, Stop> {
+    sent.map(some).transpose()
+}
+
+impl Input for IncidentFields {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        const TYPES: &[&str] = &["injury", "near_miss", "property_damage", "environmental", "fire"];
+        const SEVERITY: &[&str] = &["minor", "moderate", "major", "severe", "critical"];
+        const TREATMENT: &[&str] = &["first_aid", "medical", "hospital", "fatality"];
+        const STATUS: &[&str] = &["reported", "investigating", "corrective_action", "closed"];
+        fields.only_known(&[
+            "title",
+            "incident_date",
+            "location",
+            "incident_type",
+            "severity",
+            "description",
+            "injured_person_details",
+            "treatment_type",
+            "days_lost",
+            "root_cause",
+            "reported_to_regulator",
+            "status",
+            "metadata",
+        ])?;
+        let date = |value: &Value| stripped(10, 10)(value).filter(|text| day(text).is_some());
+        let days = fields.get("days_lost", whole(0, 36_500))?.sent();
+        let days = filled(days)?.map(i32::try_from).transpose().map_err(|_| Stop::Forward("days out of range"))?;
+        Ok(Self {
+            texts: [
+                ("title", filled(fields.get("title", stripped(0, 500))?.sent())?),
+                ("incident_date", filled(fields.get("incident_date", date)?.sent())?),
+                ("incident_type", filled(fields.get("incident_type", choice(TYPES))?.sent())?),
+                ("severity", filled(fields.get("severity", choice(SEVERITY))?.sent())?),
+                ("description", filled(fields.get("description", stripped(1, 10_000))?.sent())?),
+                ("status", filled(fields.get("status", choice(STATUS))?.sent())?),
+            ],
+            may_be_empty: [
+                ("location", fields.get("location", stripped(0, 500))?.sent()),
+                ("treatment_type", fields.get("treatment_type", choice(TREATMENT))?.sent()),
+                ("root_cause", fields.get("root_cause", stripped(0, 5000))?.sent()),
+            ],
+            injured: filled(fields.get("injured_person_details", record)?.sent())?,
+            days_lost: days,
+            reported: filled(fields.get("reported_to_regulator", flag)?.sent())?,
+            metadata: filled(fields.get("metadata", record)?.sent())?,
+        })
+    }
+}
+
+pub(crate) async fn update_incident(
+    ctx: Ctx,
+    user: Principal,
+    fields: IncidentFields,
+    mut change: Change,
+) -> Result<Written, Stop> {
+    let id = ctx.id("incident_id")?;
+    let query = "SELECT project_id FROM oe_safety_incident WHERE id = $1 FOR UPDATE";
+    locked(&ctx, &user, &mut change, query, id, "Safety incident not found").await?;
+    let mut update = Update::new("oe_safety_incident");
+    // Whether a field the site rules read was sent; a date is only judged when it was.
+    let mut judged = false;
+    let mut date = None;
+    for (column, value) in fields.texts {
+        if let Some(value) = value {
+            judged |= !matches!(column, "title" | "description");
+            if column == "incident_date" {
+                date = Some(value.clone());
+            }
+            update.put(column, value, "");
+        }
+    }
+    for (column, value) in fields.may_be_empty {
+        if let Some(value) = value {
+            judged |= column != "location";
+            update.put(column, value, "");
+        }
+    }
+    if let Some(days) = fields.days_lost {
+        judged = true;
+        update.put("days_lost", days, "");
+    }
+    if let Some(reported) = fields.reported {
+        judged = true;
+        update.put("reported_to_regulator", reported, "");
+    }
+    if let Some(injured) = fields.injured {
+        update.put("injured_person_details", dumps(&Value::Object(injured)), "::text::json");
+    }
+    if let Some(patch) = fields.metadata {
+        let held: Option<String> = sqlx::query_scalar("SELECT metadata::text FROM oe_safety_incident WHERE id = $1")
+            .bind(id)
+            .fetch_one(change.db())
+            .await?;
+        let mut merged = match held.as_deref() {
+            None | Some("null") => serde_json::Map::new(),
+            Some(text) => json::record(text)?,
+        };
+        merged.extend(patch);
+        update.put("metadata", dumps(&Value::Object(merged)), "::text::json");
+    }
+    if update.changes() {
+        update.run(id, change.db()).await?;
+    }
+    if judged {
+        let refused: bool = sqlx::query_scalar(
+            "SELECT COALESCE($2::text::date > CURRENT_DATE, false) \
+                OR COALESCE(treatment_type = 'fatality' AND severity IN ('minor', 'moderate'), false) \
+                OR (days_lost > 0 AND incident_type IN ('near_miss', 'property_damage', 'environmental')) \
+               FROM oe_safety_incident WHERE id = $1",
+        )
+        .bind(id)
+        .bind(date)
+        .fetch_one(change.db())
+        .await?;
+        if refused {
+            return Err(Stop::Forward("an incident a site rule refuses"));
+        }
+    }
+    let row: Incident = sqlx::query_as(INCIDENT).bind(id).fetch_one(change.db()).await.map_err(failed)?;
+    let reply = Reply::json(&row)?;
     Ok(done(change, reply, silent()))
 }

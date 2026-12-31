@@ -37,6 +37,14 @@ pub fn module() -> Module {
             State::On,
             write::delete_incident,
         )
+        .write_body(
+            "update_incident",
+            Method::PATCH,
+            "/api/v1/safety/incidents/{incident_id}",
+            writing("safety.update"),
+            State::On,
+            write::update_incident,
+        )
         .write(
             "delete_observation",
             Method::DELETE,
