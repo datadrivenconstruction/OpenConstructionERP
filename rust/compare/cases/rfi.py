@@ -150,11 +150,12 @@ async def seed(world: World) -> None:
             id=type_id,
             project_id=world.projects["shared"],
             code=code,
-            name_i18n="{}",
+            name_i18n='{"de": "R\u00fcckfrage", "en": "Query"}' if code == "TQ" else "{}",
             description_i18n="{}",
             number_prefix=code,
             number_digits=4,
-            required_fields="[]",
+            default_response_days=7 if code == "TQ" else None,
+            required_fields='["discipline"]' if code == "TQ" else "[]",
             is_active=True,
             sort_order=0,
         )
@@ -386,6 +387,12 @@ CASES += [
     Case("the approval of no request", f"{LIST}{UNKNOWN}/route/", expect=404, by="python"),
 ]
 CASES += shipped.cases("/api/v1/rfi/types/presets/")
+CASES += [
+    Case("types of a project", TYPES + "?project_id={shared}", check=lambda body: body["total"] >= 3),
+    Case("types of a project with none of its own", TYPES + "?project_id={foreign}", who="ben"),
+    Case("types of someone else", TYPES + "?project_id={foreign}", expect=404),
+    Case("types without a project", TYPES, expect=422, by="python"),
+]
 
 GERMAN = {"Accept-Language": "de"}
 ROW = "oe_rfi_rfi"

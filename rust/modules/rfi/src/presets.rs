@@ -18,15 +18,15 @@ struct Preset {
 }
 
 #[derive(Deserialize)]
-struct Kind {
+pub struct Kind {
     code: String,
-    number_prefix: Option<String>,
-    number_digits: Option<i32>,
-    name_i18n: Option<Map<String, Value>>,
-    description_i18n: Option<Map<String, Value>>,
-    default_response_days: Option<i32>,
-    required_fields: Option<Vec<String>>,
-    sort_order: Option<i32>,
+    pub number_prefix: Option<String>,
+    pub number_digits: Option<i32>,
+    pub name_i18n: Option<Map<String, Value>>,
+    pub description_i18n: Option<Map<String, Value>>,
+    pub default_response_days: Option<i32>,
+    pub required_fields: Option<Vec<String>>,
+    pub sort_order: Option<i32>,
 }
 
 #[derive(Serialize)]
@@ -44,6 +44,13 @@ fn shipped(code: &str) -> Result<Option<Preset>, Stop> {
         }
     }
     Ok(None)
+}
+
+/// The `RFI` type of the general preset, which a project has before it loads a catalogue.
+pub fn default_type() -> Result<Kind, Stop> {
+    shipped("general_construction")?
+        .and_then(|preset| preset.types.into_iter().find(|kind| kind.code == "RFI"))
+        .ok_or(Stop::Forward("a preset without its request type"))
 }
 
 pub async fn load(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {
