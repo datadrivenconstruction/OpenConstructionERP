@@ -315,7 +315,8 @@ pub async fn create_epd(_: Ctx, user: Principal, new: NewEpd, mut change: Change
     row.gwp_b_total = new.b.map(amounted).transpose()?;
     row.gwp_c_total = new.c.map(amounted).transpose()?;
     row.gwp_d_credits = new.d.map(amounted).transpose()?;
-    created(change, &row)
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
+    Ok(done(change, reply))
 }
 
 pub struct EpdChange {
@@ -463,7 +464,8 @@ pub async fn create_factor(_: Ctx, _: Principal, new: NewFactor, mut change: Cha
     .await?;
     let mut row: MaterialCarbonFactorResponse = stored(&mut change, FACTOR, &id).await?;
     row.manual_override_factor = new.manual.map(amounted).transpose()?;
-    created(change, &row)
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
+    Ok(done(change, reply))
 }
 
 pub struct FactorChange {
@@ -582,7 +584,8 @@ pub async fn create_inventory(_: Ctx, user: Principal, new: NewInventory, mut ch
     .execute(change.db())
     .await?;
     let row: CarbonInventoryResponse = stored(&mut change, INVENTORY, &id).await?;
-    created(change, &row)
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
+    Ok(done(change, reply))
 }
 
 pub struct InventoryChange {
@@ -713,7 +716,8 @@ pub async fn create_target(_: Ctx, user: Principal, new: NewTarget, mut change: 
     let mut row: CarbonTargetResponse = stored(&mut change, TARGET_ROW, &id).await?;
     row.baseline_value = amounted(new.baseline)?;
     row.target_value = amounted(new.target)?;
-    created(change, &row)
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
+    Ok(done(change, reply))
 }
 
 pub struct TargetChange {
@@ -822,7 +826,8 @@ pub async fn create_report(_: Ctx, user: Principal, new: NewReport, mut change: 
     .execute(change.db())
     .await?;
     let row: SustainabilityReportResponse = stored(&mut change, REPORT_ROW, &id).await?;
-    created(change, &row)
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.ordered_as(&new.totals)?.created();
+    Ok(done(change, reply))
 }
 
 pub struct ReportChange {

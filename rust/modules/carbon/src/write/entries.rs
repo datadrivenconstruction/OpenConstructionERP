@@ -140,7 +140,8 @@ pub async fn create_embodied(ctx: Ctx, user: Principal, new: NewEmbodied, mut ch
     row.quantity = amounted(new.quantity)?;
     row.factor_value_used = amounted(new.factor_value)?;
     row.carbon_kg = amounted(carbon)?;
-    created(change, &row)
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
+    Ok(done(change, reply))
 }
 
 pub struct Bulk {
@@ -306,7 +307,8 @@ pub async fn create_scope1(ctx: Ctx, user: Principal, new: NewScope1, mut change
     row.litres_or_m3 = amounted(new.litres)?;
     row.emission_factor_kg_co2e_per_unit = amounted(new.factor)?;
     row.total_co2e_kg = amounted(total)?;
-    created(change, &row)
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
+    Ok(done(change, reply))
 }
 
 pub struct Scope1Change {
@@ -433,7 +435,8 @@ pub async fn create_scope2(ctx: Ctx, user: Principal, new: NewScope2, mut change
     row.kwh = amounted(new.kwh)?;
     row.emission_factor_kg_co2e_per_kwh = amounted(new.factor)?;
     row.total_co2e_kg = amounted(total)?;
-    created(change, &row)
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
+    Ok(done(change, reply))
 }
 
 pub struct Scope2Change {
@@ -556,7 +559,8 @@ pub async fn create_scope3(ctx: Ctx, user: Principal, new: NewScope3, mut change
     row.activity_data = amounted(new.activity)?;
     row.emission_factor = amounted(new.factor)?;
     row.total_co2e_kg = amounted(total)?;
-    created(change, &row)
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
+    Ok(done(change, reply))
 }
 
 pub struct Scope3Change {
