@@ -11,6 +11,7 @@ reads = [
     "backend/app/core/cost_scope.py",
     "backend/app/core/cost_types.py",
     "backend/app/core/document_locale.py",
+    "backend/app/modules/boq/models.py",
 ]
 
 [lints]

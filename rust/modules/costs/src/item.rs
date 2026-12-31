@@ -37,7 +37,9 @@ struct Row {
     updated: String,
 }
 
-const ITEM: &str = concat!(
+macro_rules! read_item {
+    ($($scope:tt)+) => {
+        concat!(
     "SELECT i.id, i.code, i.description, i.descriptions::text AS descriptions, i.unit, i.rate, i.currency, i.source, ",
     "i.classification::text AS classification, i.components::text AS components, i.tags::text AS tags, i.region, ",
     "i.mass_per_unit, i.mass_basis, i.catalog_id, i.is_active, i.metadata::text AS metadata, ",
@@ -48,11 +50,17 @@ const ITEM: &str = concat!(
     " AS created, ",
     moment!("i.updated_at"),
     " AS updated FROM oe_costs_item i WHERE i.id = $3 AND ",
-    oe_core::visible_costs!("i", "$1", "$2")
-);
+    $($scope)+
+)
+    };
+}
+
+const ITEM: &str = read_item!(oe_core::visible_costs!("i", "$1", "$2"));
+/// An item this request wrote. Python answers it as it is stored, without translating its codes.
+const FRESH: &str = read_item!("$1 = '' AND $2");
 
 #[derive(Serialize)]
-struct Item {
+pub struct Item {
     id: String,
     code: String,
     description: String,
@@ -143,7 +151,7 @@ fn buildup(components: &[Map<String, Value>], metadata: &Map<String, Value>) -> 
 }
 
 impl Item {
-    fn read(row: Row, words: &std::collections::HashMap<String, String>) -> Result<Self, Stop> {
+    fn read(row: Row, words: Option<&std::collections::HashMap<String, String>>) -> Result<Self, Stop> {
         if py_strip(&row.currency).is_empty() && row.region.as_ref().is_some_and(|region| !region.is_empty()) {
             return Err(Stop::Forward("a currency that Python takes from the region"));
         }
@@ -158,7 +166,9 @@ impl Item {
         let hazards = hazards_in(std::iter::once(row.description.as_str()).chain(named));
         let resource_type = resource_type(&classification)?;
         let buildup_rate = buildup(&components, &metadata)?;
-        words::localize(words, &mut classification, &mut metadata, &mut components);
+        if let Some(words) = words {
+            words::localize(words, &mut classification, &mut metadata, &mut components);
+        }
         Ok(Self {
             id: row.id,
             code: row.code,
@@ -196,7 +206,11 @@ pub async fn item(ctx: Ctx, user: Principal) -> Outcome {
     if row.of_others {
         return Err(Stop::Forward("an administrator reads a catalogue of somebody else"));
     }
-    Reply::json(&Item::read(row, words)?)
+    Reply::json(&Item::read(row, Some(words))?)
+}
+
+pub async fn fresh(db: &mut sqlx::PgConnection, id: &str) -> Result<Item, Stop> {
+    Item::read(sqlx::query_as(FRESH).bind("").bind(true).bind(id).fetch_one(db).await?, None)
 }
 
 #[cfg(test)]

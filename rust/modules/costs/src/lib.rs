@@ -7,6 +7,7 @@ mod item;
 mod jobs;
 mod number;
 mod rates;
+mod saved;
 mod usage;
 mod words;
 
@@ -51,6 +52,28 @@ pub fn module() -> Module {
             Access::NoProject { permission: Some("costs.update"), reason: "a catalogue belongs to a person" },
             State::On,
             catalogs::update,
+        )
+        .write_body(
+            "create_cost_item",
+            Method::POST,
+            "/api/v1/costs/",
+            Access::NoProject {
+                permission: Some("costs.create"),
+                reason: "the handler checks the owner of the catalogue",
+            },
+            State::On,
+            saved::create,
+        )
+        .write_body(
+            "create_cost_item_from_boq_position",
+            Method::POST,
+            "/api/v1/costs/from-boq-position/{position_id}/",
+            Access::NoProject {
+                permission: Some("costs.create"),
+                reason: "the handler checks the project of the line",
+            },
+            State::On,
+            saved::from_position,
         )
         .get("item", "/api/v1/costs/{item_id}", ITEM, State::On, item::item)
         .or_anonymous()

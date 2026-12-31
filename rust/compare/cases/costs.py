@@ -10,7 +10,7 @@ from typing import Any
 import shipped
 from kit import Case, Intended, Reader, World
 
-TABLES = ["oe_job_run", "oe_cost_item_usage", "oe_regional_indices", "oe_costs_item", "oe_costs_catalog"]
+TABLES = ["oe_boq_position", "oe_boq_boq", "oe_job_run", "oe_cost_item_usage", "oe_regional_indices", "oe_costs_item", "oe_costs_catalog"]
 COSTS = "/api/v1/costs"
 STATS = f"{COSTS}/regions/stats/"
 REGIONS = f"{COSTS}/regions/"
@@ -214,6 +214,27 @@ async def jobs(world: World) -> None:
         )
 
 
+async def lines(world: World) -> None:
+    """Lines of a bill to save as cost items."""
+    resources = [
+        {"name": " Beton ", "code": "B1", "type": "material", "unit": "m3", "quantity": 1.05, "unit_rate": "98.5"},
+        {"name": "Lohn", "quantity": "x", "unit_rate": None, "currency": " EUR "},
+        {"name": " "},
+        7,
+    ]
+    for project in ("mine", "foreign"):
+        await world.fill("oe_boq_boq", id=fixed(f"bill {project}"), project_id=world.projects[project], name="Rohbau")
+    for name, bill, values in (
+        ("priced", "mine", {"metadata": json.dumps({"resources": resources, "cost_item_region": " DE_BERLIN "})}),
+        ("plain", "mine", {"unit": " m2 ", "unit_rate": "n/a", "metadata": json.dumps({"currency": "CHF"})}),
+        ("section", "mine", {"unit": "Section"}),
+        ("below zero", "mine", {"unit_rate": "-1"}),
+        ("theirs", "foreign", {}),
+    ):
+        row = {"description": " Wand Süd ", "unit": "m3", "unit_rate": "185.50", "metadata": "{}", **values}
+        await world.fill("oe_boq_position", id=fixed(f"line {name}"), boq_id=fixed(f"bill {bill}"), **row)
+
+
 async def seed(world: World) -> None:
     await jobs(world)
     catalogs = {
@@ -240,6 +261,7 @@ async def seed(world: World) -> None:
     await details(world, catalogs)
     await items(world, "ANN_ONLY", 2, catalogs["ann"])
     await items(world, "BEN_ONLY", 1, catalogs["ben"])
+    await lines(world)
     # Statistics as a server that has been running for a while would have them.
     await world.db.execute("ANALYZE oe_costs_item")
 
@@ -622,3 +644,76 @@ CASES += [
     patched("as administrator", {"description": "seen"}, who="admin"),
     patched("as viewer", {"name": "x"}, 403, who="viewer"),
 ]
+
+
+# New items, sent in full or taken from a line of a bill.
+FROM_LINE = f"{COSTS}/from-boq-position/{{position_id}}/"
+_NEW = {"code": " NEW 1 ", "unit": " m2 ", "rate": "12.50", "currency": "EUR"}
+RECORDS |= {f"POST {FROM_LINE}": True}
+BASE |= {f"POST {FROM_LINE}": f"{COSTS}/from-boq-position/{fixed('line priced')}/"}
+BODY |= {f"POST {COSTS}/": _NEW, f"POST {FROM_LINE}": {}}
+_ADDED = {
+    "INSERT oe_costs_item": 1,
+    "INSERT oe_integrations_delivery": 1,
+    "UPDATE oe_integrations_delivery": 1,
+}
+_FULL = {
+    "description": " Stahl\u00adbeton ",
+    "descriptions": {"en": "Concrete", "de": "Beton"},
+    "rate": 1.005,
+    "currency": " chf ",
+    "source": "manual",
+    "classification": {"resource_type": "material", "din276": "330"},
+    "components": [{"name": "Beton", "factor": 1.5, "unit_rate": "10"}, {"name": "Lohn", "cost": 7, "quantity": ""}],
+    "tags": [" a ", ""],
+    "region": "DE_BERLIN",
+    "mass_per_unit": 44.7,
+    "mass_basis": " Tonne ",
+    "metadata": {"b": 1, "a": {"z": None}},
+    "x": 1,
+}
+
+
+def new_item(name: str, body: dict, expect: int = 201, **how) -> Case:  # noqa: ANN003
+    how.setdefault("leaves", _ADDED if expect == 201 else {})
+    return Case(f"new item: {name}", f"{COSTS}/", method="POST", body=_NEW | body, expect=expect, **how)
+
+
+def from_line(name: str, body: dict | None = None, expect: int = 201, **how) -> Case:  # noqa: ANN003
+    how.setdefault("leaves", _ADDED if expect == 201 else {})
+    path = f"{COSTS}/from-boq-position/{fixed(f'line {name}')}/"
+    return Case(f"from the line {name}: {sorted(body or {})}", path, method="POST", body=body or {}, expect=expect, **how)
+
+
+CASES += [
+    new_item("no more than needed", {}, check=lambda body: (body["code"], body["unit"]) == ("NEW 1", "m2")),
+    new_item("everything", _FULL, check=lambda body: body["buildup_rate"] == "22.00" and body["mass_basis"] == "t"),
+    new_item("in the own catalogue", {"currency": " ", "catalog_id": fixed("catalogue of ann")},
+             check=lambda body: body["currency"] == "EUR"),
+    new_item("in the catalogue of somebody else", {"catalog_id": fixed("catalogue of ben")}, 404),
+    new_item("in the catalogue of somebody else, administrator", {"catalog_id": fixed("catalogue of ben")},
+             who="admin"),
+    new_item("in no catalogue there is", {"catalog_id": fixed("nothing")}, 404),
+    new_item("no currency at all", {"currency": ""}),
+    new_item("the currency of its region", {"currency": "", "region": "DE_BERLIN"}, by="python"),
+    new_item("a code that is taken", {"code": "ITEM full", "region": "DE_BERLIN"}, 0, leaves=None),
+    new_item("twice", {}, again=409),
+    new_item("a rate below zero", {"rate": "-1"}, 422, by="python"),
+    new_item("a rate beyond reason", {"rate": "1000000000000001"}, 422, by="python"),
+    new_item("a blank code", {"code": " "}, 422, by="python"),
+    new_item("two words for one quantity", {"components": [{"factor": 1, "quantity": 2}]}, 422, by="python"),
+    new_item("another spelling of the kind", {"classification": {"resource_type": "Labour"}}, 0, by="python",
+             leaves=None),
+    new_item("a mass in another unit", {"mass_basis": "lb"}, 422, by="python"),
+    new_item("by a viewer", {}, 403, who="viewer"),
+    from_line("priced", check=lambda body: (body["region"], body["buildup_rate"]) == ("DE_BERLIN", "103.43")),
+    from_line("priced", {"code": " S-1 ", "region": " MINE ", "catalog_id": fixed("catalogue of ann")}),
+    from_line("priced", {"catalog_id": fixed("catalogue of ben")}, 404),
+    from_line("priced", again=409),
+    from_line("plain", check=lambda body: (body["currency"], body["rate"], body["region"]) == ("CHF", "0", "CUSTOM")),
+    from_line("section", expect=422),
+    from_line("below zero", expect=422),
+    from_line("theirs", expect=404, by="python"),
+    from_line("nowhere", expect=404),
+    from_line("priced", expect=403, who="viewer"),
+]  # fmt: skip
