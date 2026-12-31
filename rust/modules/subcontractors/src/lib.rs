@@ -23,6 +23,7 @@ mod eligibility;
 mod events;
 mod generated;
 mod office;
+mod owner_chain;
 mod papers;
 mod records;
 mod terms;
@@ -127,6 +128,13 @@ pub fn module() -> Module {
             by_id,
             State::On,
             list_agreement_changes,
+        )
+        .get(
+            "owner_change_chain",
+            "/api/v1/subcontractors/changes/by-owner-change/{owner_change_type}/{owner_change_id}",
+            by_id,
+            State::On,
+            owner_chain::owner_change_chain,
         )
         .get(
             "agreement_change_sov_lines",

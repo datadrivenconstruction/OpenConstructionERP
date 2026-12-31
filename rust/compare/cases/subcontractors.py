@@ -2228,3 +2228,14 @@ CASES += [
         leaves={},
     ),
 ]
+CHAIN = ROOT + "changes/by-owner-change/{}"
+CASES += [
+    Case("the chain of a variation order", CHAIN.format("variation_order/{vo}")),
+    Case("the chain of a variation of nothing", CHAIN.format("variation_order/{zero}")),
+    Case("the chain of a change order", CHAIN.format("change_order/{co}")),
+    Case(
+        "the chain of a change of somebody else", CHAIN.format("variation_order/{vo_far}"), who="stranger", expect=404
+    ),
+    Case("the chain of another kind", CHAIN.format("letter/{vo}"), expect=404, by="python"),
+    Case("the chain of an unknown order", CHAIN.format(f"change_order/{FIRM}"), expect=404, by="python"),
+]
