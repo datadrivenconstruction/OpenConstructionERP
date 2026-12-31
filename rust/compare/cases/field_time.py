@@ -113,6 +113,26 @@ async def seed(world: World) -> None:
     await sheet(11, id=OLD, date=date(2019, 1, 1), working_time_regime="unheard_of", created_at=START)
     await sheet(12, "foreign", id=FOREIGN)
 
+    paid = ID.format(8)
+    await world.add(
+        "oe_resources_resource",
+        id=paid,
+        code="FT-RATED",
+        name="Rated worker",
+        resource_type="person",
+        default_cost_rate=Decimal("42.1250"),
+        currency="EUR",
+        status="active",
+        notes="",
+        metadata="{}",
+    )
+    for at, meta, hours in ((30, {"source": "clock", "hours_rounding_increment": 0.5}, "7.8"), (31, {}, "1.005")):
+        counted = await sheet(at, "own", status="approved", metadata=json.dumps(meta))
+        await line(counted, hours, resource_id=paid)
+        await line(counted, "0.125", resource_id=WORKER)
+    long_days = await sheet(32, "company", status="approved", metadata=json.dumps({"overtime_daily_threshold": 8}))
+    await line(long_days, "9.5", resource_id=paid)
+
     fence = {"shape": "circle", "default_cost_code": "", "polygon": "[]", "supervisor_user_ids": "[]", "active": True}
     await world.add(
         FENCE,
@@ -354,6 +374,35 @@ CASES = [
 ]
 LARGE = [SHEETS + SHARED + "&limit=500"]
 CASES += shipped.cases("/api/v1/field-time/timesheets/working-time-regimes/")
+
+SUMMARY, COST = SHEETS + "summary/", ROOT + "clock/labour-cost/"
+CASES += [
+    Case("totals", SUMMARY + SHARED, check=lambda body: body["by_status"]["approved"] == 1),
+    Case(
+        "totals, two approved sheets",
+        SUMMARY + "?project_id={own}",
+        who="lead",
+        check=lambda body: body["total"] == 2 and body["overtime_hours"] == "0.00",
+    ),
+    Case("totals with a daily threshold", SUMMARY + "?project_id={company}", who="lead", by="python"),
+    *refused(SUMMARY + F),
+    Case("labour cost", COST + SHARED, check=lambda body: body["timesheets"] == 1),
+    Case(
+        "labour cost at rates",
+        COST + "?project_id={own}",
+        who="lead",
+        check=lambda body: body["timesheets"] == 2 and body["labour_cost"] != "0.00",
+    ),
+    Case(
+        "labour cost of one day",
+        COST + "?project_id={own}&date_from=2026-05-31&date_to=2026-05-31",
+        who="lead",
+        check=lambda body: body["timesheets"] == 1,
+    ),
+    Case("labour cost until long ago", COST + SHARED + "&date_to=2019-01-01", check=lambda b: b["timesheets"] == 0),
+    Case("labour cost from a day that is none", COST + SHARED + "&date_from=2026-02-30", expect=422, by="python"),
+    *refused(COST + F),
+]
 
 
 # The writes. Their records are made when the comparison reaches this module and taken away when it

@@ -13,7 +13,7 @@ use oe_core::{
     num::Num,
     projects,
     stored::{Fraction, Id, Record, Stored, failed},
-    text::is_id,
+    text::{is_id, py_strip},
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -37,6 +37,9 @@ pub fn module() -> Module {
             Access::Permission("field_time.read"),
         )
         .get("list_timesheets", "/api/v1/field-time/timesheets/", of_project, State::On, timesheets)
+        .get("get_summary", "/api/v1/field-time/timesheets/summary/", of_project, State::On, summary)
+        .get("clock_labour_cost", "/api/v1/field-time/clock/labour-cost/", of_project, State::On, labour_cost)
+        .reading(|ctx| ask::day(ctx, "date_from").and(ask::day(ctx, "date_to")).map(drop))
         .get("get_timesheet", "/api/v1/field-time/timesheets/{timesheet_id}/", by_id, State::On, timesheet)
         .get("list_geofences", "/api/v1/field-time/geofences/", of_project, State::On, geofences)
         .get("get_clock_settings", "/api/v1/field-time/clock/settings/", of_project, State::On, clock_settings)
@@ -399,6 +402,138 @@ async fn timesheet(ctx: Ctx, user: Principal) -> Outcome {
     let mut db = ctx.pool.acquire().await?;
     let sheet = answered(&mut db, vec![row]).await?.pop().ok_or(Stop::Forward("no timesheet"))?;
     Reply::json(&sheet)
+}
+
+// ── Totals ───────────────────────────────────────────────────────────────────
+
+#[derive(Serialize)]
+struct Totals {
+    total: i64,
+    by_status: std::collections::BTreeMap<String, i64>,
+    labour_hours: String,
+    plant_hours: String,
+    overtime_hours: String,
+}
+
+/// Approved sheets count, and a correction does not count again.
+const APPROVED: &str = "SELECT s.id, s.metadata::text AS metadata FROM oe_field_time_timesheet s \
+     WHERE s.project_id = $1 AND s.status = 'approved' AND s.reverses_id IS NULL";
+
+async fn summary(ctx: Ctx, _: Principal) -> Outcome {
+    let project = ctx.project()?;
+    let by_status: std::collections::BTreeMap<String, i64> = sqlx::query_as::<_, (String, i64)>(
+        "SELECT status, count(*) FROM oe_field_time_timesheet WHERE project_id = $1 GROUP BY status",
+    )
+    .bind(project)
+    .fetch_all(&ctx.pool)
+    .await
+    .map_err(failed)?
+    .into_iter()
+    .collect();
+    let sheets: Vec<(String, Stored<Record>)> =
+        sqlx::query_as(APPROVED).bind(project).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let ids: Vec<&str> = sheets.iter().map(|(id, _)| id.as_str()).collect();
+    let lines: Vec<Line> = sqlx::query_as(LINES).bind(&ids).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let mut of: std::collections::HashMap<String, Vec<Line>> = std::collections::HashMap::new();
+    for line in lines {
+        of.entry(line.timesheet_id.0.clone()).or_default().push(line);
+    }
+    let (mut labour, mut plant) = (Num::ZERO, Num::ZERO);
+    for (id, metadata) in &sheets {
+        if metadata.0.get("overtime_daily_threshold").is_some_and(|value| !value.is_null()) {
+            return Err(Stop::Forward("overtime is counted per worker and day by Python"));
+        }
+        let lines = of.remove(id).unwrap_or_default();
+        let (of_labour, of_plant) = rollup(&lines, increment(&metadata.0)?)?;
+        labour = labour.plus(of_labour)?;
+        plant = plant.plus(of_plant)?;
+    }
+    Reply::json(&Totals {
+        total: by_status.values().sum(),
+        by_status,
+        labour_hours: labour.round_even(2)?.to_string(),
+        plant_hours: plant.round_even(2)?.to_string(),
+        overtime_hours: Num::ZERO.round_even(2)?.to_string(),
+    })
+}
+
+#[derive(Serialize)]
+struct LabourCost<'a> {
+    project_id: &'a str,
+    date_from: Option<&'a str>,
+    date_to: Option<&'a str>,
+    labour_hours: String,
+    labour_cost: String,
+    currency: String,
+    timesheets: usize,
+    from_clock_hours: String,
+}
+
+async fn labour_cost(ctx: Ctx, _: Principal) -> Outcome {
+    ask::day(&ctx, "date_from")?;
+    ask::day(&ctx, "date_to")?;
+    let project = ctx.project()?;
+    let (from, to) = (ctx.query("date_from"), ctx.query("date_to"));
+    let sheets: Vec<(String, bool)> = sqlx::query_as(
+        "SELECT id, COALESCE(metadata->>'source' = 'clock', false) FROM oe_field_time_timesheet \
+          WHERE project_id = $1 AND status = 'approved' AND reverses_id IS NULL \
+            AND ($2::text IS NULL OR date >= $2::date) AND ($3::text IS NULL OR date <= $3::date)",
+    )
+    .bind(project)
+    .bind(from)
+    .bind(to)
+    .fetch_all(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    let ids: Vec<&str> = sheets.iter().map(|(id, _)| id.as_str()).collect();
+    let lines: Vec<(String, String, String)> = sqlx::query_as(
+        "SELECT timesheet_id, resource_id, hours::text FROM oe_field_time_line \
+          WHERE timesheet_id = ANY($1) AND resource_id IS NOT NULL",
+    )
+    .bind(&ids)
+    .fetch_all(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    let workers: Vec<&str> = lines.iter().map(|(_, worker, _)| worker.as_str()).collect();
+    let rates: std::collections::HashMap<String, String> = sqlx::query_as::<_, (String, String)>(
+        "SELECT id, COALESCE(default_cost_rate, 0)::text FROM oe_resources_resource WHERE id = ANY($1)",
+    )
+    .bind(&workers)
+    .fetch_all(&ctx.pool)
+    .await
+    .map_err(failed)?
+    .into_iter()
+    .collect();
+    let number = |text: &str| Num::read(text)?.ok_or(Stop::Forward("a stored number that is none"));
+    let clocked: std::collections::HashSet<&str> =
+        sheets.iter().filter(|(_, clock)| *clock).map(|(id, _)| id.as_str()).collect();
+    let (mut hours, mut cost, mut from_clock) = (Num::ZERO, Num::ZERO, Num::ZERO);
+    for (sheet, worker, worked) in &lines {
+        let worked = number(worked)?;
+        hours = hours.plus(worked)?;
+        if let Some(rate) = rates.get(worker) {
+            cost = cost.plus(worked.times(number(rate)?)?)?;
+        }
+        if clocked.contains(sheet.as_str()) {
+            from_clock = from_clock.plus(worked)?;
+        }
+    }
+    let currency: Option<String> =
+        sqlx::query_scalar("SELECT COALESCE(currency, '') FROM oe_projects_project WHERE id = $1")
+            .bind(project)
+            .fetch_optional(&ctx.pool)
+            .await
+            .map_err(failed)?;
+    Reply::json(&LabourCost {
+        project_id: project,
+        date_from: from,
+        date_to: to,
+        labour_hours: hours.round_even(2)?.to_string(),
+        labour_cost: cost.round_even(2)?.to_string(),
+        currency: py_strip(&currency.unwrap_or_default()).to_uppercase(),
+        timesheets: sheets.len(),
+        from_clock_hours: from_clock.round_even(2)?.to_string(),
+    })
 }
 
 // ── The time clock ───────────────────────────────────────────────────────────
