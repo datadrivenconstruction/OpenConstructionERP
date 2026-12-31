@@ -226,6 +226,15 @@ impl Num {
         self.quantize(places, false)
     }
 
+    /// `quantize(..., ROUND_DOWN)`.
+    pub fn round_down(self, places: u32) -> Result<Self, Stop> {
+        if self.scale <= places {
+            return self.quantize(places, false);
+        }
+        let unit = power(self.scale - places)?;
+        Ok(Self { digits: self.digits / unit, scale: places, ..self })
+    }
+
     /// `float(value)`.
     pub fn float(self) -> Result<f64, Stop> {
         Plain(self).to_string().parse().map_err(|_| TOO_LONG)

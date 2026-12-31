@@ -26,6 +26,7 @@ pub mod permissions;
 pub mod projects;
 pub mod records;
 pub mod registry;
+pub mod retention;
 pub mod room;
 pub mod rows;
 pub mod rules;
