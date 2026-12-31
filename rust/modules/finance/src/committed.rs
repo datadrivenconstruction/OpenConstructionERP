@@ -49,6 +49,7 @@ struct PayableRow {
     currency_code: String,
     net: Option<String>,
     gross: Option<String>,
+    retention: Option<String>,
     purchase_order_id: Option<String>,
     agreement_id: Option<String>,
     metadata: Option<String>,
@@ -63,6 +64,7 @@ pub(crate) struct Payable {
     currency: String,
     net: Num,
     gross: Num,
+    retention: Num,
     credit_note: bool,
     paid: Num,
 }
@@ -70,7 +72,7 @@ pub(crate) struct Payable {
 pub(crate) async fn payables(ctx: &Ctx, project: &str) -> Result<Vec<Payable>, Stop> {
     let rows: Vec<PayableRow> = sqlx::query_as(
         "SELECT i.id, i.status, i.currency_code, i.amount_subtotal::text AS net, i.amount_total::text AS gross, \
-         i.purchase_order_id, i.subcontract_agreement_id AS agreement_id, \
+         i.retention_amount::text AS retention, i.purchase_order_id, i.subcontract_agreement_id AS agreement_id, \
          i.metadata::text AS metadata, \
          COALESCE(sum(CASE WHEN p.is_refund THEN -p.amount::numeric ELSE p.amount::numeric END), 0)::text AS paid \
          FROM oe_finance_invoice i LEFT JOIN oe_finance_payment p ON p.invoice_id = i.id \
@@ -100,6 +102,7 @@ pub(crate) async fn payables(ctx: &Ctx, project: &str) -> Result<Vec<Payable>, S
             currency: row.currency_code.trim().to_uppercase(),
             net: dec(row.net.as_deref())?,
             gross: dec(row.gross.as_deref())?,
+            retention: dec(row.retention.as_deref())?,
             credit_note: is_credit_note(&metadata)?,
             paid: dec(Some(&row.paid))?,
             id: row.id,
