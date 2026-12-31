@@ -45,17 +45,22 @@ fn money(value: &serde_json::Value) -> Option<Num> {
 }
 
 #[derive(sqlx::FromRow)]
-struct StoredBudget {
+pub(crate) struct StoredBudget {
     project_id: String,
-    association_id: String,
-    status: String,
-    demand_frequency: String,
-    default_key_id: Option<String>,
+    pub(crate) association_id: String,
+    pub(crate) status: String,
+    pub(crate) demand_frequency: String,
+    pub(crate) default_key_id: Option<String>,
     notes: Option<String>,
 }
 
 /// The budget, locked, once the caller may open its project.
-async fn stored_budget(ctx: &Ctx, user: &Principal, change: &mut Change, budget: &str) -> Result<StoredBudget, Stop> {
+pub(crate) async fn stored_budget(
+    ctx: &Ctx,
+    user: &Principal,
+    change: &mut Change,
+    budget: &str,
+) -> Result<StoredBudget, Stop> {
     let row: Option<StoredBudget> = sqlx::query_as(
         "SELECT project_id, association_id, status, demand_frequency, default_key_id, notes \
          FROM oe_service_charges_budget WHERE id = $1 FOR UPDATE",
@@ -68,7 +73,7 @@ async fn stored_budget(ctx: &Ctx, user: &Principal, change: &mut Change, budget:
     Ok(row)
 }
 
-fn draft_only(status: &str) -> Result<(), Stop> {
+pub(crate) fn draft_only(status: &str) -> Result<(), Stop> {
     if status == "draft" {
         return Ok(());
     }

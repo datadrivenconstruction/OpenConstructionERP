@@ -153,7 +153,7 @@ async def seed(world: World) -> None:
             invoice_id=invoice,
             payer_contact_id=invoice,
         )
-    await world.add(
+    await world.fill(
         "oe_service_charges_reconciliation",
         budget_id=full,
         project_id=project,
@@ -292,6 +292,15 @@ async def arrive(world: World) -> None:
             amount=D("100.00"),
             key_id=ids["used_key_id"],
         )
+        # A key with a unit, so that the budget passes the rules and can be approved.
+        await world.add(
+            "oe_service_charges_key_line",
+            id=made(818 + number * 10),
+            key_id=ids["used_key_id"],
+            unit_ref="W 1",
+            unit_label="",
+            share=D("1"),
+        )
         for name, ident in ids.items():
             world.objects[f"{name}_{project}"] = ident
     # A budget that is approved, in an association of its own.
@@ -319,9 +328,102 @@ async def arrive(world: World) -> None:
         LINE, id=made(903), budget_id=made(902), category="W", description="", amount=D("1.00"), key_id=made(901)
     )
     world.objects.update(w_held=held, w_held_budget=made(902), w_held_line=made(903), w_held_key=made(901))
+    await settling(world)
+
+
+#: One association a number: a draft without lines, one to reconcile and one already posted.
+SETTLED = {"w_bare": 910, "w_year": 920, "w_posted": 930}
+
+
+async def settling(world: World) -> None:
+    for name, base in SETTLED.items():
+        await world.add(
+            ASSOCIATION,
+            id=made(base),
+            project_id=APART,
+            name=name,
+            currency="EUR",
+            registration="{}",
+            fiscal_year_start_month=4,
+        )
+        await world.add(KEY, id=made(base + 1), association_id=made(base), project_id=APART, name="W", method="equal")
+        for unit in (1, 2, 3):
+            await world.add(
+                "oe_service_charges_key_line",
+                id=made(base + 1 + unit),
+                key_id=made(base + 1),
+                unit_ref=f"W {unit}",
+                unit_label="",
+                share=D("1"),
+            )
+        await world.add(
+            BUDGET,
+            id=made(base + 5),
+            association_id=made(base),
+            project_id=APART,
+            year=2025,
+            status="draft" if name == "w_bare" else "approved",
+            demand_frequency="annual",
+            default_key_id=made(base + 1) if name == "w_year" else None,
+        )
+        if name != "w_bare":
+            await world.add(
+                LINE,
+                id=made(base + 6),
+                budget_id=made(base + 5),
+                category="W heat",
+                description="",
+                amount=D("100.00"),
+                key_id=made(base + 1),
+            )
+        world.objects[name] = made(base + 5)
+    await world.add(
+        "oe_service_charges_demand",
+        id=made(940),
+        budget_id=made(925),
+        project_id=APART,
+        unit_ref="W 9",
+        period=1,
+        issue_date=date(2025, 4, 1),
+        amount=D("100.00"),
+        currency="EUR",
+    )
+    # Inside the year, on its last day, after it, a draft and one the module raised itself.
+    for at, (day, status, amount, meta) in enumerate(
+        (
+            ("2025-04-01", "approved", "10.00", {"cost_category": "W heat"}),
+            ("2026-03-31", "paid", "0.05", {}),
+            ("2026-04-01", "paid", "99.00", {}),
+            ("2025-05-01", "draft", "99.00", {}),
+            ("2025-05-01", "paid", "99.00", {"source": "service_charges"}),
+        )
+    ):
+        await world.fill(
+            "oe_finance_invoice",
+            id=made(950 + at),
+            project_id=APART,
+            invoice_direction="payable",
+            invoice_number=f"W-{at}",
+            invoice_date=day,
+            status=status,
+            currency_code="EUR",
+            amount_subtotal=D(amount),
+            amount_total=D(amount),
+            metadata=json.dumps(meta),
+        )
+    await world.fill(
+        "oe_service_charges_reconciliation",
+        id=made(960),
+        budget_id=made(935),
+        project_id=APART,
+        status="posted",
+    )
 
 
 async def leave(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_finance_invoice WHERE id::text LIKE '5c000000-%'")
+    for name in SETTLED:
+        world.objects.pop(name, None)
     for table, column in ((BUDGET, "association_id"), (ASSOCIATION, "id")):
         await world.db.execute(f"DELETE FROM {table} WHERE {column}::text LIKE '5c000000-%'")
     for project in RECORD_PROJECTS:
@@ -338,6 +440,8 @@ NEW_LINE = ONE_BUDGET + "/lines"
 ONE_LINE = API + "budget-lines/{line_id}"
 ONE_ASSOCIATION = API + "{association_id}"
 NEW_BUDGET = ONE_ASSOCIATION + "/budgets"
+APPROVE = ONE_BUDGET + "/approve"
+COMPUTE = ONE_BUDGET + "/reconciliation/compute"
 RECORDS = {
     f"DELETE {ONE_KEY}": True,
     f"PATCH {ONE_BUDGET}": True,
@@ -347,6 +451,8 @@ RECORDS = {
     f"DELETE {ONE_LINE}": True,
     f"DELETE {ONE_ASSOCIATION}": True,
     f"POST {NEW_BUDGET}": True,
+    f"POST {APPROVE}": True,
+    f"POST {COMPUTE}": True,
 }
 BODY = {
     f"PATCH {ONE_BUDGET}": {"notes": "W note"},
@@ -505,6 +611,38 @@ WRITES = [
     new_budget("plan twice", again=409),
     new_budget("plan four at once", 0, together=4, statuses=(201, 409)),
     send("plan for an unknown association", "POST", API + "{nowhere}/budgets", 404, body={"year": 2031}, by="python"),
+]
+
+
+
+def of_budget(path: str, budget: str) -> str:
+    return path.replace("{budget_id}", "{" + budget + "}")
+
+
+GERMAN = {"Accept-Language": "de"}
+WRITES += [
+    send("approve a budget", "POST", of(APPROVE), check=lambda b: b["status"] == "approved"),
+    send("approve a budget twice", "POST", of(APPROVE), again=409),
+    send("approve a budget four at once", "POST", of(APPROVE), 0, together=4, statuses=(200, 409)),
+    send("approve an approved budget", "POST", of_budget(APPROVE, "w_held_budget"), 409),
+    send("approve an approved budget, German", "POST", of_budget(APPROVE, "w_held_budget"), 409, headers=GERMAN),
+    send("approve a budget without lines", "POST", of_budget(APPROVE, "w_bare"), 422),
+    send("approve an unknown budget", "POST", of_budget(APPROVE, "nowhere"), 404, by="python"),
+    send("approve without the right", "POST", of(APPROVE), 403, who="viewer"),
+    send(
+        "reconcile a year",
+        "POST",
+        of_budget(COMPUTE, "w_year"),
+        check=lambda b: b["total_actual"] == "10.05" and b["total_demanded"] == "100.00",
+    ),
+    send("reconcile a year twice", "POST", of_budget(COMPUTE, "w_year"), again=200),
+    send("reconcile a year four at once", "POST", of_budget(COMPUTE, "w_year"), 0, together=4, statuses=(200,)),
+    send("reconcile a year without costs", "POST", of_budget(COMPUTE, "w_held_budget")),
+    send("reconcile a draft", "POST", of(COMPUTE), 409),
+    send("reconcile a draft, German", "POST", of(COMPUTE), 409, headers=GERMAN),
+    send("reconcile a posted year", "POST", of_budget(COMPUTE, "w_posted"), 409),
+    send("reconcile an unknown budget", "POST", of_budget(COMPUTE, "nowhere"), 404, by="python"),
+    send("reconcile without the right", "POST", of_budget(COMPUTE, "w_year"), 403, who="viewer"),
 ]
 
 CASES += WRITES

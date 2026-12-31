@@ -1,8 +1,10 @@
 //! Service charges: associations, keys, budgets, demands and reconciliations as stored, and the
 //! charge of every unit, the rule check of an association, and the changes to budgets and their lines.
-//! The export and the writes that run the rules or raise invoices stay in Python.
+//! Budgets are approved and reconciliations computed here; the export, the keys that run the rules
+//! and whatever raises invoices stay in Python.
 
 mod check;
+mod settle;
 mod split;
 
 use http::Method;
@@ -58,6 +60,22 @@ pub fn module() -> Module {
             changing,
             State::On,
             write::update_budget,
+        )
+        .write(
+            "approve_budget",
+            Method::POST,
+            "/api/v1/service-charges/budgets/{budget_id}/approve",
+            of_record("service_charges.approve"),
+            State::On,
+            settle::approve_budget,
+        )
+        .write(
+            "compute_reconciliation",
+            Method::POST,
+            "/api/v1/service-charges/budgets/{budget_id}/reconciliation/compute",
+            changing,
+            State::On,
+            settle::compute_reconciliation,
         )
         .write(
             "delete_budget",

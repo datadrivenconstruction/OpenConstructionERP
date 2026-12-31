@@ -9,7 +9,7 @@ use sqlx::FromRow;
 use crate::owned;
 
 /// The sum of the shares of each key, and whether there are none, a negative one or a zero one.
-const KEYS: &str = "\
+pub(crate) const KEYS: &str = "\
     SELECT k.id, k.name, k.method, COALESCE(sum(l.share), 0)::text AS total, \
            count(l.id) > 0 AS filled, COALESCE(bool_and(l.share >= 0), false) AS not_negative, \
            COALESCE(bool_and(l.share > 0), false) AS positive, \
@@ -17,15 +17,15 @@ const KEYS: &str = "\
       FROM oe_service_charges_key k LEFT JOIN oe_service_charges_key_line l ON l.key_id = k.id \
      WHERE k.association_id = $1 GROUP BY k.id ORDER BY k.name";
 
-const TWICE: &str = "\
+pub(crate) const TWICE: &str = "\
     SELECT year FROM oe_service_charges_budget WHERE association_id = $1 \
      GROUP BY year HAVING count(*) > 1 ORDER BY year";
 
-const COMPANY: &str = "SELECT functional_currency FROM oe_legal_entities_entity WHERE id = $1";
+pub(crate) const COMPANY: &str = "SELECT functional_currency FROM oe_legal_entities_entity WHERE id = $1";
 
 #[derive(FromRow)]
-struct Key {
-    id: String,
+pub(crate) struct Key {
+    pub(crate) id: String,
     name: String,
     method: String,
     total: String,
@@ -45,7 +45,7 @@ impl Key {
         }
     }
 
-    fn passes(&self) -> bool {
+    pub(crate) fn passes(&self) -> bool {
         self.filled
             && self.not_negative
             && match self.method.as_str() {
