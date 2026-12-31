@@ -1620,6 +1620,7 @@ async def drafted(world: World) -> None:
         amount=Decimal("300.00"),
         currency_code="CHF",
         is_refund=False,
+        idempotency_key="H-0",
     )
     await world.fill(
         RUN,
@@ -2023,6 +2024,11 @@ def held(name: str, at: int, sent: dict[str, Any], rows: int = 1, **how: Any) ->
     return Case(f"held back: {name}", path, method="POST", body=body, leaves=leaves, **how)
 
 
+async def withdrawn(world: World) -> None:
+    await open_books(world)
+    await world.db.execute("UPDATE oe_finance_invoice SET status = 'cancelled' WHERE id = $1", PAYABLES[0])
+
+
 def not_held(name: str, sent: dict[str, Any], expect: int, **how: Any) -> Case:
     return held(name, 0, sent, rows=0, expect=expect, by="python", **how)
 
@@ -2044,7 +2050,11 @@ CASES += [
         expect=201,
         again=409,
     ),
-    not_held("another currency", {"amount": "1", "currency_code": "EUR"}, 422),
+    held("a day there is not", 0, {"payment_date": "2026-02-31", "amount": "1"}),
+    held("the key of an earlier payment", 0, {"amount": "7", "idempotency_key": "H-0"}, rows=0),
+    held("the key of another invoice", 1, {"amount": "1", "idempotency_key": "H-0"}, rows=0, expect=409),
+    held("a cancelled invoice", 0, {"amount": "1"}, rows=0, expect=409, before=withdrawn),
+    held("another currency", 0, {"amount": "1", "currency_code": "EUR"}, rows=0, expect=422),
     not_held("nothing", {"amount": "0"}, 409),
     not_held("a negative amount", {"amount": "-1"}, 422),
     not_held("by an editor", {"amount": "1"}, 403, who="ann"),
