@@ -2,6 +2,7 @@
 
 use std::collections::HashSet;
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, projects,
     stored::{Id, failed},
@@ -9,7 +10,11 @@ use oe_core::{
 };
 use serde::Serialize;
 
+mod confirm;
 mod write;
+
+/// The rule set of `validators.py`, which `findings` repeats.
+const RULES: &str = "lessons_learned";
 
 #[must_use]
 pub fn module() -> Module {
@@ -17,9 +22,21 @@ pub fn module() -> Module {
         permission: Some("lessons_learned.read"),
         reason: "the handler checks the project when one is named",
     };
+    let one = Access::NoProject {
+        permission: Some("lessons_learned.confirm"),
+        reason: "the handler checks the project of the lesson",
+    };
     let module = Module::new("lessons_learned")
         .get("list_lessons", "/api/v1/lessons-learned/", read, State::On, list_lessons)
-        .get("seen_on_past_projects", "/api/v1/lessons-learned/seen", read, State::On, seen);
+        .get("seen_on_past_projects", "/api/v1/lessons-learned/seen", read, State::On, seen)
+        .write(
+            "confirm_lesson",
+            Method::POST,
+            "/api/v1/lessons-learned/{lesson_id}/confirm",
+            one,
+            State::On,
+            confirm::confirm,
+        );
     write::routes(module)
 }
 
@@ -73,6 +90,7 @@ macro_rules! lessons {
         )
     };
 }
+pub(crate) use lessons;
 
 #[derive(Serialize)]
 struct Finding {
@@ -121,6 +139,26 @@ fn findings(row: &Row) -> Vec<Finding> {
         });
     }
     out
+}
+
+fn shown(row: Row) -> Lesson {
+    let findings = findings(&row);
+    Lesson {
+        id: row.id,
+        project_id: row.project_id,
+        title: row.title,
+        description: row.description,
+        recommendation: row.recommendation,
+        trade: row.trade,
+        cost_code: row.cost_code,
+        risk_category: row.risk_category,
+        impact: row.impact,
+        status: row.status,
+        confirmed_by: row.confirmed_by,
+        confirmed_at: row.confirmed_at,
+        created_at: row.created_at,
+        findings,
+    }
 }
 
 fn known(row: &Row) -> Result<(), Stop> {
@@ -176,27 +214,11 @@ async fn list_lessons(ctx: Ctx, user: Principal) -> Outcome {
     .fetch_all(&ctx.pool)
     .await
     .map_err(failed)?;
-    ctx.state.runs_as_shipped("lessons_learned")?;
+    ctx.state.runs_as_shipped(RULES)?;
     let mut items = Vec::with_capacity(rows.len());
     for row in rows {
         known(&row)?;
-        let findings = findings(&row);
-        items.push(Lesson {
-            id: row.id,
-            project_id: row.project_id,
-            title: row.title,
-            description: row.description,
-            recommendation: row.recommendation,
-            trade: row.trade,
-            cost_code: row.cost_code,
-            risk_category: row.risk_category,
-            impact: row.impact,
-            status: row.status,
-            confirmed_by: row.confirmed_by,
-            confirmed_at: row.confirmed_at,
-            created_at: row.created_at,
-            findings,
-        });
+        items.push(shown(row));
     }
     Reply::json(&Lessons { items, total, offset, limit })
 }

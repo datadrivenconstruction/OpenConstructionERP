@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from kit import Case, World, changed_rules
 
@@ -22,13 +23,17 @@ async def seed(world: World) -> None:
         ("foreign", "Fremd", "x", "y", "roofing", "330", "weather", "medium", "confirmed"),
         ("shared", "  ", "", "", "", "  ", "", "medium", "draft"),
         ("own", "Own", "d", "", "", "4 00", "ground", "medium", "confirmed"),
+        ("shared", "Kranstandort", "too far", "plan it early", "", "310", "", "high", "draft"),
+        ("shared", "Estrich", "wet", " ", "Screed", "", "", "low", "draft"),
+        ("foreign", "Fremd, offen", "x", "y", "roofing", "", "", "low", "draft"),
     ]
     for at, (project, title, text, advice, trade, code, risk, impact, status) in enumerate(rows):
         await world.add(
             "oe_lessons_learned_lesson", id=ID.format(at), project_id=world.projects[project], title=title,
             description=text, recommendation=advice, trade=trade, cost_code=code, risk_category=risk,
             impact=impact, status=status, confirmed_by=world.people["ann"] if status == "confirmed" else None,
-            confirmed_at=START if status == "confirmed" else None, created_at=START + timedelta(minutes=at),
+            confirmed_at=START if status == "confirmed" else None,
+            created_at=START + timedelta(minutes=at if at < 5 else -at),
         )  # fmt: skip
 
 
@@ -41,7 +46,7 @@ LISTS = [API, f"{API}?status=confirmed", SEEN, f"{SEEN}?trade=ROOFING", f"{SEEN}
 
 CASES = [
     *[Case(f"{path} as {who}", path, who=who) for path in LISTS for who in ("ann", "stranger", "lead", "admin")],
-    Case("one project", f"{API}?project_id={{shared}}", check=lambda body: body["total"] == 2),
+    Case("one project", f"{API}?project_id={{shared}}", check=lambda body: body["total"] == 4),
     Case(
         "a draft lists what it lacks", f"{API}?status=draft", check=lambda body: len(body["items"][0]["findings"]) == 3
     ),
@@ -94,3 +99,24 @@ CASES += [
 ]
 
 CASES += changed_rules("lessons_learned", f"{API}?status=draft")
+CONFIRM = API + "{lesson_id}/confirm"
+RECORDS = {"POST " + CONFIRM: "draft"}
+
+
+def confirmed(name: str, at: int, **how: Any) -> Case:
+    return Case(name, f"{API}{ID.format(at)}/confirm", method="POST", **{"who": "manager", **how})
+
+
+ONCE = {"UPDATE oe_lessons_learned_lesson": 1}
+CASES += [
+    confirmed("a lesson confirmed", 5, leaves=ONCE, again=200, check=lambda b: b["confirmed_at"] and not b["findings"]),
+    confirmed(
+        "a lesson without advice confirmed", 6, leaves=ONCE, check=lambda b: b["findings"][0]["severity"] == "warning"
+    ),
+    confirmed("a confirmed lesson confirmed", 0, leaves={}, check=lambda b: b["confirmed_at"].startswith("2026-03-01")),
+    confirmed("an incomplete lesson confirmed", 3, expect=422, leaves={}),
+    confirmed("a lesson confirmed without the right", 5, who="viewer", expect=403, leaves={}),
+    confirmed("a lesson confirmed from outside", 5, who="stranger", expect=404, leaves={}),
+    confirmed("a foreign lesson confirmed", 7, expect=404, leaves={}),
+    confirmed("no lesson confirmed", 99, expect=404, leaves={}),
+]
