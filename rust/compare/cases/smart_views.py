@@ -122,3 +122,63 @@ CASES = [
         )
     ),
 ]
+
+
+BODY = {
+    "POST " + ROOT: {"name": "Neu", "scope_id": "{case_me}"},
+    "POST " + ROOT + "presets/{preset_id}/install": {"scope_type": "user", "scope_id": "{case_me}"},
+    "PUT " + ROOT + "{view_id}": {"name": "Umbenannt"},
+}
+INSTALL = ROOT + "presets/walls_by_fire_rating/install"
+ON_MINE = {"scope_type": "project", "scope_id": "{mine}"}
+
+
+def post(name: str, path: str, body: dict | None, expect: int = 200, method: str = "POST", **how) -> Case:
+    # leaves=None: the rows of the subscribers
+    return Case(name, path, method=method, body=body, expect=expect, leaves=None, **how)
+
+
+CASES += [
+    post(
+        "a new view of a project, every field",
+        ROOT,
+        ON_MINE
+        | {
+            "name": " Brandschutz ",
+            "description": "Ü",
+            "folder": "  ",
+            "default_action": "hide_all",
+            "rules": [
+                {
+                    "id": "a",
+                    "selector": {"property": "P", "operator": "eq", "value": {"zz": 1, "a": 2}},
+                    "action": "color",
+                    "action_args": {"color_by_property": "FireRating", "opacity": 1},
+                }
+            ],
+        },
+        201,
+    ),
+    post("a new view on a federation", ROOT, {"name": "F", "scope_type": "federation", "scope_id": FEDERATION}, 201),
+    post("a new view of another user", ROOT, {"name": "F", "scope_id": OF_BEN}, 403, by="python"),
+    post(
+        "a new view on a foreign project",
+        ROOT,
+        {"name": "F", "scope_type": "project", "scope_id": "{foreign}"},
+        403,
+        by="python",
+    ),
+    post("a new view without a name", ROOT, ON_MINE, 422, by="python"),
+    post("a preset", INSTALL, ON_MINE, 201),
+    post("a preset of three rules", ROOT + "presets/mep_by_discipline/install", ON_MINE, 201),
+    post("a preset that is not there", ROOT + "presets/nothing/install", ON_MINE, 404, by="python"),
+    post("a preset on a foreign project", INSTALL, ON_MINE | {"scope_id": "{foreign}"}, 403, by="python"),
+    post("change every field", ROOT + OWN, {"name": "N", "description": "", "folder": "", "rules": []}, method="PUT"),
+    post("change nothing", ROOT + OWN, {}, method="PUT"),
+    post("change to what is there", ROOT + OWN, {"name": "View", "folder": "Brandschutz"}, method="PUT"),
+    post("change the view of another author", ROOT + PROJECT, {"name": "N"}, 403, method="PUT", by="python"),
+    post("change a view of another user", ROOT + OF_BEN, {"name": "N"}, 404, method="PUT", by="python"),
+    post("delete a shared view", ROOT + OWN, None, 204, method="DELETE", again=404),
+    post("delete the view of another author", ROOT + PROJECT, None, 403, method="DELETE", by="python"),
+    post("delete no view", ROOT + "{nothing}", None, 404, method="DELETE", by="python"),
+]
