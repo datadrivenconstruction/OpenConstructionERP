@@ -52,6 +52,8 @@ use crate::{
 
 /// Says which server answered, when `OE_RUST_MARK=1`.
 pub const MARK: &str = "x-oe-served-by";
+/// Says why Python answered a route of this server, with the mark above.
+const REASON: &str = "x-oe-forwarded-because";
 const SLOW: Duration = Duration::from_millis(500);
 /// The longest body of a write that is read here. It is held in memory until the write is done.
 const LONGEST_BODY: usize = 256 * 1024;
@@ -376,7 +378,13 @@ async fn handle(app: Arc<App>, index: usize, peer: IpAddr, request: Request) -> 
         Err(reason) => {
             tracing::debug!(route = app.table.entries[index].route.path, reason, "forwarded");
             let body = sent.map_or(body, Body::from);
-            proxy::forward(&app, peer, Request::from_parts(head, body)).await
+            let mut response = proxy::forward(&app, peer, Request::from_parts(head, body)).await;
+            if app.settings.mark
+                && let Ok(reason) = HeaderValue::from_str(reason)
+            {
+                response.headers_mut().insert(REASON, reason);
+            }
+            response
         }
     }
 }
