@@ -58,7 +58,6 @@ fn product(left: Num, right: Num) -> Result<Num, Stop> {
 
 pub struct NewEmbodied {
     quality: String,
-    inventory: String,
     element_ref: Option<String>,
     element: Option<String>,
     description: String,
@@ -74,9 +73,10 @@ pub struct NewEmbodied {
 }
 
 fn new_embodied(fields: &Fields) -> Result<NewEmbodied, Stop> {
+    // The path names the inventory; the body must hold one all the same.
+    fields.get("inventory_id", id)?.required()?;
     Ok(NewEmbodied {
         quality: fields.get("data_quality", word(&QUALITIES))?.or("calculated".into())?,
-        inventory: fields.get("inventory_id", id)?.required()?,
         element_ref: fields.get("element_ref", text(0, 255))?.optional(),
         element: fields.get("element_id", id)?.optional(),
         description: fields.get("description", text(0, 10_000))?.or(String::new())?,
