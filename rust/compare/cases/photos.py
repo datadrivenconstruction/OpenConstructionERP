@@ -112,6 +112,11 @@ async def arrive(world: World) -> None:
             PHOTO, **held(world, name), project_id=project, filename=f"{name}.jpg", file_path=name, tags='["B\\u00fcro"]', metadata="{}",
             created_at=AT,
         )  # fmt: skip
+    await world.db.execute(
+        f"UPDATE {PHOTO} SET gps_lat = 52.52000665, gps_lon = 13.404954, taken_at = $2 WHERE id = $1",
+        world.objects["photo_id"],
+        AT,
+    )
     for name, project in (("sheet", APART), ("far_sheet", world.projects["foreign"])):
         world.objects[name] = await world.fill(DOCUMENT, project_id=project, name=name, file_path=name)
     world.objects["album_id"] = await world.fill(
@@ -266,4 +271,31 @@ CASES += [
     Case("unlink twice", UNLINK, method="DELETE", expect=204, again=404),
     Case("unlink nothing", UNLINK.replace("=t1", "=t2"), method="DELETE", expect=404, leaves={}, by="python"),
     Case("unlink, a viewer", UNLINK, method="DELETE", expect=403, who="viewer", leaves={}),
+]
+
+GALLERY = API + "/?project_id=" + APART
+TIMELINE = API + "/timeline/?project_id=" + APART
+MAP = API + "/map/?project_id=" + APART
+
+CASES += [
+    Case("the gallery", GALLERY),
+    Case("the gallery, one a page", GALLERY + "&limit=1"),
+    Case("the gallery, by name", GALLERY + "&q=SECOND"),
+    Case("the gallery, by tag", GALLERY + "&tag=zz"),
+    Case("the gallery, by target", GALLERY + "&target_kind=punch_item&target_id=t1"),
+    Case("the gallery, by album", GALLERY + "&album=" + ID.format(22)),
+    Case("the gallery, without a position", GALLERY + "&has_gps=false&include_archived=true"),
+    Case("the gallery, between moments", GALLERY + "&from=2026-03-01T00:00:00Z&to=2026-03-03T00:00:00Z"),
+    Case(
+        "the gallery, past a cursor",
+        GALLERY
+        + "&cursor=eyJ0IjoiMjAyNi0wMy0wMlQwNzowMDowMC4zNDAwMDArMDA6MDAiLCJpIjoiZjA3MDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDk5In0",
+    ),
+    Case("the gallery, a broken cursor", GALLERY + "&cursor=!!", by="python"),
+    Case("the gallery, another source", GALLERY + "&source=nowhere", expect=422, by="python"),
+    Case("the gallery, a foreign project", API + "/?project_id={foreign}", expect=404, who="stranger"),
+    Case("the timeline", TIMELINE),
+    Case("the timeline, past the end", TIMELINE + "&offset=9"),
+    Case("the map", MAP),
+    Case("the map of one source", MAP + "&source=punchlist"),
 ]

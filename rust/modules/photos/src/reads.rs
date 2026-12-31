@@ -13,6 +13,7 @@ use oe_core::{
 use serde::Serialize;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
+use std::collections::HashMap;
 
 const READ: Option<&str> = Some("photos.read");
 const EDIT: Option<&str> = Some("photos.edit");
@@ -159,8 +160,9 @@ struct Link {
 }
 
 /// The photos of these ids, in this order, as `with_links` of Python writes them.
-async fn photos(db: &mut PgConnection, ids: &[String]) -> Result<Vec<Value>, Stop> {
-    let mut rows: Vec<Photo> = sqlx::query_as(PHOTOS).bind(ids).fetch_all(&mut *db).await.map_err(failed)?;
+pub(crate) async fn photos(db: &mut PgConnection, ids: &[String]) -> Result<Vec<Value>, Stop> {
+    let rows: Vec<Photo> = sqlx::query_as(PHOTOS).bind(ids).fetch_all(&mut *db).await.map_err(failed)?;
+    let mut rows: HashMap<String, Photo> = rows.into_iter().map(|row| (row.id.clone(), row)).collect();
     let links: Vec<Link> = sqlx::query_as(concat!(
         "SELECT id::text AS id, photo_id::text AS photo_id, target_kind, target_id, created_by, ",
         moment!("created_at"),
@@ -180,8 +182,7 @@ async fn photos(db: &mut PgConnection, ids: &[String]) -> Result<Vec<Value>, Sto
             .await?;
     let mut out = Vec::with_capacity(ids.len());
     for wanted in ids {
-        let at = rows.iter().position(|row| &row.id == wanted).ok_or(ABSENT)?;
-        let row = rows.swap_remove(at);
+        let row = rows.remove(wanted).ok_or(ABSENT)?;
         let albums: Vec<&String> = held.iter().filter(|(photo, _)| photo == wanted).map(|(_, album)| album).collect();
         if albums.len() > 1 {
             return Err(Stop::Forward("a photo in several albums"));
