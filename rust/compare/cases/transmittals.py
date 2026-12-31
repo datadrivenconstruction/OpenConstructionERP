@@ -27,7 +27,9 @@ DRAFT, ISSUED, THEIRS, COMPANY, DOCUMENT, THERE, LOCKED = (WRITTEN.format(i) for
 
 
 async def seed(world: World) -> None:
-    for key, project, number in ((FULL, "shared", "TM-001"), (BARE, "shared", "TM-002"), (FOREIGN, "foreign", "X-1")):
+    for second, (key, project, number) in enumerate(
+        ((FULL, "shared", "TM-001"), (BARE, "shared", "TM-002"), (FOREIGN, "foreign", "X-1"))
+    ):
         await world.add(
             PREFIX + "transmittal",
             id=key,
@@ -41,7 +43,7 @@ async def seed(world: World) -> None:
             sender_org_id=UNKNOWN if key == FULL else None,
             created_by=world.people["ann"] if key == FULL else None,
             metadata=json.dumps({"z": 1.5, "a": "Ü"}) if key == FULL else "{}",
-            created_at=START,
+            created_at=START + timedelta(seconds=second),
             updated_at=START + timedelta(days=1, microseconds=10),
         )
     for name, acknowledged in (("Büro Süd", START + timedelta(hours=2, microseconds=300)), (None, None)):
@@ -126,6 +128,19 @@ CASES = [
     Case("a transmittal, a role without the permission", ROOT + FULL, who="nobody", expect=403),
     Case("a transmittal, unknown", ROOT + UNKNOWN, expect=404, by="python"),
     Case("a transmittal, an id that is none", ROOT + "nothing", expect=400, by="python"),
+]
+
+SHARED = ROOT + "?project_id={shared}"
+CASES += [
+    Case("the transmittals", SHARED, check=lambda body: body["total"] == 2 and len(body["items"][1]["items"]) == 2),
+    Case("the transmittals issued", SHARED + "&status=issued", check=lambda body: body["total"] == 1),
+    Case("the transmittals of no such status", SHARED + "&status=gone", check=lambda body: body["items"] == []),
+    Case("the transmittals, a second page", SHARED + "&offset=1&limit=1", check=lambda body: len(body["items"]) == 1),
+    Case("the transmittals, too many asked", SHARED + "&limit=101", expect=422, by="python"),
+    Case("the transmittals of a foreign project", ROOT + "?project_id={foreign}", expect=404),
+    Case("the transmittals, an outsider", SHARED, who="stranger", expect=404),
+    Case("the transmittals, a role without the permission", SHARED, who="nobody", expect=403),
+    Case("the transmittals, no sign-in", SHARED, who=None, expect=401),
 ]
 
 RECIPIENTS = ROOT + "{transmittal_id}/recipients/"
