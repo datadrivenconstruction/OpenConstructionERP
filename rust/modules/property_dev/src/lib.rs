@@ -48,6 +48,7 @@ mod write_house;
 mod write_inventory;
 mod write_ledger;
 mod write_people;
+mod write_sales;
 
 /// Whether the record `$1`, which hangs off a record of a development, is of a project of the
 /// user `$2`.
@@ -241,5 +242,5 @@ pub fn module() -> Module {
     let module = write_inventory::declare(brokers::declare(module));
     let module = write_house::declare(write_people::declare(write_choices::declare(module)));
     let module = write_ledger::declare(write_contracts::declare(module));
-    write_events::declare(write_claims::declare(write_handover::declare(module)))
+    write_sales::declare(write_events::declare(write_claims::declare(write_handover::declare(module))))
 }

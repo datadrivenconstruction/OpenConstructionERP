@@ -2928,3 +2928,136 @@ CASES += [
     as_sent(CASES, "POST pricing_rule, every field", "condition"),
     as_sent(CASES, "a buyer with a new contact", "metadata"),
 ]
+
+
+# ── Steps of a sale, told to the other modules ───────────────────────────
+
+
+def moved(name: str, path: str, body: Any = None, expect: int = 200, **how: Any) -> Case:
+    """A step that answers; what the subscribers of its event write is compared but not counted."""
+    return Case(name, ROOT + path, method=how.pop("method", "POST"), body=body, expect=expect, leaves=None, **how)
+
+
+def set_to(table: str, key: str, **values: str) -> Any:
+    """Before a case: the record `key` with these texts."""
+
+    async def change(world: World) -> None:
+        for column, value in values.items():
+            await world.db.execute(f"UPDATE {PREFIX}{table} SET {column} = $1 WHERE id = $2", value, world.objects[key])
+
+    return change
+
+
+_FREE_PLOT = set_to("plot", "p5", status="planned")
+_HELD_PLOT = set_to("plot", "p5", status="reserved")
+_RESERVATION = {
+    "plot_id": "{p3}",
+    "deposit_amount": "2500.005",
+    "currency": "eur",
+    "cooling_off_days": 14,
+    "expires_at": "2027-03-31",
+    "metadata": {"z": 1, "a": 2},
+}
+_CONTRACT = {
+    "plot_id": "{p3}",
+    "signing_date": "2026-11-01",
+    "governing_law": "DE",
+    "language": "de",
+    "total_price_breakdown": {"zz": "1", "a": [1.5]},
+    "total_value": "420000.005",
+    "currency": "eur",
+    "terms_version": "v1",
+    "metadata": {"z": 1, "a": 2},
+}
+_PARTY = {"sales_contract_id": "{contract2}", "buyer_id": "{buyer}", "ownership_pct": "50", "metadata": {"z": 1, "a": 2}}
+_COMPLETE = {"completed_at": "2026-12-01", "customer_signature_ref": "sig", "snag_count_at_handover": 2, "notes": " n "}
+_CONTRACTED = {
+    "contract_value": "400000.005",
+    "currency": "EUR",
+    "contract_signed_at": "2026-12-01",
+    "deposit_paid_at": "2026-12-02",
+    "deposit_amount": "20000",
+    "jurisdiction": "de",
+}
+_CANCEL = {"cancelled_at": "2026-12-01", "reason": " moved away "}
+_RES = "reservations/{reservation}"
+_SPA = "sales-contracts/{contract}"
+_SPA2 = "sales-contracts/{contract2}"
+_INS = "instalments/{instalment}"
+
+BODY |= {
+    f"POST {ROOT}reservations/": {"plot_id": "{p3}", "deposit_amount": 1, "currency": "EUR"},
+    f"POST {ROOT}sales-contracts/": {"plot_id": "{p3}"},
+    f"POST {ROOT}sales-contracts/{{spa_id}}/send-for-signature": {},
+    f"POST {ROOT}sales-contracts/{{spa_id}}/sign": {},
+    f"POST {ROOT}contract-parties/": _PARTY,
+    f"POST {ROOT}instalments/{{ins_id}}/mark-paid": {"amount": 1},
+    f"POST {ROOT}instalments/{{ins_id}}/waive": {"reason": "goodwill"},
+    f"POST {ROOT}buyers/{{b_id}}/cancel": _CANCEL,
+    f"POST {ROOT}buyers/{{b_id}}/contract": _CONTRACTED,
+    f"POST {ROOT}handovers/{{h_id}}/complete": _COMPLETE,
+    f"POST {ROOT}warranty-claims/{{w_id}}/assign": {"assigned_to_user_id": None},
+}
+
+CASES += [
+    # Reservations.
+    moved("a reservation cancelled", _RES + "/cancel", before=_HELD_PLOT),
+    moved("a reservation expired", _RES + "/expire", before=_HELD_PLOT),
+    moved("a cancel repeated", _RES + "/cancel", expect=200, again=409),
+    moved("cancels at once", _RES + "/cancel", expect=0, together=4, statuses=(200, 409)),
+    moved("a reservation made", "reservations/", _RESERVATION, 201),
+    moved("a reservation with defaults", "reservations/", {"plot_id": "{p3}", "deposit_amount": 0, "currency": "CHF"}, 201),
+    stays("a plot already reserved", "POST", "reservations/", {**_RESERVATION, "plot_id": "{p5}"}, 409),
+    stays("a reservation in no currency", "POST", "reservations/", {**_RESERVATION, "currency": "E1"}, 422),
+    # Sales contracts.
+    moved("a contract drafted", "sales-contracts/", _CONTRACT, 201),
+    moved("a contract with defaults", "sales-contracts/", {"plot_id": "{p3}"}, 201),
+    stays("a contract on a plot of others", "POST", "sales-contracts/", {"plot_id": "{far_plot}"}, 404),
+    moved("sent for signature", _SPA + "/send-for-signature", {"e_sign_envelope_id": "env-9"}),
+    stays("sent with no primary party", "POST", _SPA2 + "/send-for-signature", {}, 409),
+    moved("countersigned", _SPA2 + "/sign", {"signing_date": "2026-12-03"}),
+    stays("a draft is not signed", "POST", _SPA + "/sign", {}, 409),
+    moved("a contract cancelled", _SPA + "/cancel"),
+    moved("a signed contract cancelled", _SPA2 + "/cancel", again=409),
+    # Contract parties.
+    stays("shares past the whole", "POST", "contract-parties/", {**_PARTY, "sales_contract_id": "{contract}"}, 409),
+    stays("a share of three places", "POST", "contract-parties/", {**_PARTY, "ownership_pct": "1.005"}, 422),
+    moved("a party removed", "contract-parties/{party}", expect=204, method="DELETE", before=set_to(
+        "sales_contract", "contract", status="draft"
+    )),
+    # Instalments and schedules.
+    moved("paid in part", _INS + "/mark-paid", {"amount": "100.005", "invoice_ref": "R-9"}),
+    moved("paid in full", _INS + "/mark-paid", {"amount": "1000000", "paid_at": "2026-12-05T10:00:00+01:00"}),
+    moved("paid to the last cent but one", _INS + "/mark-paid", {"amount": "999999.99"}),
+    stays("paid too much", "POST", _INS + "/mark-paid", {"amount": "1000000.02"}, 422),
+    stays("a payment of nothing", "POST", _INS + "/mark-paid", {"amount": 0}, 422),
+    moved("a demand", _INS + "/issue-demand"),
+    moved("a demand that is late", _INS + "/issue-demand", before=set_to(
+        "instalment", "instalment", status="due", due_date="2020-01-01"
+    )),
+    moved("waived, and the schedule with it", _INS + "/waive", {"reason": " goodwill "}, again=409),
+    stays("waived with no reason", "POST", _INS + "/waive", {"reason": " "}, 422),
+    moved("a suspended schedule in force again", "payment-schedules/{schedule}/activate", before=set_to(
+        "payment_schedule", "schedule", status="suspended"
+    )),
+    moved("an active schedule", "payment-schedules/{schedule}/activate"),
+    # Buyers.
+    moved("a reserved buyer walks away", "buyers/{buyer4}/cancel", _CANCEL, again=409),
+    moved("a contracted buyer forfeits", "buyers/{buyer4}/cancel", _CANCEL, before=set_to(
+        "buyer", "buyer4", status="contracted"
+    )),
+    moved("German law keeps nothing", "buyers/{buyer4}/cancel", {**_CANCEL, "jurisdiction_override": "de"}, before=set_to(
+        "buyer", "buyer4", status="contracted"
+    )),
+    moved("a buyer contracted", "buyers/{buyer4}/contract", _CONTRACTED),
+    moved("a buyer contracted with the least", "buyers/{buyer4}/contract", {
+        "contract_value": 0, "currency": "EUR", "contract_signed_at": "2026-12-01"
+    }),
+    # Handovers, selections and warranty claims.
+    moved("a handover completed", "handovers/{handover2}/complete", _COMPLETE),
+    moved("a handover already completed", "handovers/{handover}/complete", _COMPLETE),
+    moved("a selection locked", "selections/{selection}/lock"),
+    moved("a locked selection", "selections/{locked_selection}/lock"),
+    moved("locked and handed to production", "selections/{locked_selection}/submit-for-production"),
+    moved("a claim assigned to nobody", "warranty-claims/{claim}/assign", {"assigned_to_user_id": None}),
+]
