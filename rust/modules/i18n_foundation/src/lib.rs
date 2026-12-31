@@ -42,6 +42,26 @@ pub fn module() -> Module {
             active_taxes,
         )
         .or_anonymous()
+        .get(
+            "resolve_tax_rate",
+            "/api/v1/i18n-foundation/tax-configs/resolve/{country_code}",
+            record,
+            State::On,
+            tax_rate,
+        )
+        .or_anonymous()
+        .get("list_subdivisions", "/api/v1/i18n-foundation/subdivisions/{country_code}", record, State::On, places)
+        .or_anonymous()
+        .get("convert_currency", "/api/v1/i18n-foundation/exchange-rates/convert/", list, State::On, convert)
+        .or_anonymous()
+        .get(
+            "calculate_working_days",
+            "/api/v1/i18n-foundation/work-calendars/working-days/",
+            list,
+            State::On,
+            working_days,
+        )
+        .or_anonymous()
         .get("get_tax_config", "/api/v1/i18n-foundation/tax-configs/{config_id}", record, State::On, tax)
         .or_anonymous()
         .write_body(
@@ -226,6 +246,12 @@ macro_rules! taxes {
 
 const RATE: &str = rates!("WHERE t.id = $1");
 const CALENDAR: &str = calendars!("WHERE t.id = $1");
+
+// After the macros, which they use.
+mod figures;
+mod resolve;
+
+use figures::{convert, places, tax_rate, working_days};
 
 /// The filters of the rate list, the same for the page and for the count.
 macro_rules! rate_filter {

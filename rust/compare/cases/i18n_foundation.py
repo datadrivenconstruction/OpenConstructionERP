@@ -77,7 +77,71 @@ async def seed(world: World) -> None:
         )
         world.objects.setdefault("tax", tax)
 
+    for code, to, rate, day in (
+        ("EUR", "XAA", "3", "2026-01-05"),
+        ("EUR", "XBB", "0.0070", "2026-01-04"),
+        ("EUR", "XZZ", "0", "2026-01-06"),
+    ):
+        await world.add(
+            "oe_i18n_exchange_rate",
+            from_currency=code,
+            to_currency=to,
+            rate=rate,
+            rate_date=day,
+            source="manual",
+            is_manual=True,
+            metadata="{}",
+        )
+    weeks = (("SA", "2025", "[7, 1, 2, 3, 4]", '[{"date": "2025-09-23"}]'), ("SA", "2026", "[]", "[]"))
+    for code, year, week, days in weeks:
+        await world.add(
+            "oe_i18n_work_calendar",
+            country_code=code,
+            name=f"{code} {year}",
+            name_translations=None,
+            year=year,
+            work_hours_per_day="8",
+            work_days=week,
+            exceptions=days,
+            metadata="{}",
+        )
+    waiting = '{"local_confirmation": {"required": true, "status": "pending"}}'
+    for code, name, rate, how, sub, starts, ends, standard, meta in (
+        ("CA", "HST", "13.0", "replaces_federal", "CA-ON", "2010-07-01", None, False, "{}"),
+        ("CA", "QST", "9.5", "compounds_on_federal", "CA-QC", "2008-01-01", None, False, "{}"),
+        ("CA", "HST one", "14", "replaces_federal", "CA-NS", "2020-01-01", None, False, "{}"),
+        ("CA", "HST two", "15", "replaces_federal", "CA-NS", "2020-01-01", None, False, "{}"),
+        ("RO", "Reduced", "9", "national", None, None, None, False, "{}"),
+        ("RO", "Standard", "21.0", "national", None, "2025-08-01", None, True, "{}"),
+        ("PL", "One", "8", "national", None, None, None, False, "{}"),
+        ("PL", "Two", "5", "national", None, None, None, False, "{}"),
+        ("GR", "Main", "24", "national", None, None, None, True, waiting),
+        ("US", "Federal", "0", "federal", None, None, None, True, "{}"),
+        ("US", "California", "7.25", "stacks_on_federal", "US-CA", None, None, False, "{}"),
+    ):
+        await world.add(
+            "oe_i18n_tax_config",
+            country_code=code,
+            tax_name=name,
+            tax_name_translations=None,
+            tax_code=None if code == "RO" else name,
+            rate_pct=rate,
+            tax_type="vat",
+            combination=how,
+            subdivision_code=sub,
+            effective_from=starts,
+            effective_to=ends,
+            is_default=standard,
+            metadata=meta,
+        )
 
+
+def resolved(status: str, rate: str | None):
+    return lambda body: (body["status"], body["combined_rate_pct"]) == (status, rate)
+
+
+CONVERT, DAYS = RATES + "convert/", CALENDARS + "working-days/"
+RESOLVE, PLACES = TAXES + "resolve/", ROOT + "subdivisions/"
 EMPTY = [Case("no rates yet", RATES), Case("no countries yet", COUNTRIES)]
 CASES = [
     Case("rates", RATES),
@@ -102,6 +166,67 @@ CASES = [
     Case("tax rates of a subdivision", TAXES + "?country_code=ca&subdivision_code=%20ca-bc&tax_type=vat"),
     Case("one tax rate", TAXES + "{tax}"),
     Case("no such tax rate", TAXES + "{nowhere}", expect=404, by="python"),
+    Case("an amount at the latest rate", CONVERT + "?from_currency=eur&to_currency=usd&amount=1500.505"),
+    Case("a negative amount", CONVERT + "?from_currency=EUR&to_currency=XAA&amount=-0.00001"),
+    Case("the reverse of a rate", CONVERT + "?from_currency=XAA&to_currency=EUR&amount=100"),
+    Case(
+        "a rate over the euro",
+        CONVERT + "?from_currency=XAA&to_currency=XBB&amount=1000",
+        check=lambda body: body["rate"] == "0.002333" and body["rate_date"] == "2026-01-04",
+    ),
+    Case("the same currency", CONVERT + "?from_currency=usd&to_currency=USD&amount=%2012.50&date=2026-01-01"),
+    Case("a rate of a day", CONVERT + "?from_currency=EUR&to_currency=USD&amount=1&date=2026-01-02"),
+    Case(
+        "no rate of that day",
+        CONVERT + "?from_currency=EUR&to_currency=USD&amount=1&date=2026-01-03",
+        expect=404,
+        by="python",
+    ),
+    Case("a stored rate of zero", CONVERT + "?from_currency=EUR&to_currency=XZZ&amount=1", expect=422, by="python"),
+    Case("no number", CONVERT + "?from_currency=EUR&to_currency=USD&amount=many", expect=400, by="python"),
+    Case("an endless amount", CONVERT + "?from_currency=EUR&to_currency=USD&amount=NaN", expect=400, by="python"),
+    Case("a currency of two letters", CONVERT + "?from_currency=EU&to_currency=USD&amount=1", expect=422, by="python"),
+    Case("no amount", CONVERT + "?from_currency=EUR&to_currency=USD", expect=422, by="python"),
+    Case("working days of two years", DAYS + "?country_code=de&from_date=2025-12-29&to_date=2026-01-09"),
+    Case(
+        "a week from another year",
+        DAYS + "?country_code=SA&from_date=2026-01-01&to_date=2027-01-10",
+        check=lambda body: [year["work_week_source"] for year in body["years"]] == ["carried", "carried"],
+    ),
+    Case(
+        "a country without a calendar",
+        DAYS + "?country_code=zz&from_date=2026-01-01&to_date=2026-01-10",
+        check=lambda body: body["jurisdiction"]["source"] == "fallback",
+    ),
+    Case(
+        "days in the wrong order",
+        DAYS + "?country_code=DE&from_date=2026-02-01&to_date=2026-01-01",
+        expect=400,
+        by="python",
+    ),
+    Case("no such day", DAYS + "?country_code=DE&from_date=2026-02-30&to_date=2026-03-01", expect=400, by="python"),
+    Case("the standard rate", RESOLVE + "de", check=resolved("national", "19")),
+    Case("the reduced rate had ended", RESOLVE + "DE?on_date=1999-01-01", check=resolved("no_configuration", None)),
+    Case("a harmonised rate", RESOLVE + "CA?subdivision_code=ca-on", check=resolved("harmonised", "13")),
+    Case("before it was harmonised", RESOLVE + "CA?subdivision_code=CA-ON&on_date=2005-01-01"),
+    Case("stacked rates", RESOLVE + "CA?subdivision_code=CA-BC", check=resolved("stacked", "12")),
+    Case("a compounded rate", RESOLVE + "CA?subdivision_code=CA-QC", check=resolved("compounded", "14.975")),
+    Case("a province without a rate", RESOLVE + "CA?subdivision_code=CA-AB", check=resolved("federal_only", "5")),
+    Case("no such province", RESOLVE + "CA?subdivision_code=CA-XX", check=resolved("subdivision_unknown", None)),
+    Case("no province given", RESOLVE + "CA", check=resolved("subdivision_unknown", None)),
+    Case("two rates replace one", RESOLVE + "CA?subdivision_code=CA-NS", expect=409, by="python"),
+    Case("a state with a rate", RESOLVE + "US?subdivision_code=US-CA", check=resolved("stacked", "7.25")),
+    Case("a state without a rate", RESOLVE + "US?subdivision_code=US-TX", check=resolved("subdivision_unknown", None)),
+    Case(
+        "the standard rate had not begun",
+        RESOLVE + "RO?on_date=2020-01-01",
+        check=resolved("default_rate_not_in_force", None),
+    ),
+    Case("no standard rate", RESOLVE + "PL", check=resolved("default_rate_ambiguous", None)),
+    Case("a rate to be confirmed", RESOLVE + "GR", check=resolved("awaiting_confirmation", None)),
+    Case("a country without rates", RESOLVE + "ZZ", check=resolved("no_configuration", None)),
+    Case("subdivisions", PLACES + "ca", check=lambda body: body["total"] == 13),
+    Case("no subdivisions", PLACES + "de", check=lambda body: body["items"] == []),
 ]
 
 # Writes, for administrators only.
