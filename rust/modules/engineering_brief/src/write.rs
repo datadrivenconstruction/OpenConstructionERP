@@ -3,13 +3,13 @@
 //! Every refusal is left to Python, which words it in the language of the request. So is a change
 //! that opens a revision of the brief, and one that names another topic of the pinned catalogue.
 
-use http::{Method, StatusCode};
+use http::Method;
 use oe_core::{
     Access, Activity, Change, Ctx, Events, Fields, History, Input, Module, Principal, Reply, Rule, State, Stop, Update,
     Written,
     body::{day, id, list, one_of, stripped},
     json::dumps,
-    stored::{Id, Stored, failed},
+    stored::{Id, failed},
 };
 use serde::Serialize;
 use serde_json::{Map, Value};
