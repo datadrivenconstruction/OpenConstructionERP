@@ -86,6 +86,13 @@ pub fn module() -> Module {
             State::On,
             first_pass_yield_report,
         )
+        .get(
+            "fpy_trend_report",
+            "/api/v1/qms/reports/fpy-trend",
+            of_project("qms.report.read"),
+            State::On,
+            fpy_trend_report,
+        )
         .get("copq_report", "/api/v1/qms/reports/copq", of_project(NCR_READ), State::On, copq::plain)
         .get(
             "copq_detailed_report",
@@ -577,6 +584,77 @@ async fn first_pass_yield_report(ctx: Ctx, _: Principal) -> Outcome {
         inspections_passed_first_time: passed,
         first_pass_yield: share(passed, total)?,
     })
+}
+
+// The yield over time.
+
+#[derive(Serialize)]
+struct Bucket {
+    period_start: String,
+    period_end: String,
+    inspections_total: i64,
+    inspections_passed_first_time: i64,
+    first_pass_yield: f64,
+}
+
+#[derive(Serialize)]
+struct Trend<'a> {
+    project_id: &'a str,
+    work_type: Option<&'a str>,
+    period_days: i32,
+    buckets: Vec<Bucket>,
+}
+
+/// The periods end today in UTC and go back one after the other, the oldest first. `performed_at` is
+/// text, compared as Python compares it.
+const PERIODS: &str = "\
+    SELECT to_char(last - ($2::int - 1), 'YYYY-MM-DD'), to_char(last, 'YYYY-MM-DD'), count(q.id), \
+           count(q.id) FILTER (WHERE q.status = 'passed') \
+      FROM (SELECT back, (now() AT TIME ZONE 'UTC')::date - back * $2::int AS last \
+              FROM generate_series(0, $3::int - 1) back) period \
+      LEFT JOIN oe_qms_inspection q ON q.project_id = $1 \
+       AND q.performed_at >= to_char(last - ($2::int - 1), 'YYYY-MM-DD') || 'T00:00:00+00:00' \
+       AND q.performed_at < to_char(last + 1, 'YYYY-MM-DD') || 'T00:00:00+00:00' \
+       AND ($4::text IS NULL OR q.itp_item_id IN (SELECT i.id FROM oe_qms_itp_item i \
+            JOIN oe_qms_itp_plan p ON p.id = i.itp_plan_id WHERE p.project_id = $1 AND p.work_type = $4)) \
+     GROUP BY back, last ORDER BY back DESC";
+
+async fn fpy_trend_report(ctx: Ctx, _: Principal) -> Outcome {
+    let project = ask::required(ask::id(&ctx, "project_id")?)?;
+    let number = |name, most, default| {
+        let asked = ask::whole(&ctx, name, 1, most)?.unwrap_or(default);
+        i32::try_from(asked).map_err(|_| Stop::Forward("a number out of range"))
+    };
+    let (period_days, periods) = (number("period_days", 90, 7)?, number("periods", 52, 12)?);
+    let work_type = ask::text(&ctx, "work_type", 0, 100)?;
+    // Python answers without any period when no plan is of the kind asked for.
+    let planned: bool = sqlx::query_scalar(
+        "SELECT $2::text IS NULL OR EXISTS (SELECT 1 FROM oe_qms_itp_plan WHERE project_id = $1 AND work_type = $2)",
+    )
+    .bind(project)
+    .bind(work_type)
+    .fetch_one(&ctx.pool)
+    .await?;
+    let mut buckets = Vec::new();
+    if planned {
+        let rows: Vec<(String, String, i64, i64)> = sqlx::query_as(PERIODS)
+            .bind(project)
+            .bind(period_days)
+            .bind(periods)
+            .bind(work_type)
+            .fetch_all(&ctx.pool)
+            .await?;
+        for (period_start, period_end, total, passed) in rows {
+            buckets.push(Bucket {
+                period_start,
+                period_end,
+                inspections_total: total,
+                inspections_passed_first_time: passed,
+                first_pass_yield: share(passed, total)?,
+            });
+        }
+    }
+    Reply::json(&Trend { project_id: project, work_type, period_days, buckets })
 }
 
 // Non-conformances.

@@ -1461,3 +1461,14 @@ CASES += [
     ),
     a_template("items in the order of the schema", {"items": [{"sequence": 1, "control_point_name": "a"}]}),
 ]
+TREND = ROOT + "reports/fpy-trend?project_id={shared}"
+CASES += [
+    Case("trend of the yield", TREND, check=lambda body: len(body["buckets"]) == 12),
+    Case("trend by the month", TREND + "&period_days=30&periods=24"),
+    Case("trend of one kind of work", TREND + "&period_days=90&periods=4&work_type=w"),
+    Case("trend of a kind without a plan", TREND + "&work_type=nothing", check=lambda body: body["buckets"] == []),
+    Case("trend of too long a period", TREND + "&period_days=91", expect=422, by="python"),
+    Case("trend of nothing", ROOT + "reports/fpy-trend?project_id={company}", who="lead"),
+    Case("trend, an outsider", TREND, who="stranger", expect=404),
+    Case("trend, no sign-in", TREND, who=None, expect=401),
+]
