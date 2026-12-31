@@ -5,7 +5,7 @@
 use http::Method;
 use oe_core::{Access, Change, Events, History, Module, Reply, Rule, State, Stop, Written};
 
-use crate::{bill_writes, cards, columns, edit, flags, layouts, markup_writes, remove, state};
+use crate::{bill_writes, cards, columns, edit, flags, layouts, markup_writes, position_writes, remove, state};
 
 /// The project is found through the row in the path, and checked by the handler.
 const fn by_row(permission: &'static str) -> Access {
@@ -39,6 +39,14 @@ pub(crate) fn declare(module: Module) -> Module {
         )
         .write_body("add_markup", Method::POST, markups, update, State::On, markup_writes::add)
         .write_body("update_markup", Method::PATCH, markup, update, State::On, markup_writes::update)
+        .write(
+            "delete_position",
+            Method::DELETE,
+            "/api/v1/boq/positions/{position_id}",
+            by_row("boq.delete"),
+            State::On,
+            position_writes::delete,
+        )
         .write("delete_markup", Method::DELETE, markup, by_row("boq.delete"), State::On, markup_writes::delete)
         .write_body(
             "update_rate_card",

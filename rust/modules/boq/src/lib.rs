@@ -19,6 +19,7 @@ mod lookup;
 mod markup_writes;
 mod markups;
 mod panels;
+mod position_writes;
 mod positions;
 mod remove;
 mod state;

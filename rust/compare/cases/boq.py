@@ -1339,3 +1339,17 @@ CASES += [
     change("a markup removed by a viewer", markup_path("plain"), 403, "DELETE", who="viewer"),
     change("a markup removed by a stranger", markup_path("plain"), 404, "DELETE", who="stranger"),
 ]
+
+LINE_GONE = {"DELETE oe_boq_position": 1, "INSERT oe_boq_activity_log": 1}
+CASES += [
+    change("a line removed", line("priced.line"), 204, "DELETE", leaves=LINE_GONE),
+    change("a line removed with its flag", line("priced.line") + "?cascade=true", 204, "DELETE", leaves=LINE_GONE),
+    change("a line removed twice", line("priced.line"), 204, "DELETE", again=404),
+    change("a line removed at once", line("priced.line"), 204, "DELETE", together=3, statuses=(204, 404)),
+    change("a section with a line removed", line("priced.head"), 409, "DELETE"),
+    change("a linked occurrence removed", line("peer 1"), 204, "DELETE", by="python", who="admin"),
+    change("a line of a locked bill removed", line("late"), 409, "DELETE"),
+    change("no such line removed", line("nothing at all"), 404, "DELETE"),
+    change("a line removed by a viewer", line("priced.line"), 403, "DELETE", who="viewer"),
+    change("a line removed by a stranger", line("priced.line"), 404, "DELETE", who="stranger"),
+]
