@@ -12,7 +12,7 @@ use serde_json::{Map, json};
 use sqlx::FromRow;
 
 use crate::{
-    plan::{Flag, Machine, Moves, may, moves},
+    plan::{Flag, Machine, Moves, flag, may, moves},
     planned,
     registers::{audit, catalogue, code, needed},
 };
@@ -27,7 +27,7 @@ struct Steps {
 }
 
 #[derive(Serialize, FromRow)]
-struct Document {
+pub(crate) struct Document {
     id: Id,
     customs_case_id: Id,
     kind: String,
@@ -39,11 +39,21 @@ struct Document {
 }
 
 impl Document {
-    fn allow(&mut self, case: &str) {
+    /// What the caller may do with the document of a case in state `case`.
+    pub(crate) fn allow(&mut self, write: bool, case: &str) {
+        let why = crate::customs::closed_to_change(case, true);
+        if why.is_some() {
+            let next = DOCUMENT.iter().filter(|(target, _)| *target != self.state);
+            self.can = Some(Steps {
+                edit: flag(write, why, true),
+                transitions: Moves(next.map(|(target, _)| (*target, flag(write, why, true))).collect()),
+            });
+            return;
+        }
         let kept = case == "held" && self.required;
         self.can = Some(Steps {
-            edit: may(true),
-            transitions: moves(DOCUMENT, &self.state, true, |target| {
+            edit: may(write),
+            transitions: moves(DOCUMENT, &self.state, write, |target| {
                 (kept && target == "missing").then_some("customs_declared")
             }),
         });
@@ -114,7 +124,7 @@ pub async fn add_document(ctx: Ctx, _: Principal, kind: Kind, mut change: Change
     .bind(&row.kind)
     .execute(change.db())
     .await?;
-    row.allow(&state);
+    row.allow(true, &state);
     let metadata = Map::from_iter([("kind".to_owned(), json!(row.kind))]);
     let history = audit("logistics_customs", case, "document_added", metadata);
     let reply = Reply::json(&row)?.created();
@@ -147,7 +157,7 @@ macro_rules! document {
 }
 
 /// `_reopen_if_incomplete`: a complete case that lacks a required document or a line is open again.
-async fn reopen(change: &mut Change, case: &str) -> Result<bool, Stop> {
+pub(crate) async fn reopen(change: &mut Change, case: &str) -> Result<bool, Stop> {
     let incomplete: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM oe_site_logistics_customs_document \
                          WHERE customs_case_id = $1 AND required AND state = 'missing') \
@@ -227,7 +237,7 @@ pub async fn update_document(ctx: Ctx, _: Principal, sent: Received, mut change:
     }
     let metadata = Map::from_iter([("kind".to_owned(), json!(row.kind)), ("state".to_owned(), json!(row.state))]);
     history.push(audit("logistics_customs", &case, "document_updated", metadata));
-    row.allow(&state);
+    row.allow(true, &state);
     let reply = Reply::json(&row)?;
     let history = oe_core::History::Several(history);
     Ok(change.done(reply, history, Events::Silent("a checklist publishes no event")))

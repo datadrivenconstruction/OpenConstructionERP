@@ -11,8 +11,11 @@ use serde_json::{Map, Value, json};
 
 mod areas;
 mod bill;
+mod customs;
 mod documents;
+mod lists;
 mod media;
+mod permits;
 mod plan;
 mod reads;
 mod registers;
@@ -125,7 +128,7 @@ pub fn module() -> Module {
             State::On,
             remove::coordination,
         );
-    records(module).write(
+    records(permits::declare(customs::declare(lists::declare(module)))).write(
         "delete_area",
         Method::DELETE,
         "/api/v1/site-logistics/projects/{project_id}/areas/{area_id}",

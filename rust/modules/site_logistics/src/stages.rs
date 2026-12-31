@@ -11,7 +11,7 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::{Map, Value, json};
-use sqlx::FromRow;
+use sqlx::{FromRow, PgConnection};
 
 use crate::{
     NAME,
@@ -31,7 +31,7 @@ struct Steps {
 }
 
 #[derive(Serialize, FromRow)]
-struct Stage {
+pub(crate) struct Stage {
     id: Id,
     code: String,
     title: String,
@@ -54,12 +54,12 @@ struct Stage {
 
 impl Stage {
     /// What the caller may do with the stage. `stages` is how many the project has.
-    fn allow(&mut self, stages: i64) {
+    pub(crate) fn allow(&mut self, write: bool, stages: i64) {
         let kept = if self.state == "active" { Some("stage_active") } else { (stages <= 1).then_some("last_stage") };
         self.can = Some(Steps {
-            edit: may(true),
-            delete: flag(true, kept, true),
-            transitions: moves(STAGE, &self.state, true, |_| None),
+            edit: may(write),
+            delete: flag(write, kept, true),
+            transitions: moves(STAGE, &self.state, write, |_| None),
         });
     }
 }
@@ -219,7 +219,7 @@ pub async fn create_stage(ctx: Ctx, _: Principal, fields: StageFields, mut chang
     .execute(change.db())
     .await?;
     let stages = count(&ctx, &mut change).await?;
-    row.allow(stages);
+    row.allow(true, stages);
     let metadata = Map::from_iter([("code".to_owned(), json!(row.code))]);
     let history = audit("logistics_stage", &row.id.0, "stage_created", metadata);
     let reply = Reply::json(&row)?.created();
@@ -244,13 +244,13 @@ async fn stage(ctx: &Ctx, change: &mut Change) -> Result<Stage, Stop> {
 
 /// `stage_dates`: a date of the linked activity stands before the date of the stage.
 async fn activity_day(
-    change: &mut Change,
+    db: &mut PgConnection,
     find: &'static str,
     activity: Option<&Id>,
     own: Option<&String>,
 ) -> Result<Option<String>, Stop> {
     let Some(activity) = activity else { return Ok(own.cloned()) };
-    let found: Option<Option<String>> = sqlx::query_scalar(find).bind(&activity.0).fetch_optional(change.db()).await?;
+    let found: Option<Option<String>> = sqlx::query_scalar(find).bind(&activity.0).fetch_optional(db).await?;
     match found.flatten() {
         Some(text) if !text.is_empty() => {
             let day = Value::String(text);
@@ -327,21 +327,21 @@ pub async fn update_stage(ctx: Ctx, _: Principal, fields: StageFields, mut chang
     calibrated(&ctx, &row)?;
     update.run(&id, change.db()).await?;
     row.start = activity_day(
-        &mut change,
+        change.db(),
         "SELECT start_date FROM oe_schedule_activity WHERE id = $1",
         row.from_activity_id.as_ref(),
         row.from_date.as_ref(),
     )
     .await?;
     row.end = activity_day(
-        &mut change,
+        change.db(),
         "SELECT end_date FROM oe_schedule_activity WHERE id = $1",
         row.to_activity_id.as_ref(),
         row.to_date.as_ref(),
     )
     .await?;
     let stages = count(&ctx, &mut change).await?;
-    row.allow(stages);
+    row.allow(true, stages);
     let history = audit("logistics_stage", &id, "stage_updated", changed);
     let reply = Reply::json(&row)?;
     Ok(change.done(reply, history, Events::Silent("a stage publishes no event")))
@@ -373,7 +373,7 @@ pub async fn transition_stage(ctx: Ctx, _: Principal, to: Target, mut change: Ch
     row.start.clone_from(&row.from_date);
     row.end.clone_from(&row.to_date);
     let stages = count(&ctx, &mut change).await?;
-    row.allow(stages);
+    row.allow(true, stages);
     let entry = Entry {
         to: Some(row.state.clone()),
         ..Entry::of(Activity {
@@ -386,4 +386,13 @@ pub async fn transition_stage(ctx: Ctx, _: Principal, to: Target, mut change: Ch
     };
     let reply = Reply::json(&row)?;
     Ok(change.done(reply, History::Full(Box::new(entry)), Events::Silent("a stage publishes no event")))
+}
+
+/// `stage_dates` as a list reads it.
+pub(crate) async fn dates(db: &mut PgConnection, row: &mut Stage) -> Result<(), Stop> {
+    const START: &str = "SELECT start_date FROM oe_schedule_activity WHERE id = $1";
+    const END: &str = "SELECT end_date FROM oe_schedule_activity WHERE id = $1";
+    row.start = activity_day(db, START, row.from_activity_id.as_ref(), row.from_date.as_ref()).await?;
+    row.end = activity_day(db, END, row.to_activity_id.as_ref(), row.to_date.as_ref()).await?;
+    Ok(())
 }

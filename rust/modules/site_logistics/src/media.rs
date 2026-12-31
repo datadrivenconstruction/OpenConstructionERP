@@ -76,7 +76,7 @@ impl Medium {
 }
 
 #[derive(Serialize, FromRow)]
-struct Demand {
+pub(crate) struct Demand {
     id: Id,
     media_connection_id: Option<Id>,
     media_kind: String,
@@ -92,9 +92,9 @@ struct Demand {
 }
 
 impl Demand {
-    fn allow(&mut self) {
+    pub(crate) fn allow(&mut self, write: bool) {
         let frozen: &'static [&'static str] = if self.from_plant_position { &["peak_demand"] } else { &[] };
-        self.can = Some(Frozen { edit: may(true), frozen_fields: frozen, delete: may(true) });
+        self.can = Some(Frozen { edit: may(write), frozen_fields: frozen, delete: may(write) });
     }
 }
 
@@ -437,6 +437,8 @@ macro_rules! demand {
     };
 }
 
+pub(crate) use demand;
+
 async fn stage_exists(ctx: &Ctx, change: &mut Change, stage: &str) -> Result<(), Stop> {
     let found: Option<i32> =
         sqlx::query_scalar("SELECT 1 FROM oe_site_logistics_stage WHERE id = $1 AND project_id = $2")
@@ -495,7 +497,7 @@ pub async fn create_demand(ctx: Ctx, _: Principal, fields: DemandFields, mut cha
     .execute(change.db())
     .await?;
     let events = short_events(&ctx, &mut change, None).await?;
-    row.allow();
+    row.allow(true);
     let metadata = Map::from_iter([("demand".to_owned(), json!(row.id.0))]);
     let history = audit("logistics_media", medium, "demand_created", metadata);
     let reply = Reply::json(&row)?.created();
@@ -573,7 +575,7 @@ pub async fn update_demand(ctx: Ctx, _: Principal, fields: DemandFields, mut cha
     }
     update.run(demand, change.db()).await?;
     let events = short_events(&ctx, &mut change, None).await?;
-    row.allow();
+    row.allow(true);
     let medium = row.media_connection_id.as_ref().map(|v| v.0.clone());
     let Some(medium) = medium else { return Err(Stop::Forward("a history row without an id")) };
     let history = audit("logistics_media", &medium, "demand_updated", changed);

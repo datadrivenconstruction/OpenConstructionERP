@@ -76,7 +76,7 @@ const COMPLAINT: Machine = &[
 ];
 
 /// One flag per other state, in the order of the machine.
-pub(crate) struct Moves(Vec<(&'static str, Flag)>);
+pub(crate) struct Moves(pub(crate) Vec<(&'static str, Flag)>);
 
 impl Serialize for Moves {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {

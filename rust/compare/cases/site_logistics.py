@@ -30,6 +30,9 @@ TABLES = [
     "oe_site_logistics_transport",
     "oe_site_logistics_transport_permit",
     "oe_site_logistics_customs_case",
+    "oe_site_logistics_permit_transport",
+    "oe_site_logistics_customs_line",
+    "oe_site_logistics_customs_document",
 ]
 AREA = "/api/v1/site-logistics/projects/{shared}/areas/"
 OWN = "{area_id_shared}"
@@ -256,7 +259,7 @@ async def records(world: World) -> None:
         )
     for state in ("open", "documents_complete", "declared"):
         world.objects[f"customs_{state}"] = await world.fill(
-            "oe_site_logistics_customs_case", project_id=project, incoterm="DAP", state=state
+            "oe_site_logistics_customs_case", project_id=project, incoterm="DAP", state=state, direction="import", incoterm_version="2020"
         )
     world.objects["booking"] = await world.fill(
         "oe_site_logistics_delivery",
@@ -278,6 +281,9 @@ async def records(world: World) -> None:
     world.objects["entry"] = await world.fill(
         "oe_site_logistics_coordination", project_id=project, entry_date=date(2026, 2, 2), body="police"
     )
+
+
+CHECKLIST = {"direction": "import", "incoterm_version": "2020"}
 
 
 async def seed(world: World) -> None:
@@ -385,7 +391,7 @@ async def record_of_each(world: World) -> None:
             ("demand", "media_demand", {"stage_id": stage, "media_kind": "gas"}),
             ("transport", "transport", {"transport_kind": "truck", "state": "planned"}),
             ("permit", "transport_permit", {"transport_id": booked, "permit_kind": "oversize", "state": "draft"}),
-            ("case", "customs_case", {"incoterm": "DAP", "state": "open"}),
+            ("case", "customs_case", {"incoterm": "DAP", "state": "open", **CHECKLIST}),
             ("issue", "neighbour_issue", {"kind": "noise", "reported_on": date(2026, 2, 2), "state": "closed"}),
             ("entry", "coordination", {"entry_date": date(2026, 2, 2), "body": "police"}),
         ):
@@ -401,7 +407,7 @@ async def edited(world: World) -> None:
             stage, case = objects["stage"], objects["customs_open"]
         else:
             stage = await world.fill("oe_site_logistics_stage", code="S8", state="planned", **of)
-            case = await world.fill("oe_site_logistics_customs_case", incoterm="DAP", state="open", **of)
+            case = await world.fill("oe_site_logistics_customs_case", incoterm="DAP", state="open", **CHECKLIST, **of)
         objects[f"stage_id_{name}"] = stage
         # An area without a polygon, which Rust can change.
         bare = await world.fill("oe_site_logistics_area", code="B1", area_kind="storage", frame="local", **of)
@@ -413,6 +419,9 @@ async def edited(world: World) -> None:
         )
         objects[f"document_id_{name}"] = await world.fill(
             "oe_site_logistics_customs_document", customs_case_id=case, kind="cmr", state="missing", **of
+        )
+        objects[f"line_id_{name}"] = await world.fill(
+            "oe_site_logistics_customs_line", customs_case_id=case, hs_code="730890", **of
         )
 
 
@@ -450,6 +459,15 @@ PLAN_EDITS = [
     ("PATCH", "demands/{demand_id}", "demand", {"consumer": "Kran"}),
     ("POST", "customs/{case_id}/documents", "customs_open", {"kind": "packing_list"}),
     ("PATCH", "customs-documents/{document_id}", "document_id_shared", {"document_ref": "D-1"}),
+    ("POST", "permits", "", {"permit_kind": "oversize"}),
+    ("PATCH", "permits/{permit_id}", "permit_draft", {"reference": "R-1"}),
+    ("POST", "permits/{permit_id}/transition", "permit_draft", {"target": "applied"}),
+    ("POST", "customs", "", {"incoterm": "DAP"}),
+    ("PATCH", "customs/{case_id}", "customs_open", {"title": "Stahl"}),
+    ("POST", "customs/{case_id}/transition", "customs_open", {"target": "documents_complete"}),
+    ("POST", "customs/{case_id}/lines", "customs_open", {"hs_code": "7308.90"}),
+    ("PATCH", "customs-lines/{line_id}", "line_id_shared", {"description": "Stahl"}),
+    ("DELETE", "customs-lines/{line_id}", "line_id_shared", None),
     ("POST", "coordination", "", {"topic": "Zufahrt"}),
     ("PATCH", "coordination/{entry_id}", "entry", {"topic": "Zufahrt"}),
     ("PATCH", "neighbour-issues/{issue_id}", "issue_new", {"response": "Morgen"}),
@@ -492,6 +510,18 @@ PLAN = ROOT + "projects/{shared}/"
 REGISTERS = ("areas", "media", "neighbourhood", "neighbour-issues", "coordination")
 
 
+PLAN_LISTS = (
+    "stages",
+    "permits",
+    "concept",
+    "customs",
+    "customs/{customs_open}",
+    "customs/{customs_open}/lines",
+    "customs/{customs_open}/documents",
+    "media/{media_id_shared}/demands",
+)
+
+
 def reads() -> list[Case]:
     cases = []
     for path in LISTS:
@@ -505,6 +535,16 @@ def reads() -> list[Case]:
         cases.append(Case(f"{tail}, viewer", PLAN + tail, who="viewer", expect=0))
     for query in ("?state=received", "?state=", "?state=nothing"):
         cases.append(Case(f"neighbour issues {query}", PLAN + "neighbour-issues" + query))
+    for tail in PLAN_LISTS:
+        cases.append(Case(tail, PLAN + tail))
+        cases.append(Case(f"{tail}, viewer", PLAN + tail, who="viewer", expect=0))
+    for tail in ("stages", "permits", "customs", "concept"):
+        cases.append(Case(f"nothing planned, {tail}", ROOT + "projects/{mine}/" + tail))
+    for tail in ("media/{nowhere}/demands", "customs/{nowhere}", "customs/{nowhere}/lines", "customs/{nowhere}/documents"):
+        cases.append(Case(f"unknown, {tail}", PLAN + tail, expect=404))
+    for state in ("documents_complete", "declared"):
+        for tail in ("", "/lines", "/documents"):
+            cases.append(Case(f"a {state} case{tail}", PLAN + f"customs/{{customs_{state}}}{tail}"))
     cases.append(Case("no neighbourhood yet", ROOT + "projects/{company}/neighbourhood", who="clerk", expect=0))
     for kind, record in ONE.items():
         path = ROOT + kind + "/"
@@ -1082,4 +1122,82 @@ CASES += [
     plan("paper, received without a file", "PATCH", PAPER, {"state": "received"}, 422),
     plan("paper, a step that is none", "PATCH", PAPER, {"state": "verified", "document_ref": "D"}, 409),
     plan("paper, unknown", "PATCH", "customs-documents/{nowhere}", {"document_ref": "D"}, 404),
+]
+
+ONE_PERMIT = "permits/{permit_draft}"
+PERMIT_BODY = {
+    "permit_kind": "oversize",
+    "transport_id": "{transport_planned}",
+    "covers_transport_ids": ["{transport_planned}", "{transport_planned}"],
+    "authority": " Amt ",
+    "valid_from": "2026-03-01",
+    "valid_to": "2026-04-01",
+    "allowed_windows": [{"from": "22:00", "to": "05:00", "weekdays": [5, 0, 5]}, {"to": "12:00", "from": "09:00"}],
+}
+ONE_CASE, LINES = "customs/{customs_open}", "customs/{customs_open}/lines"
+ONE_LINE = "customs-lines/{line_id_shared}"
+CASE_BODY = {
+    "incoterm": "exw",
+    "direction": "import",
+    "transport_mode": "sea",
+    "country_of_origin": "cn",
+    "customs_value": "1200.5",
+    "currency": "usd",
+    "title": " Stahl ",
+}
+LINE_BODY = {
+    "hs_code": "73.08 90",
+    "quantity": "12.5",
+    "net_mass_kg": 40,
+    "value": "99",
+    "preferential_origin": True,
+    "origin_country": "cn",
+}
+
+CASES += [
+    plan("permit, every field", "POST", "permits", PERMIT_BODY, 201),
+    plan("permit, the kind alone, first write", "POST", "permits", {"permit_kind": "oversize"}, 201, before=None),
+    plan("permit, ends before it starts", "POST", "permits",
+         {"permit_kind": "oversize", "valid_from": "2026-04-01", "valid_to": "2026-03-01"}, 422),
+    plan("permit, a day that is none", "POST", "permits",
+         {"permit_kind": "oversize", "allowed_windows": [{"from": "08:00", "to": "09:00", "weekdays": [7]}]}, 422),
+    plan("permit, unknown transport", "POST", "permits", {"permit_kind": "oversize", "transport_id": "{nowhere}"}, 404),
+    refused("permit, unknown kind", "POST", "permits", {"permit_kind": "moat"}, 422),
+    plan("permit edit, every field", "PATCH", ONE_PERMIT, PERMIT_BODY),
+    plan("permit edit, nothing", "PATCH", ONE_PERMIT, {}),
+    plan("permit edit, unknown", "PATCH", "permits/{nowhere}", {"reference": "x"}, 404),
+    plan("granted permit, the reference", "PATCH", "permits/{permit_granted}", {"reference": "G-1"}),
+    refused("granted permit, the validity", "PATCH", "permits/{permit_granted}", {"valid_to": "2030-01-01"}, 409),
+    plan("permit applied for", "POST", ONE_PERMIT + "/transition", {"target": "applied"}),
+    plan("permit, a step that is none", "POST", ONE_PERMIT + "/transition", {"target": "granted"}, 409),
+    plan("case, every field", "POST", "customs", CASE_BODY, 201),
+    plan("case, the incoterm alone, first write", "POST", "customs", {"incoterm": "DDP"}, 201, before=None),
+    plan("case, no incoterm", "POST", "customs", {"title": "x"}, 422),
+    plan("case, a value without currency", "POST", "customs", {"incoterm": "DAP", "customs_value": "1"}, 422),
+    plan("case, unknown order", "POST", "customs", {"incoterm": "DAP", "po_id": "{nowhere}"}, 404),
+    refused("case, too many decimals", "POST", "customs",
+            {"incoterm": "DAP", "customs_value": "1.005", "currency": "EUR"}, 422),
+    plan("case, an editor sends a value", "POST", "customs", CASE_BODY, 201, who="ann"),
+    plan("case edit, every field", "PATCH", ONE_CASE, CASE_BODY),
+    plan("case edit, nothing", "PATCH", ONE_CASE, {}),
+    plan("case edit, complete and no longer so", "PATCH", "customs/{customs_documents_complete}", CASE_BODY),
+    plan("case edit, declared, a title", "PATCH", "customs/{customs_declared}", {"title": "Neu"}),
+    refused("case edit, declared, the incoterm", "PATCH", "customs/{customs_declared}", {"incoterm": "EXW"}, 409),
+    plan("case edit, unknown", "PATCH", "customs/{nowhere}", {"title": "x"}, 404),
+    plan("case complete", "POST", ONE_CASE + "/transition", {"target": "documents_complete"}),
+    plan("case complete, no lines", "POST", "customs/{customs_documents_complete}/transition",
+         {"target": "declared"}, 422),
+    plan("case held", "POST", "customs/{customs_declared}/transition", {"target": "held"}),
+    plan("case cleared", "POST", "customs/{customs_declared}/transition", {"target": "cleared"}),
+    plan("case, a step that is none", "POST", ONE_CASE + "/transition", {"target": "closed"}, 409),
+    plan("line, every field", "POST", LINES, LINE_BODY, 201),
+    plan("line, the code alone", "POST", LINES, {"hs_code": "730890"}, 201),
+    plan("line, declared case", "POST", "customs/{customs_declared}/lines", {"hs_code": "730890"}, 409),
+    plan("line, unknown case", "POST", "customs/{nowhere}/lines", {"hs_code": "730890"}, 404),
+    refused("line, a short code", "POST", LINES, {"hs_code": "73"}, 422),
+    plan("line edit, every field", "PATCH", ONE_LINE, LINE_BODY),
+    plan("line edit, nothing", "PATCH", ONE_LINE, {}),
+    plan("line edit, unknown", "PATCH", "customs-lines/{nowhere}", {"unit": "t"}, 404),
+    plan("line gone", "DELETE", ONE_LINE, expect=204),
+    plan("line gone, unknown", "DELETE", "customs-lines/{nowhere}", expect=404),
 ]
