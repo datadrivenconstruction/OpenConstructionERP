@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
-from kit import Case, World
+from kit import Case, World, changed_rules
 
 TABLES = [
     "oe_cutting_plan",
@@ -556,3 +556,5 @@ CASES += [
     drop("job delete: unknown", NOBODY, 404, by="python"),
     drop("job delete: by someone outside", "{cut_job}", 404, who="stranger"),
 ]
+
+CASES += changed_rules("cutting", ROOT + "{list_good}/validate")

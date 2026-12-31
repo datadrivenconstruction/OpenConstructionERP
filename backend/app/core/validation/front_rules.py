@@ -49,6 +49,7 @@ SETS: dict[str, tuple[str, str]] = {
     "measurement_book": ("app.modules.measurement_book.validators", "RULE_CLASSES"),
     "service_charges": ("app.modules.service_charges.validators", "RULE_CLASSES"),
     "stakeholders": ("app.modules.stakeholders.validators", "STAKEHOLDER_RULES"),
+    "cutting": ("app.modules.cutting.validators", "RULES"),
 }
 
 

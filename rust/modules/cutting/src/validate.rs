@@ -169,6 +169,7 @@ fn named<'a>(kind: &str, row: &'a Row) -> Failed<'a> {
 }
 
 pub async fn validate(ctx: Ctx, user: Principal) -> Outcome {
+    ctx.state.runs_as_shipped("cutting")?;
     let id = ctx.id("job_id")?;
     let job: Option<Job> = sqlx::query_as(JOB).bind(id).fetch_optional(&ctx.pool).await.map_err(failed)?;
     let job = job.ok_or(Stop::Forward("no such cutting job"))?;
