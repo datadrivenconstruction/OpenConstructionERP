@@ -151,3 +151,36 @@ CASES = [
     Case("used by, limit too high", USED + "?limit=501", expect=422, by="python"),
     *WRITES,
 ]
+
+
+# -- A resource of one's own --
+
+NEW = {
+    "resource_code": "OWN-1", "name": "Beton Ü", "resource_type": "material", "category": "concrete",
+    "unit": "m3", "base_price": "120.50",
+}  # fmt: skip
+ROOT_NEW = "/api/v1/catalog/"
+BODY["POST " + ROOT_NEW] = NEW
+ALL_FIELDS = {
+    "min_price": "100", "max_price": 130.0, "currency": "CHF", "source": "own", "region": "DE_BERLIN",
+    "specifications": {"z": 1, "a": 2, "used_in_work_items": 3}, "metadata": {"z": 1, "a": "ü"},
+    "tax_code": " VAT ", "tax_rate": "19.0", "tax_status": "taxable", "price_includes_tax": True,
+    "input_tax_treatment": "recoverable",
+}  # fmt: skip
+ADDED = {f"INSERT {TABLES[0]}": 1}
+
+
+def resource(name: str, body: dict, expect: int = 201, **how) -> Case:
+    how.setdefault("leaves", ADDED if expect == 201 else {})
+    return Case(f"new resource: {name}", ROOT_NEW, method="POST", body=NEW | body, expect=expect, **how)
+
+
+CASES += [
+    resource("the least", {}, who="manager"),
+    resource("every field", ALL_FIELDS, who="manager"),
+    resource("twice", {}, who="manager", again=409),
+    resource("outside its band", {"min_price": "130", "max_price": "140"}, 422, who="manager", by="python"),
+    resource("a price below nought", {"base_price": "-1"}, 422, who="manager", by="python"),
+    resource("no name", {"name": ""}, 422, who="manager", by="python"),
+    resource("by a viewer", {}, 403, who="viewer"),
+]

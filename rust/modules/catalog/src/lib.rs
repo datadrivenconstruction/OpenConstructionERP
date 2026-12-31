@@ -25,6 +25,14 @@ pub fn module() -> Module {
         .get("get_resource", "/api/v1/catalog/{resource_id}", any, State::On, get_resource)
         .write_body("update_catalog_resource_tax", Method::PATCH, tax, create, State::On, write::tax)
         .write("delete_catalog_region", Method::DELETE, region, delete, State::On, write::delete_region)
+        .write_body(
+            "create_catalog_resource",
+            Method::POST,
+            "/api/v1/catalog/",
+            create,
+            State::On,
+            write::create_resource,
+        )
 }
 
 #[derive(Serialize, FromRow)]

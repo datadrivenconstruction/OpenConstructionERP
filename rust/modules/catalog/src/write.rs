@@ -5,15 +5,15 @@ use std::cmp::Ordering;
 
 use http::StatusCode;
 use oe_core::{
-    Change, Ctx, Events, Fields, History, Input, Principal, Refusal, Reply, Stop, Written,
-    body::{amount, flag, one_of, text},
-    moment,
+    Change, Ctx, Event, Events, Fields, History, Input, Principal, Refusal, Reply, Stop, Written,
+    body::{amount, flag, one_of, record, text},
+    json, moment, new_id,
     num::Num,
     stored::failed,
     text::py_strip,
 };
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Map, Value, json};
 
 use crate::{Resource, resources};
 
@@ -101,4 +101,111 @@ pub async fn delete_region(ctx: Ctx, _: Principal, mut change: Change) -> Result
         sqlx::query("DELETE FROM oe_catalog_resource WHERE region = $1").bind(region).execute(change.db()).await?;
     let reply = Reply::json(&Removed { deleted: done.rows_affected(), region })?;
     Ok(change.done(reply, SILENT.0, SILENT.1))
+}
+
+fn price(value: &Value) -> Option<Num> {
+    amount(value).filter(|price| !price.is_negative())
+}
+
+/// `CatalogResourceCreate`.
+pub struct NewResource {
+    code: String,
+    name: String,
+    kind: String,
+    category: String,
+    unit: String,
+    base: Num,
+    least: Num,
+    most: Num,
+    currency: String,
+    source: String,
+    region: Option<String>,
+    specifications: Map<String, Value>,
+    metadata: Map<String, Value>,
+    profile: Profile,
+}
+
+impl Input for NewResource {
+    fn read(ctx: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let new = Self {
+            code: fields.get("resource_code", text(1, 100))?.required()?,
+            name: fields.get("name", text(1, 500))?.required()?,
+            kind: fields.get("resource_type", text(1, 20))?.required()?,
+            category: fields.get("category", text(1, 100))?.required()?,
+            unit: fields.get("unit", text(1, 20))?.required()?,
+            base: fields.get("base_price", price)?.required()?,
+            least: fields.get("min_price", price)?.or(Num::ZERO)?,
+            most: fields.get("max_price", price)?.or(Num::ZERO)?,
+            currency: fields.get("currency", text(0, 10))?.or("EUR".to_owned())?,
+            source: fields.get("source", text(0, 50))?.or("manual".to_owned())?,
+            region: fields.get("region", text(0, 50))?.optional(),
+            specifications: fields.get("specifications", record)?.or(Map::new())?,
+            metadata: fields.get("metadata", record)?.or(Map::new())?,
+            profile: Profile::read(ctx, fields)?,
+        };
+        let below = |a: Num, b: Num| a.compare(b).is_ok_and(Ordering::is_lt);
+        // A band is checked only when both ends are above nought.
+        if !new.least.is_zero() && !new.most.is_zero() {
+            let outside = below(new.most, new.least) || below(new.base, new.least) || below(new.most, new.base);
+            if outside {
+                return Err(Stop::Forward("a price outside its band"));
+            }
+        }
+        Ok(new)
+    }
+}
+
+#[derive(Serialize)]
+struct Sent<'a> {
+    specifications: &'a Map<String, Value>,
+    #[serde(rename = "metadata_")]
+    metadata: &'a Map<String, Value>,
+}
+
+pub async fn create_resource(_: Ctx, _: Principal, new: NewResource, mut change: Change) -> Result<Written, Stop> {
+    let id_made = new_id();
+    let added = sqlx::query(
+        "INSERT INTO oe_catalog_resource (id, resource_code, name, resource_type, category, unit, base_price, \
+         min_price, max_price, currency, usage_count, source, region, specifications, tax_code, tax_rate, \
+         tax_status, price_includes_tax, input_tax_treatment, is_active, metadata, created_at, updated_at) \
+         SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 0, $11, $12, $13::text::json, $14, $15, $16, $17, $18, \
+         true, $19::text::json, t, t FROM clock_timestamp() t \
+         WHERE NOT EXISTS (SELECT 1 FROM oe_catalog_resource WHERE resource_code = $2) ON CONFLICT DO NOTHING",
+    )
+    .bind(&id_made)
+    .bind(&new.code)
+    .bind(&new.name)
+    .bind(&new.kind)
+    .bind(&new.category)
+    .bind(&new.unit)
+    .bind(new.base.to_string())
+    .bind(new.least.to_string())
+    .bind(new.most.to_string())
+    .bind(&new.currency)
+    .bind(&new.source)
+    .bind(&new.region)
+    .bind(json::dumps(&Value::Object(new.specifications.clone())))
+    .bind(&new.profile.code)
+    .bind(&new.profile.rate)
+    .bind(&new.profile.status)
+    .bind(new.profile.includes)
+    .bind(&new.profile.treatment)
+    .bind(json::dumps(&Value::Object(new.metadata.clone())))
+    .execute(change.db())
+    .await
+    .map_err(failed)?;
+    if added.rows_affected() == 0 {
+        return Err(Stop::Forward("a code that is taken, which Python words"));
+    }
+    let row: Resource =
+        sqlx::query_as(resources!("WHERE t.id = $1")).bind(&id_made).fetch_one(change.db()).await.map_err(failed)?;
+    let events = Events::Send(vec![Event {
+        name: "catalog.resource.created",
+        source_module: "oe_catalog",
+        object: format!("catalog_resource:{id_made}"),
+        data: json!({"resource_id": id_made, "code": new.code}),
+    }]);
+    let written = Sent { specifications: &new.specifications, metadata: &new.metadata };
+    let reply = Reply::json(&row.ready()?)?.ordered_as(&written)?.created();
+    Ok(change.done(reply, SILENT.0, events))
 }
