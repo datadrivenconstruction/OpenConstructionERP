@@ -33,9 +33,10 @@ async def own_project(world: World) -> None:
     ident = str(uuid.uuid5(uuid.NAMESPACE_URL, "bid_case"))
     await world.db.execute(
         "INSERT INTO oe_projects_project SELECT (json_populate_record(p, json_build_object('id', $1::text, "
-        "'name', 'bid_case'))).* FROM oe_projects_project p WHERE p.id = $2",
+        "'name', 'bid_case', 'fx_rates', $3::text::json))).* FROM oe_projects_project p WHERE p.id = $2",
         ident,
         world.projects["shared"],
+        '[{"code": "USD", "rate": "0.90"}]',
     )
     world.projects["bid_case"] = ident
     world.objects["bid_team"] = await world.add("oe_teams_team", project_id=ident, name="compare", metadata="{}")
@@ -187,6 +188,9 @@ CASES = [
            "exclusions": [{"text": "lift", "status": "plugged", "plug_amount": "12.5"}, {"id": "k"}]}, QUOTE_NEW),
     write("a late quote in another currency", QUOTES, {**NEW_QUOTE, "currency": "XTS"}, QUOTE_NEW, by="python",
           expect=422),
+    write("a late quote in a currency the project has a rate for", QUOTES, {**NEW_QUOTE, "currency": "usd"}, QUOTE_NEW),
+    write("edit a quote into a currency of the project", f"{ONE}/quotes/{HIGH}", {"currency": "USD", "rev": 1},
+          QUOTE_SET, "PATCH"),
     write("a late quote without an amount", QUOTES, {"vendor": "x"}, expect=422, by="python"),
     write("a late quote, unknown row", f"{ROWS}/{UNKNOWN}/quotes", dict(NEW_QUOTE), expect=404),
     write("edit a quote", f"{ONE}/quotes/{HIGH}", {"vendor": "Beta AG", "amount": "8000", "rev": 1}, QUOTE_SET,

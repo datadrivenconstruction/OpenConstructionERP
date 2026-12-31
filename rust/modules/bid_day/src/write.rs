@@ -2,6 +2,7 @@
 //! the board with what it did to the bid total.
 
 use http::StatusCode;
+use oe_core::stored::failed;
 use oe_core::{
     Change, Ctx, Events, Fields, History, Input, Principal, Refusal, Reply, Rule, Stop, Update, Written,
     body::{amount, id, list, moment, one_of, text, whole},
@@ -9,9 +10,11 @@ use oe_core::{
     new_id,
     num::Num,
     projects,
+    stored::failed,
     text::py_strip,
 };
 use serde_json::{Map, Value, json};
+use sqlx::PgConnection;
 
 use crate::board::{self, Board, Quote, Row, fmt, held, money};
 
@@ -308,13 +311,36 @@ fn zoned(value: &Value) -> Option<String> {
     (zone.contains('Z') || zone.contains('+') || zone.contains('-')).then_some(shown)
 }
 
-/// The rate of a quote in `currency`; any other than that of the board is asked in Python.
-fn rate(board: &Board, currency: &str) -> Result<&'static str, Stop> {
+/// `_fx_rate`: 1 for the board's currency, else the first positive rate the project states for it. A
+/// currency the project has no rate for is asked of the FX module, which is Python's.
+async fn rate(db: &mut PgConnection, board: &Board, currency: &str) -> Result<String, Stop> {
     let own = &board.head.currency;
     if currency.is_empty() || own.is_empty() || currency == own {
-        return Ok("1");
+        return Ok("1".to_owned());
     }
-    Err(Stop::Forward("an exchange rate"))
+    let stated: Option<String> = sqlx::query_scalar("SELECT fx_rates::text FROM oe_projects_project WHERE id = $1")
+        .bind(&board.head.project_id)
+        .fetch_optional(db)
+        .await
+        .map_err(failed)?
+        .flatten();
+    let entries: Vec<Value> = stated.and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default();
+    for entry in &entries {
+        let code = entry.get("code").and_then(Value::as_str);
+        if !code.is_some_and(|code| code.to_uppercase() == currency) {
+            continue;
+        }
+        let text = match entry.get("rate") {
+            Some(Value::String(text)) => text.clone(),
+            Some(Value::Number(number)) => number.to_string(),
+            _ => continue,
+        };
+        let rate = held(&text, Num::ZERO)?;
+        if !rate.is_zero() && !rate.is_negative() {
+            return Ok(rate.to_string());
+        }
+    }
+    Err(Stop::Forward("an exchange rate of the FX module"))
 }
 
 fn capitals(currency: &str) -> Result<String, Stop> {
@@ -354,7 +380,7 @@ pub async fn add_quote(ctx: Ctx, user: Principal, new: NewQuote, mut change: Cha
     let row = row_of(&board, ctx.id("row_id")?)?;
     let before = total(&board)?;
     let currency = capitals(new.currency.as_deref().unwrap_or(&board.head.currency))?;
-    let fx = rate(&board, &currency)?;
+    let fx = rate(change.db(), &board, &currency).await?;
     let vendor = py_strip(&new.vendor).to_owned();
     let price = fmt(new.amount)?;
     sqlx::query(
@@ -369,7 +395,7 @@ pub async fn add_quote(ctx: Ctx, user: Principal, new: NewQuote, mut change: Cha
     .bind(&vendor)
     .bind(&price)
     .bind(&currency)
-    .bind(fx)
+    .bind(&fx)
     .bind(&new.received)
     .bind(&new.note)
     .bind(dumps(&cleaned(new.exclusions)?))
@@ -430,7 +456,7 @@ pub async fn update_quote(ctx: Ctx, user: Principal, new: QuoteChange, mut chang
     if let Some(sent) = &new.currency {
         let currency = capitals(sent)?;
         if currency != quote.currency {
-            update.put("fx_rate", rate(&board, &currency)?, "");
+            update.put("fx_rate", rate(change.db(), &board, &currency).await?, "");
             update.put("currency", currency, "");
         }
     }
