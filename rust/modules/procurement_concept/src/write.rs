@@ -2,7 +2,7 @@
 //! refusal here but the project's is translated by Python, so it is left to Python. No history, no
 //! event.
 
-use http::{Method, StatusCode};
+use http::Method;
 use oe_core::{
     Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Reply, Rule, State, Stop, Written,
     body::{amount, flag, stripped, whole},
