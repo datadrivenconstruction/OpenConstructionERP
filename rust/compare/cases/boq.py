@@ -303,7 +303,24 @@ async def seed(world: World) -> None:
     await suggestions(add)
     await cards_in_force(add)
     await priced_to_change(add)
+    await revisions(add)
     await world.db.execute("ANALYZE oe_boq_position")
+
+
+async def revisions(add: Seed) -> None:
+    """A chain of revisions: numbered, legacy without a number, and a scenario that is no revision."""
+    ann = add.world.people["ann"]
+    root = fixed("issue 0")
+    await add.bill("issue 0", "mine", created_by=ann)
+    await add.line("issue 0 line", "issue 0", quantity="3", total="30.555")
+    await add.markup("issue 0 overhead", "issue 0", percentage="7.5")
+    await add.markup("issue 0 lump", "issue 0", markup_type="fixed", fixed_amount="12.345", apply_to="cumulative")
+    one = {"number": 1, "root_id": root, "lines_linked": True}
+    await add.bill("issue 1", "mine", parent_estimate_id=root, metadata={"revision": one}, is_locked=True)
+    await add.line("issue 1 line", "issue 1", quantity="4", total="40.01", metadata={"gaeb_provis": "WithoutTotal"})
+    await add.line("issue 1 text total", "issue 1", total="abc")
+    await add.bill("issue 2", "mine", parent_estimate_id=fixed("issue 1"), created_by=add.world.people["ben"])
+    await add.bill("issue what if", "mine", parent_estimate_id=root, metadata={"scenario": {"name": "cheaper"}})
 
 
 async def panel_rows(add: Seed) -> None:
@@ -1352,4 +1369,47 @@ CASES += [
     change("no such line removed", line("nothing at all"), 404, "DELETE"),
     change("a line removed by a viewer", line("priced.line"), 403, "DELETE", who="viewer"),
     change("a line removed by a stranger", line("priced.line"), 404, "DELETE", who="stranger"),
+]
+
+ABC = "/abc-report/"
+TREE = "/branches/"
+ISSUES = "/revisions/"
+ROLLUP = f"{ROOT}/cost-rollup/?project_id="
+BY_PROJECTS = f"{ROOT}/boqs/by-projects/"
+
+
+def registers(name: str, ids: list[str], expect: int = 200, who: str = "ann", query: str = "", **how: Any) -> Case:
+    how.setdefault("leaves", {})
+    return post(name, BY_PROJECTS + query, expect, who, body={"project_ids": ids}, **how)
+
+
+CASES += [
+    *[case for view in (ABC, TREE, ISSUES) for case in access(view)],
+    Case("ranking of a full bill", bill("base", ABC)),
+    Case("ranking of a priced bill", bill("priced", ABC)),
+    Case("ranking of an empty bill", bill("empty", ABC)),
+    Case("ranking with a total that is no number", bill("issue 1", ABC), by="python"),
+    Case("tree of a bill without branches", bill("base", TREE)),
+    Case("tree asked at a branch", bill("branch", TREE)),
+    Case("tree with simple markups", bill("issue 0", TREE)),
+    Case("tree with a markup on the final price", bill("final price", TREE), by="python"),
+    Case("lineage from the first bill", bill("issue 0", ISSUES)),
+    Case("lineage from the middle", bill("issue 1", ISSUES)),
+    Case("lineage from the last", bill("issue 2", ISSUES)),
+    Case("lineage of a scenario", bill("issue what if", ISSUES)),
+    Case("lineage of a bill alone", bill("base", ISSUES)),
+    Case("roll up by cost group", ROLLUP + "{shared}"),
+    Case("roll up by another standard", ROLLUP + "{shared}&group_by=nrm"),
+    Case("roll up by cost code", ROLLUP + "{mine}&group_by=cost_code"),
+    Case("roll up by an unknown key", ROLLUP + "{mine}&group_by=nothing"),
+    Case("roll up of a project of someone else", ROLLUP + "{shared}", expect=404, who="stranger"),
+    Case("roll up of an unknown project", ROLLUP + NOTHING, expect=404),
+    registers("registers of two projects", ["{shared}", "{mine}", "{shared}"]),
+    registers("registers of no project", []),
+    registers("registers, one bill each", ["{shared}", "{mine}"], query="?limit=1"),
+    registers("registers, the second page", ["{shared}", "{mine}"], query="?limit=2&offset=2"),
+    registers("registers without what may not be read", ["{shared}", "{mine}"], who="stranger"),
+    registers("registers of a project that is none", ["{mine}", NOTHING], 404, by="python"),
+    registers("registers with an id that is none", ["x"], 422, by="python"),
+    registers("registers, page too large", ["{mine}"], 422, query="?limit=101", by="python"),
 ]

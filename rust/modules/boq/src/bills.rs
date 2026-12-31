@@ -6,7 +6,8 @@ use std::{
 };
 
 use oe_core::{
-    Ctx, Db, Outcome, PageQuery, Principal, Reply, Stop,
+    Change, Ctx, Db, Fields as Sent, Input, Outcome, PageQuery, Principal, Reply, Stop, Written,
+    body::{id, list},
     json::{Writer, one_decimal, truthy},
     moment,
     num::{Num, Plain, float_of},
@@ -232,10 +233,16 @@ pub async fn list(ctx: Ctx, _: Principal) -> Outcome {
     .bind(page.offset)
     .fetch_all(&ctx.pool)
     .await?;
-    let Some(first) = bills.first() else { return Reply::json(&[(); 0]) };
-    let fx = first.fx()?;
-    let ids: Vec<&str> = bills.iter().map(|bill| bill.id.as_str()).collect();
+    Reply::json(&register(&ctx, &bills).await?)
+}
 
+/// The rows of the register for these bills, each counted in the currency of its own project.
+async fn register<'a>(ctx: &Ctx, bills: &'a [Row]) -> Result<Vec<Listed<'a>>, Stop> {
+    let ids: Vec<&str> = bills.iter().map(|bill| bill.id.as_str()).collect();
+    let mut fx_of: HashMap<&str, Fx> = HashMap::new();
+    for bill in bills {
+        fx_of.insert(&bill.id, bill.fx()?);
+    }
     make_room(&ctx.pool, &ids).await?;
 
     // The sum of each bill and how many of its lines count.
@@ -253,7 +260,8 @@ pub async fn list(ctx: Ctx, _: Principal) -> Outcome {
             metadata: &metadata,
         };
         let (costs, count) = lines_of.entry(line.boq_id.clone()).or_default();
-        costs.add(&priced, &fx)?;
+        let fx = fx_of.get(line.boq_id.as_str()).ok_or(Stop::Forward("a line of another bill"))?;
+        costs.add(&priced, fx)?;
         *count += counts;
         Ok(())
     })
@@ -263,23 +271,85 @@ pub async fn list(ctx: Ctx, _: Principal) -> Outcome {
         markups_of.entry(row.boq_id.clone()).or_default().push(row);
     }
 
-    let shown = bills.iter().map(|bill| {
+    let shown = bills.iter().map(|bill| -> Result<Listed<'a>, Stop> {
         let steps = steps(markups_of.get(&bill.id).map_or(&[], Vec::as_slice))?;
         let (costs, position_count) = lines_of.remove(&bill.id).unwrap_or_default();
         let totals = costs.totals(&steps)?;
         let head = bill.listed()?;
+        let fx = fx_of.get(bill.id.as_str()).ok_or(Stop::Forward("a bill without its rates"))?;
         Ok(Listed {
             tax_included_in_prices: head.tax_included(),
             head,
-            direct_cost_total: Plain(through_float(totals.direct, &fx)?),
-            markups_total: Plain(through_float(totals.markup()?, &fx)?),
+            direct_cost_total: Plain(through_float(totals.direct, fx)?),
+            markups_total: Plain(through_float(totals.markup()?, fx)?),
             tax_rate: None,
             tax_amount: Plain(Num::ZERO),
-            grand_total: Plain(through_float(totals.grand()?, &fx)?),
+            grand_total: Plain(through_float(totals.grand()?, fx)?),
             position_count,
         })
     });
-    Reply::json(&shown.collect::<Result<Vec<_>, Stop>>()?)
+    shown.collect()
+}
+
+pub(crate) struct Projects(Vec<String>);
+
+impl Input for Projects {
+    fn read(_: &Ctx, fields: &Sent) -> Result<Self, Stop> {
+        Ok(Self(fields.get("project_ids", list(0, 500, id))?.required()?))
+    }
+}
+
+/// Which of the named projects there are, and whether the caller may read their bills: the rule of
+/// [`oe_core::projects::Rule::Live`] for all of them in one statement.
+const READABLE: &str = "\
+    SELECT p.id, p.status IS DISTINCT FROM 'archived' AND ($3 OR p.owner_id = $2 \
+           OR EXISTS (SELECT 1 FROM oe_teams_membership m JOIN oe_teams_team t ON t.id = m.team_id \
+                       WHERE t.project_id = p.id AND m.user_id = $2) \
+           OR EXISTS (SELECT 1 FROM oe_legal_entities_member c WHERE c.user_id = $2 \
+                       AND c.legal_entity_id = COALESCE(p.legal_entity_id, \
+                           (SELECT id FROM oe_legal_entities_entity WHERE is_default LIMIT 1)))) \
+      FROM oe_projects_project p WHERE p.id = ANY($1)";
+
+/// The registers of many projects at once. A read that is sent with a body, so it takes the way of
+/// a write and writes nothing.
+pub(crate) async fn by_projects(ctx: Ctx, user: Principal, asked: Projects, change: Change) -> Result<Written, Stop> {
+    let page = PageQuery::read(ctx.query("limit"), ctx.query("offset"), 50, 100)?;
+    let mut wanted: Vec<String> = Vec::new();
+    for project in asked.0 {
+        if !wanted.contains(&project) {
+            wanted.push(project);
+        }
+    }
+    let found: Vec<(String, bool)> =
+        sqlx::query_as(READABLE).bind(&wanted).bind(&user.id).bind(user.is_admin()).fetch_all(&ctx.pool).await?;
+    if found.len() != wanted.len() {
+        return Err(Stop::Forward("Python names the projects that do not exist"));
+    }
+    wanted.retain(|project| found.iter().any(|(id, readable)| id == project && *readable));
+    let bills: Vec<Row> = sqlx::query_as(rows!(
+        "b.id IN (SELECT r.id FROM (SELECT id, row_number() OVER (PARTITION BY project_id \
+         ORDER BY created_at DESC, id DESC) AS place FROM oe_boq_boq WHERE project_id = ANY($1) \
+         AND variation_request_id IS NULL AND branch_of_id IS NULL) r WHERE r.place > $2 AND r.place <= $3) \
+         ORDER BY b.created_at DESC, b.id DESC"
+    ))
+    .bind(&wanted)
+    .bind(page.offset)
+    .bind(page.offset.saturating_add(page.limit))
+    .fetch_all(&ctx.pool)
+    .await?;
+    let mut listed = Vec::new();
+    for chunk in bills.chunks(100) {
+        listed.extend(register(&ctx, chunk).await?);
+    }
+    let mut answer = Writer::default();
+    for project in &wanted {
+        answer.open_list(project)?;
+        for bill in listed.iter().filter(|bill| bill.head.project_id == project.as_str()) {
+            answer.entry(bill)?;
+        }
+        answer.close_list();
+    }
+    crate::write::done(change, answer.finish()?)
 }
 
 // One bill.

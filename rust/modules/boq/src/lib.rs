@@ -21,6 +21,7 @@ mod markups;
 mod panels;
 mod position_writes;
 mod positions;
+mod reads;
 mod remove;
 mod state;
 mod stored;
@@ -120,7 +121,11 @@ pub fn module() -> Module {
             PROJECT,
             State::On,
             lookup::resource,
-        );
+        )
+        .get("get_cost_rollup", "/api/v1/boq/cost-rollup/", PROJECT_SHARED, State::On, reads::cost_rollup)
+        .get("get_abc_report", "/api/v1/boq/boqs/{boq_id}/abc-report/", BILL, State::On, reads::abc)
+        .get("get_branch_tree", "/api/v1/boq/boqs/{boq_id}/branches/", BILL, State::On, reads::branch_tree)
+        .get("get_revision_lineage", "/api/v1/boq/boqs/{boq_id}/revisions/", BILL, State::On, reads::lineage);
     write::declare(module)
 }
 

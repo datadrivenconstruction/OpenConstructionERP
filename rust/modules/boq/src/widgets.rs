@@ -199,8 +199,8 @@ struct Priced {
     classification: Stored<Value>,
 }
 
-/// The lines of the governing bills that are no sections, in bill order.
-async fn priced(pool: &PgPool, project: &str) -> Result<Vec<Priced>, Stop> {
+/// The bills whose totals add up to the estimate of a project.
+pub(crate) async fn governing_bills(pool: &PgPool, project: &str) -> Result<Vec<String>, Stop> {
     let bills: Vec<Bill> = sqlx::query_as(concat!(
         "SELECT id, project_id, status, approved_at, ",
         moment!("created_at"),
@@ -215,12 +215,17 @@ async fn priced(pool: &PgPool, project: &str) -> Result<Vec<Priced>, Stop> {
     if bills.iter().any(|bill| bill.project_id != project) {
         return Err(Stop::Forward("bills of another project"));
     }
+    governing(&bills)
+}
+
+/// The lines of the governing bills that are no sections, in bill order.
+async fn priced(pool: &PgPool, project: &str) -> Result<Vec<Priced>, Stop> {
     sqlx::query_as(
         "SELECT id, boq_id, ordinal, description, unit, quantity, unit_rate, total, sort_order, \
          COALESCE(classification::text, '{}') AS classification FROM oe_boq_position \
          WHERE boq_id = ANY($1) AND unit NOT IN ('', 'section') ORDER BY sort_order, ordinal LIMIT 20000",
     )
-    .bind(governing(&bills)?)
+    .bind(governing_bills(pool, project).await?)
     .fetch_all(pool)
     .await
     .map_err(failed)

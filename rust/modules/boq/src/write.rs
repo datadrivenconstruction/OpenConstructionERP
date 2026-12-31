@@ -5,7 +5,7 @@
 use http::Method;
 use oe_core::{Access, Change, Events, History, Module, Reply, Rule, State, Stop, Written};
 
-use crate::{bill_writes, cards, columns, edit, flags, layouts, markup_writes, position_writes, remove, state};
+use crate::{bill_writes, bills, cards, columns, edit, flags, layouts, markup_writes, position_writes, remove, state};
 
 /// The project is found through the row in the path, and checked by the handler.
 const fn by_row(permission: &'static str) -> Access {
@@ -25,7 +25,18 @@ pub(crate) fn declare(module: Module) -> Module {
     let bill = "/api/v1/boq/boqs/{boq_id}";
     // The author of a bill removes it without the right, so the handler looks at both.
     let own = Access::NoProject { permission: None, reason: "the handler checks the project and the author" };
+    let read =
+        Access::NoProject { permission: Some("boq.read"), reason: "the handler leaves out what may not be read" };
     module
+        // Off with the register of one project, which it shares its sums with.
+        .write_body(
+            "list_boqs_by_projects",
+            Method::POST,
+            "/api/v1/boq/boqs/by-projects/",
+            read,
+            State::Off,
+            bills::by_projects,
+        )
         .write_body("create_boq", Method::POST, "/api/v1/boq/boqs/", new_bill, State::On, bill_writes::create)
         .write_body("update_boq", Method::PATCH, bill, update, State::On, bill_writes::update)
         .write("delete_boq", Method::DELETE, bill, own, State::On, bill_writes::delete)
