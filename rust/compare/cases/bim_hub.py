@@ -70,7 +70,7 @@ async def seed(world: World) -> None:
             )
             for i in range(5)
         ]
-    world.objects["model_shared"] = models["shared"]
+    world.objects.update({f"model_{project}": model for project, model in models.items()})
     # Uploads that never finished, one still young and one that has an element.
     for status, count, age in (("processing", 0, 48), ("processing", 0, 0), ("processing", 3, 48), ("error", 0, 48)):
         made = datetime.now(UTC) - timedelta(hours=age, minutes=5)
@@ -146,7 +146,7 @@ async def seed(world: World) -> None:
         )
 
     for i, project in enumerate((None, "shared", "mine", "foreign", "own", "archived", None)):
-        await add(
+        world.objects[f"map_{i}"] = await add(
             "oe_bim_quantity_map",
             project_id=None if project is None else world.projects[project],
             name=f"rule {i}",
@@ -168,8 +168,8 @@ async def seed(world: World) -> None:
         ("shared", None, "follows nothing", True, {}, [], 0),
         ("own", None, "follows walls", True, {"element_type": "Wall"}, [], 0),
     )
-    for project, model, name, dynamic, criteria, members, count in groups:
-        await add(
+    for n, (project, model, name, dynamic, criteria, members, count) in enumerate(groups):
+        world.objects[f"group_{n}"] = await add(
             "oe_bim_element_group",
             project_id=world.projects[project],
             model_id=model,
@@ -330,6 +330,137 @@ EMPTY = [
     Case("no assets", ASSETS + "?project_id={shared}", check=lambda body: body["total"] == 0),
     Case("no federations", FEDERATIONS + "?project_id={shared}", check=lambda body: body == {"items": [], "total": 0}),
 ]
+def write(name: str, method: str, path: str, body: Any = None, expect: int = 200, **how) -> Case:
+    how.setdefault("leaves", {})
+    if expect >= 400:
+        how.setdefault("by", "python")
+    return Case(name, path, method=method, body=body, expect=expect, **how)
+
+
+def post(name: str, path: str, body: Any = None, expect: int = 201, **how) -> Case:
+    return write(name, "POST", path, body, expect, **how)
+
+
+FEDERATION = FEDERATIONS + "{federation_shared_0}"
+BARE = FEDERATIONS + "{federation_shared_1}"
+PART = FEDERATION + "/models/{model_mine}"
+NEW = {"project_id": "{shared}", "name": " Koordination Ü ", "origin_offset": {"x": 2, "y": -1.25}}
+RULE = {"project_id": "{shared}", "name": "Wände Ü", "quantity_source": "area_m2"}
+UPLOAD = {"project_id": "{shared}", "name": "Modell Ü"}
+
+WRITES = [
+    post("federation new", FEDERATIONS, NEW, leaves={"INSERT oe_bim_federation": 1}),
+    post("federation of a taken name", FEDERATIONS, {**NEW, "name": "federation ü 0"}, 409),
+    post("federation without a name", FEDERATIONS, {"project_id": "{shared}", "name": "  "}, 422),
+    post("federation, a fourth axis", FEDERATIONS, {**NEW, "origin_offset": {"w": 1}}, 422),
+    post("federation of no project", FEDERATIONS, {**NEW, "project_id": "{unknown}"}, 404),
+    post("federation as viewer", FEDERATIONS, NEW, 403, who="viewer"),
+    write(
+        "federation renamed",
+        "PUT",
+        FEDERATION,
+        {"name": "Neu", "description": None},
+        leaves={"UPDATE oe_bim_federation": 1},
+    ),
+    write("federation, nothing sent", "PUT", FEDERATION, {}),
+    write("federation, its own name", "PUT", FEDERATION, {"name": "Federation Ü 0"}, leaves=None),
+    write("federation, no name", "PUT", FEDERATION, {"name": None}, 422),
+    write("no federation to change", "PUT", FEDERATIONS + "{unknown}", {}, 404),
+    write("federation changed from outside", "PUT", FEDERATION, {}, 404, who="stranger"),
+    write(
+        "federation gone",
+        "DELETE",
+        FEDERATION,
+        expect=204,
+        leaves={
+            "DELETE oe_bim_federation": 1,
+            "DELETE oe_bim_federation_model": 2,
+            "DELETE oe_bim_federation_version": 3,
+        },
+    ),
+    write("no federation to delete", "DELETE", FEDERATIONS + "{unknown}", expect=404),
+    write("federation deleted as viewer", "DELETE", FEDERATION, expect=403, who="viewer"),
+    post(
+        "member new",
+        BARE + "/models",
+        {"bim_model_id": "{model_shared}", "discipline": "mep", "opacity": 0.5},
+        leaves={"INSERT oe_bim_federation_model": 1},
+    ),
+    post("member twice", FEDERATION + "/models", {"bim_model_id": "{model_shared}"}, 409),
+    post("member of another project", BARE + "/models", {"bim_model_id": "{model_mine}"}, 400),
+    post("member that is no model", BARE + "/models", {"bim_model_id": "{unknown}"}, 404),
+    post("member too faint", BARE + "/models", {"bim_model_id": "{model_shared}", "opacity": 0}, 422),
+    write(
+        "member changed",
+        "PATCH",
+        PART,
+        {"visible": False, "z_order": 4, "color_hint": None},
+        leaves={"UPDATE oe_bim_federation_model": 1},
+    ),
+    write("member unchanged", "PATCH", PART, {"z_order": 1}),
+    write("member, a colour by name", "PATCH", PART, {"color_hint": "red"}, 422),
+    write("no member to change", "PATCH", BARE + "/models/{model_shared}", {}, 404),
+    write("member gone", "DELETE", PART, expect=204, leaves={"DELETE oe_bim_federation_model": 1}),
+    write("no member to remove", "DELETE", BARE + "/models/{model_shared}", expect=404),
+    write("group gone", "DELETE", GROUPS + "{group_0}", expect=204, leaves={"DELETE oe_bim_element_group": 1}),
+    write("no group to delete", "DELETE", GROUPS + "{unknown}", expect=404),
+    write("group deleted from outside", "DELETE", GROUPS + "{group_0}", expect=404, who="stranger"),
+    post("rule new", MAPS, RULE, leaves={"INSERT oe_bim_quantity_map": 1}),
+    post(
+        "rule with every field",
+        MAPS,
+        {
+            **RULE,
+            "name_translations": {"de": "Wände", "bg": "Стени"},
+            "multiplier": " 1.10 ",
+            "waste_factor_pct": "5",
+            "boq_target": {"position_id": "{wall}", "auto_create": False},
+            "metadata": {"element_group_id": "{group_0}", "b": 1, "a": "Ü"},
+        },
+        leaves={"INSERT oe_bim_quantity_map": 1},
+    ),
+    post("rule, factor of nothing", MAPS, {**RULE, "multiplier": "0"}, 422),
+    post("rule, waste over all", MAPS, {**RULE, "waste_factor_pct": "101"}, 422),
+    post("rule of a group elsewhere", MAPS, {**RULE, "metadata": {"element_group_id": "{group_3}"}}, 422),
+    post("rule without a source", MAPS, {"name": "x"}, 422),
+    post("rule as viewer", MAPS, RULE, 403, who="viewer"),
+    write(
+        "rule changed",
+        "PATCH",
+        MAPS + "{map_1}",
+        {"multiplier": "2", "name_translations": None, "metadata": {"z": 1}},
+        leaves={"UPDATE oe_bim_quantity_map": 1},
+    ),
+    write("rule, nothing sent", "PATCH", MAPS + "{map_1}", {}),
+    write("rule of no project", "PATCH", MAPS + "{map_0}", {"name": "x"}, 404),
+    write("no rule to change", "PATCH", MAPS + "{unknown}", {}, 404),
+    post("model new", ROOT, UPLOAD, leaves={"INSERT oe_bim_model": 1}),
+    post(
+        "model ready",
+        ROOT,
+        {**UPLOAD, "status": "ready", "bounding_box": {"min": [0, 0], "max": [1, 2]}, "metadata": {"b": 1, "a": 2}},
+        leaves={"INSERT oe_bim_model": 1},
+    ),
+    post(
+        "model in conversion",
+        ROOT,
+        {**UPLOAD, "metadata": {"conversion_stage": "parse", "conversion_timeout_s": 600}},
+        leaves={"INSERT oe_bim_model": 1},
+    ),
+    post("model without a name", ROOT, {"project_id": "{shared}"}, 422),
+    post("model of no project", ROOT, {**UPLOAD, "project_id": "{unknown}"}, 404),
+    write(
+        "model changed",
+        "PATCH",
+        ROOT + "{model_shared}",
+        {"name": "Neu", "element_count": 7, "discipline": None, "metadata": {"note": "Ü"}},
+        leaves={"UPDATE oe_bim_model": 1},
+    ),
+    write("model, nothing sent", "PATCH", ROOT + "{model_shared}", {}),
+    write("model, no status", "PATCH", ROOT + "{model_shared}", {"status": None}, 422),
+    write("no model to change", "PATCH", ROOT + "{unknown}", {}, 404),
+    write("model changed from outside", "PATCH", ROOT + "{model_shared}", {}, 404, who="stranger"),
+]
 CASES = [
     Case("links of a line", LINKS + "?boq_position_id={wall}", check=listed(2)),
     Case("links of a line without any", LINKS + "?boq_position_id={bare}", check=listed(0)),
@@ -431,4 +562,5 @@ CASES = [
     Case("assets, no sign-in", ASSETS + "?project_id={shared}", who=None, expect=401),
     Case("coverage, no sign-in", COVERAGE + "?project_id={shared}", who=None, expect=401),
     *CLEANUPS,
+    *WRITES,
 ]

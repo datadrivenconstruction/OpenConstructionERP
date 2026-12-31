@@ -21,7 +21,7 @@ pub fn module() -> Module {
     let listed = Access::Permission("bim.read");
     let permission = Some("bim.read");
     let asked = "the handler checks the project named in the query";
-    Module::new("bim_hub")
+    write::routes(Module::new("bim_hub"))
         .write(
             "cleanup_stale_processing",
             Method::POST,
@@ -547,3 +547,5 @@ async fn list_federation_versions(ctx: Ctx, user: Principal) -> Outcome {
         .await?;
     Reply::json(&Versions { items, total, offset, limit })
 }
+
+mod write;
