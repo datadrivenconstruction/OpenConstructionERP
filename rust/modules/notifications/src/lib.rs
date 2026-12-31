@@ -44,6 +44,22 @@ pub fn module() -> Module {
             State::Off,
             mark_read,
         )
+        .write(
+            "mark_all_read",
+            Method::POST,
+            "/api/v1/notifications/read-all/",
+            Access::NoProject { permission: None, reason: "only rows of the signed-in user are changed" },
+            State::On,
+            mark_all_read,
+        )
+        .write(
+            "delete_notification",
+            Method::DELETE,
+            "/api/v1/notifications/{notification_id}",
+            Access::NoProject { permission: None, reason: "only a row of the signed-in user is changed" },
+            State::On,
+            delete_notification,
+        )
 }
 
 async fn mark_read(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
@@ -67,6 +83,53 @@ async fn mark_read(ctx: Ctx, user: Principal, mut change: Change) -> Result<Writ
     };
     let reply = Reply::json(&json!({"success": true}))?;
     Ok(change.done(reply, History::Silent("Python keeps no history of what was read"), Events::Send(vec![event])))
+}
+
+async fn mark_all_read(_ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let count = sqlx::query(
+        "UPDATE oe_notifications_notification SET is_read = TRUE, read_at = t, updated_at = t \
+         FROM clock_timestamp() t WHERE user_id = $1 AND is_read IS FALSE",
+    )
+    .bind(&user.id)
+    .execute(change.db())
+    .await?
+    .rows_affected();
+    // Python announces nothing when nothing was unread.
+    let events = if count == 0 {
+        Events::Silent("nothing was unread")
+    } else {
+        Events::Send(vec![Event {
+            name: "notifications.notification.bulk_read",
+            source_module: "oe_notifications",
+            object: format!("user:{}", user.id),
+            data: json!({"user_id": user.id, "count": count}),
+        }])
+    };
+    let reply = Reply::json(&json!({"marked_read": count}))?;
+    Ok(change.done(reply, History::Silent("Python keeps no history of what was read"), events))
+}
+
+async fn delete_notification(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let id = ctx.id("notification_id")?;
+    let done = sqlx::query("DELETE FROM oe_notifications_notification WHERE id = $1 AND user_id = $2")
+        .bind(id)
+        .bind(&user.id)
+        .execute(change.db())
+        .await?;
+    if done.rows_affected() == 0 {
+        return Err(Refusal::new(StatusCode::NOT_FOUND, "Notification not found").into());
+    }
+    let event = Event {
+        name: "notifications.notification.deleted",
+        source_module: "oe_notifications",
+        object: format!("notification:{id}"),
+        data: json!({"notification_id": id, "user_id": user.id}),
+    };
+    Ok(change.done(
+        Reply::nothing(),
+        History::Silent("Python keeps no history of notifications"),
+        Events::Send(vec![event]),
+    ))
 }
 
 #[derive(Serialize)]
