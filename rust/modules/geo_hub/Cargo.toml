@@ -9,6 +9,8 @@ publish.workspace = true
 [package.metadata.python]
 reads = [
     "backend/app/modules/daily_diary/models.py",
+    "backend/app/modules/geo_hub/survey_logic.py",
+    "backend/app/modules/schedule/models.py",
     "backend/app/modules/projects/models.py",
     "backend/app/modules/punchlist/models.py",
     "backend/app/modules/safety/models.py",

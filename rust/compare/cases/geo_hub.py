@@ -35,7 +35,78 @@ def at(day: int) -> datetime:
     return datetime(2026, 5, day, 8, 0, 0, 120 if day % 2 else 0, tzinfo=UTC)
 
 
+SURVEY_ID = "8b570000-0000-4000-8000-{:012}"
+CAPTURE, FOREIGN_CAPTURE = SURVEY_ID.format(1), SURVEY_ID.format(2)
+
+
+async def survey(world: World) -> None:
+    """A capture of the "own" project on 11 May and a programme of three activities.
+
+    The baseline has the first from 1 to 21 May (50 % due, 60 seen: ahead), the second over before the
+    capture (100 % due, 97 seen: on track), the third keeps its own later dates (nothing due, not seen).
+    """
+    rows = [SURVEY_ID.format(at) for at in range(1, 20)]
+    for table in (
+        "oe_geo_survey_observation",
+        "oe_geo_survey_capture",
+        "oe_schedule_baseline",
+        "oe_schedule_activity",
+        "oe_schedule_schedule",
+    ):
+        await world.db.execute(f"DELETE FROM {table} WHERE id = ANY($1)", rows)
+    own = world.projects["own"]
+    for row_id, project in ((CAPTURE, own), (FOREIGN_CAPTURE, world.projects["foreign"])):
+        await world.fill(
+            "oe_geo_survey_capture",
+            id=row_id,
+            project_id=project,
+            tenant_id=world.people["ann"],
+            kind="orthophoto",
+            captured_on=datetime(2026, 5, 11).date(),
+        )
+    schedule = SURVEY_ID.format(3)
+    await world.fill("oe_schedule_schedule", id=schedule, project_id=own, name="Bau", metadata="{}")
+    for at, (title, code, start, end) in enumerate(
+        (("Aushub", "01", "2026-05-09", "2026-05-13"), ("Fundament", "", "2026-04-01", "2026-04-09"),
+         ("Dach Ü", "03", "2026-06-01", "2026-06-30"))
+    ):
+        await world.fill(
+            "oe_schedule_activity",
+            id=SURVEY_ID.format(4 + at),
+            schedule_id=schedule,
+            name=title,
+            wbs_code=code,
+            start_date=start,
+            end_date=end,
+            sort_order=at,
+            metadata="{}",
+        )
+    snapshot = {"activities": [{"activity_id": SURVEY_ID.format(4), "start": "2026-05-01", "finish": "2026-05-21"}]}
+    await world.fill(
+        "oe_schedule_baseline",
+        id=SURVEY_ID.format(7),
+        project_id=own,
+        schedule_id=schedule,
+        name="B1",
+        baseline_date="2026-04-30",
+        snapshot_data=json.dumps(snapshot),
+        is_active=True,
+        metadata="{}",
+    )
+    for at, pct in enumerate(("60.00", "97.00")):
+        await world.fill(
+            "oe_geo_survey_observation",
+            id=SURVEY_ID.format(8 + at),
+            capture_id=CAPTURE,
+            activity_id=SURVEY_ID.format(4 + at),
+            observed_pct=Decimal(pct),
+            note="gesehen" if at == 0 else "",
+        )
+    world.objects["survey_id"] = CAPTURE
+
+
 async def seed(world: World) -> None:
+    await survey(world)
     for name in PROJECTS:
         project = world.projects[name]
         if name in ADDRESSES:
@@ -588,4 +659,33 @@ CASES += [
     ),
     _write("cancel an unknown job", "POST", CANCEL.replace("{job_id}", UNKNOWN), 404),
     _write("cancel a job from outside", "POST", CANCEL.replace("{job_id}", "{job_id_shared}"), 404, who="stranger"),
+]
+
+PROGRESS = ROOT + "surveys/" + CAPTURE + "/progress"
+STATS = ROOT + "geocode/cache/stats"
+
+
+def rows(body) -> list:  # noqa: ANN001
+    return [(row["planned_pct_on_date"], row["status"]) for row in body["items"]]
+
+
+CASES += [
+    Case(
+        "a survey against the programme",
+        PROGRESS,
+        who="admin",
+        check=lambda b: rows(b) == [(50.0, "ahead"), (100.0, "on_track"), (0.0, "unobserved")],
+    ),
+    Case("a survey, a page", PROGRESS + "?offset=1&limit=1", who="admin", check=lambda b: b["total"] == 3),
+    Case("a survey, a page too large", PROGRESS + "?limit=2001", who="admin", expect=422, by="python"),
+    Case("an unknown survey", ROOT + "surveys/" + SURVEY_ID.format(99) + "/progress", expect=404, by="python"),
+    Case(
+        "a survey of others",
+        ROOT + "surveys/" + FOREIGN_CAPTURE + "/progress",
+        who="stranger",
+        expect=404,
+        by="python",
+    ),
+    Case("counters of the geocoding cache", STATS, who="admin", check=lambda b: b["ttl_days"] == 30),
+    Case("counters of the geocoding cache, not for me", STATS, expect=403),
 ]

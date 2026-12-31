@@ -13,6 +13,7 @@ use sqlx::{FromRow, Postgres, QueryBuilder, postgres::PgRow};
 
 mod mapped;
 mod pins;
+mod surveys;
 mod write;
 mod write_more;
 
@@ -59,7 +60,7 @@ pub fn module() -> Module {
             State::On,
             mapped::photos,
         );
-    write_more::declare(write::routes(module))
+    surveys::routes(write_more::declare(write::routes(module)))
 }
 
 /// A record that belongs to a project.
