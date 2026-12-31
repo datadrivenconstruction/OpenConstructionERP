@@ -234,6 +234,10 @@ macro_rules! found {
     };
 }
 
+/// One visible document by its id, and one visible clause.
+pub(crate) const ONE_DOCUMENT: &str = concat!(document!(), "AND t.id = $1");
+pub(crate) const ONE_CLAUSE: &str = concat!(found!(), "AND t.id = $1");
+
 mod find;
 mod fold;
 

@@ -232,3 +232,35 @@ CASES += [
     removed("remove the document of a tenant", DOCUMENTS[5], 404, {}),
     removed("remove no document", UNKNOWN, 404, {}),
 ]
+
+
+def changed(name: str, path: str, body: dict, method: str = "PATCH", expect: int = 200, **how: Any) -> Case:
+    how.setdefault("who", "manager")
+    return Case(name, path, method=method, body=body, expect=expect, **how)
+
+
+EDITED = DOC.format(DOCUMENTS[0])
+NEW_LINK = {"clause_id": CLAUSES[0], "target_kind": "rfi.request", "target_id": MADE.format(91)}
+PICKED = {"selections": [{"kind": "country", "country": "de"}, {"kind": "document", "document_id": DOCUMENTS[3]}]}
+CASES += [
+    changed("retitle a document", EDITED, {"title": "Neu", "effective_from": "2024-01-02", "disciplines": ["cost"]}),
+    changed("withdraw a document", EDITED, {"status": "withdrawn", "superseded_by_id": DOCUMENTS[2]}),
+    changed("a document for itself only", EDITED, {"licence_mode": "summary"}),
+    changed("superseded by itself", EDITED, {"superseded_by_id": DOCUMENTS[0]}, expect=422, by="python"),
+    changed("a title of nothing", EDITED, {"title": None}, expect=500, by="python"),
+    changed("link a clause", LINKS, {**NEW_LINK, "project_id": "{shared}"}, "POST", 201),
+    changed(
+        "link a clause again", LINKS, {**NEW_LINK, "target_kind": "boq.position", "target_id": TARGET}, "POST", 201
+    ),
+    changed("link a clause that is not there", LINKS, {**NEW_LINK, "clause_id": UNKNOWN}, "POST", 404, by="python"),
+    changed("choose what applies", APPLIES.format("shared"), PICKED, "PUT"),
+    changed(
+        "choose a country without one",
+        APPLIES.format("shared"),
+        {"selections": [{"kind": "country"}]},
+        "PUT",
+        422,
+        by="python",
+    ),
+]
+MOMENTS = {EDITED: ("updated_at",), LINKS: ("created_at", "updated_at")}

@@ -9,6 +9,7 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::{Value, json};
+use sqlx::PgConnection;
 use sqlx::{FromRow, Postgres, QueryBuilder};
 
 use super::{Clause, Document, Found, clause, fold};
@@ -38,7 +39,7 @@ async fn found_all(ctx: &Ctx, ids: &[String]) -> Result<HashMap<String, Found>, 
 }
 
 /// The documents that apply to a project: its countries' current ones and those it names.
-async fn applicable(ctx: &Ctx, project: &str) -> Result<Vec<String>, Stop> {
+async fn applicable<'e>(db: impl sqlx::PgExecutor<'e>, project: &str) -> Result<Vec<String>, Stop> {
     Ok(sqlx::query_scalar(
         "SELECT t.id FROM oe_norms_registry_document t WHERE t.tenant_id IS NULL AND (EXISTS ( \
            SELECT 1 FROM oe_norms_registry_project_selection s WHERE s.project_id = $1 AND s.kind = 'country' \
@@ -50,7 +51,7 @@ async fn applicable(ctx: &Ctx, project: &str) -> Result<Vec<String>, Stop> {
            AND s.kind = 'document' AND s.mode = 'exclude' AND s.document_id IS NOT NULL)",
     )
     .bind(project)
-    .fetch_all(&ctx.pool)
+    .fetch_all(db)
     .await?)
 }
 
@@ -274,7 +275,7 @@ pub async fn search(ctx: Ctx, user: Principal) -> Outcome {
     let documents = match asked.project {
         Some(project) => {
             projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
-            Some(applicable(&ctx, project).await?)
+            Some(applicable(&ctx.pool, project).await?)
         }
         None => None,
     };
@@ -500,7 +501,7 @@ struct Selection {
 }
 
 #[derive(Serialize)]
-struct Applicability {
+pub(crate) struct Applicability {
     project_id: Id,
     project_country: Option<String>,
     selections: Vec<Selection>,
@@ -509,10 +510,14 @@ struct Applicability {
 }
 
 pub async fn applicability(ctx: Ctx, _user: Principal) -> Outcome {
-    let project = ctx.project()?;
+    let mut db = ctx.pool.acquire().await?;
+    Reply::json(&applicability_of(&mut db, ctx.project()?).await?)
+}
+
+pub(crate) async fn applicability_of(db: &mut PgConnection, project: &str) -> Result<Applicability, Stop> {
     let country: Option<String> = sqlx::query_scalar("SELECT country_code FROM oe_projects_project WHERE id = $1")
         .bind(project)
-        .fetch_optional(&ctx.pool)
+        .fetch_optional(&mut *db)
         .await?
         .ok_or(Stop::Forward("no such project"))?;
     let selections: Vec<Selection> = sqlx::query_as(
@@ -520,13 +525,13 @@ pub async fn applicability(ctx: Ctx, _user: Principal) -> Outcome {
          WHERE project_id = $1 ORDER BY kind, country",
     )
     .bind(project)
-    .fetch_all(&ctx.pool)
+    .fetch_all(&mut *db)
     .await?;
-    let ids = applicable(&ctx, project).await?;
+    let ids = applicable(&mut *db, project).await?;
     let documents: Vec<Document> =
         sqlx::query_as(concat!(document!(), "AND t.id = ANY($1) ORDER BY t.country, t.code"))
             .bind(&ids)
-            .fetch_all(&ctx.pool)
+            .fetch_all(&mut *db)
             .await?;
     let country = country.map(|code| code.to_uppercase()).filter(|code| !code.is_empty());
     let mut suggested = Vec::new();
@@ -540,7 +545,7 @@ pub async fn applicability(ctx: Ctx, _user: Principal) -> Outcome {
         }
         suggested.push("INT".to_owned());
     }
-    Reply::json(&Applicability {
+    Ok(Applicability {
         project_id: Id(project.to_owned()),
         project_country: country,
         selections,
