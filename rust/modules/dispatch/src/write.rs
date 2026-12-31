@@ -23,7 +23,8 @@ const DAY: usize = 5000;
 pub fn declare(module: Module) -> Module {
     let manage = Access::Permission("dispatch.manage");
     // Creating a column names its project in the body, when it has one at all.
-    let new_column = Access::NoProject { permission: "dispatch.manage", reason: "the handler checks the project sent" };
+    let new_column =
+        Access::NoProject { permission: Some("dispatch.manage"), reason: "the handler checks the project sent" };
     let update = Access::Permission("dispatch.update");
     let read = Access::Permission("dispatch.read");
     module
