@@ -129,6 +129,32 @@ def test_a_rule_set_is_told_while_it_runs_as_shipped(
     assert told() == []
 
 
+def test_a_rule_set_of_several_files_is_compared_as_a_whole(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.core.validation import front_rules
+    from app.core.validation.engine import RuleRegistry
+
+    shipped = [type(rule) for rule in front_rules.shipped("pay_application")]
+
+    def told(classes: list[type], changed: int | None = None) -> bool:
+        rules = RuleRegistry()
+        monkeypatch.setattr(front_rules, "rule_registry", rules)
+        for rule in classes:
+            rules.register(rule(), ["pay_application"])
+        if changed is not None:
+            rules.get_rule(classes[changed].rule_id).enabled = False
+        return "pay_application" in front_rules.as_shipped()
+
+    assert told(shipped)
+    first_of_each: dict[str, int] = {}
+    for at, rule in enumerate(shipped):
+        first_of_each.setdefault(rule.__module__, at)
+    assert len(first_of_each) == 3
+    for at in first_of_each.values():
+        assert not told(shipped, changed=at)
+    assert not told(shipped[1:] + shipped[:1])
+    assert not told(shipped[:-1])
+
+
 def test_stored_overrides_are_applied_except_a_lowered_lockout(registry: PermissionRegistry, tmp_path: Path) -> None:
     stored = tmp_path / permission_overrides.OVERRIDES_FILENAME
     stored.write_text('{"m.read": "manager", "permissions.admin": "viewer"}', encoding="utf-8")

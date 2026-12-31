@@ -321,3 +321,7 @@ class ClaimVatRegimeInForceRule(ValidationRule):
                 details=params,
             )
         ]
+
+
+#: The claim rule of this file, for the front server, which runs the same checks.
+CLAIM_VAT_RULE_CLASSES: tuple[type[ValidationRule], ...] = (ClaimVatRegimeInForceRule,)

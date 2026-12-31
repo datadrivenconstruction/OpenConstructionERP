@@ -17,7 +17,7 @@ from typing import Any
 from app.core.validation.engine import ValidationRule, rule_registry
 
 #: Rule set, the module with its rules, and the name of the rule classes in the order of registration.
-SETS: dict[str, tuple[str, str]] = {
+SETS: dict[str, tuple[str, str] | list[tuple[str, str]]] = {
     "accommodation": ("app.modules.accommodation.validators", "ACCOMMODATION_RULES"),
     "allowances": ("app.modules.allowances.validators", "ALLOWANCES_RULES"),
     "bundle": ("app.modules.central_purchasing.validators", "RULES"),
@@ -50,14 +50,22 @@ SETS: dict[str, tuple[str, str]] = {
     "service_charges": ("app.modules.service_charges.validators", "RULE_CLASSES"),
     "stakeholders": ("app.modules.stakeholders.validators", "STAKEHOLDER_RULES"),
     "cutting": ("app.modules.cutting.validators", "RULES"),
+    # A list is a set that several files register into, in the order they do.
+    "pay_application": [
+        ("app.modules.contracts.vat_regime_rules", "CLAIM_VAT_RULE_CLASSES"),
+        ("app.modules.contracts.validators", "PAY_APPLICATION_RULES"),
+        ("app.modules.subcontractors.claim_rules", "SUB_ROLLUP_RULES"),
+    ],
 }
 
 
 @cache
 def shipped(rule_set: str) -> tuple[ValidationRule, ...]:
     """The rules of a set as the code has them, without a look at the registry."""
-    module, name = SETS[rule_set]
-    return tuple(rule() for rule in getattr(importlib.import_module(module), name))
+    sources = SETS[rule_set]
+    if isinstance(sources, tuple):
+        sources = [sources]
+    return tuple(rule() for module, name in sources for rule in getattr(importlib.import_module(module), name))
 
 
 def _about(rule: Any) -> dict[str, Any]:
