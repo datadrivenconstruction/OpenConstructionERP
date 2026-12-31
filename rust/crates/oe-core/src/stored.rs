@@ -14,7 +14,7 @@ use crate::{Stop, text::is_id};
 pub type Record = Map<String, Value>;
 
 /// A JSON column selected as `column::text`, with the shape the answer promises.
-#[derive(Debug, Default, Serialize)]
+#[derive(Debug, Default, Clone, Serialize)]
 #[serde(transparent)]
 pub struct Stored<T>(pub T);
 

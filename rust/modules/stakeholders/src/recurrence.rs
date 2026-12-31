@@ -187,6 +187,68 @@ pub(crate) fn between(frequency: &str, starts_on: Date, start: Date, end: Date) 
     Some(out)
 }
 
+/// Whether `value` is a rule as `normalise` stores it, the way it was written. `None` where Python
+/// would write it another way or refuse it.
+pub(crate) fn normalised(value: &str) -> Option<String> {
+    if value.is_empty() || value.eq_ignore_ascii_case("once") {
+        return Some("once".to_owned());
+    }
+    const PARTS: [&str; 7] = ["FREQ", "INTERVAL", "COUNT", "UNTIL", "BYDAY", "BYMONTHDAY", "BYMONTH"];
+    let rule = read(value)?;
+    let mut last = 0;
+    for part in value.split(';') {
+        let at = PARTS.iter().position(|name| part.split_once('=').is_some_and(|(key, _)| key == *name))?;
+        if at < last {
+            return None;
+        }
+        last = at;
+    }
+    // A day of the month that no named month has: February is given its leap day.
+    let longest = |month: u8| match month {
+        2 => 29,
+        4 | 6 | 9 | 11 => 30,
+        _ => 31,
+    };
+    let months: Vec<u8> = if rule.months.is_empty() { (1..=12).collect() } else { rule.months.clone() };
+    let occurs = rule.month_days.is_empty()
+        || rule.month_days.iter().any(|day| months.iter().any(|month| day.unsigned_abs() <= longest(*month)));
+    occurs.then(|| value.to_owned())
+}
+
+/// `next_occurrence`: the first day after `after`, or the first of all, up to `ends_on`. The outer
+/// `None` where this cannot say.
+pub(crate) fn next(
+    frequency: &str,
+    starts_on: Date,
+    after: Option<Date>,
+    ends_on: Option<Date>,
+) -> Option<Option<Date>> {
+    let within = |day: Date| ends_on.is_none_or(|last| day <= last);
+    if frequency == "once" {
+        let due = after.is_none_or(|after| starts_on > after).then_some(starts_on);
+        return Some(due.filter(|day| within(*day)));
+    }
+    let from = match after {
+        Some(after) => after.next_day()?.max(starts_on),
+        None => starts_on,
+    };
+    let end = match ends_on {
+        Some(end) => end,
+        None => from.checked_add(time::Duration::days(3660))?,
+    };
+    match between(frequency, starts_on, from, end)?.first() {
+        Some(day) => Some(Some(*day)),
+        // Nothing within an end is nothing; without one the rule may only be a rare one.
+        None => ends_on.map(|_| None),
+    }
+}
+
+/// `rrule.before(day, inc=True)`: the last day of the rule up to `day`, if it has one.
+pub(crate) fn last(frequency: &str, starts_on: Date, day: Date) -> Option<Option<Date>> {
+    let all = between(frequency, starts_on, starts_on, day)?;
+    (all.len() < LIMIT).then(|| all.last().copied())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -217,6 +279,20 @@ mod tests {
         );
         assert_eq!(days("FREQ=DAILY;INTERVAL=20;UNTIL=20260401", first, start, end), ["2026-03-12", "2026-04-01"]);
         assert_eq!(days("once", first, start, end), Vec::<String>::new());
+    }
+
+    #[test]
+    fn the_day_after_and_the_day_before() {
+        let first = on("2026-01-31");
+        assert_eq!(next("FREQ=MONTHLY", first, None, None), Some(Some(first)));
+        assert_eq!(next("FREQ=MONTHLY", first, Some(first), None), Some(Some(on("2026-03-31"))));
+        assert_eq!(next("FREQ=MONTHLY", first, Some(first), Some(on("2026-03-01"))), Some(None));
+        assert_eq!(next("once", first, Some(first), None), Some(None));
+        assert_eq!(last("FREQ=MONTHLY", first, on("2026-05-30")), Some(Some(on("2026-03-31"))));
+        assert_eq!(normalised("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO").as_deref(), Some("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO"));
+        assert_eq!(normalised("ONCE").as_deref(), Some("once"));
+        assert_eq!(normalised("FREQ=WEEKLY;BYDAY=MO;INTERVAL=2"), None);
+        assert_eq!(normalised("FREQ=YEARLY;BYMONTHDAY=30;BYMONTH=2"), None);
     }
 
     #[test]

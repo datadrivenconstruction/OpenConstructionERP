@@ -8,7 +8,7 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::{Map, Value, json};
-use sqlx::FromRow;
+use sqlx::{FromRow, PgConnection};
 use time::Date;
 
 use crate::{
@@ -119,7 +119,7 @@ impl History {
 }
 
 #[derive(Serialize)]
-struct View {
+pub(crate) struct View {
     id: Id,
     project_id: Id,
     code: String,
@@ -188,57 +188,100 @@ async fn views(
     let history = history(ctx).await?;
     let linked = people.iter().filter_map(|person| person.contact_id.as_ref()).map(|id| id.0.clone()).collect();
     let contacts = contacts(ctx, linked).await?;
+    let promised = promised(ctx).await?;
+    let out =
+        people.into_iter().map(|person| view(person, found, personal, today, method, &contacts, &history, &promised));
+    Ok((out.collect(), history))
+}
+
+const ONE: &str = "SELECT id, project_id, code, display_name, category, contact_id, is_group, group_size_estimate, \
+     parent_stakeholder_id, user_id, interests, expectations, concerns, relationship_owner_user_id, geo::text AS geo, \
+     is_confidential, status, risk_id FROM oe_stakeholders_stakeholder WHERE project_id = $1 AND id = $2";
+
+/// `_stakeholder_detail` after a write: the row as the transaction sees it, with what the write
+/// does not touch. `geo` is what was sent, which Python still holds in the order it came.
+pub(crate) async fn after_write(
+    ctx: &Ctx,
+    db: &mut PgConnection,
+    found: &Context,
+    id: &str,
+    personal: bool,
+    geo: Option<Value>,
+) -> Result<View, Stop> {
+    let person: Person = sqlx::query_as(ONE).bind(ctx.project()?).bind(id).fetch_one(db).await.map_err(failed)?;
+    let history = history(ctx).await?;
+    let linked = person.contact_id.iter().map(|id| id.0.clone()).collect();
+    let contacts = contacts(ctx, linked).await?;
+    let promised = promised(ctx).await?;
+    let method = found.settings.analysis_method.clone();
+    let day = time::OffsetDateTime::now_utc().date();
+    let mut row = view(person, found, personal, day, &method, &contacts, &history, &promised);
+    if geo.is_some() && !row.masked {
+        row.geo = geo;
+    }
+    Ok(row)
+}
+
+async fn promised(ctx: &Ctx) -> Result<HashMap<String, i64>, Stop> {
     let open: Vec<Stored<Option<Vec<String>>>> =
         sqlx::query_scalar(OPEN).bind(ctx.project()?).fetch_all(&ctx.pool).await.map_err(failed)?;
     let mut promised: HashMap<String, i64> = HashMap::new();
     for id in open.into_iter().filter_map(|ids| ids.0).flatten() {
         *promised.entry(id).or_default() += 1;
     }
+    Ok(promised)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn view(
+    person: Person,
+    found: &Context,
+    personal: bool,
+    today: Date,
+    method: &str,
+    contacts: &HashMap<String, String>,
+    history: &History,
+    promised: &HashMap<String, i64>,
+) -> View {
     let interval = found.settings.review_interval_days;
-    let out = people
-        .into_iter()
-        .map(|person| {
-            let external = found.framework.external(&person.category);
-            let (name, masked, anonymised) = named(&person, &contacts, personal);
-            let latest = history.of(&person).first();
-            View {
-                classification: history
-                    .by_method(&person, method)
-                    .map_or_else(|| Some(NONE.to_owned()), |row| row.classification.clone()),
-                method_code: method.to_owned(),
-                engagement_current: latest.and_then(|row| row.engagement_current.clone()),
-                engagement_desired: latest.and_then(|row| row.engagement_desired.clone()),
-                engagement_gap: history.gap(&person, &found.framework),
-                attitude: history.attitude(&person),
-                last_assessed_at: latest.map(|row| row.at.clone()),
-                review_due: history.review_due(&person, external, interval, today),
-                external,
-                open_commitments: promised.get(&person.id.0).copied().unwrap_or_default(),
-                name,
-                masked,
-                anonymised,
-                display_name: if masked { String::new() } else { person.display_name },
-                geo: person.geo.map(|geo| geo.0).filter(|_| !masked),
-                id: person.id,
-                project_id: person.project_id,
-                code: person.code,
-                category: person.category,
-                contact_id: person.contact_id,
-                is_group: person.is_group,
-                group_size_estimate: person.group_size_estimate,
-                parent_stakeholder_id: person.parent_stakeholder_id,
-                user_id: person.user_id,
-                interests: person.interests,
-                expectations: person.expectations,
-                concerns: person.concerns,
-                relationship_owner_user_id: person.relationship_owner_user_id,
-                is_confidential: person.is_confidential,
-                status: person.status,
-                risk_id: person.risk_id,
-            }
-        })
-        .collect();
-    Ok((out, history))
+    let external = found.framework.external(&person.category);
+    let (name, masked, anonymised) = named(&person, contacts, personal);
+    let latest = history.of(&person).first();
+    View {
+        classification: history
+            .by_method(&person, method)
+            .map_or_else(|| Some(NONE.to_owned()), |row| row.classification.clone()),
+        method_code: method.to_owned(),
+        engagement_current: latest.and_then(|row| row.engagement_current.clone()),
+        engagement_desired: latest.and_then(|row| row.engagement_desired.clone()),
+        engagement_gap: history.gap(&person, &found.framework),
+        attitude: history.attitude(&person),
+        last_assessed_at: latest.map(|row| row.at.clone()),
+        review_due: history.review_due(&person, external, interval, today),
+        external,
+        open_commitments: promised.get(&person.id.0).copied().unwrap_or_default(),
+        name,
+        masked,
+        anonymised,
+        display_name: if masked { String::new() } else { person.display_name },
+        geo: person.geo.map(|geo| geo.0).filter(|_| !masked),
+        id: person.id,
+        project_id: person.project_id,
+        code: person.code,
+        category: person.category,
+        contact_id: person.contact_id,
+        is_group: person.is_group,
+        group_size_estimate: person.group_size_estimate,
+        parent_stakeholder_id: person.parent_stakeholder_id,
+        user_id: person.user_id,
+        interests: person.interests,
+        expectations: person.expectations,
+        concerns: person.concerns,
+        relationship_owner_user_id: person.relationship_owner_user_id,
+        is_confidential: person.is_confidential,
+        status: person.status,
+        risk_id: person.risk_id,
+    }
 }
 
 const PERSONAL: &str = "stakeholders.read_personal";

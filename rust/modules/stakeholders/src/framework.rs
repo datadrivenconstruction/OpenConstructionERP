@@ -21,6 +21,27 @@ pub(crate) const COMMITMENT: &str = "stakeholder_commitment";
 pub(crate) struct Category {
     pub code: String,
     pub kind: String,
+    #[serde(default)]
+    pub private_person: bool,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct Coded {
+    pub code: String,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct Format {
+    pub code: String,
+    pub default_level: String,
+    #[serde(default)]
+    pub default_channels: Vec<String>,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct BodyType {
+    pub code: String,
+    pub default_decision_level: i32,
 }
 
 #[derive(Deserialize)]
@@ -72,6 +93,12 @@ pub(crate) struct Framework {
     pub participation_levels: Vec<Level>,
     pub roles: Vec<Role>,
     pub decision_types: Vec<Decision>,
+    #[serde(default)]
+    pub channels: Vec<Coded>,
+    #[serde(default)]
+    pub participation_formats: Vec<Format>,
+    #[serde(default)]
+    pub body_types: Vec<BodyType>,
 }
 
 fn order(levels: &[Level], code: Option<&str>) -> Option<i64> {
@@ -86,6 +113,22 @@ impl Framework {
 
     pub fn knows_category(&self, category: &str) -> bool {
         self.stakeholder_categories.iter().any(|c| c.code == category)
+    }
+
+    pub fn category(&self, code: &str) -> Option<&Category> {
+        self.stakeholder_categories.iter().find(|c| c.code == code)
+    }
+
+    pub fn knows_level(&self, code: &str) -> bool {
+        order(&self.participation_levels, Some(code)).is_some()
+    }
+
+    pub fn knows_engagement(&self, code: &str) -> bool {
+        order(&self.engagement_levels, Some(code)).is_some()
+    }
+
+    pub fn format(&self, code: &str) -> Option<&Format> {
+        self.participation_formats.iter().find(|f| f.code == code)
     }
 
     pub fn decision(&self, code: &str) -> Option<&Decision> {

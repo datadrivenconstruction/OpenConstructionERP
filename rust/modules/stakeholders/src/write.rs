@@ -15,7 +15,7 @@ macro_rules! at {
     };
 }
 
-fn refuse<T>(ctx: &Ctx, status: StatusCode, code: &str) -> Result<T, Stop> {
+pub(crate) fn refuse<T>(ctx: &Ctx, status: StatusCode, code: &str) -> Result<T, Stop> {
     let key = format!("stakeholders.errors.{code}");
     let message = ctx.texts("modules/stakeholders/messages")?.say(&key, &[])?;
     Err(Refusal::new(status, json!({"code": code, "message_key": key, "message": message})).into())
@@ -30,11 +30,13 @@ async fn locked(ctx: &Ctx, change: &mut Change, sql: &'static str, row: &str, mi
     }
 }
 
-fn history(entity_type: &'static str, row: &str, action: &'static str, named: Option<(&str, String)>) -> History {
-    let mut metadata = Map::new();
-    if let Some((name, value)) = named {
-        metadata.insert(name.to_owned(), Value::from(value));
-    }
+/// One row of the history with these details.
+pub(crate) fn logged(
+    entity_type: &'static str,
+    row: &str,
+    action: &'static str,
+    metadata: Map<String, Value>,
+) -> History {
     History::Rows(vec![Activity {
         entity_type,
         entity_id: row.to_owned(),
@@ -44,7 +46,15 @@ fn history(entity_type: &'static str, row: &str, action: &'static str, named: Op
     }])
 }
 
-fn done(change: Change, reply: Reply, history: History) -> Written {
+fn history(entity_type: &'static str, row: &str, action: &'static str, named: Option<(&str, String)>) -> History {
+    let mut metadata = Map::new();
+    if let Some((name, value)) = named {
+        metadata.insert(name.to_owned(), Value::from(value));
+    }
+    logged(entity_type, row, action, metadata)
+}
+
+pub(crate) fn done(change: Change, reply: Reply, history: History) -> Written {
     change.done(reply, history, Events::Silent("stakeholders publishes nothing for these changes"))
 }
 

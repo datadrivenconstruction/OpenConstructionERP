@@ -7,7 +7,9 @@ mod framework;
 mod governance;
 mod mandates;
 mod organisation;
+mod parties;
 mod plan;
+mod planning;
 mod recurrence;
 mod register;
 mod write;
@@ -169,7 +171,7 @@ pub fn module() -> Module {
             State::On,
             organisation::who_decides,
         );
-    write::declare(reads)
+    planning::declare(parties::declare(write::declare(reads)))
 }
 
 async fn list_frameworks(ctx: Ctx, user: Principal) -> Outcome {
@@ -204,19 +206,19 @@ struct AssessmentRow {
 }
 
 #[derive(Serialize)]
-struct Assessment {
-    id: String,
-    stakeholder_id: String,
-    method_code: String,
-    method_version: i32,
-    scores: Map<String, Value>,
-    classification: Option<String>,
-    engagement_current: Option<String>,
-    engagement_desired: Option<String>,
-    attitude: Option<i32>,
-    rationale: String,
-    assessed_by: Option<String>,
-    assessed_at: String,
+pub(crate) struct Assessment {
+    pub(crate) id: String,
+    pub(crate) stakeholder_id: String,
+    pub(crate) method_code: String,
+    pub(crate) method_version: i32,
+    pub(crate) scores: Map<String, Value>,
+    pub(crate) classification: Option<String>,
+    pub(crate) engagement_current: Option<String>,
+    pub(crate) engagement_desired: Option<String>,
+    pub(crate) attitude: Option<i32>,
+    pub(crate) rationale: String,
+    pub(crate) assessed_by: Option<String>,
+    pub(crate) assessed_at: String,
 }
 
 /// The whole list at once, in the envelope of a page.

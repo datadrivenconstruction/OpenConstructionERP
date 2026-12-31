@@ -9,7 +9,7 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::Value;
-use sqlx::FromRow;
+use sqlx::{FromRow, PgConnection};
 use time::{Date, Duration};
 
 use crate::{
@@ -46,6 +46,28 @@ const ITEMS: &str = "SELECT id, title, purpose, key_message, audience_stakeholde
      frequency, trigger_kind, trigger_ref, triggered_on, owner_user_id, starts_on, ends_on, status, next_due \
      FROM oe_stakeholders_plan_item WHERE project_id = $1 ORDER BY created_at";
 
+const ONE_ITEM: &str = "SELECT id, title, purpose, key_message, audience_stakeholder_ids::text AS audience_stakeholder_ids, \
+     audience_categories::text AS audience_categories, audience_body_id, participation_level, channel, format_code, \
+     frequency, trigger_kind, trigger_ref, triggered_on, owner_user_id, starts_on, ends_on, status, next_due \
+     FROM oe_stakeholders_plan_item WHERE id = $1";
+
+/// `plan_out` of the row as the transaction sees it.
+pub(crate) async fn shown_item(db: &mut PgConnection, id: &str) -> Result<ItemOut, Stop> {
+    let row: Item = sqlx::query_as(ONE_ITEM).bind(id).fetch_one(db).await.map_err(failed)?;
+    Ok(item_out(row, time::OffsetDateTime::now_utc().date()))
+}
+
+const ONE_EVENT: &str = "SELECT id, plan_item_id, occurrence_date, format_code, participation_level, title, held_on, \
+     location, stakeholder_ids::text AS stakeholder_ids, attendance_count, outcome, feedback_summary, meeting_id, \
+     correspondence_ids::text AS correspondence_ids, cde_container_ids::text AS cde_container_ids, status \
+     FROM oe_stakeholders_event WHERE id = $1";
+
+/// `event_out` of the row as the transaction sees it.
+pub(crate) async fn shown_event(db: &mut PgConnection, id: &str, framework: &Framework) -> Result<EventOut, Stop> {
+    let row: Event = sqlx::query_as(ONE_EVENT).bind(id).fetch_one(db).await.map_err(failed)?;
+    Ok(event_out(row, framework, time::OffsetDateTime::now_utc().date()))
+}
+
 pub(crate) async fn items(ctx: &Ctx) -> Result<Vec<Item>, Stop> {
     sqlx::query_as(ITEMS).bind(ctx.project()?).fetch_all(&ctx.pool).await.map_err(failed)
 }
@@ -69,7 +91,7 @@ impl Item {
 }
 
 #[derive(Serialize)]
-struct ItemOut {
+pub(crate) struct ItemOut {
     id: Id,
     title: String,
     purpose: String,
@@ -92,10 +114,8 @@ struct ItemOut {
     overdue: bool,
 }
 
-pub(crate) async fn list(ctx: Ctx, _: Principal) -> Outcome {
-    let day = today(&ctx)?;
-    context(&ctx).await?;
-    let rows = items(&ctx).await?.into_iter().map(|row| ItemOut {
+fn item_out(row: Item, day: Date) -> ItemOut {
+    ItemOut {
         overdue: row.overdue(day),
         id: row.id,
         title: row.title,
@@ -116,7 +136,13 @@ pub(crate) async fn list(ctx: Ctx, _: Principal) -> Outcome {
         ends_on: date(row.ends_on),
         status: row.status,
         next_due: date(row.next_due),
-    });
+    }
+}
+
+pub(crate) async fn list(ctx: Ctx, _: Principal) -> Outcome {
+    let day = today(&ctx)?;
+    context(&ctx).await?;
+    let rows = items(&ctx).await?.into_iter().map(|row| item_out(row, day));
     page(&rows.collect::<Vec<_>>())
 }
 
@@ -233,7 +259,7 @@ impl Event {
 }
 
 #[derive(Serialize)]
-struct EventOut {
+pub(crate) struct EventOut {
     id: Id,
     plan_item_id: Option<Id>,
     occurrence_date: Option<String>,
@@ -254,37 +280,41 @@ struct EventOut {
     feedback_due_on: Option<String>,
 }
 
+fn event_out(row: Event, framework: &Framework, day: Date) -> EventOut {
+    let (unreported, due) = (row.unreported(framework, day), row.due(framework));
+    EventOut {
+        id: row.id,
+        plan_item_id: row.plan_item_id,
+        occurrence_date: date(row.occurrence_date),
+        format_code: row.format_code,
+        participation_level: row.participation_level,
+        title: row.title,
+        held_on: date(row.held_on),
+        location: row.location,
+        stakeholder_ids: row.stakeholder_ids.0.unwrap_or_default(),
+        attendance_count: row.attendance_count,
+        outcome: row.outcome,
+        feedback_summary: row.feedback_summary,
+        meeting_id: row.meeting_id,
+        correspondence_ids: row.correspondence_ids.0.unwrap_or_default(),
+        cde_container_ids: row.cde_container_ids.0.unwrap_or_default(),
+        status: row.status,
+        feedback_not_reported: unreported,
+        feedback_due_on: date(due),
+    }
+}
+
 pub(crate) async fn events(ctx: Ctx, _: Principal) -> Outcome {
     let wanted = ask::id(&ctx, "stakeholder_id")?;
     let day = today(&ctx)?;
     let Context { framework, .. } = context(&ctx).await?;
     let mut out = Vec::new();
     for row in held(&ctx).await? {
-        let (unreported, due) = (row.unreported(&framework, day), row.due(&framework));
-        let with = row.stakeholder_ids.0.unwrap_or_default();
-        if wanted.is_some_and(|wanted| !with.iter().any(|id| id.as_str() == Some(wanted))) {
+        let out_of = event_out(row, &framework, day);
+        if wanted.is_some_and(|wanted| !out_of.stakeholder_ids.iter().any(|id| id.as_str() == Some(wanted))) {
             continue;
         }
-        out.push(EventOut {
-            id: row.id,
-            plan_item_id: row.plan_item_id,
-            occurrence_date: date(row.occurrence_date),
-            format_code: row.format_code,
-            participation_level: row.participation_level,
-            title: row.title,
-            held_on: date(row.held_on),
-            location: row.location,
-            stakeholder_ids: with,
-            attendance_count: row.attendance_count,
-            outcome: row.outcome,
-            feedback_summary: row.feedback_summary,
-            meeting_id: row.meeting_id,
-            correspondence_ids: row.correspondence_ids.0.unwrap_or_default(),
-            cde_container_ids: row.cde_container_ids.0.unwrap_or_default(),
-            status: row.status,
-            feedback_not_reported: unreported,
-            feedback_due_on: date(due),
-        });
+        out.push(out_of);
     }
     page(&out)
 }
