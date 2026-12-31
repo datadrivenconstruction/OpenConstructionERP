@@ -41,6 +41,22 @@ pub(crate) fn routes(module: Module) -> Module {
         reason: "an agreement belongs to the company that made it",
     };
     module
+        .write_body(
+            "add_candidate",
+            Method::POST,
+            "/api/v1/procurement-concept/projects/{project_id}/packages/{package_id}/candidates",
+            of_project,
+            State::On,
+            add_candidate,
+        )
+        .write_body(
+            "patch_candidate",
+            Method::PATCH,
+            "/api/v1/procurement-concept/projects/{project_id}/candidates/{candidate_id}",
+            of_project,
+            State::On,
+            patch_candidate,
+        )
         .write(
             "delete_candidate",
             Method::DELETE,
@@ -371,5 +387,199 @@ async fn framework_state(ctx: Ctx, user: Principal, new: Target, mut change: Cha
         to: new.0.to_owned(),
     };
     let reply = Reply::json(&row)?;
+    Ok(change.done(reply, history, Events::Silent("no event is published")))
+}
+
+const SOURCES: [&str; 4] = ["market_sounding", "own_list", "framework", "public_notice"];
+const LISTS: [&str; 3] = ["long", "short", "excluded"];
+const CANDIDATE_FIELDS: [&str; 8] = [
+    "subcontractor_id",
+    "vendor_id",
+    "free_name",
+    "source",
+    "list",
+    "decision_rationale",
+    "conflict_of_interest_declared",
+    "conflict_note",
+];
+
+/// `CandidatePatch`, which a new candidate reads too. Only the two companies may be cleared.
+pub struct Bidder {
+    subcontractor: Option<Option<String>>,
+    vendor: Option<Option<String>>,
+    free_name: Option<String>,
+    source: Option<String>,
+    list: Option<String>,
+    rationale: Option<String>,
+    conflict: Option<bool>,
+    conflict_note: Option<String>,
+}
+
+impl Input for Bidder {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        fields.only_known(&CANDIDATE_FIELDS)?;
+        let text = |name: &str, most| given(fields.get(name, stripped(0, most))?);
+        let choice = |name: &str, allowed| given(fields.get(name, one_of(allowed))?);
+        Ok(Self {
+            subcontractor: fields.get("subcontractor_id", id)?.sent(),
+            vendor: fields.get("vendor_id", id)?.sent(),
+            free_name: text("free_name", 255)?,
+            source: choice("source", &SOURCES)?,
+            list: choice("list", &LISTS)?,
+            rationale: text("decision_rationale", 4000)?,
+            conflict: given(fields.get("conflict_of_interest_declared", flag)?)?,
+            conflict_note: text("conflict_note", 4000)?,
+        })
+    }
+}
+
+#[derive(sqlx::FromRow)]
+struct Candidate {
+    package_id: String,
+    subcontractor_id: Option<String>,
+    vendor_id: Option<String>,
+    free_name: String,
+    source: String,
+    list_kind: String,
+    decision_rationale: String,
+    conflict_of_interest_declared: bool,
+    conflict_note: String,
+}
+
+#[derive(Serialize)]
+struct Listed<'a> {
+    id: &'a str,
+    list: &'a str,
+}
+
+const BIDDER: &str = "\
+    SELECT package_id, subcontractor_id, vendor_id, free_name, source, list_kind, decision_rationale, \
+           conflict_of_interest_declared, conflict_note \
+      FROM oe_procurement_concept_candidate WHERE id = $1 AND project_id = $2 FOR UPDATE";
+const COMPANIES: &str = "\
+    SELECT ($1::text IS NULL OR EXISTS (SELECT 1 FROM oe_subcontractors_subcontractor WHERE id = $1)) \
+       AND ($2::text IS NULL OR EXISTS (SELECT 1 FROM oe_supplier_catalogs_vendor WHERE id = $2))";
+const TWICE: &str = "\
+    SELECT EXISTS (SELECT 1 FROM oe_procurement_concept_candidate \
+        WHERE package_id = $1 AND id <> $2 AND (subcontractor_id = $3 OR vendor_id = $4))";
+
+/// `_require_company` and `_check_list_change`, whose refusals Python translates.
+async fn admissible(db: &mut sqlx::PgConnection, row: &Candidate) -> Result<(), Stop> {
+    let known: bool =
+        sqlx::query_scalar(COMPANIES).bind(&row.subcontractor_id).bind(&row.vendor_id).fetch_one(db).await?;
+    let registered = row.subcontractor_id.is_some() || row.vendor_id.is_some();
+    let without_reason = row.list_kind == "excluded" && py_strip(&row.decision_rationale).is_empty();
+    let unregistered = row.list_kind == "short" && !registered;
+    let nameless = !registered && py_strip(&row.free_name).is_empty();
+    if !known || without_reason || unregistered || nameless {
+        return Err(REFUSED);
+    }
+    Ok(())
+}
+
+fn steers(ctx: &Ctx, user: &Principal) -> Result<(), Stop> {
+    if ctx.holds(user, MANAGE)? {
+        return Ok(());
+    }
+    Err(Stop::Forward("the procurement area says who else steers"))
+}
+
+async fn add_candidate(ctx: Ctx, user: Principal, sent: Bidder, mut change: Change) -> Result<Written, Stop> {
+    let package = ctx.id("package_id")?;
+    let here: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM oe_procurement_concept_award_package WHERE id = $1 AND project_id = $2)",
+    )
+    .bind(package)
+    .bind(ctx.project()?)
+    .fetch_one(change.db())
+    .await?;
+    if !here {
+        return Err(REFUSED);
+    }
+    let row = Candidate {
+        package_id: package.to_owned(),
+        subcontractor_id: sent.subcontractor.flatten(),
+        vendor_id: sent.vendor.flatten(),
+        free_name: sent.free_name.unwrap_or_default(),
+        source: sent.source.unwrap_or_else(|| "own_list".to_owned()),
+        list_kind: sent.list.unwrap_or_else(|| "long".to_owned()),
+        decision_rationale: sent.rationale.unwrap_or_default(),
+        conflict_of_interest_declared: sent.conflict.unwrap_or(false),
+        conflict_note: sent.conflict_note.unwrap_or_default(),
+    };
+    if row.list_kind != "long" {
+        steers(&ctx, &user)?;
+    }
+    admissible(change.db(), &row).await?;
+    let id = new_id();
+    let inserted = sqlx::query(
+        "INSERT INTO oe_procurement_concept_candidate (id, created_at, updated_at, project_id, package_id, \
+         subcontractor_id, vendor_id, free_name, source, list_kind, decision_rationale, \
+         conflict_of_interest_declared, conflict_note) \
+         SELECT $1, now, now, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11 FROM clock_timestamp() now \
+         ON CONFLICT DO NOTHING",
+    )
+    .bind(&id)
+    .bind(ctx.project()?)
+    .bind(&row.package_id)
+    .bind(&row.subcontractor_id)
+    .bind(&row.vendor_id)
+    .bind(&row.free_name)
+    .bind(&row.source)
+    .bind(&row.list_kind)
+    .bind(&row.decision_rationale)
+    .bind(row.conflict_of_interest_declared)
+    .bind(&row.conflict_note)
+    .execute(change.db())
+    .await
+    .map_err(failed)?;
+    if inserted.rows_affected() == 0 {
+        return Err(REFUSED);
+    }
+    let history = History::Rows(vec![logged("procurement_candidate", &id, "created")]);
+    let reply = Reply::json(&Listed { id: &id, list: &row.list_kind })?.created();
+    Ok(change.done(reply, history, Events::Silent("no event is published")))
+}
+
+async fn patch_candidate(ctx: Ctx, user: Principal, sent: Bidder, mut change: Change) -> Result<Written, Stop> {
+    let candidate = ctx.id("candidate_id")?;
+    let held: Option<Candidate> =
+        sqlx::query_as(BIDDER).bind(candidate).bind(ctx.project()?).fetch_optional(change.db()).await?;
+    let held = held.ok_or(REFUSED)?;
+    if sent.list.as_ref().is_some_and(|list| *list != held.list_kind) {
+        steers(&ctx, &user)?;
+    }
+    let mut changes = Update::new("oe_procurement_concept_candidate");
+    let subcontractor = sent.subcontractor.unwrap_or_else(|| held.subcontractor_id.clone());
+    changes.set("subcontractor_id", &held.subcontractor_id, subcontractor.clone());
+    let vendor = sent.vendor.unwrap_or_else(|| held.vendor_id.clone());
+    changes.set("vendor_id", &held.vendor_id, vendor.clone());
+    let declared = sent.conflict.unwrap_or(held.conflict_of_interest_declared);
+    changes.set("conflict_of_interest_declared", &held.conflict_of_interest_declared, declared);
+    let row = Candidate {
+        package_id: held.package_id,
+        subcontractor_id: subcontractor,
+        vendor_id: vendor,
+        free_name: over(&mut changes, "free_name", held.free_name, sent.free_name),
+        source: over(&mut changes, "source", held.source, sent.source),
+        list_kind: over(&mut changes, "list_kind", held.list_kind, sent.list),
+        decision_rationale: over(&mut changes, "decision_rationale", held.decision_rationale, sent.rationale),
+        conflict_of_interest_declared: declared,
+        conflict_note: over(&mut changes, "conflict_note", held.conflict_note, sent.conflict_note),
+    };
+    admissible(change.db(), &row).await?;
+    let twice: bool = sqlx::query_scalar(TWICE)
+        .bind(&row.package_id)
+        .bind(candidate)
+        .bind(&row.subcontractor_id)
+        .bind(&row.vendor_id)
+        .fetch_one(change.db())
+        .await?;
+    if twice {
+        return Err(REFUSED);
+    }
+    changes.run(candidate, change.db()).await?;
+    let history = History::Rows(vec![logged("procurement_candidate", candidate, "updated")]);
+    let reply = Reply::json(&Listed { id: candidate, list: &row.list_kind })?;
     Ok(change.done(reply, history, Events::Silent("no event is published")))
 }

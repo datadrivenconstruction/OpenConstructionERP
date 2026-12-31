@@ -804,3 +804,44 @@ CASES += [
     Case("conditions without permits", PERMITTED, check=lambda body: body["available"] and body["items"] == []),
     Case("conditions of a foreign project", ROOT + "{foreign}/permit-conditions", who="stranger", expect=404),
 ]
+
+BIDDERS = ROOT + "{shared}/packages/{package_id_shared}/candidates"
+NAMED = run(
+    f"UPDATE {CANDIDATE_TABLE} SET free_name = 'Alt', list_kind = 'long', source = 'own_list' WHERE id = $1",
+    HELD_CANDIDATE,
+)
+
+
+def bidder(name: str, body: Any, expect: int = 201, path: str = BIDDERS, **how: Any) -> Case:
+    return sent(f"add a candidate {name}", path, CANDIDATE_TABLE, "POST", expect, body, **how)
+
+
+def changed_bidder(name: str, body: Any, expect: int = 200, path: str = HELD_PATH, **how: Any) -> Case:
+    how = {"before": NAMED} | how
+    return sent(f"change a candidate, {name}", path, CANDIDATE_TABLE, "PATCH", expect, body, **how)
+
+
+CASES += [
+    bidder("by name", {"free_name": "  Bau «Ü» GmbH  "}),
+    bidder(
+        "excluded by one who steers",
+        {"free_name": "x", "list": "excluded", "decision_rationale": "zu spät"},
+        who="manager",
+    ),
+    bidder("excluded without a reason", {"free_name": "x", "list": "excluded"}, 422, who="manager"),
+    bidder("short without a company", {"free_name": "x", "list": "short"}, 422, who="manager"),
+    bidder("short by one who does not steer", {"free_name": "x", "list": "short"}, 403),
+    bidder("without a company", {}, 422),
+    bidder("of an unknown vendor", {"vendor_id": UNKNOWN}, 404),
+    bidder("with a null name", {"free_name": None}, 422),
+    bidder("with a strange field", {"free_name": "x", "colour": "red"}, 422),
+    bidder("to an unknown package", {"free_name": "x"}, 404, ROOT + "{shared}/packages/" + UNKNOWN + "/candidates"),
+    bidder("as a viewer", {"free_name": "x"}, 403, who="viewer"),
+    changed_bidder("note", {"conflict_of_interest_declared": True, "conflict_note": " Schwager «Ü» "}),
+    changed_bidder("nothing new", {"free_name": "Alt", "vendor_id": None}, leaves={"INSERT oe_activity_log": 1}),
+    changed_bidder("to the excluded", {"list": "excluded", "decision_rationale": "zu spät"}, who="manager"),
+    changed_bidder("name taken away", {"free_name": " "}, 422),
+    changed_bidder("list by one who does not steer", {"list": "short"}, 403),
+    changed_bidder("of another project", {}, 404, ROOT + "{shared}/candidates/" + FAR_HELD),
+    changed_bidder("as a viewer", {}, 403, who="viewer"),
+]
