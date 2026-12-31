@@ -91,7 +91,7 @@ fn step_allows(steps: &str, current: i32, user: &Principal) -> Result<(), Stop> 
     };
     let role = text::py_strip(text_of("role")?);
     let assignee = text_of("assignee_id")?;
-    let refuse = |detail: String| Err(Refusal::new(StatusCode::FORBIDDEN, detail).into());
+    let refuse = |detail: String| -> Result<(), Stop> { Err(Refusal::new(StatusCode::FORBIDDEN, detail).into()) };
     if !assignee.is_empty() && assignee != user.id {
         return refuse("Step is assigned to a different reviewer".to_owned());
     }

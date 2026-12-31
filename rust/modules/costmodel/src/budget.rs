@@ -40,7 +40,7 @@ static ALIASES: LazyLock<HashMap<String, &'static str>> = LazyLock::new(|| {
             continue;
         }
         for (kind, spellings) in rows.as_object().into_iter().flatten() {
-            let Some((kind, _)) = TYPES.iter().find(|(known, _)| known == kind) else { continue };
+            let Some((kind, _)) = TYPES.iter().find(|(known, _)| *known == kind.as_str()) else { continue };
             for spelling in spellings.as_array().into_iter().flatten().filter_map(Value::as_str) {
                 aliases.insert(text::py_strip(spelling).to_lowercase(), *kind);
             }
