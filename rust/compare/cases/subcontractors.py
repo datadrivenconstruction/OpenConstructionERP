@@ -2239,3 +2239,11 @@ CASES += [
     Case("the chain of another kind", CHAIN.format("letter/{vo}"), expect=404, by="python"),
     Case("the chain of an unknown order", CHAIN.format(f"change_order/{FIRM}"), expect=404, by="python"),
 ]
+
+GRID = PAYMENTS + "{}/valuation-grid"
+CASES += [
+    Case("the valuation grid of an application", GRID.format("{pa_wfree}")),
+    Case("the valuation grid of a locked application", GRID.format("{pa_wlocked}")),
+    Case("the valuation grid of a stranger", GRID.format("{pa_wfree}"), who="stranger", expect=404),
+    Case("the valuation grid of no application", GRID.format(FIRM), expect=404, by="python"),
+]

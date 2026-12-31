@@ -22,6 +22,7 @@ mod changes;
 mod eligibility;
 mod events;
 mod generated;
+mod grid;
 mod office;
 mod owner_chain;
 mod papers;
@@ -135,6 +136,13 @@ pub fn module() -> Module {
             by_id,
             State::On,
             owner_chain::owner_change_chain,
+        )
+        .get(
+            "get_payment_application_valuation_grid",
+            "/api/v1/subcontractors/payment-applications/{payment_id}/valuation-grid",
+            by_id,
+            State::On,
+            grid::valuation_grid,
         )
         .get(
             "agreement_change_sov_lines",
