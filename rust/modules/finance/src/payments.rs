@@ -1,6 +1,6 @@
 //! `POST /finance/payments/` and `.../record-payment/`: a payment or refund against an invoice, with
-//! the retainage held back. A replayed key, every refusal and a payment that settles an approved
-//! invoice (which marks it paid and posts to the cost spine) are answered by Python.
+//! the retainage held back. A payment that settles an approved invoice marks it paid. A replayed key
+//! and every refusal are answered by Python.
 
 use http::Method;
 use oe_core::{
@@ -17,7 +17,7 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 
-use crate::{MISSING, budget_sync, committed::dec};
+use crate::{MISSING, budget_sync, committed::dec, settle};
 
 pub(crate) fn routes(module: Module) -> Module {
     let record = Access::NoProject {
@@ -129,7 +129,8 @@ struct Recorded {
 
 async fn create_payment(ctx: Ctx, user: Principal, sent: NewPayment, mut change: Change) -> Result<Written, Stop> {
     let found: Option<(String, String, Option<String>, Option<String>)> = sqlx::query_as(
-        "SELECT project_id, status, currency_code, source_claim_id::text FROM oe_finance_invoice WHERE id = $1",
+        "SELECT project_id, status, currency_code, source_claim_id::text FROM oe_finance_invoice WHERE id = $1 \
+         FOR NO KEY UPDATE",
     )
     .bind(&sent.invoice)
     .fetch_optional(change.db())
@@ -298,7 +299,7 @@ async fn record_payment(ctx: Ctx, user: Principal, sent: Settlement, mut change:
     type Billed = (String, String, String, Option<String>, Option<String>, Option<String>, Option<String>);
     let found: Option<Billed> = sqlx::query_as(
         "SELECT project_id, status, invoice_direction, currency_code, amount_total::text, retention_amount::text, \
-         source_claim_id::text FROM oe_finance_invoice WHERE id = $1",
+         source_claim_id::text FROM oe_finance_invoice WHERE id = $1 FOR NO KEY UPDATE",
     )
     .bind(&invoice)
     .fetch_optional(change.db())
@@ -375,13 +376,15 @@ async fn record_payment(ctx: Ctx, user: Principal, sent: Settlement, mut change:
     .bind(Value::Object(sent.metadata.clone()).to_string())
     .fetch_one(change.db())
     .await?;
+    let mut paid = None;
     if matches!(status.as_str(), "approved" | "sent") && total.is_positive() {
         let (settled_now, _) = settled(change.db(), &invoice).await?;
         if !settled_now.compare(total)?.is_lt() {
-            return Err(Stop::Forward("the invoice is settled and Python marks it paid"));
+            let currencies = ctx.registry::<Currencies>(Currencies::FILE)?;
+            paid = Some(settle::pay_invoice(change.db(), &currencies, &invoice, "Settled by its payments").await?);
         }
     }
-    if direction == "payable" {
+    if paid.is_none() && direction == "payable" {
         budget_sync::sync(change.db(), &project).await?;
     }
     let metadata = json!({
@@ -399,6 +402,10 @@ async fn record_payment(ctx: Ctx, user: Principal, sent: Settlement, mut change:
         metadata: metadata.as_object().cloned().unwrap_or_default(),
     }])
     .because("Claim payment recorded with retainage withholding".to_owned());
+    let (history, events) = match paid {
+        Some(paid) => (History::Several(vec![paid.history, history]), Events::Send(paid.events)),
+        None => (history, Events::Silent("Python publishes none for a part payment")),
+    };
     let reply = Reply::json(&Recorded {
         id: payment,
         invoice_id: invoice,
@@ -418,5 +425,5 @@ async fn record_payment(ctx: Ctx, user: Principal, sent: Settlement, mut change:
         created_at,
         updated_at,
     })?;
-    Ok(change.done(reply.created(), history, Events::Silent("Python publishes none for a part payment")))
+    Ok(change.done(reply.created(), history, events))
 }

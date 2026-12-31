@@ -15,6 +15,7 @@ oe-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha1.workspace = true
+sha2.workspace = true
 sqlx.workspace = true
 time.workspace = true
 
@@ -36,4 +37,8 @@ reads = [
     "backend/app/modules/finance/payment_runs.py",
     "backend/app/modules/finance/payment_run_service.py",
     "backend/app/modules/finance/payment_run_schemas.py",
+    "backend/app/core/cost_types.py",
+    "backend/app/core/country_data/cost_type_synonyms.json",
+    "backend/app/modules/costmodel/service.py",
+    "backend/app/modules/costmodel/repository.py",
 ]

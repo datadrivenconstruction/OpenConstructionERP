@@ -1929,6 +1929,18 @@ CASES += [
 ]
 
 
+SPINE_ITEMS = (ID.format(887), ID.format(888), ID.format(889))
+
+
+async def unspined(world: World) -> None:
+    """The open books, with a net figure to post and no cost posted yet."""
+    await world.db.execute("DELETE FROM oe_finance_invoice_item WHERE id = ANY($1)", list(SPINE_ITEMS))
+    await open_books(world)
+    await world.db.execute("DELETE FROM oe_costmodel_budget_line WHERE project_id = $1", APART)
+    await world.db.execute("UPDATE oe_projects_project SET currency = 'CHF' WHERE id = $1", APART)
+    await world.db.execute("UPDATE oe_finance_invoice SET amount_subtotal = 900 WHERE id = $1", PAYABLES[0])
+
+
 def held(name: str, at: int, sent: dict[str, Any], rows: int = 1, **how: Any) -> Case:
     """A payment with retainage against the approved (0) or the pending (1) CHF invoice."""
     how.setdefault("before", open_books)
@@ -1950,7 +1962,16 @@ CASES += [
     held("the retainage stated", 0, {"amount": "10", "withholding_amount": "0.0050"}),
     held("all that is open, not yet approved", 1, {}),
     held("a key sent twice", 1, {"amount": "1", "idempotency_key": "H-1"}, again=201),
-    held("what settles it", 0, {}, by="python"),
+    Case(
+        "held back: what settles it, then again",
+        f"{ROOT}invoices/{PAYABLES[0]}/record-payment/",
+        method="POST",
+        body={"payment_date": "2026-03-05"},
+        before=unspined,
+        who="lead",
+        expect=201,
+        again=409,
+    ),
     not_held("another currency", {"amount": "1", "currency_code": "EUR"}, 422),
     not_held("nothing", {"amount": "0"}, 409),
     not_held("a negative amount", {"amount": "-1"}, 422),
@@ -1975,3 +1996,75 @@ READERS = dict.fromkeys(
     ),
     Reader(("lead",), refused=404),
 )
+
+async def agreed(world: World) -> None:
+    await unspined(world)
+    await world.db.execute(f"UPDATE {RUN} SET status = 'approved' WHERE id = $1", DRAFTED)
+
+
+async def settling(world: World) -> None:
+    """The run pays all that is open on the approved invoice and nothing is held back on it."""
+    await agreed(world)
+    await world.db.execute("UPDATE oe_finance_invoice SET retention_amount = 0 WHERE id = $1", PAYABLES[0])
+    await world.db.execute(f"UPDATE {ITEM} SET amount = 700 WHERE id = $1", DRAFT_LINES[0])
+
+
+async def converted(world: World) -> None:
+    await settling(world)
+    await world.db.execute(
+        "UPDATE oe_projects_project SET currency = 'EUR', fx_rates = $1::json WHERE id = $2",
+        json.dumps([{"code": "chf", "rate": "1.0525"}]),
+        APART,
+    )
+
+
+async def itemised(world: World) -> None:
+    """Lines under an alias of a cost type, under a legacy category and under no known one."""
+    await settling(world)
+    for at, (item, kind, amount) in enumerate(
+        zip(SPINE_ITEMS, ("Machinery", "overhead", "nonsense"), ("600.00", "200.00", "100.00"), strict=True)
+    ):
+        await world.fill(
+            "oe_finance_invoice_item",
+            id=item,
+            invoice_id=PAYABLES[0],
+            description=f"line {at}",
+            quantity=Decimal("1"),
+            unit_rate=Decimal(amount),
+            amount=Decimal(amount),
+            cost_category=kind,
+            sort_order=at,
+        )
+
+
+async def overpaid(world: World) -> None:
+    await agreed(world)
+    await world.db.execute(f"UPDATE {ITEM} SET amount = 9999 WHERE id = $1", DRAFT_LINES[0])
+
+
+EXECUTE = ONE_RUN + "/execute/"
+RAN = {"INSERT oe_finance_payment": 2, f"UPDATE {RUN}": 1, f"UPDATE {ITEM}": 2, LOG_ROW: 3}
+
+
+def executed(name: str, before: Any, **how: Any) -> Case:
+    how.setdefault("check", says(status="executed"))
+    return run_change(f"executed: {name}", EXECUTE, how.pop("leaves", None), before=before, **how)
+
+
+def unexecuted(name: str, expect: int, before: Any = agreed, path: str = EXECUTE, **how: Any) -> Case:
+    return run_change(f"not executed: {name}", path, {}, before=before, expect=expect, by="python", **how)
+
+
+CASES += [
+    executed("part payments", agreed, leaves=RAN),
+    executed("then once more", agreed, again=409),
+    executed("an invoice settled, its cost posted", settling, again=409),
+    executed("four at once", settling, together=4, statuses=(200, 409)),
+    executed("posted in the project currency", converted),
+    executed("posted by cost type", itemised),
+    unexecuted("still a draft", 409, unspined),
+    unexecuted("more than is open", 422, overpaid),
+    unexecuted("unknown", 404, path=RUNS + UNKNOWN + "/execute/"),
+    unexecuted("by an editor", 403, who="ann"),
+    unexecuted("somebody outside", 404, who="stranger"),
+]

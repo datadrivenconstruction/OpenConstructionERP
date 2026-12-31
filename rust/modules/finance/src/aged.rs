@@ -10,7 +10,7 @@ use oe_core::{
     text::day,
 };
 use serde_json::{Map, Value, json};
-use sqlx::FromRow;
+use sqlx::{FromRow, PgConnection};
 use time::{Date, Duration};
 
 use crate::{
@@ -119,6 +119,12 @@ pub(crate) struct Wanted<'a> {
 }
 
 pub(crate) async fn load(ctx: &Ctx, wanted: Wanted<'_>) -> Result<Vec<Invoice>, Stop> {
+    let mut db = ctx.pool.acquire().await.map_err(failed)?;
+    load_on(&mut db, wanted).await
+}
+
+/// The same, seeing what the transaction has written.
+pub(crate) async fn load_on(db: &mut PgConnection, wanted: Wanted<'_>) -> Result<Vec<Invoice>, Stop> {
     let rows: Vec<Row> = sqlx::query_as(ROWS)
         .bind(wanted.statuses)
         .bind(wanted.project)
@@ -130,7 +136,7 @@ pub(crate) async fn load(ctx: &Ctx, wanted: Wanted<'_>) -> Result<Vec<Invoice>, 
         .bind(wanted.currency)
         .bind(wanted.invoices)
         .bind(wanted.unassigned)
-        .fetch_all(&ctx.pool)
+        .fetch_all(db)
         .await
         .map_err(failed)?;
     if rows.len() > CAP {
@@ -191,6 +197,13 @@ pub(crate) struct Open {
     credit: Num,
     held: Num,
     released: Num,
+}
+
+impl Open {
+    /// `is_open`: whether anything is still owed, held or to be recovered on it.
+    pub(crate) fn is_open(&self) -> bool {
+        [self.due, self.credit, self.held, self.released].iter().any(|amount| !amount.is_zero())
+    }
 }
 
 pub(crate) fn open(invoice: &Invoice, cutoff: Date) -> Result<Open, Stop> {

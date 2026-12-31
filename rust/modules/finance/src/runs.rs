@@ -1,6 +1,7 @@
 //! Payment runs: drawing one up, changing, approving and cancelling it, and reading them. An open run
 //! is checked each time; where an invoice names an order or a pay application, the release rules
-//! of procurement and subcontractors have a say and Python answers. Paying a run is Python's.
+//! of procurement and subcontractors have a say and Python answers. Paying a run records one payment
+//! per invoice and marks the settled ones paid, all or none.
 
 use std::collections::{HashMap, HashSet};
 
@@ -11,6 +12,7 @@ use oe_core::{
     body::{self, id},
     new_id,
     num::{Num, Plain},
+    registry::Currencies,
     stored::{Id, failed},
     text::day,
 };
@@ -21,7 +23,9 @@ use sqlx::{FromRow, PgConnection};
 use crate::{
     MISSING,
     aged::{self, Wanted},
+    budget_sync,
     reads::contact_names,
+    settle,
 };
 
 const STATUSES: [&str; 4] = ["draft", "approved", "executed", "cancelled"];
@@ -43,6 +47,7 @@ pub(crate) fn routes(module: Module) -> Module {
     let item = "/api/v1/finance/payment-runs/{run_id}/items/{item_id}";
     let approved = "/api/v1/finance/payment-runs/{run_id}/approve/";
     let cancelled = "/api/v1/finance/payment-runs/{run_id}/cancel/";
+    let executed = "/api/v1/finance/payment-runs/{run_id}/execute/";
     module
         .get("list_payment_runs", runs_path, read, State::On, runs)
         .get("get_payment_run", "/api/v1/finance/payment-runs/{run_id}", read, State::On, run)
@@ -51,6 +56,7 @@ pub(crate) fn routes(module: Module) -> Module {
         .write("remove_payment_run_item", Method::DELETE, item, record, State::On, remove_item)
         .write("approve_payment_run", Method::POST, approved, approve, State::On, approval)
         .write("cancel_payment_run", Method::POST, cancelled, approve, State::On, cancel)
+        .write("execute_payment_run", Method::POST, executed, record, State::On, execute)
 }
 
 #[derive(Serialize, FromRow)]
@@ -532,4 +538,119 @@ async fn cancel(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written
         .await?;
     let found = answer(&ctx, change.db(), &user.id, user.is_admin(), &found.id.0).await?;
     finish(change, found, Vec::new(), "cancelled", json!({}))
+}
+
+/// The invoices of a run, locked so that no second payment is weighed against the same balance.
+const LOCKED: &str = "SELECT i.id FROM oe_finance_invoice i WHERE i.id IN \
+    (SELECT t.invoice_id FROM oe_finance_payment_run_item t WHERE t.run_id = $1) ORDER BY i.id FOR NO KEY UPDATE";
+
+async fn execute(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    // The run stays locked to the end: a second execution finds it executed.
+    let found = locked(&ctx, &user, &mut change, &["approved"]).await?;
+    sqlx::query(LOCKED).bind(&found.id.0).execute(change.db()).await?;
+    let issues = check(&ctx, change.db(), &found, None).await?;
+    if issues.iter().any(|issue| issue.severity == "error") {
+        return Err(Stop::Forward("Python words why the run cannot be paid"));
+    }
+    let mut history = Vec::new();
+    for item in &found.items {
+        let key = format!("payment-run:{}", item.id.0);
+        let replayed: bool =
+            sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM oe_finance_payment WHERE idempotency_key = $1)")
+                .bind(&key)
+                .fetch_one(change.db())
+                .await?;
+        if replayed {
+            return Err(Stop::Forward("a payment of this item is already recorded"));
+        }
+        let (project, currency): (String, Option<String>) =
+            sqlx::query_as("SELECT project_id, currency_code FROM oe_finance_invoice WHERE id = $1")
+                .bind(&item.invoice_id.0)
+                .fetch_one(change.db())
+                .await?;
+        if currency.is_some_and(|currency| !currency.is_empty() && currency != found.currency_code) {
+            return Err(Stop::Forward("another currency without a rate"));
+        }
+        let payment = new_id();
+        let note = json!({ "payment_run_id": found.id.0, "payment_run_number": found.run_number });
+        sqlx::query(
+            "INSERT INTO oe_finance_payment (id, invoice_id, payment_date, amount, currency_code, \
+             exchange_rate_snapshot, reference, idempotency_key, is_refund, withholding_amount, source_claim_id, \
+             metadata) SELECT $1, $2, $3, $4::numeric, $5, 1, $6, $7, false, 0, source_claim_id, \
+             $8::text::json FROM oe_finance_invoice WHERE id = $2",
+        )
+        .bind(&payment)
+        .bind(&item.invoice_id.0)
+        .bind(&found.payment_date)
+        .bind(&item.amount)
+        .bind(&found.currency_code)
+        .bind(&found.run_number)
+        .bind(&key)
+        .bind(note.to_string())
+        .execute(change.db())
+        .await?;
+        sqlx::query(
+            "UPDATE oe_finance_payment_run_item SET payment_id = $1, updated_at = clock_timestamp() \
+                     WHERE id = $2",
+        )
+        .bind(&payment)
+        .bind(&item.id.0)
+        .execute(change.db())
+        .await?;
+        budget_sync::sync(change.db(), &project).await?;
+        let metadata = json!({
+            "invoice_id": item.invoice_id.0,
+            "amount": item.amount,
+            "currency_code": found.currency_code,
+            "payment_date": found.payment_date,
+            "reference": found.run_number,
+        });
+        history.push(
+            History::Rows(vec![Activity {
+                entity_type: "payment",
+                entity_id: payment,
+                action: "created",
+                module: None,
+                metadata: metadata.as_object().cloned().unwrap_or_default(),
+            }])
+            .because("Payment recorded via create_payment()"),
+        );
+    }
+    let ids: Vec<&str> = found.items.iter().map(|item| item.invoice_id.0.as_str()).collect();
+    let invoices = aged::load_on(change.db(), Wanted { invoices: Some(&ids), ..Wanted::default() }).await?;
+    let paid_on = day(&found.payment_date).ok_or(Stop::Forward("a payment day Python reads"))?;
+    let currencies = ctx.registry::<Currencies>(Currencies::FILE)?;
+    let reason = format!("Paid in payment run {}", found.run_number);
+    let mut events = Vec::new();
+    for invoice in &invoices {
+        let row = &invoice.row;
+        if matches!(row.status.as_str(), "approved" | "sent") && !aged::open(invoice, paid_on)?.is_open() {
+            let paid = settle::pay_invoice(change.db(), &currencies, &row.id, &reason).await?;
+            history.push(paid.history);
+            events.extend(paid.events);
+        }
+    }
+    sqlx::query(
+        "UPDATE oe_finance_payment_run SET status = 'executed', executed_by = $1, \
+         executed_at = to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS') || '+00:00', \
+         updated_at = clock_timestamp() WHERE id = $2",
+    )
+    .bind(&user.id)
+    .bind(&found.id.0)
+    .execute(change.db())
+    .await?;
+    let found = answer(&ctx, change.db(), &user.id, user.is_admin(), &found.id.0).await?;
+    let metadata = json!({ "run_number": found.run_number, "payments": found.items.len() });
+    history.push(
+        History::Rows(vec![Activity {
+            entity_type: "payment_run",
+            entity_id: found.id.0.clone(),
+            action: "executed",
+            module: None,
+            metadata: metadata.as_object().cloned().unwrap_or_default(),
+        }])
+        .because(format!("Payment run {} executed", found.run_number)),
+    );
+    let events = if events.is_empty() { Events::Silent("no invoice was settled") } else { Events::Send(events) };
+    Ok(change.done(Reply::json(&found)?, History::Several(history), events))
 }
