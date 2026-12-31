@@ -1,14 +1,20 @@
-//! Local charges: the names to offer for a country. The charges themselves are calculated and
-//! validated by Python.
+//! Local charges: the register, the names to offer for a country, the saved calculations and the
+//! decisions on a version. Calculating and saving a calculation stay in Python.
+
+mod math;
+mod register;
+mod write;
 
 use std::{
     collections::{BTreeSet, HashMap},
     sync::Arc,
 };
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, ask,
     num::Num,
+    projects::Rule as Project,
     stored::{Record, Stored, failed},
     text::py_strip,
 };
@@ -17,7 +23,37 @@ use serde_json::Value;
 
 #[must_use]
 pub fn module() -> Module {
+    let read = Access::Permission("local_charges.read");
+    let saved = Access::Project { permission: Some("local_charges.read"), rule: Project::Shared };
+    let company = "a charge belongs to the company, not to a project";
+    let review = Access::NoProject { permission: Some("local_charges.review"), reason: company };
     Module::new("local_charges")
+        .get("list_charges", "/api/v1/local-charges/charges/", read, State::On, register::charges)
+        .get("list_calculations", "/api/v1/local-charges/calculations/", saved, State::On, register::calculations)
+        .write_body(
+            "create_charge",
+            Method::POST,
+            "/api/v1/local-charges/charges/",
+            Access::Permission("local_charges.write"),
+            State::On,
+            write::create,
+        )
+        .write(
+            "review_rule",
+            Method::POST,
+            "/api/v1/local-charges/rules/{rule_id}/review",
+            review,
+            State::On,
+            write::review,
+        )
+        .write_body(
+            "withdraw_rule",
+            Method::POST,
+            "/api/v1/local-charges/rules/{rule_id}/withdraw",
+            review,
+            State::On,
+            write::withdraw,
+        )
         .get(
             "charge_names",
             "/api/v1/local-charges/charge-names",
@@ -29,8 +65,8 @@ pub fn module() -> Module {
 }
 
 #[derive(Clone, Serialize, Deserialize)]
-struct Name {
-    code: String,
+pub(crate) struct Name {
+    pub(crate) code: String,
     name: String,
     base: Option<String>,
 }
