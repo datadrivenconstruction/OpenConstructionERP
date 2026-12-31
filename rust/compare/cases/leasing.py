@@ -251,3 +251,48 @@ CASES += [
     Case("the rent roll, a stranger", ROLL, who="stranger", expect=404, by="python"),
     Case("the rent roll, a date that is none", ROLL + "&as_of=soon", expect=422, by="python"),
 ]
+
+
+async def owed(world: World) -> None:
+    """Invoices behind rent lines: two late in part, one paid, one not yet due, one refunded, one cancelled."""
+    if await world.db.fetchval("SELECT count(*) FROM oe_finance_invoice WHERE invoice_number LIKE 'RENT-%'"):
+        return
+    project = world.projects["shared"]
+    invoices = [
+        ("RENT-1", "sent", "EUR", "2026-01-15", None, "1000.10", "0", [("200.05", "2026-02-01", False)]),
+        ("RENT-2", "approved", "CHF", None, "30", "500", "50", []),
+        ("RENT-3", "pending", "EUR", "2026-03-15", None, "300", "0", [("300", "2026-03-20", False)]),
+        ("RENT-4", "sent", "EUR", "2027-01-01", None, "10", "0", []),
+        ("RENT-5", "sent", "EUR", "2026-04-15", None, "80", "0", [("80", "2026-04-16", False), ("5", None, True)]),
+        ("RENT-6", "cancelled", "EUR", "2026-01-01", None, "99", "0", []),
+    ]
+    for at, (number, status, currency, due, terms, total, kept, payments) in enumerate(invoices):
+        invoice = await world.fill(
+            "oe_finance_invoice", project_id=project, invoice_number=number, status=status, currency_code=currency,
+            invoice_direction="receivable", invoice_date="2026-02-03", due_date=due, payment_terms_days=terms,
+            amount_total=Decimal(total), retention_amount=Decimal(kept),
+        )  # fmt: skip
+        for amount, on, refund in payments:
+            await world.fill(
+                "oe_finance_payment", invoice_id=invoice, amount=Decimal(amount), payment_date=on or "",
+                is_refund=refund,
+            )  # fmt: skip
+        await world.add(
+            LINE, lease_id=FULL, project_id=project, seq=10 + at, period_start=date(2027, 1 + at, 1),
+            period_end=date(2027, 1 + at, 28), due_date=date(2027, 1 + at, 15), amount=Decimal(total),
+            tax_amount=Decimal(0), invoice_id=invoice,
+        )  # fmt: skip
+
+
+def overdue(name: str, query: str, expect: int = 200, by: str = "rust", **how: Any) -> Case:
+    return Case(name, ROOT + "arrears" + query, before=owed, expect=expect, by=by, **how)
+
+
+CASES += [
+    overdue("rent in arrears", "?project_id={shared}&as_of=2026-06-01"),
+    overdue("arrears before anything is due", "?project_id={shared}&as_of=2026-01-01"),
+    overdue("arrears as of today", "?project_id={shared}"),
+    overdue("arrears of a project without leases", "?project_id={mine}&as_of=2026-06-01"),
+    overdue("arrears of somebody else", "?project_id={shared}", 404, who="stranger"),
+    overdue("arrears on no day", "?project_id={shared}&as_of=June", 422, "python"),
+]

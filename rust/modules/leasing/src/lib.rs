@@ -1,5 +1,6 @@
 //! Leases of a project, with their events and rent schedule. Amounts stay decimal text.
 
+mod arrears;
 mod check;
 mod rent;
 
@@ -22,6 +23,7 @@ pub fn module() -> Module {
     write::declare(Module::new("leasing"))
         .get("list_leases", "/api/v1/leasing/", of_project, State::On, leases)
         .get("rent_roll", "/api/v1/leasing/rent-roll", of_project, State::On, rent::rent_roll)
+        .get("arrears", "/api/v1/leasing/arrears", of_project, State::On, arrears::arrears)
         .get("get_lease", "/api/v1/leasing/{lease_id}", by_id, State::On, lease)
         .get("get_schedule", "/api/v1/leasing/{lease_id}/schedule", by_id, State::On, schedule)
         .get("validate_lease", "/api/v1/leasing/{lease_id}/validate", by_id, State::On, check::validate)
