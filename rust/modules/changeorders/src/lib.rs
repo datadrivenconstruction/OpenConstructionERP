@@ -1,5 +1,6 @@
 //! Change orders: the register of a project, one order with its lines and approvals, and the totals.
 
+mod moves;
 mod outside;
 mod rules;
 mod summary;
@@ -31,7 +32,7 @@ pub fn module() -> Module {
         permission: Some("changeorders.update"),
         reason: "the handler checks the project of the order",
     };
-    Module::new("changeorders")
+    let module = Module::new("changeorders")
         .get("list", "/api/v1/changeorders/", of_project, State::On, list)
         .reading(|ctx| page(ctx).map(drop))
         .get("summary", "/api/v1/changeorders/summary/", of_project, State::On, summary::answer)
@@ -69,7 +70,8 @@ pub fn module() -> Module {
             change,
             State::On,
             write::delete_item,
-        )
+        );
+    moves::declare(module)
 }
 
 #[derive(Serialize, sqlx::FromRow)]

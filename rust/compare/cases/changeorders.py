@@ -187,6 +187,7 @@ async def seed(world: World) -> None:
     await order(world, "foreign", "A-1", id=FOREIGN)
     await order(world, "archived", "A-1", id=ARCHIVED)
     await add_open(world)
+    await add_waiting(world)
 
     for at in (3, 1, 2):
         await world.add(
@@ -227,6 +228,29 @@ async def seed(world: World) -> None:
     world.objects |= {"order_id_shared": BARE, "order_id_foreign": FOREIGN, "order_id_archived": ARCHIVED}
     for place in ("own", "company"):
         world.objects[f"order_id_{place}"] = await order(world, place, "W-1")
+
+
+#: Orders to move on.
+WAITING, STARTED, OWN_WAITING, OVER = (f"c0de0000-0000-4000-8003-00000000000{i}" for i in range(4))
+
+
+async def add_waiting(world: World) -> None:
+    ben = world.people["ben"]
+    for id, code, status, by in (
+        (WAITING, "W-0", "submitted", ben),
+        (STARTED, "W-1", "submitted", ben),
+        (OWN_WAITING, "W-2", "submitted", world.people["manager"]),
+        (OVER, "W-3", "draft", None),
+    ):
+        far = {"schedule_impact_days": 4000} if id == OVER else {}
+        await order(world, "shared", code, id=id, status=status, submitted_by=by, currency="EUR", **far)
+    await world.add(
+        "oe_changeorder_approval",
+        change_order_id=STARTED,
+        step_order=1,
+        approver_user_id=world.people["ann"],
+        decision="pending",
+    )
 
 
 def size(wanted: int):  # noqa: ANN201
@@ -436,3 +460,55 @@ CASES += [
     drop("a role without the permission", DRAFT, 0, 403, who="viewer"),
     drop("twice", DRAFT, 1, again=404),
 ]
+
+STEP, LOG = "INSERT oe_changeorder_approval", "INSERT oe_activity_log"
+
+
+def step(name: str, way: str, id: str, expect: int = 200, **how: Any) -> Case:
+    """One order moves on."""
+    moved = {"UPDATE " + ORDER: 1, LOG: 1} if way != "approval-chain" else {"UPDATE " + ORDER: 1}
+    how.setdefault("leaves", moved if expect < 300 else {})
+    how.setdefault("who", "manager")
+    return Case(f"{way}: {name}", f"{ONE.format(id)}/{way}", method="POST", expect=expect, **how)
+
+
+def chain(name: str, id: str, approvers: Any, expect: int = 201, **how: Any) -> Case:
+    if expect == 201:
+        how.setdefault("leaves", {"UPDATE " + ORDER: 1, STEP: len(approvers)})
+    return step(name, "approval-chain", id, expect, body={"approver_user_ids": approvers}, **how)
+
+
+CASES += [
+    step("a draft", "submit/", DRAFT, who="ann", check=lambda b: b["status"] == "submitted" and b["submitted_by_name"]),
+    step("a bare one", "submit/", BARE),
+    step("a submitted one", "submit/", SUBMITTED, 400, headers=GERMAN),
+    step("one that never added up", "submit/", UNEVEN, 422),
+    step("a split that does not add up, German", "submit/", SPLIT, 422, headers=GERMAN),
+    step("too many days", "submit/", OVER, 422),
+    step("a mirrored one", "submit/", MIRROR, 0, by="python", leaves=None),
+    step("an unknown one", "submit/", UNKNOWN, 404),
+    step("from outside", "submit/", FOREIGN, 404, who="stranger"),
+    step("a role without the permission", "submit/", DRAFT, 403, who="viewer"),
+    step("sent again", "submit/", DRAFT, again=400),
+    step("a waiting one", "reject/", WAITING, check=lambda b: b["status"] == "rejected" and b["rejected_by_name"]),
+    step("one with a chain", "reject/", STARTED, 409, headers=GERMAN),
+    step("one's own", "reject/", OWN_WAITING, 403),
+    step("a draft", "reject/", BARE, 400),
+    step("an unknown one", "reject/", UNKNOWN, 404),
+    step("from outside", "reject/", FOREIGN, 0, who="stranger", leaves={}),
+    step("a role without the permission", "reject/", WAITING, 403, who="viewer"),
+    step("sent again", "reject/", WAITING, again=400),
+    chain("two approvers", WAITING, ["{ann}", "{manager}"], check=lambda b: [s["step_order"] for s in b] == [1, 2]),
+    chain("one approver twice", WAITING, ["{ann}", "{ann}"]),
+    chain("the submitter among them", WAITING, ["{ann}", "{ben}"], 403),
+    chain("one that has a chain", STARTED, ["{ann}"], 409),
+    chain("a draft", BARE, ["{ann}"], 400),
+    chain("nobody", WAITING, [], 422, by="python"),
+    chain("no list", WAITING, None, 422, by="python"),
+    chain("a person who is none", WAITING, [UNKNOWN], 0, by="python", leaves={}),
+    chain("an unknown order", UNKNOWN, ["{ann}"], 404),
+    chain("a role without the permission", WAITING, ["{ann}"], 403, who="viewer"),
+]
+for way in ("submit/", "reject/", "approval-chain"):
+    BASE["POST " + ROOT + "/{order_id}/" + way] = f"{ONE.format(WAITING)}/{way}"
+BODY["POST " + ROOT + "/{order_id}/approval-chain"] = {"approver_user_ids": [UNKNOWN]}

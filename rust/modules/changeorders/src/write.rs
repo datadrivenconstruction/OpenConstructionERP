@@ -81,10 +81,11 @@ fn number(text: &str) -> Result<Num, Stop> {
 }
 
 #[derive(FromRow)]
-struct Held {
-    project_id: String,
-    code: String,
-    status: String,
+pub struct Held {
+    pub project_id: String,
+    pub code: String,
+    pub status: String,
+    pub submitted_by: Option<String>,
     cost_impact: String,
     currency: String,
     schedule_impact_days: i32,
@@ -105,7 +106,7 @@ struct HeldLine {
 
 impl Held {
     /// The variation order whose amount this one mirrors.
-    fn mirrors(&self) -> bool {
+    pub fn mirrors(&self) -> bool {
         match self.metadata.0.get("variation_order_id") {
             None | Some(Value::Null) => false,
             Some(Value::String(id)) => !id.is_empty(),
@@ -114,7 +115,7 @@ impl Held {
     }
 
     /// As the rules see it, without its links and allocations.
-    fn subject(&self, id: &str, places: u32, lines: Vec<Line>) -> Result<Subject, Stop> {
+    pub fn subject(&self, id: &str, places: u32, lines: Vec<Line>) -> Result<Subject, Stop> {
         Ok(Subject {
             id: id.to_owned(),
             project: self.project_id.clone(),
@@ -130,8 +131,14 @@ impl Held {
         })
     }
 
+    /// The purchase orders the rules count.
+    pub fn linked(&self) -> Vec<String> {
+        let ids = self.linked_po_ids.0.iter().filter_map(Value::as_str);
+        ids.filter(|id| is_id(id)).map(str::to_owned).collect()
+    }
+
     /// `allocations_of`: those of another shape do not count.
-    fn allocations(&self) -> Result<Vec<Allocation>, Stop> {
+    pub fn allocations(&self) -> Result<Vec<Allocation>, Stop> {
         let mut found = Vec::new();
         for row in &self.commitment_allocations.0 {
             let text = |name: &str| row.get(name).and_then(Value::as_str);
@@ -148,9 +155,9 @@ impl Held {
 }
 
 /// The order, locked. The user may see its project.
-async fn opened(ctx: &Ctx, user: &Principal, id: &str, change: &mut Change) -> Result<Held, Stop> {
+pub async fn opened(ctx: &Ctx, user: &Principal, id: &str, change: &mut Change) -> Result<Held, Stop> {
     let row: Held = sqlx::query_as(
-        "SELECT project_id, code, status, cost_impact::text, currency, schedule_impact_days, \
+        "SELECT project_id, code, status, submitted_by, cost_impact::text, currency, schedule_impact_days, \
          metadata::text AS metadata, COALESCE(NULLIF(linked_po_ids::text, 'null'), '[]') AS linked_po_ids, \
          COALESCE(NULLIF(commitment_allocations::text, 'null'), '[]') AS commitment_allocations \
          FROM oe_changeorders_order WHERE id = $1 FOR UPDATE",
@@ -164,7 +171,7 @@ async fn opened(ctx: &Ctx, user: &Principal, id: &str, change: &mut Change) -> R
     Ok(row)
 }
 
-async fn lines(order: &str, change: &mut Change) -> Result<Vec<Line>, Stop> {
+pub async fn lines(order: &str, change: &mut Change) -> Result<Vec<Line>, Stop> {
     let rows: Vec<HeldLine> = sqlx::query_as(
         "SELECT id, original_quantity::text, new_quantity::text, original_rate::text, new_rate::text, \
          cost_delta::text FROM oe_changeorders_item WHERE change_order_id = $1 ORDER BY sort_order",
@@ -185,7 +192,7 @@ async fn lines(order: &str, change: &mut Change) -> Result<Vec<Line>, Stop> {
 }
 
 /// The places of the currency.
-fn places(ctx: &Ctx, currency: &str) -> Result<u32, Stop> {
+pub fn places(ctx: &Ctx, currency: &str) -> Result<u32, Stop> {
     Ok(ctx.registry::<Currencies>(Currencies::FILE)?.minor_units(currency))
 }
 
@@ -259,13 +266,12 @@ pub async fn update_order(ctx: Ctx, user: Principal, patch: OrderPatch, mut chan
     if update.changes() {
         let before = row.subject(id, places(&ctx, &row.currency)?, lines(id, &mut change).await?)?;
         let currency = patch.currency.unwrap_or_else(|| row.currency.clone());
-        let linked = row.linked_po_ids.0.iter().filter_map(Value::as_str).filter(|id| is_id(id));
         let after = Subject {
             impact: patch.impact.unwrap_or(before.impact),
             quantum: Num::new(1, places(&ctx, &currency)?),
             currency,
             days: patch.days.map_or(before.days, i64::from),
-            linked: linked.map(str::to_owned).collect(),
+            linked: row.linked(),
             allocations: row.allocations()?,
             ..before.clone()
         };
