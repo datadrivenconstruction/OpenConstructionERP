@@ -158,7 +158,7 @@ pub(crate) struct Request {
 }
 
 #[derive(Debug, Serialize, FromRow)]
-struct Certification {
+pub(crate) struct Certification {
     id: Id,
     resource_id: Id,
     cert_type: String,
@@ -256,7 +256,7 @@ pub(crate) const LINKS: &str = concat!(
 );
 
 /// The record with this id, or Python to say that there is none.
-async fn one<T>(ctx: &Ctx, select: &'static str, parameter: &str) -> Result<T, Stop>
+pub(crate) async fn one<T>(ctx: &Ctx, select: &'static str, parameter: &str) -> Result<T, Stop>
 where
     T: for<'r> FromRow<'r, PgRow> + Send + Unpin,
 {

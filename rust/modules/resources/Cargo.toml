@@ -1,6 +1,7 @@
 [package]
 name = "oe-mod-resources"
 version.workspace = true
+build = "../boq/build.rs"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

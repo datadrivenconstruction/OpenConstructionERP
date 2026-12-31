@@ -6,6 +6,7 @@
 use oe_core::{Ctx, Module, Outcome, Principal, Reply, Stop, ask::Select, stored::failed};
 use time::{Date, Duration, OffsetDateTime};
 
+mod figures;
 mod generated;
 mod histogram;
 mod planning;
@@ -20,7 +21,7 @@ use generated::{
 #[must_use]
 pub fn module() -> Module {
     let module = reads::declare(generated::declare(Module::new("resources")));
-    write::declare(histogram::declare(planning::declare(module)))
+    figures::declare(write::declare(histogram::declare(planning::declare(module))))
 }
 
 const OF_RESOURCE: &str = concat!(

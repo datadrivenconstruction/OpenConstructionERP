@@ -842,3 +842,26 @@ CASES += [
     delete("delete a foreign levelling", SCENARIOS + "{levelled_foreign}", 404, who="stranger", by="python", leaves={}),
     delete("delete an unknown levelling", SCENARIOS + NOWHERE, 404, by="python", leaves={}),
 ]
+
+# ── Figures worked out of the bookings ───────────────────────────────────────
+
+_PORTFOLIO = ROOT + "portfolio/"
+_SUGGEST = BOOKINGS + "effort-suggestion?resource_id={crane}"
+CASES += [
+    Case("actual hours", BOOKING + "/actual-hours"),
+    Case("actual hours of a foreign booking", BOOKINGS + "{booking_foreign}/actual-hours", who="stranger", expect=404),
+    Case("suggested effort", _SUGGEST),
+    Case("suggested effort for a month", _SUGGEST + "&days=30"),
+    Case("suggested effort without a resource", BOOKINGS + "effort-suggestion", expect=422, by="python"),
+    Case("feed", _PORTFOLIO + "feed/assignments"),
+    Case("feed since a moment", _PORTFOLIO + "feed/assignments?updated_since=2030-01-01T00%3A00%3A00Z"),
+    Case("feed with a bad cursor", _PORTFOLIO + "feed/assignments?cursor=x", expect=422, by="python"),
+    Case("labour budget", _PORTFOLIO + "labour-budget"),
+    Case("labour budget of a project", _PORTFOLIO + "labour-budget?project_id={shared}"),
+    Case("labour budget of a foreign one", _PORTFOLIO + "labour-budget?project_id={foreign}", expect=404),
+    Case("levelling scenarios", _PORTFOLIO + "leveling/scenarios"),
+    Case("levelling scenarios, a page", _PORTFOLIO + "leveling/scenarios?limit=1&offset=1"),
+    Case("dashboard", MINE + "/dashboard"),
+]
+#: The period of the dashboard ends at the moment of the answer.
+MOMENTS = {MINE + "/dashboard": ("period_end", "period_start")}
