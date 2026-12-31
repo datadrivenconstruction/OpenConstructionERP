@@ -22,6 +22,7 @@ reads = [
     "backend/app/modules/projects/models.py",
     "backend/app/modules/schedule/milestone_events.py",
     "backend/app/modules/schedule/models.py",
+    "backend/app/modules/signing/models.py",
     "backend/app/modules/subcontractors/models.py",
     "backend/app/modules/us_pack/billing_forms.py",
     "backend/app/modules/users/models.py",
