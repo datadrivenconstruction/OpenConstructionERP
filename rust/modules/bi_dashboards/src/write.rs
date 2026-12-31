@@ -5,7 +5,7 @@ use http::{Method, StatusCode};
 use oe_core::{
     Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Refusal, Reply, Rule, State, Stop, Update,
     Written, ask,
-    body::{decimal, flag, id, list, stripped, text, whole},
+    body::{decimal, flag, id, list, text, whole},
     json::{self, exact},
     moment, new_id,
     num::{Num, Plain},
