@@ -129,7 +129,7 @@ async fn create_snag(ctx: Ctx, user: Principal, new: NewSnag, mut change: Change
     .bind(&new.status)
     .bind(&reported)
     .bind(cost.to_string())
-    .bind(dumped(new.metadata))
+    .bind(dumped(new.metadata.clone()))
     .execute(change.db())
     .await?;
     let mut row: SnagResponse = stored(&mut change, SNAG, &key).await?;
@@ -144,7 +144,7 @@ async fn create_snag(ctx: Ctx, user: Principal, new: NewSnag, mut change: Change
         "description": new.description.chars().take(200).collect::<String>(),
         "cost_impact": cost.to_string(),
     });
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
     Ok(told(change, reply, "property_dev.snag.created", format!("snag:{key}"), data))
 }
 

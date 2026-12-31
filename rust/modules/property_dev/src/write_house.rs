@@ -461,12 +461,12 @@ async fn create_variant(ctx: Ctx, user: Principal, new: NewVariant, mut change: 
     .bind(&new.name)
     .bind(new.percent.to_string())
     .bind(&new.description)
-    .bind(dumped(new.metadata))
+    .bind(dumped(new.metadata.clone()))
     .execute(change.db())
     .await?;
     let mut row: HouseTypeVariantResponse = stored(&mut change, VARIANT, &id).await?;
     row.modifier_pct = amounted(new.percent)?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 

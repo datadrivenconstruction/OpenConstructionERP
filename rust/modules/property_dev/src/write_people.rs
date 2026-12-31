@@ -302,7 +302,7 @@ async fn create_buyer(ctx: Ctx, user: Principal, new: NewBuyer, mut change: Chan
     .bind(&new.status)
     .bind(new.value.to_string())
     .bind(&new.currency)
-    .bind(dumped(new.metadata))
+    .bind(dumped(new.metadata.clone()))
     .execute(change.db())
     .await?;
     let mut row: BuyerResponse = stored(&mut change, BUYER, &id).await?;
@@ -310,7 +310,7 @@ async fn create_buyer(ctx: Ctx, user: Principal, new: NewBuyer, mut change: Chan
     row.deposit_amount = amounted(Num::ZERO)?;
     row.deposit_forfeited = amounted(Num::ZERO)?;
     row.deposit_refunded = amounted(Num::ZERO)?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 

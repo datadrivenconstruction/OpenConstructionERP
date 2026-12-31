@@ -193,11 +193,11 @@ async fn create_account(ctx: Ctx, user: Principal, new: NewAccount, mut change: 
     .bind(&new.currency)
     .bind(&new.opened)
     .bind(new.active)
-    .bind(dumped(new.metadata))
+    .bind(dumped(new.metadata.clone()))
     .execute(change.db())
     .await?;
     let row: EscrowAccountResponse = stored(&mut change, ACCOUNT, &id).await?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 
@@ -504,7 +504,7 @@ async fn create_rule(ctx: Ctx, user: Principal, new: NewRule, mut change: Change
     .bind(list)
     .bind(&new.name)
     .bind(&new.kind)
-    .bind(dumped(new.condition))
+    .bind(dumped(new.condition.clone()))
     .bind(new.percent.to_string())
     .bind(text_of(new.fixed))
     .bind(new.priority)
@@ -517,7 +517,7 @@ async fn create_rule(ctx: Ctx, user: Principal, new: NewRule, mut change: Change
     let mut row: PricingRuleResponse = stored(&mut change, RULE, &id).await?;
     row.adjustment_pct = amounted(new.percent)?;
     row.adjustment_fixed = shown(new.fixed)?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.condition)?.created();
     Ok(done(change, reply))
 }
 

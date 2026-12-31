@@ -174,11 +174,11 @@ async fn create_document(ctx: Ctx, user: Principal, new: NewDocument, mut change
     .bind(new.required)
     .bind(new.delivered)
     .bind(delivered_at)
-    .bind(dumped(new.metadata))
+    .bind(dumped(new.metadata.clone()))
     .execute(change.db())
     .await?;
     let row: HandoverDocResponse = stored(&mut change, DOCUMENT, &id).await?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 
@@ -259,11 +259,11 @@ async fn create_handover(ctx: Ctx, user: Principal, new: NewHandover, mut change
     .bind(&new.plot)
     .bind(&new.scheduled)
     .bind(&new.notes)
-    .bind(dumped(new.metadata))
+    .bind(dumped(new.metadata.clone()))
     .execute(change.db())
     .await?;
     let row: HandoverResponse = stored(&mut change, HANDOVER, &id).await?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 

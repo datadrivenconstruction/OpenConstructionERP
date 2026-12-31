@@ -211,11 +211,11 @@ async fn create_group(ctx: Ctx, user: Principal, new: NewGroup, mut change: Chan
     .bind(new.multiple)
     .bind(new.most)
     .bind(new.freeze)
-    .bind(object(new.metadata))
+    .bind(object(new.metadata.clone()))
     .execute(change.db())
     .await?;
     let row: BuyerOptionGroupResponse = stored(&mut change, GROUP, &id).await?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 
@@ -322,12 +322,12 @@ async fn create_option(ctx: Ctx, user: Principal, new: NewOption, mut change: Ch
     .bind(&new.thumbnail)
     .bind(new.active)
     .bind(object(new.rules))
-    .bind(object(new.metadata))
+    .bind(object(new.metadata.clone()))
     .execute(change.db())
     .await?;
     let mut row: BuyerOptionResponse = stored(&mut change, OPTION, &id).await?;
     row.price_delta = amounted(new.price)?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 
@@ -719,12 +719,12 @@ async fn create_selection(ctx: Ctx, user: Principal, new: NewSelection, mut chan
     .bind(&new.status)
     .bind(&currency)
     .bind(&new.notes)
-    .bind(object(new.metadata))
+    .bind(object(new.metadata.clone()))
     .execute(change.db())
     .await?;
     let mut row: BuyerSelectionResponse = stored(&mut change, SELECTION, &id).await?;
     row.total_options_value = amounted(Num::ZERO)?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 

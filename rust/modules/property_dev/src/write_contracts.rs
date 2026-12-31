@@ -314,13 +314,13 @@ async fn create_schedule(ctx: Ctx, user: Principal, new: NewSchedule, mut change
     .bind(new.total.to_string())
     .bind(new.late_fee.to_string())
     .bind(new.grace)
-    .bind(dumped(new.metadata))
+    .bind(dumped(new.metadata.clone()))
     .execute(change.db())
     .await?;
     let mut row: PaymentScheduleResponse = stored(&mut change, SCHEDULE, &id).await?;
     row.total_amount = amounted(new.total)?;
     row.late_fee_pct = amounted(new.late_fee)?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 
@@ -414,14 +414,14 @@ async fn create_instalment(ctx: Ctx, user: Principal, new: NewInstalment, mut ch
     .bind(&new.due)
     .bind(new.amount.to_string())
     .bind(&new.invoice)
-    .bind(dumped(new.metadata))
+    .bind(dumped(new.metadata.clone()))
     .execute(change.db())
     .await?;
     let mut row: InstalmentResponse = stored(&mut change, INSTALMENT, &id).await?;
     row.amount = amounted(new.amount)?;
     row.amount_paid = amounted(Num::ZERO)?;
     row.late_fee_accrued = amounted(Num::ZERO)?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 

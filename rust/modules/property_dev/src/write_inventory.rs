@@ -190,11 +190,11 @@ async fn create_phase(ctx: Ctx, user: Principal, new: NewPhase, mut change: Chan
     .bind(&new.start)
     .bind(&new.end)
     .bind(&new.status)
-    .bind(dumped(new.metadata))
+    .bind(dumped(new.metadata.clone()))
     .execute(change.db())
     .await?;
     let row: PhaseResponse = stored(&mut change, PHASE, &id).await?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 
@@ -291,11 +291,11 @@ async fn create_block(ctx: Ctx, user: Principal, new: NewBlock, mut change: Chan
     .bind(&new.orientation)
     .bind(object_or_null(new.geo))
     .bind(&new.status)
-    .bind(dumped(new.metadata))
+    .bind(dumped(new.metadata.clone()))
     .execute(change.db())
     .await?;
     let row: BlockResponse = stored(&mut change, BLOCK, &id).await?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 
@@ -461,7 +461,7 @@ async fn create_plot(ctx: Ctx, user: Principal, new: NewPlot, mut change: Change
     .bind(&new.status)
     .bind(unit.deadline.flatten())
     .bind(new.done.to_string())
-    .bind(dumped(new.metadata))
+    .bind(dumped(new.metadata.clone()))
     .execute(change.db())
     .await?;
     let mut row: PlotResponse = stored(&mut change, PLOT, &id).await?;
@@ -472,7 +472,7 @@ async fn create_plot(ctx: Ctx, user: Principal, new: NewPlot, mut change: Change
     row.sun_exposure_hours = shown(sun)?;
     row.price_base = amounted(new.price)?;
     row.construction_status_percent = amounted(new.done)?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 

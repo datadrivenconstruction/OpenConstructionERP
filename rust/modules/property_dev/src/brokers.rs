@@ -350,13 +350,13 @@ async fn create_broker(_: Ctx, _: Principal, new: NewBroker, mut change: Change)
     .bind(new.commission.to_string())
     .bind(&new.kyc)
     .bind(new.active)
-    .bind(dumped(new.metadata))
+    .bind(dumped(new.metadata.clone()))
     .execute(change.db())
     .await?;
     let mut row: BrokerResponse = stored(&mut change, BROKER, &id).await?;
     // The answer shows the digits that were sent.
     row.default_commission_pct = amounted(new.commission)?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 
@@ -476,11 +476,11 @@ async fn create_broker_licence(ctx: Ctx, _: Principal, new: NewLicence, mut chan
     .bind(&new.from)
     .bind(&new.to)
     .bind(&new.status)
-    .bind(dumped(new.metadata))
+    .bind(dumped(new.metadata.clone()))
     .execute(change.db())
     .await?;
     let row: BrokerLicenceResponse = stored(&mut change, LICENCE, &id).await?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 
@@ -596,7 +596,7 @@ async fn create_commission_agreement(
     .bind(&new.development)
     .bind(plots(new.plots.filter(|ids| !ids.is_empty())))
     .bind(&new.kind)
-    .bind(dumped(new.structure))
+    .bind(dumped(new.structure.clone()))
     .bind(&new.trigger)
     .bind(&new.terms)
     .bind(new.withheld.to_string())
@@ -604,12 +604,12 @@ async fn create_commission_agreement(
     .bind(&new.from)
     .bind(&new.to)
     .bind(&new.status)
-    .bind(dumped(new.metadata))
+    .bind(dumped(new.metadata.clone()))
     .execute(change.db())
     .await?;
     let mut row: CommissionAgreementResponse = stored(&mut change, AGREEMENT, &id).await?;
     row.withholding_tax_pct = amounted(new.withheld)?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.ordered_as(&new.structure)?.created();
     Ok(done(change, reply))
 }
 

@@ -307,15 +307,15 @@ async fn create_matrix(ctx: Ctx, user: Principal, new: NewMatrix, mut change: Ch
     .bind(&new.currency)
     .bind(&new.from)
     .bind(&new.to)
-    .bind(rules_text(new.rules))
+    .bind(rules_text(new.rules.clone()))
     .bind(&new.status)
     .bind(new.version)
-    .bind(dumped(new.metadata))
+    .bind(dumped(new.metadata.clone()))
     .execute(change.db())
     .await?;
     let mut row: PriceMatrixResponse = stored(&mut change, MATRIX, &id).await?;
     row.base_price_per_m2 = amounted(new.base)?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.ordered_as(&new.rules)?.created();
     Ok(done(change, reply))
 }
 
