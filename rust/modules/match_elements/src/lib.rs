@@ -10,6 +10,7 @@ use serde::Serialize;
 use serde_json::Value;
 use sqlx::FromRow;
 
+mod symbols;
 mod write;
 
 #[must_use]
@@ -41,7 +42,7 @@ pub fn module() -> Module {
         State::On,
         list_prompt_templates,
     );
-    writes(reads)
+    symbols::routes(writes(reads))
 }
 
 fn writes(module: Module) -> Module {

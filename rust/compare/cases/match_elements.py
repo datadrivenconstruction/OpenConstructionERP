@@ -300,3 +300,33 @@ CASES += [
     Case("prompts", _LIST),
     Case("prompts of one stage", _LIST + "?key=prompt-1"),
 ]
+
+# ── Suggested symbols ────────────────────────────────────────────────────────
+
+_SYMBOLS = ROOT + "suggest-symbols"
+
+
+def _symbols(name: str, body: dict, expect: int = 200, **how) -> Case:  # noqa: ANN003
+    return Case(name, _SYMBOLS, method="POST", body=body, expect=expect, leaves={}, **how)
+
+
+CASES += [
+    _symbols(
+        "symbols of a door",
+        {"category": "Door", "quantities": {"height_m": 2.1, "width": "0.9 m"}, "properties": {"ifc_class": "IfcDoor"}},
+    ),
+    _symbols(
+        "symbols of a wall",
+        {
+            "category": "IfcWallStd",
+            "quantities": {"length": 12, "height": 3, "area_m2": 36, "volume_m3": 8.64},
+            "properties": {"is_loadbearing": True, "material": "Concrete  C30/37"},
+        },
+    ),
+    _symbols("symbols of a pipe", {"quantities": {"nominal_size_mm": 100, "height": 3}, "top_k": 2}),
+    _symbols("symbols above a floor", {"category": "beam", "min_confidence": 0.3}),
+    _symbols("symbols of nothing", {}),
+    _symbols("symbols, too many asked", {"top_k": 21}, 422, by="python"),
+    _symbols("symbols of a letter beyond ASCII", {"category": "Stütze"}, by="python"),
+    _symbols("symbols, no sign-in", {}, 401, who=None),
+]
