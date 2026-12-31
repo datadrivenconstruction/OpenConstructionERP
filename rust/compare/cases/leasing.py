@@ -243,3 +243,11 @@ CASES += [
 ]
 
 CASES += changed_rules("leasing", f"{ROOT}{ID.format(1)}/validate")
+ROLL = ROOT + "rent-roll?project_id={shared}"
+CASES += [
+    Case("the rent roll", ROLL),
+    Case("the rent roll on a day", ROLL + "&as_of=2026-05-31"),
+    Case("the rent roll before any lease", ROLL + "&as_of=2001-02-28"),
+    Case("the rent roll, a stranger", ROLL, who="stranger", expect=404, by="python"),
+    Case("the rent roll, a date that is none", ROLL + "&as_of=soon", expect=422, by="python"),
+]

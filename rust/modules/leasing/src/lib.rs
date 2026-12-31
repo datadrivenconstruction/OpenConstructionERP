@@ -1,6 +1,7 @@
 //! Leases of a project, with their events and rent schedule. Amounts stay decimal text.
 
 mod check;
+mod rent;
 
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, moment, projects,
@@ -20,6 +21,7 @@ pub fn module() -> Module {
     let by_id = Access::NoProject { permission: Some(READ), reason: "the handler checks the project of the lease" };
     write::declare(Module::new("leasing"))
         .get("list_leases", "/api/v1/leasing/", of_project, State::On, leases)
+        .get("rent_roll", "/api/v1/leasing/rent-roll", of_project, State::On, rent::rent_roll)
         .get("get_lease", "/api/v1/leasing/{lease_id}", by_id, State::On, lease)
         .get("get_schedule", "/api/v1/leasing/{lease_id}/schedule", by_id, State::On, schedule)
         .get("validate_lease", "/api/v1/leasing/{lease_id}/validate", by_id, State::On, check::validate)
