@@ -6,6 +6,7 @@ use std::collections::HashSet;
 use http::Method;
 use oe_core::{
     Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Reply, Rule, State, Stop, Written,
+    bill::minor_units,
     body::{amount, day, decimal, flag, id, list, stripped, text, whole},
     new_id,
     num::Num,
@@ -23,8 +24,6 @@ use crate::{
     records::{PriceListResponse, WarehouseResponse, price_list_response, warehouse_response},
     shown, today,
 };
-
-include!(concat!(env!("OUT_DIR"), "/minor_units.rs"));
 
 const MISSING: Stop = Stop::Forward("Python words this refusal");
 const WRITE: &str = "supplier_catalogs.catalog.write";
@@ -795,7 +794,7 @@ async fn create_invoice(ctx: Ctx, user: Principal, new: NewInvoice, mut change: 
     }
     let currency = new.currency.clone().unwrap_or_else(|| order_currency.unwrap_or(vendor_currency));
     // The columns hold two decimals, so a currency with three is kept at two.
-    let places = listed(&py_strip(&currency).to_uppercase()).min(2);
+    let places = minor_units(&currency).min(2);
     let subtotal = new.subtotal.round(places)?;
     let tax = new.tax.round(places)?;
     let invoice_id = new_id();

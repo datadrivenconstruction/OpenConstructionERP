@@ -4,15 +4,15 @@
 use std::collections::BTreeMap;
 
 use oe_core::{
-    Change, Ctx, Events, Fields, History, Input, Outcome, Principal, Reply, Stop, Written, ask, body, moment,
+    Change, Ctx, Events, Fields, History, Input, Outcome, Principal, Reply, Stop, Written, ask,
+    bill::minor_units,
+    body, moment,
     num::{Num, Plain},
     stored::Id,
     text::py_strip,
 };
 use serde::Serialize;
 use serde_json::Value;
-
-include!(concat!(env!("OUT_DIR"), "/minor_units.rs"));
 
 const REFUSED: Stop = Stop::Forward("Python words this refusal");
 
@@ -401,7 +401,7 @@ pub(crate) async fn revalue(ctx: Ctx, _: Principal, asked: Revalue, change: Chan
         }
     }
     let current = resolve(&ctx, "EUR", asked.current_date.as_deref(), set.as_deref()).await?;
-    let places = listed(&target);
+    let places = minor_units(&target);
     let mut totals = Split {
         baseline_value: Num::ZERO,
         current_value: Num::ZERO,

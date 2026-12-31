@@ -4,7 +4,9 @@
 use std::collections::BTreeMap;
 
 use oe_core::{
-    Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, ask, body, moment, projects,
+    Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, ask,
+    bill::minor_units,
+    body, moment, projects,
     stored::{Id, Record, Stored, failed},
     text::py_strip,
 };
@@ -17,8 +19,6 @@ use crate::reads::{
     ASSIGNMENTS, Assignment, CERTIFICATIONS, Certification, RESOURCES, Resource, ResourceSkill, SKILLS_OF,
     moment_asked, one,
 };
-
-include!(concat!(env!("OUT_DIR"), "/minor_units.rs"));
 
 const READ: &str = "resources.read";
 
@@ -346,7 +346,7 @@ fn parse_budget(stored: Option<&str>) -> Result<Option<Decimal>, Stop> {
 
 /// `value.quantize(money_quantum(currency), ROUND_HALF_UP)`.
 fn money(value: Decimal, currency: &str) -> String {
-    let places = listed(&py_strip(currency).to_uppercase());
+    let places = minor_units(currency);
     let mut rounded = value.round_dp_with_strategy(places, RoundingStrategy::MidpointAwayFromZero);
     rounded.rescale(places);
     rounded.to_string()

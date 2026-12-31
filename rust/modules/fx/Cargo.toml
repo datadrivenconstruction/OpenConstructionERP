@@ -1,6 +1,5 @@
 [package]
 name = "oe-mod-fx"
-build = "../boq/build.rs"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

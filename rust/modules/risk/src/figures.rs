@@ -4,6 +4,7 @@ use std::collections::HashSet;
 
 use oe_core::{
     Ctx, Outcome, Principal, Reply, Stop,
+    bill::minor_units,
     json::{one_decimal, truthy},
     num::{Num, Plain, float_of, sure},
     stored::{Id, Record, alike, failed},
@@ -14,8 +15,6 @@ use serde_json::{Map, Value};
 use sqlx::FromRow;
 
 use crate::number::rank;
-
-include!(concat!(env!("OUT_DIR"), "/minor_units.rs"));
 
 const RISKS: &str = "\
     SELECT r.id, r.title, r.category, r.status, r.probability, r.impact_cost, r.impact_severity, r.risk_tier, \
@@ -222,7 +221,7 @@ fn summed<'a>(rows: &'a [Row], drawn: &HashSet<String>, currency: &'a str) -> Re
 
     for (code, total) in &mut exposures {
         let code = if code.is_empty() { currency } else { code };
-        *total = total.round(listed(&py_strip(code).to_uppercase()))?;
+        *total = total.round(minor_units(code))?;
     }
     // One currency has a total. Amounts in several are never summed under one name.
     let named: Vec<Num> = exposures.iter().filter(|(code, _)| !code.is_empty()).map(|(_, total)| *total).collect();

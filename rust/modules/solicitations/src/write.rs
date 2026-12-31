@@ -6,20 +6,18 @@ use std::cmp::Ordering;
 use http::Method;
 use oe_core::{
     Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Reply, State, Stop, Update, Written,
+    bill::minor_units,
     body::{amount, day, decimal, flag, id, list, one_of, text},
     json::{self, exact},
     new_id,
     num::{Num, Plain},
     stored::{Id, Record, Stored, failed},
-    text::py_strip,
 };
 use serde::Serialize;
 use serde_json::{Map, Value};
 use sqlx::FromRow;
 
 use crate::{BOND, BY_BOND, BY_SOLICITATION, Bond, Document, Program};
-
-include!(concat!(env!("OUT_DIR"), "/minor_units.rs"));
 
 const BY_REQUIREMENT: &str = concat!(
     project_of!("oe_solicitation_requirement r JOIN oe_solicitation s ON s.id = r.solicitation_id"),
@@ -445,7 +443,7 @@ macro_rules! priced {
 
 /// The minor units `logic.quantize` rounds to.
 pub(crate) fn places(currency: &str) -> Result<i32, Stop> {
-    i32::try_from(listed(&py_strip(currency).to_uppercase())).map_err(|_| Stop::Forward("an odd currency"))
+    i32::try_from(minor_units(currency)).map_err(|_| Stop::Forward("an odd currency"))
 }
 
 /// `logic.estimate_totals`.
