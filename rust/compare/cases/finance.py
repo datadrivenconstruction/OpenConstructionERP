@@ -399,9 +399,94 @@ async def arrive(world: World) -> None:
     )
     await more(world)
     await books(world)
+    await commitments(world)
+
+
+ORDER, ORDER_LINES, AGREEMENT, FIRM_OF, VARIED = (
+    ID.format(870),
+    (ID.format(871), ID.format(872)),
+    *(ID.format(at) for at in range(873, 876)),
+)
+
+
+async def commitments(world: World) -> None:
+    """An order and an agreement that some of the invoices bill, with one change order over both."""
+    await world.fill(
+        "oe_procurement_po",
+        id=ORDER,
+        project_id=APART,
+        po_number="PO-W53",
+        vendor_contact_id=CONTACT,
+        currency_code="EUR",
+        amount_subtotal="1000.00",
+        status="issued",
+        retention_percent=Decimal("5.00"),
+    )
+    for at, (line, amount) in enumerate(zip(ORDER_LINES, ("300.00", "0"), strict=True)):
+        await world.fill(
+            "oe_procurement_po_item", id=line, po_id=ORDER, amount=amount, sort_order=at
+        )
+    await world.fill("oe_subcontractors_subcontractor", id=FIRM_OF, contact_id=CONTACT)
+    await world.fill(
+        "oe_subcontractors_agreement",
+        id=AGREEMENT,
+        project_id=APART,
+        subcontractor_id=FIRM_OF,
+        title="Roof",
+        currency="EUR",
+        total_value=Decimal("500.00"),
+        status="active",
+    )
+    await world.fill(
+        "oe_changeorders_order",
+        id=VARIED,
+        project_id=APART,
+        status="approved",
+        currency="EUR",
+        cost_impact=Decimal("75.00"),
+        commitment_allocations=json.dumps(
+            [
+                {"kind": "purchase_order", "id": ORDER, "amount": "50.00"},
+                {"kind": "subcontract", "id": AGREEMENT, "amount": "25.00"},
+            ]
+        ),
+    )
+    for column_, value, at in (
+        ("purchase_order_id", ORDER, 15),
+        ("subcontract_agreement_id", AGREEMENT, 16),
+    ):
+        await world.db.execute(
+            f"UPDATE oe_finance_invoice SET {column_} = $1 WHERE id = $2",
+            value,
+            BOOKS[at],
+        )
+    for at, metadata in (
+        (18, {"po_id": ORDER}),
+        (19, {"po_id": ORDER, "einvoice": {"type_code": "381"}}),
+    ):
+        await world.db.execute(
+            "UPDATE oe_finance_invoice SET metadata = $1::json WHERE id = $2",
+            json.dumps(metadata),
+            BOOKS[at],
+        )
+    await world.fill(
+        "oe_finance_invoice_item",
+        invoice_id=BOOKS[15],
+        po_line_id=ORDER_LINES[0],
+        amount=Decimal("100.00"),
+    )
 
 
 async def leave(world: World) -> None:
+    for table, id in (
+        ("oe_changeorders_order", VARIED),
+        ("oe_subcontractors_agreement", AGREEMENT),
+        ("oe_subcontractors_subcontractor", FIRM_OF),
+        ("oe_procurement_po_item", ORDER_LINES[0]),
+        ("oe_procurement_po_item", ORDER_LINES[1]),
+        ("oe_procurement_po", ORDER),
+    ):
+        await world.db.execute(f"DELETE FROM {table} WHERE id = $1", id)
     await world.db.execute(
         "DELETE FROM oe_finance_payment_run WHERE id = ANY($1)",
         [ID.format(at) for at in range(880, 884)],
@@ -1395,6 +1480,58 @@ CASES += [
         "statement without a contact",
         STATEMENT + "?currency=EUR",
         expect=422,
+        by="python",
+    ),
+]
+
+
+COMMITTED, BILLING = (
+    ROOT + "commitments/",
+    ROOT + "purchase-orders/{po_id}/line-billing/",
+)
+
+BASE |= {COMMITTED: COMMITTED + MINE, BILLING: BILLING.format(po_id=ORDER)}
+
+
+def first_of(kind: str, **wanted: Any):  # noqa: ANN201
+    return lambda body: any(
+        item["kind"] == kind
+        and all(item[key] == value for key, value in wanted.items())
+        for item in body["items"]
+    )
+
+
+CASES += [
+    Case(
+        "commitments of a project",
+        COMMITTED + MINE,
+        check=first_of("purchase_order", approved_changes="50.00"),
+    ),
+    Case(
+        "commitments with an agreement",
+        COMMITTED + MINE,
+        check=first_of("subcontract", approved_changes="25.00"),
+    ),
+    Case("commitments of a supplier", COMMITTED + MINE + f"&contact_id={CONTACT}"),
+    Case(
+        "commitments of an empty project",
+        COMMITTED + NOBODY,
+        who="admin",
+        check=says(items=[]),
+    ),
+    Case("commitments of others", COMMITTED + MINE, who="stranger", expect=404),
+    Case("commitments without a project", COMMITTED, expect=422, by="python"),
+    Case("billing of an order", BILLING.format(po_id=ORDER), check=says(po_id=ORDER)),
+    Case(
+        "billing of an order for others",
+        BILLING.format(po_id=ORDER),
+        who="stranger",
+        expect=404,
+    ),
+    Case(
+        "billing of no order",
+        BILLING.format(po_id=ID.format(99)),
+        expect=404,
         by="python",
     ),
 ]
