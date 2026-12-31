@@ -1,5 +1,6 @@
 //! Sealed estimates: the register, its figures, the custody logs and the recorded openings.
 
+mod custody;
 mod openings;
 mod register;
 
@@ -19,7 +20,7 @@ pub fn module() -> Module {
         permission: Some("estimate_archive.read"),
         reason: "the handler lists what is in the projects the caller can reach",
     };
-    Module::new("estimate_archive")
+    let module = Module::new("estimate_archive")
         .get("seal_events", "/api/v1/estimate-archive/seals/{seal_id}/events", by_record, State::On, seal_events)
         .get("events", "/api/v1/estimate-archive/events", listed, State::On, register::events)
         .reading(|ctx| register::Logged::read(ctx).map(drop))
@@ -28,7 +29,8 @@ pub fn module() -> Module {
         .get("policy", "/api/v1/estimate-archive/policy", listed, State::On, register::policy)
         .get("kpis", "/api/v1/estimate-archive/kpis", listed, State::On, register::kpis)
         .reading(|ctx| ask::id(ctx, "project_id").map(drop))
-        .get("list_openings", "/api/v1/estimate-archive/openings", listed, State::On, openings::openings)
+        .get("list_openings", "/api/v1/estimate-archive/openings", listed, State::On, openings::openings);
+    custody::declare(module)
 }
 
 #[derive(sqlx::FromRow)]
