@@ -2,6 +2,7 @@
 //! and the plain changes of them.
 
 mod order;
+mod reads;
 mod write;
 
 use std::collections::{HashMap, HashSet};
@@ -41,6 +42,29 @@ pub fn module() -> Module {
         )
         .get("list_cost_lines", "/api/v1/costmodel/projects/{project_id}/spine/lines/", project, State::On, cost_lines)
         .reading(|ctx| Wanted::read(ctx).map(drop))
+        .get(
+            "list_snapshots",
+            "/api/v1/costmodel/projects/{project_id}/5d/snapshots/",
+            project,
+            State::On,
+            reads::snapshots,
+        )
+        .reading(|ctx| reads::Periods::read(ctx).map(drop))
+        .get(
+            "get_cost_control_settings",
+            "/api/v1/costmodel/projects/{project_id}/cost-control/settings/",
+            project,
+            State::On,
+            reads::settings,
+        )
+        .get(
+            "list_cost_control_snapshots",
+            "/api/v1/costmodel/projects/{project_id}/cost-control/snapshots/",
+            project,
+            State::On,
+            reads::forecasts,
+        )
+        .reading(|ctx| reads::Paged::read(ctx).map(drop))
 }
 
 fn writes(module: Module) -> Module {

@@ -15,6 +15,8 @@ COMPANY = f"{API}company-accounts/"
 PROJECT = f"{API}projects/{{project_id}}/"
 FLOW, CURVE = f"{PROJECT}5d/cash-flow/", f"{PROJECT}5d/s-curve/"
 ACCOUNTS, LINES = f"{PROJECT}spine/accounts/", f"{PROJECT}spine/lines/"
+SNAPSHOTS, SETTINGS = f"{PROJECT}5d/snapshots/", f"{PROJECT}cost-control/settings/"
+FORECASTS = f"{PROJECT}cost-control/snapshots/"
 ID = "c0570000-0000-4000-8000-{:012}"
 APART = ID.format(9000)
 POSITION, OTHER_LINE = ID.format(700), ID.format(299)
@@ -23,7 +25,8 @@ START = datetime(2026, 3, 1, tzinfo=UTC)
 TABLES = [
     "oe_costmodel_company_account", "oe_costmodel_cash_flow", "oe_costmodel_snapshot",
     "oe_costmodel_control_account", "oe_costmodel_cost_line", "oe_costmodel_forecast_override",
-    "oe_costmodel_forecast_method", "oe_costmodel_code_list",
+    "oe_costmodel_forecast_method", "oe_costmodel_code_list", "oe_costmodel_forecast_snapshot",
+    "oe_costmodel_cost_control_settings",
 ]  # fmt: skip
 
 
@@ -105,6 +108,34 @@ async def arrive(world: World) -> None:
         await world.fill("oe_costmodel_forecast_method", project_id=project, cost_line_id=line, method="manual")
         for key in ("eigen", "din276"):
             await world.fill("oe_costmodel_code_list", project_id=project, key=key, name=key)
+    await stored(world, foreign)
+
+
+async def stored(world: World, project: str) -> None:
+    for period, planned, eac in (("2027-01", "1234.50", "0"), ("2027-02", "-7", "100.25"), ("2027-03", "1e3", "3")):
+        await world.fill(
+            "oe_costmodel_snapshot", project_id=project, period=period, planned_cost=planned, earned_value="0.001",
+            actual_cost="12", forecast_eac=eac, spi="0.95", cpi="1", notes="Stand März",
+            metadata=json.dumps({"by": "seed", "n": 2}), created_at=START,
+        )  # fmt: skip
+    await world.fill(
+        "oe_costmodel_cost_control_settings", project_id=project, forecast_method="maximum",
+        evidence_threshold_amount=Decimal("500"), evidence_threshold_pct=None, updated_by=ID.format(1),
+    )  # fmt: skip
+    kept = (
+        ("2026-01-31", "draft", {}, {}),
+        ("2026-02-28", "frozen", {"budget": "1000.00", "eac": "1e3"}, {"forecast_method": "evm_cpi"}),
+        (
+            "2026-03-31", "approved", {"budget": "0"},
+            {"forecast_method": "gone", "threshold_amount": "250.50", "threshold_pct": ""},
+        ),
+    )  # fmt: skip
+    for at, (taken, status, totals, meta) in enumerate(kept):
+        await world.fill(
+            "oe_costmodel_forecast_snapshot", project_id=project, taken_on=taken, stage="forecast", status=status,
+            totals=json.dumps(totals), meta=json.dumps(meta), label=f"Stand {at}", created_at=START,
+            frozen_at=None if status == "draft" else START, frozen_by=None if status == "draft" else ID.format(1),
+        )  # fmt: skip
 
 
 async def leave(world: World) -> None:
@@ -166,6 +197,28 @@ CASES = [
         for who, project in (("ann", "foreign"), ("stranger", "shared"))
     ],
     Case("the owner's own cost lines", of(LINES, "foreign"), who="ben", check=codes("F")),
+    Case("snapshots of a range", f"{of(SNAPSHOTS, 'foreign')}?period_from=2027-01", who="ben"),
+    Case(
+        "a page of snapshots",
+        f"{of(SNAPSHOTS, 'foreign')}?period_from=2027&period_to=2027-12&offset=1&limit=1",
+        who="ben",
+        check=lambda body: [row["period"] for row in body] == ["2027-02"],
+    ),
+    Case("snapshots, too many", f"{of(SNAPSHOTS)}?limit=101", expect=422, by="python"),
+    Case("snapshots of someone else", of(SNAPSHOTS, "foreign"), expect=404),
+    Case("settings never stored", of(SETTINGS), check=lambda body: body["is_default"]),
+    Case("stored settings", of(SETTINGS, "foreign"), who="ben", check=lambda body: not body["is_default"]),
+    Case("settings of someone else", of(SETTINGS, "foreign"), expect=404),
+    Case("saved forecasts", of(FORECASTS, "foreign"), who="ben", check=lambda body: body["total"] == 3),
+    Case(
+        "a page of saved forecasts",
+        f"{of(FORECASTS, 'foreign')}?offset=1&limit=1",
+        who="ben",
+        check=lambda body: body["items"][0]["taken_on"] == "2026-02-28",
+    ),
+    Case("saved forecasts, none", of(FORECASTS)),
+    Case("saved forecasts, too many", f"{of(FORECASTS)}?limit=1001", expect=422, by="python"),
+    Case("saved forecasts of someone else", of(FORECASTS, "foreign"), expect=404),
 ]
 
 
