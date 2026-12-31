@@ -1,5 +1,7 @@
 """Project skills: the generated rows, and a skill with several versions."""
 
+import json
+import re
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -39,6 +41,45 @@ async def seed(world: World) -> None:
         )
 
 
+CONTEXT = ROOT + "context?project_id={shared}"
+APART = "6b1d0000-0000-4000-8000-000000000004"
+SKILLS: list[dict[str, Any]] = [
+    {
+        "key": "sheets",
+        "priority": 90,
+        "instructions": "  Every sheet has a number.\n",
+        "rule": {"required_sheets": ["A-101", {"code": "Ä-1"}], "share": 0.5, "empty": {}},
+        "examples": [{"value": "A-101", "note": "plan"}, {"value": "x", "valid": False}, {"value": ""}, {"value": 7}],
+    },
+    {"key": "files", "priority": 50, "title": "File names", "instructions": "Name of a drawing", "tags": ["naming"]},
+    {"key": "areas", "priority": 50, "instructions": " "},
+    {"key": "long", "priority": 40, "instructions": "Status codes. " * 600},
+    {"key": "switched_off", "priority": 99, "is_active": False},
+]
+
+
+async def arrive(world: World) -> None:
+    await world.project_apart(APART)
+    for skill in SKILLS:
+        row = {"kind": "general", "title": "", "rule": {}, "examples": [], "tags": [], "is_active": True, **skill}
+        row |= {name: json.dumps(row[name]) for name in ("rule", "examples", "tags")}
+        await world.fill("oe_project_skills_skill", project_id=APART, **row)
+
+
+async def leave(world: World) -> None:
+    await world.clear_apart(APART, "oe_project_skills_skill")
+
+
+def shows(*keys: str, last: str = "") -> Any:
+    """The keys in the order in which the context writes them out, and what it only names."""
+
+    def seen(body: dict[str, Any]) -> bool:
+        found = re.findall(r"^## .*\[(\w+) v", body["context"], re.MULTILINE)
+        return found == list(keys) and body["context"].endswith(last)
+
+    return seen
+
+
 def ours(case: Case) -> Case:
     """Rust refuses a foreign record itself, with the words Python uses."""
     return replace(case, by="rust") if case.name.endswith("a row of a foreign project") else case
@@ -58,6 +99,29 @@ CASES = [
     Case("versions, past the end", VERSIONS + "?offset=9", check=lambda b: b["items"] == []),
     Case("versions, limit too high", VERSIONS + "?limit=501", expect=422, by="python"),
     Case("versions, limit zero", VERSIONS + "?limit=0", expect=422, by="python"),
+]
+CASES += [
+    Case("rules for an agent", CONTEXT, check=shows("sheets", "areas", "files", last="with the key): long")),
+    Case(
+        "rules for a question",
+        CONTEXT + "&q=which%20Drawing%20naming",
+        check=shows("files", "sheets", "areas", last="long"),
+    ),
+    Case(
+        "rules for a question of short words",
+        CONTEXT + "&q=a%20b-c%20to",
+        check=shows("sheets", "areas", "files", last="long"),
+    ),
+    Case("rules in a small budget", CONTEXT + "&max_total_tokens=700", check=lambda b: b["budget_tokens"] == 140),
+    Case(
+        "rules in the smallest budget",
+        CONTEXT + "&max_total_tokens=500",
+        check=shows("areas", "files", last="sheets, long"),
+    ),
+    Case("rules for a question beyond ASCII", CONTEXT + "&q=gr%C3%B6%C3%9Fe", by="python"),
+    Case("rules, too small a budget", CONTEXT + "&max_total_tokens=499", expect=422, by="python"),
+    Case("rules, too long a question", CONTEXT + "&q=" + "x" * 2001, expect=422, by="python"),
+    Case("rules of a foreign project", CONTEXT.replace("shared", "foreign"), who="stranger", expect=404),
 ]
 CASES += shipped.cases("/api/v1/project-skills/presets")
 

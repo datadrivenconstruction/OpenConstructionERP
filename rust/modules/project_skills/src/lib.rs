@@ -3,18 +3,22 @@
 use http::Method;
 use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, projects, stored::failed};
 
+mod context;
 mod generated;
 
 use generated::{SkillOut, SkillVersionListResponse, SkillVersionOut, SkillVersions, skill_out, skill_version_out};
 
 #[must_use]
 pub fn module() -> Module {
+    let of_project = Access::Project { permission: Some("project_skills.read"), rule: Rule::Shared };
     let permission = Some("project_skills.write");
     let in_project = Access::ProjectInBody { permission, rule: Rule::Shared };
     let skill = Access::NoProject { permission, reason: "the handler checks the project of the skill" };
     let path = "/api/v1/project-skills/{skill_id}";
     generated::declare(Module::new("project_skills"))
         .shipped("list_presets", "/api/v1/project-skills/presets", Access::Permission("project_skills.read"))
+        .get("preview_context", "/api/v1/project-skills/context", of_project, State::On, context::read)
+        .reading(|ctx| context::Asked::read(ctx).map(drop))
         .write_body("create_skill", Method::POST, "/api/v1/project-skills/", in_project, State::On, write::create_skill)
         .write_body("update_skill", Method::PATCH, path, skill, State::On, write::update_skill)
         .write("delete_skill", Method::DELETE, path, skill, State::On, write::delete_skill)
