@@ -90,6 +90,22 @@ pub fn module() -> Module {
             State::On,
             critical::run,
         )
+        .write_body(
+            "run_tia",
+            Method::POST,
+            "/api/v1/schedule-advanced/tia",
+            Access::Permission(READ),
+            State::On,
+            critical::impact,
+        )
+        .write_body(
+            "run_evm",
+            Method::POST,
+            "/api/v1/schedule-advanced/evm",
+            Access::Permission(READ),
+            State::On,
+            critical::value,
+        )
         .write(
             "compute_cpm_for_schedule",
             Method::POST,

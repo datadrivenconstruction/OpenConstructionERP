@@ -1405,7 +1405,49 @@ CUT = f"{API}/delay-analyses/{W_CUT}/windows/preview"
 ACTIVITIES = "UPDATE oe_schedule_activity"
 DELTAS = f"INSERT {PREFIX}baseline_delta"
 
+TIA, EVM = f"{API}/tia", f"{API}/evm"
+DIAMOND = [
+    {"id": "A", "duration": 3},
+    {"id": "B", "duration": 5, "predecessors": ["A"]},
+    {"id": "C", "duration": 2, "predecessors": ["A"]},
+    {"id": "D", "duration": 4, "predecessors": ["B", "C"]},
+]
+
+
+def earning(at: str, budget: str, percent: Any, cost: str, start: int, finish: int) -> dict[str, Any]:
+    return {
+        "id": at,
+        "budget_at_completion": budget,
+        "percent_complete": percent,
+        "actual_cost": cost,
+        "planned_start_workday": start,
+        "planned_finish_workday": finish,
+    }
+
+
+EARNED = [earning("A", "1000", "50", "600", 0, 7), earning("B", "333.33", 33.3, "0", 2, 2)]
+
 PATHS_CASES = [
+    post(
+        "impact: a delay that moves the end",
+        TIA,
+        {"activities": DIAMOND, "impacted_activity_id": "C", "delay_days": 5},
+        200,
+        check=lambda b: b["delta_days"] == 2 and b["newly_critical_activity_ids"] == ["C"],
+    ),
+    post("impact: inside the float", TIA, {"activities": DIAMOND, "impacted_activity_id": "C", "delay_days": 1}, 200),
+    post("impact: of no activity", TIA, {"activities": [], "impacted_activity_id": "C", "delay_days": 1}, 200),
+    post(
+        "impact: days under nothing",
+        TIA,
+        {"activities": [], "impacted_activity_id": "C", "delay_days": -1},
+        422,
+        by="python",
+    ),
+    post("value: under way", EVM, {"activities": EARNED, "today_workday": 3}, 200),
+    post("value: all over", EVM, {"activities": EARNED, "today_workday": 30}, 200),
+    post("value: nothing yet", EVM, {"activities": [], "today_workday": 0}, 200, check=lambda b: b["eac"] == "0.00"),
+    post("value: no day", EVM, {"activities": []}, 422, by="python"),
     post("path: by predecessors", PATH, {"activities": CHAIN}, 200, check=lambda b: b["project_finish_workday"] == 8),
     post(
         "path: by dependencies",

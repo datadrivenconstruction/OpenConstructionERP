@@ -1,13 +1,15 @@
 //! The critical path of a sent network or of a stored schedule, the movement since a baseline and the
 //! windows of a delay analysis. The arithmetic of the passes is [`oe_core::cpm`].
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use http::StatusCode;
 use oe_core::{
     Change, Ctx, Fields, Input, Outcome, Principal, Refusal, Reply, Rule, Stop, Update, Written,
-    body::{list, stripped, whole},
-    cpm, new_id, projects,
+    body::{amount, list, stripped, whole},
+    cpm, new_id,
+    num::Num,
+    projects,
     stored::failed,
     text,
 };
@@ -91,6 +93,171 @@ pub async fn run(_: Ctx, _: Principal, sent: Sent, change: Change) -> Result<Wri
         critical_path_count: found.iter().filter(|f| f.critical).count(),
         activities: dated.collect(),
     })?;
+    Ok(done(change, reply))
+}
+
+/// `TIARequest`
+pub struct Delayed {
+    sent: Sent,
+    activity: String,
+    days: i64,
+}
+
+impl Input for Delayed {
+    fn read(ctx: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self {
+            sent: Sent::read(ctx, fields)?,
+            activity: fields.get("impacted_activity_id", stripped(0, usize::MAX))?.required()?,
+            days: fields.get("delay_days", whole(0, MOST))?.required()?,
+        })
+    }
+}
+
+#[derive(Serialize)]
+struct Impact<'a> {
+    original_finish_workday: i64,
+    impacted_finish_workday: i64,
+    delta_days: i64,
+    newly_critical_activity_ids: Vec<&'a str>,
+    no_longer_critical_activity_ids: Vec<&'a str>,
+}
+
+/// The ids in `these` and not in `those`, in the order of their text.
+fn only<'a>(these: &'a [cpm::Float], those: &[cpm::Float]) -> Vec<&'a str> {
+    let those: HashSet<&str> = those.iter().filter(|f| f.critical).map(|f| f.id.as_str()).collect();
+    let mut found: Vec<&str> =
+        these.iter().filter(|f| f.critical && !those.contains(f.id.as_str())).map(|f| f.id.as_str()).collect();
+    found.sort_unstable();
+    found
+}
+
+/// Time impact analysis: the pass once as sent and once with one activity made longer.
+pub async fn impact(_: Ctx, _: Principal, asked: Delayed, change: Change) -> Result<Written, Stop> {
+    let Delayed { sent, activity, days } = asked;
+    let base = passed(&sent.tasks, &sent.links)?;
+    let mut longer = sent.tasks;
+    longer.iter_mut().filter(|task| task.id == activity).for_each(|task| task.duration += days);
+    let after = passed(&longer, &sent.links)?;
+    let finish = |found: &[cpm::Float]| found.iter().map(|f| f.ef).max().unwrap_or(0);
+    let reply = Reply::json(&Impact {
+        original_finish_workday: finish(&base),
+        impacted_finish_workday: finish(&after),
+        delta_days: finish(&after) - finish(&base),
+        newly_critical_activity_ids: only(&after, &base),
+        no_longer_critical_activity_ids: only(&base, &after),
+    })?;
+    Ok(done(change, reply))
+}
+
+struct Earning {
+    budget: Num,
+    percent: Num,
+    cost: Num,
+    start: i64,
+    finish: i64,
+}
+
+impl Earning {
+    fn read(fields: &Fields) -> Result<Self, Stop> {
+        fields.get("id", stripped(1, 80))?.required()?;
+        let money = |name: &str| -> Result<Num, Stop> {
+            let sent = fields.get(name, amount)?.or(Num::new(0, 0))?;
+            // `FiniteDecimal`: below 10 to the 22nd.
+            if sent.abs().compare(Num::new(10u128.pow(22), 0))?.is_lt() {
+                Ok(sent)
+            } else {
+                Err(Stop::Forward("an amount that Python refuses"))
+            }
+        };
+        let day = |name: &str| fields.get(name, whole(-MOST, MOST))?.or(0);
+        Ok(Self {
+            budget: money("budget_at_completion")?,
+            percent: money("percent_complete")?,
+            cost: money("actual_cost")?,
+            start: day("planned_start_workday")?,
+            finish: day("planned_finish_workday")?,
+        })
+    }
+}
+
+/// `EVMRequest`
+pub struct Valued {
+    activities: Vec<Earning>,
+    today: i64,
+}
+
+impl Input for Valued {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let sent = fields.get("activities", list(0, usize::MAX, Fields::of))?.required()?;
+        Ok(Self {
+            activities: sent.iter().map(Earning::read).collect::<Result<_, _>>()?,
+            today: fields.get("today_workday", whole(0, MOST))?.required()?,
+        })
+    }
+}
+
+#[derive(Serialize)]
+struct Figures {
+    bac: Num,
+    pv: Num,
+    ev: Num,
+    ac: Num,
+    spi: Num,
+    cpi: Num,
+    eac: Num,
+    etc: Num,
+    vac: Num,
+    sv: Num,
+    cv: Num,
+}
+
+/// `compute_evm`, in the order of its operations.
+fn earned(asked: &Valued) -> Result<Figures, Stop> {
+    let (zero, hundred) = (Num::new(0, 0), Num::new(100, 0));
+    let whole = |value: i64| {
+        let number = Num::new(u128::from(value.unsigned_abs()), 0);
+        if value < 0 { zero.minus(number) } else { Ok(number) }
+    };
+    let (mut bac, mut pv, mut ev, mut ac) = (zero, zero, zero, zero);
+    let today = asked.today;
+    for one in &asked.activities {
+        bac = bac.plus(one.budget)?;
+        ac = ac.plus(one.cost)?;
+        ev = ev.plus(one.budget.times(one.percent.over(hundred)?)?)?;
+        let (start, finish) = (one.start, one.finish);
+        let planned = if finish <= start {
+            if today >= start { hundred } else { zero }
+        } else if today <= start {
+            zero
+        } else if today >= finish {
+            hundred
+        } else {
+            whole(today - start)?.over(whole(finish - start)?)?.times(hundred)?
+        };
+        pv = pv.plus(one.budget.times(planned.over(hundred)?)?)?;
+    }
+    let spi = if pv.compare(zero)?.is_gt() { ev.over(pv)? } else { zero };
+    let cpi = if ac.compare(zero)?.is_gt() { ev.over(ac)? } else { zero };
+    let left = bac.minus(ev)?;
+    let eac = ac.plus(if cpi.compare(zero)?.is_gt() { left.over(cpi)? } else { left })?;
+    let cents = |value: Num| value.round_even(2);
+    Ok(Figures {
+        bac: cents(bac)?,
+        pv: cents(pv)?,
+        ev: cents(ev)?,
+        ac: cents(ac)?,
+        spi: spi.round_even(4)?,
+        cpi: cpi.round_even(4)?,
+        eac: cents(eac)?,
+        etc: cents(eac.minus(ac)?)?,
+        vac: cents(bac.minus(eac)?)?,
+        sv: cents(ev.minus(pv)?)?,
+        cv: cents(ev.minus(ac)?)?,
+    })
+}
+
+pub async fn value(_: Ctx, _: Principal, asked: Valued, change: Change) -> Result<Written, Stop> {
+    let reply = Reply::json(&earned(&asked)?)?;
     Ok(done(change, reply))
 }
 
