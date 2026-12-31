@@ -102,6 +102,7 @@ impl Findings {
 
 /// `STAKEHOLDER_RULES` in their order.
 pub(crate) async fn validation(ctx: Ctx, _: Principal) -> Outcome {
+    ctx.state.runs_as_shipped("stakeholders")?;
     let day = today(&ctx)?;
     let found = context(&ctx).await?;
     let framework = &found.framework;

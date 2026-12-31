@@ -6,7 +6,7 @@ from decimal import Decimal
 from typing import Any
 
 import catalogues
-from kit import Case, World
+from kit import Case, World, changed_rules
 
 #: What the module keeps for a project, in the order it can be emptied.
 KEPT = [
@@ -814,3 +814,5 @@ CASES += [
     removed("party, twice", f"{{shared}}/stakeholders/{CLIENT}", 200, {f"UPDATE {PARTY_ROW}": 1}, again=200),
     removed("party, archived before", f"{{shared}}/stakeholders/{PRESS}", 200),
 ]
+
+CASES += changed_rules("stakeholders", f"{TOLD}validation?{DAY}")
