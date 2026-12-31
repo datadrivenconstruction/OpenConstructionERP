@@ -181,3 +181,30 @@ CASES += [
     note("remove an unknown comment", "open", "none", 404),
     note("remove a comment of a foreign project", "far", "note_far_ann", 404),
 ]
+
+LIST = "/api/v1/markups/"
+ONE = LIST + "{markup_id}"
+IN_SHARED = LIST + "?project_id={shared}"
+COUNTS = LIST + "summary/?project_id={shared}"
+BASE = {
+    "GET " + ONE: LIST + "{markup_open}",
+    "GET " + ONE + "/comments/": LIST + "{markup_open}/comments/",
+}
+# Reads go before the changes, which alter the same rows.
+CASES[:0] = [
+    Case("markups of a project", IN_SHARED),
+    Case("markups filtered", IN_SHARED + "&type=note&status=active&layer=default&document_page=1&limit=1"),
+    Case("markups of nobody", IN_SHARED + "&unassigned=true&offset=1"),
+    Case("markups searched", IN_SHARED + "&query=not"),
+    Case("markups from outside", IN_SHARED, who="stranger", expect=404),
+    Case("markups without a project", LIST, expect=422, by="python"),
+    Case("too many markups", IN_SHARED + "&limit=201", expect=422, by="python"),
+    Case("one markup", LIST + "{markup_open}", check=lambda b: b["author_name"] is not None),
+    Case("a markup of others", LIST + "{markup_far}", expect=404),
+    Case("a markup from outside", LIST + "{markup_open}", who="stranger", expect=404),
+    Case("an unknown markup", f"{LIST}{NOWHERE}", expect=404, by="python"),
+    Case("comments", LIST + "{markup_open}/comments/", check=lambda b: len(b) == 2),
+    Case("comments from outside", LIST + "{markup_open}/comments/", who="stranger", expect=404),
+    Case("the counts", COUNTS, check=lambda b: b["total_markups"] >= 1),
+    Case("the counts from outside", COUNTS, who="stranger", expect=404),
+]

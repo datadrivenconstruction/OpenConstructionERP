@@ -1,5 +1,5 @@
-//! Markups: the stamp templates, and the changes of `write`. The reads of the markups themselves stay
-//! in Python for now.
+//! Markups: the stamp templates, the reads of `reads` and the changes of `write`. The scales of a
+//! document stay in Python.
 
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, ask, projects,
@@ -8,6 +8,7 @@ use oe_core::{
 use serde::Serialize;
 use sqlx::FromRow;
 
+mod reads;
 mod write_more;
 
 #[must_use]
@@ -19,7 +20,7 @@ pub fn module() -> Module {
         State::On,
         list_stamp_templates,
     );
-    write::routes(module)
+    reads::routes(write::routes(module))
 }
 
 #[derive(Serialize, FromRow)]
