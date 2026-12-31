@@ -1,5 +1,6 @@
 //! Stockpiles: the piles of a project with their surveys, one pile, and the totals.
 
+mod edit;
 mod write;
 
 use http::Method;
@@ -26,7 +27,7 @@ pub fn module() -> Module {
     let by_row = Access::NoProject { permission: PERMISSION, reason: "the handler checks the project of the pile" };
     let removal =
         Access::NoProject { permission: Some("survey.write"), reason: "the handler checks the project of the pile" };
-    Module::new("stockpiles")
+    edit::declare(Module::new("stockpiles"))
         .get("list_stockpiles", "/api/v1/stockpiles/projects/{project_id}/stockpiles", of_project, State::On, listed)
         .reading(|ctx| {
             locale(ctx)?;
@@ -80,6 +81,7 @@ macro_rules! piles {
         )
     };
 }
+pub(crate) use piles;
 
 const SURVEYS: &str = concat!(
     "SELECT t.id, t.stockpile_id, to_char(t.surveyed_on, 'YYYY-MM-DD') AS surveyed_on, t.source_kind, ",
@@ -240,6 +242,17 @@ async fn shown(pool: &Db, piles: Vec<Pile>, locale: &str, detail: bool) -> Resul
     let ids: Vec<&str> = piles.iter().map(|pile| pile.id.0.as_str()).collect();
     let surveys: Vec<Survey> = sqlx::query_as(SURVEYS).bind(&ids).fetch_all(pool).await.map_err(failed)?;
     let adjustments: Vec<Adjustment> = sqlx::query_as(ADJUSTMENTS).bind(&ids).fetch_all(pool).await.map_err(failed)?;
+    assemble(piles, surveys, adjustments, locale, detail)
+}
+
+/// The piles with what was read about them.
+fn assemble(
+    piles: Vec<Pile>,
+    surveys: Vec<Survey>,
+    adjustments: Vec<Adjustment>,
+    locale: &str,
+    detail: bool,
+) -> Result<Vec<Shown>, Stop> {
     let mut adjustments: HashMap<String, Adjustment> =
         adjustments.into_iter().map(|adjustment| (adjustment.survey_id.0.clone(), adjustment)).collect();
     let mut of_pile: HashMap<String, Vec<Survey>> = HashMap::new();

@@ -1,14 +1,11 @@
-//! Removals and the proposal of an adjustment. Python notes them in the audit log, which it also
+//! Removals and the proposal of an adjustment. Python notes every change in the audit log, which it also
 //! mirrors into the history.
 
 use http::StatusCode;
 use oe_core::{
-    Activity, Change, Ctx, Events, History, Principal, Refusal, Reply, Rule, Stop, Written, json::dumps, new_id,
-    projects,
+    Activity, Change, Ctx, Events, History, Principal, Refusal, Reply, Rule, Stop, Written, new_id, projects,
 };
 use serde_json::{Map, Value};
-
-use crate::{Adjustment, ONE_ADJUSTMENT, locale};
 
 pub async fn delete(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let id = ctx.id("survey_id")?.to_owned();
@@ -24,18 +21,17 @@ pub async fn delete(ctx: Ctx, user: Principal, mut change: Change) -> Result<Wri
         return Err(Refusal::new(StatusCode::CONFLICT, detail).into());
     }
     let details = Map::from_iter([("project_id".to_owned(), Value::String(project))]);
-    let entry = audit(&mut change, &user, "delete", "stockpile_survey", id.clone(), details).await?;
+    let entry = audit(&mut change, &user, ("delete", "stockpile_survey"), id.clone(), details).await?;
     sqlx::query("DELETE FROM oe_stockpile_survey WHERE id = $1").bind(&id).execute(change.db()).await?;
-    Ok(done(change, Reply::empty(), entry))
+    Ok(change.done(Reply::empty(), History::Rows(vec![entry]), Events::Silent("and publishes no event")))
 }
 
-/// The audit row of a change, and the same entry for the history, as `audit_log` writes them.
-async fn audit(
+/// `audit_log` of Python: a row of the audit log and its copy in the history.
+pub async fn audit(
     change: &mut Change,
     user: &Principal,
-    action: &'static str,
-    entity_type: &'static str,
-    entity_id: String,
+    (action, entity_type): (&'static str, &'static str),
+    id: String,
     details: Map<String, Value>,
 ) -> Result<Activity, Stop> {
     sqlx::query(
@@ -45,12 +41,12 @@ async fn audit(
     .bind(new_id())
     .bind(action)
     .bind(entity_type)
-    .bind(&entity_id)
+    .bind(&id)
     .bind(&user.id)
-    .bind(dumps(&Value::Object(details.clone())))
+    .bind(oe_core::json::dumps(&Value::Object(details.clone())))
     .execute(change.db())
     .await?;
-    Ok(Activity { entity_type, entity_id, action, module: Some("audit_legacy_shim"), metadata: details })
+    Ok(Activity { entity_type, entity_id: id, action, module: Some("audit_legacy_shim"), metadata: details })
 }
 
 fn done(change: Change, reply: Reply, entry: Activity) -> Written {
@@ -78,7 +74,7 @@ pub async fn delete_stockpile(ctx: Ctx, user: Principal, mut change: Change) -> 
     }
     let details =
         Map::from_iter([("code".to_owned(), Value::String(code)), ("project_id".to_owned(), Value::String(project))]);
-    let entry = audit(&mut change, &user, "delete", "stockpile", id.clone(), details).await?;
+    let entry = audit(&mut change, &user, ("delete", "stockpile"), id.clone(), details).await?;
     sqlx::query("DELETE FROM oe_stockpile WHERE id = $1").bind(&id).execute(change.db()).await?;
     Ok(done(change, Reply::empty(), entry))
 }
@@ -152,7 +148,6 @@ pub async fn propose(ctx: Ctx, user: Principal, mut change: Change) -> Result<Wr
     .execute(change.db())
     .await?;
     let details = Map::from_iter([("delta_t".to_owned(), Value::String(variance))]);
-    let entry = audit(&mut change, &user, "create", "stockpile_adjustment", row.clone(), details).await?;
+    let entry = audit(&mut change, &user, ("create", "stockpile_adjustment"), row.clone(), details).await?;
     let reply = answer(&mut change, &row).await?;
     Ok(done(change, reply, entry))
-}
