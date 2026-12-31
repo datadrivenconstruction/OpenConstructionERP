@@ -416,7 +416,6 @@ def removal(name: str, path: str, expect: int = 204, table: str = "", **how: Any
     return Case(name, f"/api/v1/costmodel/{path}", method="DELETE", expect=expect, **how)
 
 
-GERMAN = {"Accept-Language": "de"}
 CASES += [
     removal("delete a budget line", f"5d/budget-lines/{OWN_BUDGET}", table="budget_line", again=404),
     removal("delete a budget line at once", f"5d/budget-lines/{OWN_BUDGET}", table="budget_line", together=3,
