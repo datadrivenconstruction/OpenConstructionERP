@@ -292,6 +292,8 @@ class Run:
         self.watch = Watch(world.db)
         self.off = [route for route in routes if route["state"] == "off"]
         self.in_steps = [route for route in routes if route.get("in_steps")]
+        #: Routes with one answer for everybody, which is no success.
+        self.always = [route for route in routes if route.get("always")]
         #: Failed cases of routes that are off by default.
         self.off_different: list[str] = []
         self.passed = self.failed = 0
@@ -416,7 +418,8 @@ class Run:
         if rust.headers.get(MARK) == "rust":
             path = case.path.split("?")[0]
             self.by_rust[path] += 1
-            self.answered[case.method, path] += rust.is_success
+            usual = [route["always"] for route in self.always if matching(route, [(case.method, path)])]
+            self.answered[case.method, path] += rust.is_success or rust.status_code in usual
         moment = self.moments.get(case.path.split("?")[0])
         found = changed if writes(case) else differences(case, python, rust, moment)
         wrong += expectations(case, rust)
@@ -945,7 +948,7 @@ def every_route(server: str) -> list[dict[str, Any]]:
 #: The seconds each module took on GitHub, for an even split.
 SECONDS = HERE / "seconds.json"
 #: What a case file may say per route.
-PER_ROUTE = ("BASE", "BODY", "MISSING", "MOMENTS", "QUERY", "READERS", "RECORDS", "TIMED_AS")
+PER_ROUTE = ("ALWAYS", "BASE", "BODY", "MISSING", "MOMENTS", "QUERY", "READERS", "RECORDS", "TIMED_AS")
 
 
 def case_files(modules: list[str]) -> tuple[dict[str, ModuleType], dict[str, str]]:
@@ -1082,6 +1085,10 @@ async def compare(args: argparse.Namespace) -> int:
         route["missing"] = named(file, "MISSING", route)
         # Python changes a row in several steps, so only the end counts.
         route["in_steps"] = key_of(route) in getattr(file, "IN_STEPS", ())
+        # Python takes the request without a body too.
+        route["optional"] = key_of(route) in getattr(file, "OPTIONAL_BODY", ())
+        # The status this route answers to everybody who may call it.
+        route["always"] = getattr(file, "ALWAYS", {}).get(key_of(route))
         if record := named(file, "RECORDS", route):
             # The handler checks the project of the record in the path.
             route |= {"record": record, "project": "shared"}
@@ -1392,7 +1399,8 @@ def general_cases(route: dict[str, Any], path: str, permissions: set[str | None]
     cases, roles = standard_cases(path, route["anonymous"]), role_cases(path, route["permission"])
     if route["method"] != "GET":
         cases = [case for case in cases if not permissions or case.name in ESSENTIAL]
-        cases += write_cases(path, route["body"], isinstance(route.get("example"), list))
+        rows = isinstance(route.get("example"), list)
+        cases += write_cases(path, route["body"], rows, route.get("optional", False))
         if route["permission"] in permissions:
             roles = [case for case in roles if case.who in ("viewer", "admin", "nobody")]
         permissions.add(route["permission"])

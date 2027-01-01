@@ -316,8 +316,12 @@ ESSENTIAL = {
 }
 
 
-def write_cases(path: str, body: bool, rows: bool = False) -> list[Case]:
-    """What only a write is asked: pages of another origin, and bodies that are none. `rows`: it takes a list."""
+def write_cases(path: str, body: bool, rows: bool = False, optional: bool = False) -> list[Case]:
+    """What only a write is asked: pages of another origin, and bodies that are none.
+
+    `rows`: it takes a list. `optional`: Python also takes the request without a body.
+    """
+    none = 0 if optional else 422
     page, other = {"Origin": "http://localhost:5173"}, {"Origin": "https://elsewhere.example"}
     cases = [
         Case("a page of an allowed origin", path, headers=page),
@@ -333,8 +337,8 @@ def write_cases(path: str, body: bool, rows: bool = False) -> list[Case]:
         Case("a body that is no JSON", path, expect=422, by="python", body="{"),
         Case("a body that is no JSON, no token", path, who=None, expect=0, by="python", body="{"),
         Case("a body of another shape", path, expect=422, by="python", body="{}" if rows else "[]"),
-        Case("a body that is null", path, expect=422, by="python", body="null"),
-        Case("no body", path, expect=422, by="python", body=""),
+        Case("a body that is null", path, expect=none, by="python", body="null"),
+        Case("no body", path, expect=none, by="python", body=""),
         Case("no body, no token", path, who=None, expect=401, body=""),
         Case("a form", path, expect=422, by="python", body="a=1", headers=form),
         Case("NaN", path, expect=422, by="python", body='{"a": NaN}'),
@@ -360,13 +364,15 @@ class Reader:
 
     A case file names it per route path in `READERS`; the base path of a route by id must be a record
     these people may read. `refused` is the status everyone else gets, 0 when the case file itself says
-    it. `by` tells who words that refusal. A route with `Access::Admin` has `ADMINS` without being named.
+    it. `by` tells who words that refusal. `passes` names cases that are answered although their person is
+    no reader, for a right that hangs on the project and not on the person. A route with `Access::Admin` has `ADMINS` without being named.
     """
 
     who: tuple[str, ...]
     refused: int = 403
     admin: bool = True
     by: str = "python"
+    passes: tuple[str, ...] = ()
 
     def allows(self, who: str) -> bool:
         return who in self.who or (self.admin and PEOPLE[who]["role"] == "admin")
@@ -374,6 +380,8 @@ class Reader:
 
 #: Python's role requirement, which counts this title as an administrator and which Rust answers itself.
 ADMINS = Reader(("superuser",), by="rust")
+#: A handler that lets only the owner of an open project and an administrator go on.
+OWNERS = Reader((), passes=("own project", "archived project"))
 
 
 def for_readers(cases: list[Case], reader: Reader | None, stand_in: bool = False) -> list[Case]:
@@ -391,7 +399,7 @@ def for_readers(cases: list[Case], reader: Reader | None, stand_in: bool = False
             # Python looks at the right before it looks at the body.
             return replace(case, who="admin")
         answered = case.who is not None and case.by == "rust" and case.expect in (0, 200)
-        if not answered or reader.allows(case.who):
+        if not answered or reader.allows(case.who) or case.name in reader.passes:
             return case
         if stand_in and case.who == "ann" and reader.allows("admin"):
             return replace(case, who="admin")
@@ -409,7 +417,7 @@ def for_route(route: dict[str, Any], cases: list[Case]) -> list[Case]:
         if case.method != "GET":
             return case
         body = example(route, "{shared}") if case.body is None else case.body
-        expect = SUCCESS if case.expect == 200 else case.expect
+        expect = (route.get("always") or SUCCESS) if case.expect == 200 else case.expect
         how = {} if case.before else {"before": route.get("before"), "borrowed": True}
         return replace(case, method=route["method"], body=body, expect=expect, **how)
 
@@ -543,6 +551,11 @@ def owner_cases(route: dict[str, Any]) -> list[Case]:
     def case(name: str, who: str | None, project: str, expect: int, **how: Any) -> Case:
         return Case(name, project_path(route, project), who=who, expect=expect, **how)
 
+    answer, by = 404, "python"
+    if isinstance(route.get("missing"), int):
+        answer = route["missing"]
+    elif route.get("missing"):
+        by = route["missing"]
     return [
         case("own project", "lead", "{own}", 200),
         case("administrator", "admin", "{foreign}", 200),
@@ -553,8 +566,8 @@ def owner_cases(route: dict[str, Any]) -> list[Case]:
         case("foreign project", "stranger", "{foreign}", 403),
         case("archived project", "lead", "{archived}", 404, by="python"),
         case("archived project of someone else", "stranger", "{archived}", 404, by="python"),
-        case("unknown project", "lead", "{unknown}", 404, by="python"),
-        case("unknown project, administrator", "admin", "{unknown}", 404, by="python"),
+        case("unknown project", "lead", "{unknown}", answer, by=by),
+        case("unknown project, administrator", "admin", "{unknown}", answer, by=by),
         case("no token for a foreign project", None, "{foreign}", 401),
         case("project id in capitals", "lead", "0B9D0C52-6F0B-4B38-8B1E-0D8A3F0D9A11", 0, by="python"),
         case("project id that is none", "lead", "nothing", 0, by="python"),
