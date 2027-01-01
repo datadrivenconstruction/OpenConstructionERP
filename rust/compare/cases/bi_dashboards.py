@@ -280,7 +280,10 @@ DASHBOARD = "oe_bi_dashboards_dashboard"
 MINE, BENS = ID.format(401), ID.format(404)
 READERS = {
     "/api/v1/bi-dashboards/performance/benchmark-sets/{set_id}": Reader(("ann",), refused=404, admin=False),
-    "DELETE /api/v1/bi-dashboards/dashboards/{dashboard_id}": Reader(("ann",), refused=404),
+    "DELETE /api/v1/bi-dashboards/dashboards/{dashboard_id}": Reader(("ann",), refused=404, by="rust"),
+    "DELETE /api/v1/bi-dashboards/performance/benchmark-sets/{set_id}": Reader(
+        ("ann",), refused=404, admin=False, by="rust"
+    ),
 }
 
 
