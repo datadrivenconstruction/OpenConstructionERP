@@ -21,6 +21,7 @@ pub fn module() -> Module {
     let reason = "the handler skips the risks of projects the caller may not open";
     let removal = Access::NoProject { permission: Some("risk.delete"), reason };
     let change = Access::NoProject { permission: Some("risk.update"), reason };
+    let single = Access::NoProject { permission: Some("risk.delete"), reason: "the handler checks the project" };
     Module::new("risk")
         .get("list", "/api/v1/risk/", of_project, State::On, list)
         .reading(|ctx| Filter::read(ctx).map(drop))
@@ -50,6 +51,7 @@ pub fn module() -> Module {
             State::On,
             write::set_status,
         )
+        .write("delete_risk", Method::DELETE, "/api/v1/risk/{risk_id}", single, State::On, write::delete_one)
 }
 
 #[derive(Serialize, sqlx::FromRow)]
