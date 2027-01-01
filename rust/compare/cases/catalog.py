@@ -125,7 +125,7 @@ WRITES = [
     tax("an unknown resource, German", {}, 404, ROOT + "{none}/tax/", headers={"Accept-Language": "de"}),
     tax("an unknown resource and a bad body", {"tax_rate": -1}, 422, ROOT + "{none}/tax/", by="python"),
     tax("a viewer", {}, 403, who="viewer"),
-    tax("sent twice", {"tax_code": "A"}, again=200),
+    tax("sent twice", {"tax_code": "A"}, again=200, leaves={"UPDATE oe_catalog_resource": 2}),
     tax("sent four times at once", {"tax_code": "A"}, together=4),
     remove("a region", "DE_BERLIN", 8),
     remove("another region", "RU_MOSCOW", 6),
