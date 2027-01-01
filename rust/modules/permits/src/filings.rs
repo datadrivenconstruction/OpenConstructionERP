@@ -6,11 +6,11 @@
 use std::collections::HashSet;
 
 use oe_core::{
-    Activity, Change, Ctx, Events, Fields, History, Input, Principal, Reply, Stop, Written,
+    Activity, Change, Ctx, Event, Events, Fields, History, Input, Principal, Reply, Stop, Written,
     body::{day, id, list, one_of, stripped, whole},
     json::dumps,
     new_id,
-    stored::{Id, Stored, failed},
+    stored::{Id, Stored, alike, failed},
 };
 use serde::Serialize;
 use serde_json::{Map, Value, json};
@@ -332,6 +332,24 @@ struct Decision {
     newest: bool,
 }
 
+async fn decision(db: &mut PgConnection, project: &str, id: &str) -> Result<Decision, Stop> {
+    sqlx::query_as(
+        "SELECT id, application_id, revision, supersedes_id, outcome, decision_date::text AS decision_date, \
+                served_date::text AS served_date, reference, scope_note, \
+                scope_activity_ids::text AS scope_activity_ids, conditions_pending, \
+                appeal_deadline::text AS appeal_deadline, document_revision_id, content_hash, deemed, decided_by, \
+                NOT EXISTS (SELECT 1 FROM oe_permits_decision o WHERE o.project_id = d.project_id \
+                               AND o.application_id = d.application_id AND o.revision > d.revision) AS newest \
+           FROM oe_permits_decision d WHERE project_id = $1 AND id = $2 FOR UPDATE",
+    )
+    .bind(project)
+    .bind(id)
+    .fetch_optional(db)
+    .await
+    .map_err(failed)?
+    .ok_or(REFUSED)
+}
+
 /// Rule 10: an early start carries an obligation to restore, and security where the type allows it.
 fn restores(types: &Types, code: &str, scope: &str, rows: &[(String, String, String)]) -> bool {
     let held = types.get(code);
@@ -349,21 +367,7 @@ fn restores(types: &Types, code: &str, scope: &str, rows: &[(String, String, Str
 /// `complete_register`
 pub(crate) async fn complete(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {
     let (project, id) = (ctx.project()?, ctx.id("decision_id")?);
-    let mut row: Decision = sqlx::query_as(
-        "SELECT id, application_id, revision, supersedes_id, outcome, decision_date::text AS decision_date, \
-                served_date::text AS served_date, reference, scope_note, \
-                scope_activity_ids::text AS scope_activity_ids, conditions_pending, \
-                appeal_deadline::text AS appeal_deadline, document_revision_id, content_hash, deemed, decided_by, \
-                NOT EXISTS (SELECT 1 FROM oe_permits_decision o WHERE o.project_id = d.project_id \
-                               AND o.application_id = d.application_id AND o.revision > d.revision) AS newest \
-           FROM oe_permits_decision d WHERE project_id = $1 AND id = $2 FOR UPDATE",
-    )
-    .bind(project)
-    .bind(id)
-    .fetch_optional(change.db())
-    .await
-    .map_err(failed)?
-    .ok_or(REFUSED)?;
+    let mut row = decision(change.db(), project, id).await?;
     if !row.newest || !row.conditions_pending {
         return Err(REFUSED);
     }
@@ -396,6 +400,169 @@ pub(crate) async fn complete(ctx: Ctx, _: Principal, mut change: Change) -> Resu
     row.conditions_pending = false;
     let history = History::Rows(vec![noted("permit_decision", id, "register_completed", Value::Null)]);
     Ok(change.done(Reply::json(&row)?, history, Events::Send(vec![conditions::readiness(project)])))
+}
+
+// ── how a decision was recorded ────────────────────────────────────────
+
+pub(crate) struct Correction {
+    reason: String,
+    decided: Option<Date>,
+    served: Option<Option<Date>>,
+    reference: Option<String>,
+    scope_note: Option<String>,
+    appeal: Option<Option<Date>>,
+    document: Option<Option<String>>,
+}
+
+/// A field that may be left out but not be null.
+fn kept<T>(sent: Option<Option<T>>) -> Result<Option<T>, Stop> {
+    sent.map(|value| value.ok_or(REFUSED)).transpose()
+}
+
+impl Input for Correction {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        fields.only_known(&[
+            "reason",
+            "decision_date",
+            "served_date",
+            "reference",
+            "scope_note",
+            "appeal_deadline",
+            "document_revision_id",
+        ])?;
+        Ok(Self {
+            reason: fields.get("reason", stripped(1, usize::MAX))?.required()?,
+            decided: kept(fields.get("decision_date", day)?.sent())?,
+            served: fields.get("served_date", day)?.sent(),
+            reference: kept(fields.get("reference", stripped(0, 120))?.sent())?,
+            scope_note: kept(fields.get("scope_note", stripped(0, usize::MAX))?.sent())?,
+            appeal: fields.get("appeal_deadline", day)?.sent(),
+            document: fields.get("document_revision_id", id)?.sent(),
+        })
+    }
+}
+
+/// The keys in order at every level, as `json.dumps(sort_keys=True)` writes them.
+fn sorted(value: &Value) -> Value {
+    match value {
+        Value::Object(fields) => {
+            let mut fields: Vec<(&String, &Value)> = fields.iter().collect();
+            fields.sort_by_key(|(name, _)| *name);
+            Value::Object(fields.into_iter().map(|(name, value)| (name.clone(), sorted(value))).collect())
+        }
+        Value::Array(items) => Value::Array(items.iter().map(sorted).collect()),
+        other => other.clone(),
+    }
+}
+
+/// The permit moves to the new revision. Its lapse date keeps the distance from the day of service.
+async fn follow(ctx: &Ctx, change: &mut Change, old: &Decision, new: &Decision) -> Result<(), Stop> {
+    let permit: Option<(String, String, Option<Date>, bool)> = sqlx::query_as(
+        "SELECT id::text, permit_type_code, valid_until, start_notified_at IS NOT NULL \
+           FROM oe_permits_permit WHERE decision_id = $1 FOR UPDATE",
+    )
+    .bind(&old.id.0)
+    .fetch_optional(change.db())
+    .await?;
+    let Some((permit, kind, mut until, started)) = permit else { return Ok(()) };
+    let served = |row: &Decision| {
+        let text = row.served_date.as_deref().unwrap_or(&row.decision_date);
+        oe_core::text::day(text).ok_or(REFUSED)
+    };
+    let (before, after) = (served(old)?, served(new)?);
+    if let Some(ends) = until.filter(|_| before != after && !started) {
+        let types = types(ctx).await?.ok_or(REFUSED)?;
+        let validity = types.get(&kind).and_then(|held| held.validity.as_ref());
+        if let Some(lapse) = validity.and_then(|validity| validity.lapse_if_not_started.as_ref()) {
+            until = Some(ends + (lapse.after(after)? - lapse.after(before)?));
+        }
+    }
+    sqlx::query(
+        "UPDATE oe_permits_permit SET decision_id = $1, reference = $2, valid_until = $3, \
+                updated_at = clock_timestamp() WHERE id = $4",
+    )
+    .bind(&new.id.0)
+    .bind(&new.reference)
+    .bind(until)
+    .bind(&permit)
+    .execute(change.db())
+    .await?;
+    Ok(())
+}
+
+/// `correct_decision`: a new revision takes the place of the old one.
+pub(crate) async fn correct(ctx: Ctx, user: Principal, new: Correction, mut change: Change) -> Result<Written, Stop> {
+    let (project, id) = (ctx.project()?, ctx.id("decision_id")?);
+    let old = decision(change.db(), project, id).await?;
+    if !old.newest {
+        return Err(REFUSED);
+    }
+    told(new.decided)?;
+    told(new.served.flatten())?;
+    if let Some(Some(document)) = &new.document {
+        conditions::linked(change.db(), "cde_revision", document, project).await?;
+    }
+    let text = |day: Option<Date>| day.map(|day| day.to_string());
+    let decided = text(new.decided).unwrap_or_else(|| old.decision_date.clone());
+    let reference = new.reference.unwrap_or_else(|| old.reference.clone());
+    let scope_note = new.scope_note.unwrap_or_else(|| old.scope_note.clone());
+    if old.outcome == "partially_granted" && scope_note.trim().is_empty() {
+        return Err(REFUSED);
+    }
+    let snapshot: Option<String> = sqlx::query_scalar("SELECT snapshot::text FROM oe_permits_decision WHERE id = $1")
+        .bind(id)
+        .fetch_one(change.db())
+        .await?;
+    let mut snapshot = match serde_json::from_str(snapshot.as_deref().unwrap_or("{}")) {
+        Ok(Value::Object(fields)) if fields.values().all(alike) => fields,
+        _ => return Err(Stop::Forward("a snapshot with something else in it")),
+    };
+    for (name, value) in [
+        ("decision_date", &decided),
+        ("reference", &reference),
+        ("scope_note", &scope_note),
+        ("correction_reason", &new.reason),
+    ] {
+        snapshot.insert(name.to_owned(), json!(value));
+    }
+    let snapshot = Value::Object(snapshot);
+    let key = new_id();
+    sqlx::query(
+        "INSERT INTO oe_permits_decision \
+         (id, created_at, updated_at, project_id, application_id, revision, supersedes_id, outcome, decision_date, \
+          served_date, reference, scope_note, scope_activity_ids, conditions_pending, appeal_deadline, \
+          document_revision_id, content_hash, deemed, decided_by, snapshot) \
+         SELECT $1, t, t, project_id, application_id, revision + 1, id, outcome, $2::text::date, $3::text::date, $4, \
+                $5, coalesce(scope_activity_ids, '[]'::json), conditions_pending, $6::text::date, $7, \
+                encode(sha256(convert_to($8, 'UTF8')), 'hex'), deemed, $9, $10::text::json \
+           FROM oe_permits_decision, clock_timestamp() t WHERE id = $11",
+    )
+    .bind(&key)
+    .bind(&decided)
+    .bind(new.served.map_or_else(|| old.served_date.clone(), text))
+    .bind(&reference)
+    .bind(&scope_note)
+    .bind(new.appeal.map_or_else(|| old.appeal_deadline.clone(), text))
+    .bind(new.document.unwrap_or_else(|| old.document_revision_id.as_ref().map(|id| id.0.clone())))
+    .bind(dumps(&sorted(&snapshot)))
+    .bind(&user.id)
+    .bind(dumps(&snapshot))
+    .bind(id)
+    .execute(change.db())
+    .await?;
+    let row = decision(change.db(), project, &key).await?;
+    follow(&ctx, &mut change, &old, &row).await?;
+    let metadata = json!({"revision": row.revision, "reason": new.reason});
+    let history = History::Rows(vec![noted("permit_decision", &key, "decision_corrected", metadata)])
+        .between(Some(json!({"decision_id": id, "revision": old.revision})), None);
+    let application = &old.application_id.0;
+    let event = Event {
+        name: "permits.decision.recorded",
+        source_module: "permits",
+        object: format!("application:{application}"),
+        data: json!({"project_id": project, "application_id": application, "outcome": old.outcome}),
+    };
+    Ok(change.done(Reply::json(&row)?.created(), history, Events::Send(vec![event])))
 }
 
 #[cfg(test)]

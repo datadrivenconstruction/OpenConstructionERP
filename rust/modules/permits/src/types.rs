@@ -71,6 +71,7 @@ impl Clock {
 
 #[derive(Deserialize)]
 pub(crate) struct Validity {
+    pub lapse_if_not_started: Option<Period>,
     pub lapse_if_paused: Option<Period>,
 }
 
