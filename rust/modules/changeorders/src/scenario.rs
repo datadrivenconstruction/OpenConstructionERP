@@ -505,7 +505,7 @@ async fn publish(ctx: Ctx, user: Principal, asked: Asked, mut change: Change) ->
     let (impact, event) = impact(&ctx, &mut change, &order, &asked).await?;
     let snapshot = serde_json::to_value(&impact).map_err(|_| ODD)?;
     let at = change.now().await?.replace('Z', "+00:00");
-    let metadata = kept(&order.metadata.0, &at, snapshot)?;
+    let metadata = kept(&order.metadata.0, &at, snapshot.clone())?;
     sqlx::query(
         "UPDATE oe_changeorders_order SET metadata = $2::text::json, updated_at = clock_timestamp() WHERE id = $1",
     )
@@ -516,7 +516,7 @@ async fn publish(ctx: Ctx, user: Principal, asked: Asked, mut change: Change) ->
     let order: Order = sqlx::query_as(ONE).bind(&order.id.0).fetch_one(change.db()).await?;
     let mut shown = finished(&ctx, vec![order]).await?;
     let shown = shown.pop().ok_or_else(|| Refusal::new(StatusCode::NOT_FOUND, "Change order not found"))?;
-    let reply = Reply::json(&shown)?;
+    let reply = Reply::json(&shown)?.ordered_as(&snapshot)?;
     Ok(change.done(reply, History::Silent("Python logs no kept projection"), Events::Send(vec![event])))
 }
 

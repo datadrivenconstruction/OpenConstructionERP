@@ -124,6 +124,7 @@ pub async fn create(ctx: Ctx, _: Principal, new: NewOrder, mut change: Change) -
     .bind(&new.project)
     .fetch_one(change.db())
     .await?;
+    let sent = dumps(&Value::Object(new.metadata.clone()));
     let mut metadata = new.metadata;
     if active > 0 {
         let warning = format!(
@@ -154,10 +155,16 @@ pub async fn create(ctx: Ctx, _: Principal, new: NewOrder, mut change: Change) -
     .bind(new.days)
     .bind(&currency)
     .bind(impact.to_string())
-    .bind(dumps(&metadata))
+    .bind(sent)
     .execute(change.db())
     .await
     .map_err(failed)?;
+    if active > 0 {
+        // The warning is a second write in Python too.
+        let mut update = Update::new("oe_changeorders_order");
+        update.put("metadata", dumps(&metadata), "::text::json");
+        update.run(&order, change.db()).await?;
+    }
     let row: crate::Order = sqlx::query_as(ONE).bind(&order).fetch_one(change.db()).await.map_err(failed)?;
     let mut row = finished(&ctx, vec![row]).await?.remove(0);
     row.cost_impact = shown;
@@ -213,10 +220,12 @@ fn left_to_python(fields: &Fields, names: &[&str]) -> Result<(), Stop> {
 
 /// A text of at most 50 characters that is an amount.
 fn money(value: &Value) -> Option<Num> {
-    if value.as_str().is_some_and(|text| text.chars().count() > 50) {
-        return None;
-    }
-    amount(value).filter(|number| number.abs().compare(MOST).is_ok_and(std::cmp::Ordering::is_lt))
+    let read = match value {
+        Value::String(text) if text.chars().count() > 50 => None,
+        Value::String(text) => amount(&Value::from(py_strip(text))),
+        _ => amount(value),
+    };
+    read.filter(|number| number.abs().compare(MOST).is_ok_and(std::cmp::Ordering::is_lt))
 }
 
 /// A number becomes a text without an exponent first.
