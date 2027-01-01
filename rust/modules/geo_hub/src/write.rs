@@ -160,16 +160,18 @@ async fn update(ctx: Ctx, _: Principal, new: Changed, mut change: Change) -> Res
     if let Some(default) = new.is_default {
         update.put("is_default", default, "");
     }
+    let mut written = Value::Null;
     if let Some(incoming) = new.metadata {
         let Ok(Value::Object(mut merged)) = serde_json::from_str(&held) else {
             return Err(Stop::Forward("stored metadata that is no object"));
         };
         merged.extend(incoming);
-        update.put("metadata", dumps(&Value::Object(merged)), "::text::json");
+        written = Value::Object(merged);
+        update.put("metadata", dumps(&written), "::text::json");
     }
     update.run(id, change.db()).await?;
     let source = shown(id, &mut change).await?;
-    let reply = Reply::json(&source)?;
+    let reply = Reply::json(&source)?.ordered_as(&written)?;
     done(change, reply)
 }
 
@@ -181,7 +183,7 @@ async fn delete(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, S
     if removed.rows_affected() == 0 {
         return Err(UNKNOWN);
     }
-    done(change, Reply::nothing())
+    done(change, Reply::empty())
 }
 
 async fn purge(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {
