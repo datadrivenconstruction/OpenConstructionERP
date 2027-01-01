@@ -265,7 +265,8 @@ pub async fn create_line(ctx: Ctx, user: Principal, new: NewLine, mut change: Ch
     row.forecast_value = forecast_value;
     row.budget_cost = budget;
     row.committed_cost = committed;
-    let reply = Reply::json(&row.out()?)?.created();
+    // Python answers the metadata as it was sent, not as the column sorts it.
+    let reply = Reply::json(&row.out()?)?.ordered_as(&new.metadata)?.created();
     Ok(quiet(change, reply))
 }
 
@@ -388,7 +389,7 @@ pub async fn update_point(ctx: Ctx, user: Principal, sent: PointChange, mut chan
         sqlx::query(
             "UPDATE oe_cvr_cashflow_point SET cash_in = coalesce($2::text::numeric, cash_in), \
              cash_out = coalesce($3::text::numeric, cash_out), currency = coalesce($4, currency), \
-             label = CASE WHEN $5 THEN $6 ELSE label END, metadata = coalesce($7::text::json, metadata), \
+             label = CASE WHEN $5 THEN $6 ELSE label END, metadata = coalesce($7::text, metadata::text)::json, \
              updated_at = now() WHERE id = $1",
         )
         .bind(&id)
@@ -478,7 +479,7 @@ pub async fn update_report(ctx: Ctx, user: Principal, sent: ReportChange, mut ch
     sqlx::query(
         "UPDATE oe_cvr_report SET title = CASE WHEN $2 THEN $3 ELSE title END, status = coalesce($4, status), \
          currency = coalesce($5, currency), notes = CASE WHEN $6 THEN $7 ELSE notes END, \
-         metadata = coalesce($8::text::json, metadata), updated_at = now() WHERE id = $1",
+         metadata = coalesce($8::text, metadata::text)::json, updated_at = now() WHERE id = $1",
     )
     .bind(&id)
     .bind(title_sent)
