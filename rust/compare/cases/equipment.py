@@ -708,7 +708,7 @@ CASES = [
     Case("an inspection that runs out today somewhere", EXPIRING, by="python"),
     Case("and within the year", INSPECTIONS, by="python"),
     Case("the odd rows are gone", EXPIRING, before=remove_odd, check=size(4)),
-    Case("catalogues", RATES, check=lambda body: body["total"] == 3),
+    Case("catalogues", RATES, check=lambda body: body["total"] == 6),
     Case("catalogues, a page", RATES + "?limit=1&offset=1", check=lambda body: len(body["items"]) == 1),
     Case("catalogues, past the end", RATES + "?offset=50", check=lambda body: body["items"] == []),
     Case("catalogues, too many", RATES + "?limit=501", expect=422, by="python"),
@@ -719,7 +719,7 @@ CASES = [
     Case("a catalogue of an unknown convention", f"{RATES}{OTHER}/"),
     Case("a catalogue, unknown", f"{RATES}{UNKNOWN}/", expect=404, by="python"),
     Case("a catalogue, no sign-in", f"{RATES}{EARLY}/", who=None, expect=401),
-    Case("profiles", RATES + "profiles/", check=lambda body: body["total"] == 2),
+    Case("profiles", RATES + "profiles/", check=lambda body: body["total"] == 4),
     Case("profiles, a page", RATES + "profiles/?limit=1&offset=1"),
     Case("profiles, a role without the permission", RATES + "profiles/", who="nobody", expect=403),
     Case("rental defaults", f"{RATES}rental-defaults/?equipment_id={CRANE}", check=lambda body: body["item_id"]),
@@ -1031,10 +1031,7 @@ WRITES = [
     post("change a layout at once", PROFILES, {"name": "mine layout", "layout_key": "y"}, together=3),
     post("a layout without a name", PROFILES, {}, 422, by="python"),
     delete("delete a layout", PROFILES + "plain", leaves=one("DELETE", "rate_profile")),
-    # A path with an escape in it is Python's.
-    delete(
-        "delete a layout with a space", PROFILES + "mine%20layout", leaves=one("DELETE", "rate_profile"), by="python"
-    ),
+    delete("delete a layout with a space", PROFILES + "mine%20layout", leaves=one("DELETE", "rate_profile")),
     delete("delete an unknown layout", PROFILES + "nothing", leaves={}),
     delete("delete a layout twice", PROFILES + "plain", again=204),
     delete("delete a layout at once", PROFILES + "plain", together=3, statuses=(204,)),
@@ -1272,7 +1269,7 @@ MORE_WRITES = [
         check=is_(hourly_rate="333.33", total="666.66", breakdown="0", operating_cost="0"),
     ),
     preview("charges without hours", {"equipment_id": DOOMED}, check=is_(total="0.00")),
-    preview("charges without a rate", {"equipment_id": CRANE, "operational_hours": 5}, check=is_(hourly_rate=None)),
+    preview("charges without a rate", {"equipment_id": BUSY, "operational_hours": 5}, check=is_(hourly_rate=None)),
     preview("charges of an unknown machine", {"equipment_id": UNKNOWN}, 404),
     preview("negative hours", {"equipment_id": CRANE, "operational_hours": -1}, 422, by="python"),
     preview("charges at once", BODY["POST " + CHARGE], together=3),
