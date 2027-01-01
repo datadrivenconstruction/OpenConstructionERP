@@ -3,7 +3,7 @@
 from decimal import Decimal
 from typing import Any
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 ROOT = "/api/v1/central-purchasing/cost-lines"
 LINES = ROOT + "?project_id={shared}"
@@ -27,6 +27,12 @@ HEAD = "oe_central_purchasing_bundle"
 LINE, SHARE, SPLIT = "oe_central_purchasing_line", "oe_central_purchasing_share", "oe_central_purchasing_split"
 DRAFT, AWARDED, MINE, THEIRS = ID.format(30), ID.format(31), ID.format(40), ID.format(41)
 TILES, STEEL, SAND = ID.format(50), ID.format(51), ID.format(52)
+
+QUERY = {ROOT: "?project_id={shared}"}
+# The project that is added is one of ann, so of those who manage bundles only an administrator may add it.
+READERS = {"POST /api/v1/central-purchasing/{bundle_id}/projects": Reader((), refused=404, by="rust")}
+# Python writes the cost line of a share after the share itself.
+IN_STEPS = {"POST /api/v1/central-purchasing/{bundle_id}/lines"}
 
 
 async def seed(world: World) -> None:
