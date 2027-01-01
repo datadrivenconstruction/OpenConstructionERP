@@ -261,10 +261,20 @@ def found(body: Any) -> bool:
 
 
 EMPTY = [
-    Case("no batches", BATCHES.format("shared"), check=lambda body: body == []),
-    Case("no periods", PERIODS.format("shared"), check=lambda body: body["items"] == [] and body["total"] == 0),
-    Case("no batch", BATCH + FULL, expect=404, by="python"),
-    Case("no period", f"{DASHBOARD}?project_id={{shared}}", check=lambda body: body["latest"] is None),
+    Case("no batches", BATCHES.format("shared"), who="manager", check=lambda body: body == []),
+    Case(
+        "no periods",
+        PERIODS.format("shared"),
+        who="manager",
+        check=lambda body: body["items"] == [] and body["total"] == 0,
+    ),
+    Case("no batch", BATCH + FULL, who="manager", expect=404, by="python"),
+    Case(
+        "no period",
+        f"{DASHBOARD}?project_id={{shared}}",
+        who="manager",
+        check=lambda body: body["latest"] is None,
+    ),
 ]
 
 CASES = [
@@ -290,10 +300,11 @@ CASES = [
     Case(
         "the periods by their state",
         f"{DASHBOARD}?project_id={{foreign}}",
-        who="ben",
+        who="admin",
         check=lambda body: body["by_status"] == {"locked": 1} and body["latest"]["flags"] == {},
     ),
-    Case("the periods of an own project", f"{DASHBOARD}?project_id={{mine}}", check=newest),
+    # Nobody who may see the pay has the project "mine" but an administrator.
+    Case("the newest of several periods", f"{DASHBOARD}?project_id={{mine}}", who="admin", check=newest),
     Case("the periods of a foreign project", f"{DASHBOARD}?project_id={{foreign}}", expect=404),
     Case("the periods of no project", DASHBOARD, who="admin", by="python"),
 ]
@@ -302,13 +313,24 @@ CASES += [
     Case("the batches of a project", BATCHES.format("shared"), check=lambda body: "entries" not in body[0]),
     Case("the second batch", BATCHES.format("shared") + "?offset=1&limit=1", check=lambda body: len(body) == 1),
     Case("the batches of a foreign project", BATCHES.format("foreign"), expect=404),
-    Case("the periods page", PERIODS.format("mine"), check=lambda body: len(body["items"]) == body["total"] == 3),
+    Case(
+        "the periods page",
+        PERIODS.format("mine"),
+        who="admin",
+        check=lambda body: len(body["items"]) == body["total"] == 3,
+    ),
     Case(
         "a later periods page",
         PERIODS.format("mine") + "?offset=1&limit=1",
+        who="admin",
         check=lambda body: (len(body["items"]), body["total"], body["offset"], body["limit"]) == (1, 3, 1, 1),
     ),
-    Case("a page after the periods", PERIODS.format("mine") + "?offset=9", check=lambda body: body["items"] == []),
+    Case(
+        "a page after the periods",
+        PERIODS.format("mine") + "?offset=9",
+        who="admin",
+        check=lambda body: body["items"] == [],
+    ),
     Case("the periods page of a foreign project", PERIODS.format("foreign"), expect=404),
     *[
         Case(f"{of} with {query}", path + query, expect=422, by="python")
@@ -317,7 +339,12 @@ CASES += [
     ],
     Case("a period with findings", PERIOD + WEEKLY, who="lead", check=found),
     Case("a period with findings, German", PERIOD + WEEKLY, who="lead", headers=GERMAN, check=found),
-    Case("a period without lines", PERIOD + ID.format(401), check=lambda body: body["lines"] == body["findings"] == []),
+    Case(
+        "a period without lines",
+        PERIOD + ID.format(401),
+        who="admin",
+        check=lambda body: body["lines"] == body["findings"] == [],
+    ),
     Case("a foreign period", PERIOD + ID.format(403), expect=404),
     Case("an unknown period", PERIOD + UNKNOWN, expect=404, by="python"),
     without("off", off(DRAFT, PAID, 60), check=pay("140.00", "90.00", "290.00")),
@@ -367,6 +394,9 @@ CASES += [
     add("put on four times at once", on(DRAFT, PAID), LINE, together=4),
 ]
 CASES += shipped.cases("/api/v1/payroll/rule-profiles/", who="manager")
+
+# Without a project Python adds up all of them.
+QUERY = {"GET " + DASHBOARD: "?project_id={shared}"}
 
 # The record of the first case is in a project only the lead may open.
 READERS = dict.fromkeys(
