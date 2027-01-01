@@ -116,10 +116,12 @@ fn review_overdue(pending: &Pending) -> Found {
 
 /// How many days a draft may wait: `int(config["review_after_days"] or 7)`.
 fn patience(config: &Record) -> Result<i64, Stop> {
+    const ODD: Stop = Stop::Forward("a number of days in another spelling");
     match config.get("review_after_days") {
         None => Ok(7),
         Some(value) if !truthy(value) => Ok(7),
-        Some(value) => value.as_i64().ok_or(Stop::Forward("a number of days in another spelling")),
+        Some(Value::String(text)) if text.bytes().all(|b| b.is_ascii_digit()) => text.parse().map_err(|_| ODD),
+        Some(value) => value.as_i64().ok_or(ODD),
     }
 }
 
@@ -195,11 +197,14 @@ mod tests {
 
     #[test]
     fn how_long_a_draft_may_wait() {
-        for (config, days) in
-            [(json!({}), 7), (json!({"review_after_days": 0}), 7), (json!({"review_after_days": 2}), 2)]
-        {
+        for (config, days) in [
+            (json!({}), 7),
+            (json!({"review_after_days": 0}), 7),
+            (json!({"review_after_days": 2}), 2),
+            (json!({"review_after_days": "3"}), 3),
+        ] {
             assert_eq!(patience(&record(config)).unwrap(), days);
         }
-        assert!(patience(&record(json!({"review_after_days": "3"}))).is_err());
+        assert!(patience(&record(json!({"review_after_days": "3 days"}))).is_err());
     }
 }
