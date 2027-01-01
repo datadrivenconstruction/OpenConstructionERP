@@ -255,22 +255,22 @@ async fn own(db: &mut PgConnection, alias: &str, tenant: &str) -> Result<Held, S
 
 async fn update_alias(ctx: Ctx, user: Principal, new: Sets, mut change: Change) -> Result<Written, Stop> {
     let alias = ctx.id("alias_id")?;
-    let held = own(change.db(), alias, &user.id).await?;
+    let row = own(change.db(), alias, &user.id).await?;
     let mut update = Update::new("oe_eac_parameter_aliases");
     if let Some(name) = new.name {
-        update.set("name", &held.name, name);
+        update.set("name", &row.name, name);
     }
     if let Some(description) = new.description {
-        update.set("description", &held.description, description);
+        update.set("description", &row.description, description);
     }
     if let Some(hint) = new.value_type_hint {
-        update.set("value_type_hint", &held.value_type_hint, hint);
+        update.set("value_type_hint", &row.value_type_hint, hint);
     }
     if let Some(unit) = new.default_unit {
-        update.set("default_unit", &held.default_unit, unit);
+        update.set("default_unit", &row.default_unit, unit);
     }
     // Every call counts as a new version, so the row is always written.
-    update.put("version", held.version.max(0).checked_add(1).ok_or(MISSING)?, "");
+    update.put("version", row.version.max(0).checked_add(1).ok_or(MISSING)?, "");
     update.run(alias, change.db()).await?;
     if let Some(synonyms) = &new.synonyms {
         sqlx::query("DELETE FROM oe_eac_alias_synonyms WHERE alias_id = $1").bind(alias).execute(change.db()).await?;
