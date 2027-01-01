@@ -30,7 +30,10 @@ pub(crate) fn add(module: Module) -> Module {
         .get(
             "recent_photos",
             "/api/v1/documents/photos/recent/",
-            Access::Permission("documents.read"),
+            Access::NoProject {
+                permission: Some("documents.read"),
+                reason: "the query shows the photos of projects within reach only",
+            },
             State::On,
             recent,
         )
