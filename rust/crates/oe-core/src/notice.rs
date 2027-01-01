@@ -18,13 +18,23 @@ pub struct Notice<'a> {
 
 /// Write the message and return the event Python publishes for it.
 pub async fn tell(db: &mut PgConnection, user: &str, notice: Notice<'_>) -> Result<Event, Stop> {
+    tell_with(db, user, notice, Map::new()).await
+}
+
+/// The same for a caller that passes `metadata`. The event does not carry it, as in Python.
+pub async fn tell_with(
+    db: &mut PgConnection,
+    user: &str,
+    notice: Notice<'_>,
+    metadata: Map<String, Value>,
+) -> Result<Event, Stop> {
     let id = new_id();
     let (entity_type, entity_id) = notice.about;
     let words = Value::Object(notice.words);
     sqlx::query(
         "INSERT INTO oe_notifications_notification (id, created_at, updated_at, user_id, notification_type, \
          entity_type, entity_id, title_key, body_key, body_context, action_url, is_read, metadata) \
-         SELECT $1, t, t, $2, $3, $4, $5, $6, $7, $8::text::json, $9, false, '{}' FROM clock_timestamp() t",
+         SELECT $1, t, t, $2, $3, $4, $5, $6, $7, $8::text::json, $9, false, $10::text::json FROM clock_timestamp() t",
     )
     .bind(&id)
     .bind(user)
@@ -35,6 +45,7 @@ pub async fn tell(db: &mut PgConnection, user: &str, notice: Notice<'_>) -> Resu
     .bind(notice.body)
     .bind(dumps(&words))
     .bind(&notice.link)
+    .bind(dumps(&Value::Object(metadata)))
     .execute(db)
     .await?;
     let object = format!("notification:{id}");
