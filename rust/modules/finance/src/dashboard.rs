@@ -290,7 +290,7 @@ async fn dashboard(ctx: Ctx, user: Principal) -> Outcome {
         currency = dominant(
             &ctx,
             "SELECT currency_code FROM oe_finance_budget WHERE currency_code <> '' AND project_id = ANY($1) \
-             GROUP BY 1 ORDER BY count(*) DESC, 1 LIMIT 1",
+             GROUP BY 1 ORDER BY count(*) DESC LIMIT 1",
             &projects,
         )
         .await?;
@@ -299,7 +299,7 @@ async fn dashboard(ctx: Ctx, user: Principal) -> Outcome {
         currency = dominant(
             &ctx,
             "SELECT currency_code FROM oe_finance_invoice WHERE currency_code <> '' AND project_id = ANY($1) \
-             GROUP BY 1 ORDER BY count(*) DESC, 1 LIMIT 1",
+             GROUP BY 1 ORDER BY count(*) DESC LIMIT 1",
             &projects,
         )
         .await?;

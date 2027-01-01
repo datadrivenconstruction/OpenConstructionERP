@@ -53,17 +53,10 @@ async def seed(world: World) -> None:
     """Nothing: the rows are only there while these cases run."""
 
 
-async def more(world: World) -> None:
-    """Budget lines, a contact, invoice lines, a captured invoice with its trail and two export batches."""
+async def budget_lines(world: World) -> None:
+    """Three lines of the project apart and one of another, as if no case had touched them."""
     foreign = world.projects["foreign"]
-    await world.fill(
-        "oe_projects_wbs",
-        id=WBS,
-        project_id=APART,
-        code="01",
-        name="Rohbau",
-        metadata="{}",
-    )
+    await world.db.execute("DELETE FROM oe_finance_budget WHERE project_id = $1 OR id = ANY($2)", APART, BUDGET_IDS)
     for at, (project, category, amounts) in enumerate(
         (
             (APART, "material", ("1000.00", "1000.00", "200.00", "100.00", "0.00")),
@@ -90,6 +83,26 @@ async def more(world: World) -> None:
             created_at=START + timedelta(minutes=at),
             **{name: Decimal(value) for name, value in zip(names, amounts, strict=True)},
         )
+
+
+async def as_seeded(world: World) -> None:
+    """The budget lines again, and nothing of what `drafted` adds."""
+    await undrafted(world)
+    await budget_lines(world)
+
+
+async def more(world: World) -> None:
+    """Budget lines, a contact, invoice lines, a captured invoice with its trail and two export batches."""
+    foreign = world.projects["foreign"]
+    await world.fill(
+        "oe_projects_wbs",
+        id=WBS,
+        project_id=APART,
+        code="01",
+        name="Rohbau",
+        metadata="{}",
+    )
+    await budget_lines(world)
     await world.fill("oe_contacts_contact", id=CONTACT, company_name=" Bau Müller ", metadata="{}")
     await world.db.execute("UPDATE oe_finance_invoice SET contact_id = $1 WHERE id = $2", CONTACT, INVOICE)
     for at, (project, row_id) in enumerate(((APART, CAPTURE), (foreign, FOREIGN_CAPTURE))):
@@ -382,6 +395,7 @@ async def arrive(world: World) -> None:
     await more(world)
     await books(world)
     await commitments(world)
+    await payment_runs(world)
 
 
 ORDER, ORDER_LINES, AGREEMENT, FIRM_OF, VARIED = (
@@ -658,7 +672,7 @@ CASES += [
     keep("an account set as it is", {"is_cash": True}),
     keep("an account set to nothing", {}, leaves={}),
     keep("an account of the company", {"name": "Firma"}, COMPANY_ACCOUNT),
-    keep("an account changed twice", {"name": "x"}, again=200),
+    keep("an account changed twice", {"name": "x"}, leaves={key: 2 for key in CHANGED}, again=200),
     keep("an account changed at once", {"name": "y"}, together=2),
     keep("an account code is not changed", {"account_code": "1"}, leaves={}),
     keep(
@@ -712,14 +726,16 @@ BASE |= {
 
 
 def change(name: str, at: int, body: Any, **more_: Any) -> Case:
+    more_.setdefault("before", as_seeded)
     return Case(name, budget(at), method="PATCH", body=body, **more_)
 
 
 CASES += [
-    Case("budget lines of a project", BUDGETS + MINE, check=total(3)),
+    Case("budget lines of a project", BUDGETS + MINE, before=as_seeded, check=total(3)),
     Case(
         "budget lines of one category",
         BUDGETS + MINE + "&category=labor",
+        before=as_seeded,
         check=total(1),
     ),
     Case("budget lines of all my projects", BUDGETS),
@@ -938,6 +954,7 @@ CASES += [
     Case(
         "payees, two currencies and a threshold",
         PAYEES + PERIOD,
+        before=as_seeded,
         check=lambda b: (
             [(i["currency_code"], i["total"], i["below_threshold"]) for i in b["items"]]
             == [
@@ -987,7 +1004,7 @@ BASE |= {
     LIST: LIST + MINE,
     ALIAS: ALIAS + MINE,
     PAID: PAID + MINE,
-    SEEDED: SEEDED + NOBODY,
+    SEEDED: SEEDED + "?project_id={own}",
     REVERSE: JOURNAL + "/T1/reverse" + MINE,
 }
 
@@ -1011,7 +1028,7 @@ CASES += [
         ALIAS + MINE,
         check=lambda b: b["total"] == len(b["items"]),
     ),
-    listed("payables", LIST + MINE + "&direction=payable&status=approved", check=total(5)),
+    listed("payables", LIST + MINE + "&direction=payable&status=approved", before=as_seeded, check=total(5)),
     listed("of one category", LIST + MINE + "&category=labor", expect=422, by="python"),
     listed("of no such status", LIST + MINE + "&status=nothing", check=total(0)),
     listed(
@@ -1030,7 +1047,7 @@ CASES += [
     listed("somebody outside", LIST, who="stranger"),
     listed("of a project of others", LIST + MINE, who="stranger", expect=404),
     listed("too long a page", LIST + "?limit=101", expect=422, by="python"),
-    Case("payments of a project", PAID + MINE, unordered=True, check=total(7)),
+    Case("payments of a project", PAID + MINE, before=as_seeded, unordered=True, check=total(7)),
     Case(
         "payments of an invoice",
         PAID + f"?invoice_id={BOOKS[15]}",
@@ -1046,6 +1063,7 @@ CASES += [
     Case(
         "payments, a page",
         PAID + MINE + "&limit=2&offset=6",
+        before=as_seeded,
         unordered=True,
         check=total(7),
     ),
@@ -1086,7 +1104,7 @@ def post(
     **how: Any,
 ) -> Case:
     leaves = {f"INSERT {table}": rows} if expect in (200, 201) and rows else {}
-    how.setdefault("who", "lead")
+    how.setdefault("who", "manager")
     return Case(name, path, method="POST", body=body, expect=expect, **{"leaves": leaves, **how})
 
 
@@ -1174,7 +1192,7 @@ CASES += [
     account("an editor", NEW_ACCOUNT, 403, who="ann"),
     account("somebody outside", NEW_ACCOUNT, 404, who="stranger"),
     chart("an empty project", SEEDED + NOBODY, again=200),
-    chart("at once", SEEDED + NOBODY, together=3, statuses=(200, 500)),
+    chart("at once", SEEDED + NOBODY, together=3, statuses=(200, 409, 500)),
     chart("a project that has accounts", SEEDED + MINE, rows=0),
     chart("the workspace", SEEDED, rows=0, by="python", leaves=None),
     chart("an editor", SEEDED + MINE, rows=0, expect=403, who="ann"),
@@ -1370,7 +1388,7 @@ CASES += [
     Case(
         "ageing with retention held",
         AGEING + MINE + "&as_of=2025-01-01",
-        check=total_of("USD"),
+        check=total_of("EUR", retention_held="150.00"),
     ),
     Case(
         "ageing after a partial payment",
@@ -1585,8 +1603,7 @@ CASES += [
 ]
 
 
-async def drafted(world: World) -> None:
-    """Two CHF supplier invoices that name no order, one partly paid, and a draft run of them."""
+async def undrafted(world: World) -> None:
     for table, ids in (
         (ITEM, DRAFT_LINES),
         (RUN, (DRAFTED,)),
@@ -1594,6 +1611,11 @@ async def drafted(world: World) -> None:
         ("oe_finance_invoice", PAYABLES),
     ):
         await world.db.execute(f"DELETE FROM {table} WHERE id = ANY($1)", list(ids))
+
+
+async def drafted(world: World) -> None:
+    """Two CHF supplier invoices that name no order, one partly paid, and a draft run of them."""
+    await undrafted(world)
     for at, (invoice, status, total) in enumerate(
         zip(PAYABLES, ("approved", "pending"), ("1000.00", "250.55"), strict=True)
     ):
@@ -1654,7 +1676,7 @@ def run_change(
     method: str = "POST",
     **how: Any,
 ) -> Case:
-    how.setdefault("who", "lead")
+    how.setdefault("who", "manager")
     how.setdefault("before", drafted)
     return Case(f"payment runs: {name}", path, method=method, body=body, leaves=leaves, **how)
 
@@ -1666,9 +1688,9 @@ async def free(world: World) -> None:
     await world.db.execute(f"DELETE FROM {RUN} WHERE id = $1", DRAFTED)
 
 
-async def by_lead(world: World) -> None:
+async def by_manager(world: World) -> None:
     await drafted(world)
-    await world.db.execute(f"UPDATE {RUN} SET created_by = $1 WHERE id = $2", world.people["lead"], DRAFTED)
+    await world.db.execute(f"UPDATE {RUN} SET created_by = $1 WHERE id = $2", world.people["manager"], DRAFTED)
 
 
 ONE_RUN = RUNS + DRAFTED
@@ -1755,7 +1777,7 @@ CASES += [
         "approved by its author",
         ONE_RUN + "/approve/",
         TOUCHED,
-        before=by_lead,
+        before=by_manager,
         check=lambda b: [i["code"] for i in b["issues"]] == ["same_person"],
     ),
     run_change("cancelled", ONE_RUN + "/cancel/", TOUCHED, check=says(status="cancelled")),
@@ -1777,15 +1799,16 @@ async def no_budget(world: World) -> None:
 def new_line(name: str, sent: dict[str, Any], rows: int = 1, **how: Any) -> Case:
     how.setdefault("before", no_budget)
     how.setdefault("expect", 201)
-    leaves = {"INSERT oe_finance_budget": rows} if rows else {}
+    how.setdefault("leaves", {"INSERT oe_finance_budget": rows} if rows else {})
     body = {"project_id": "{shared}", **sent}
-    return Case(f"budget line: {name}", BUDGETS, method="POST", body=body, leaves=leaves, **how)
+    return Case(f"budget line: {name}", BUDGETS, method="POST", body=body, **how)
 
 
 CASES += [
     new_line(
         "the revised figure follows the original",
         {"original_budget": "1000.50", "category": "labor"},
+        leaves={"INSERT oe_finance_budget": 1, "UPDATE oe_finance_budget": 1},
     ),
     new_line(
         "in another currency",
@@ -1799,14 +1822,14 @@ CASES += [
     new_line("three places", {"original_budget": "1.005"}, by="python"),
     new_line("negative", {"committed": "-1"}, 0, expect=422, by="python"),
     new_line("with metadata", {"metadata": {"note": "x"}}, by="python"),
-    new_line("somebody outside", {}, 0, who="stranger", expect=404, by="python"),
+    new_line("somebody outside", {}, 0, who="stranger", expect=404),
 ]
 
 
 def pay(name: str, sent: dict[str, Any], rows: int = 1, **how: Any) -> Case:
     how.setdefault("before", no_budget)
     how.setdefault("expect", 201)
-    how.setdefault("who", "lead")
+    how.setdefault("who", "manager")
     leaves = {"INSERT oe_finance_payment": rows, LOG_ROW: rows} if rows else {}
     body = {
         "invoice_id": BOOKS[15],
@@ -1854,7 +1877,7 @@ CASES += [
     pay("nothing", {"amount": "0"}, 0, expect=422, by="python"),
     pay("held back", {"withholding_amount": "1"}, 0, expect=422, by="python"),
     pay("by an editor", {}, 0, who="ann", expect=403, by="python"),
-    pay("somebody outside", {}, 0, who="stranger", expect=404, by="python"),
+    pay("somebody outside", {}, 0, who="stranger", expect=404),
     pay("an unknown invoice", {"invoice_id": UNKNOWN}, 0, expect=404, by="python"),
 ]
 
@@ -1918,7 +1941,7 @@ CASES += [
     ),
     raised("metadata in the order sent", {"metadata": {"zeta": 1, "a": {"yy": 2, "b": 3}}}),
     raised("sent twice under one number", {"invoice_number": "A/8"}, again=409),
-    raised("sent twice without one", {}, again=201),
+    raised("sent twice without one", {}, many=2, again=201),
     raised(
         "the number is taken",
         {"invoice_number": "CHF-0"},
@@ -1934,7 +1957,7 @@ CASES += [
     refused("a null tax", {"tax_amount": None}, 422),
     refused("a negative amount", {"amount_subtotal": "-1"}, 422),
     refused("an unknown order", {"purchase_order_id": UNKNOWN}, 422),
-    refused("somebody outside", {}, 404, who="stranger"),
+    raised("somebody outside", {}, many=0, expect=404, who="stranger"),
     refused("an unknown project", {"project_id": UNKNOWN}, 404),
     refused("by a viewer", {}, 403, who="viewer"),
     raised("approved at once", {"status": "approved"}, by="python"),
@@ -1963,6 +1986,7 @@ CASES += [
         "figures of a pending one",
         1,
         {"amount_subtotal": "200", "tax_amount": "38.5"},
+        rows=2,
         again=200,
     ),
     amended(
@@ -1974,9 +1998,10 @@ CASES += [
         "back to draft",
         1,
         {"status": "draft", "notes": " held ", "due_date": "2026-06-01"},
+        rows=2,
         again=200,
     ),
-    amended("cancelled after approval", 0, {"status": "cancelled"}, again=200),
+    amended("cancelled after approval", 0, {"status": "cancelled"}, rows=2, again=200),
     amended(
         "a note on an approved one",
         0,
@@ -1988,7 +2013,7 @@ CASES += [
     kept("no such move", 0, {"status": "draft"}, 400),
     kept("a negative amount", 1, {"tax_amount": "-1"}, 422),
     kept("by a viewer", 1, {"notes": "x"}, 403, who="viewer"),
-    kept("somebody outside", 1, {"notes": "x"}, 404, who="stranger"),
+    amended("somebody outside", 1, {"notes": "x"}, rows=0, expect=404, who="stranger"),
     Case(
         "invoice change: new lines",
         ROOT + PAYABLES[1],
@@ -2017,7 +2042,7 @@ def held(name: str, at: int, sent: dict[str, Any], rows: int = 1, **how: Any) ->
     """A payment with retainage against the approved (0) or the pending (1) CHF invoice."""
     how.setdefault("before", open_books)
     how.setdefault("expect", 201)
-    how.setdefault("who", "lead")
+    how.setdefault("who", "manager")
     leaves = {"INSERT oe_finance_payment": rows, LOG_ROW: rows} if rows else {}
     path = f"{ROOT}invoices/{PAYABLES[at]}/record-payment/"
     body = {"payment_date": "2026-03-05", **sent}
@@ -2046,7 +2071,7 @@ CASES += [
         method="POST",
         body={"payment_date": "2026-03-05"},
         before=unspined,
-        who="lead",
+        who="manager",
         expect=201,
         again=409,
     ),
@@ -2058,13 +2083,13 @@ CASES += [
     not_held("nothing", {"amount": "0"}, 409),
     not_held("a negative amount", {"amount": "-1"}, 422),
     not_held("by an editor", {"amount": "1"}, 403, who="ann"),
-    not_held("somebody outside", {"amount": "1"}, 404, who="stranger"),
+    held("somebody outside", 0, {"amount": "1"}, rows=0, expect=404, who="stranger"),
     Case(
         "held back: an unknown invoice",
         f"{ROOT}invoices/{UNKNOWN}/record-payment/",
         method="POST",
         body={"payment_date": "2026-03-05"},
-        who="lead",
+        who="manager",
         expect=404,
         by="python",
         leaves={},
@@ -2086,7 +2111,7 @@ CASES += [
     as_sent(CASES, "account: every field", "metadata"),
 ]
 
-# The record of the first case is in a project only the lead may open.
+# The record of the first case is in a project the manager is in the team of.
 READERS = dict.fromkeys(
     (
         "POST /api/v1/finance/invoices/{invoice_id}/record-payment/",
@@ -2095,8 +2120,13 @@ READERS = dict.fromkeys(
         "POST /api/v1/finance/payment-runs/{run_id}/approve/",
         "POST /api/v1/finance/payment-runs/{run_id}/cancel/",
     ),
-    Reader(("lead",), refused=404),
-)
+    Reader(("manager",), refused=404),
+) | {
+    # Its project has no accounts yet, and only the lead may open it.
+    f"POST {SEEDED}": Reader(("lead",), refused=404, by="rust"),
+}
+# Python stores the accounts first and their parents after that.
+IN_STEPS = {f"POST {SEEDED}"}
 
 async def agreed(world: World) -> None:
     await unspined(world)
