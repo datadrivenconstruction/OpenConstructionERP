@@ -5,7 +5,7 @@ from decimal import Decimal as D
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
-from kit import UNKNOWN, Case, World
+from kit import UNKNOWN, Case, Reader, World
 
 # Readings have no model; they go with their device.
 TABLES = [
@@ -309,6 +309,8 @@ MIXES, MIX, ALERTS = API + "mixes/", API + "mixes/{mix_id}", API + "alerts/"
 MANUAL = API + "devices/{ss_hand}/readings/manual"
 DOWNSAMPLE = API + "maintenance/downsample"
 MOMENT = "?recorded_at=2026-05-06T07:18:09Z"
+#: The webhook of the test world hears of it.
+HEARD = {"INSERT oe_integrations_delivery": 1, "UPDATE oe_integrations_delivery": 1}
 
 
 def mix_writes() -> list[Case]:
@@ -382,10 +384,11 @@ def alert_writes() -> list[Case]:
     one, done = ALERTS + "{ss_open_shared}", ALERTS + "{ss_done_shared}"
     far = ALERTS + "{ss_open_foreign}"
     changed = {"UPDATE oe_site_sensors_alert": 1}
+    noted = changed | HEARD
     found = {"diary_id": "{shared}", "punch_item_id": "{shared}"}
     cases = [
-        write("POST", "acknowledge", one + "/acknowledge", {"note": "gesehen"}, 200, changed),
-        write("POST", "acknowledge: twice", one + "/acknowledge", {}, 200, changed, again=200),
+        write("POST", "acknowledge", one + "/acknowledge", {"note": "gesehen"}, 200, noted),
+        write("POST", "acknowledge: twice", one + "/acknowledge", {}, 200, noted, again=200),
         write("POST", "acknowledge: already done", done + "/acknowledge", {"note": "x"}, 200, {}),
         write("POST", "acknowledge: a viewer", one + "/acknowledge", {}, 403, by="python", who="viewer"),
         write("POST", "links", one + "/links", found, 200, changed),
@@ -406,7 +409,7 @@ def reading_writes() -> list[Case]:
         "DELETE oe_site_sensors_reading": 1,
         "INSERT oe_site_sensors_reading_audit": 1,
         "UPDATE oe_site_sensors_device": 1,
-    }
+    } | HEARD
     last = "?recorded_at=2026-05-06T07:38:09.250000%2B00:00"
     bens, sensor = "?recorded_at=2026-05-06T07:28:09Z", "?recorded_at=2026-05-06T07:08:09Z"
     missing = "?recorded_at=2026-05-06T06:00:00Z"
@@ -442,6 +445,11 @@ BODY = {
     "PUT " + MIX + "/calibration": {"points": []},
     "POST " + ALERTS + "{alert_id}/acknowledge": {},
     "POST " + ALERTS + "{alert_id}/links": {},
+}
+BASE["PUT " + CALIBRATION] = MIXES + "{ss_mix}/calibration"
+# A reading goes by who entered it, which is ann, or by a manager.
+READERS = {
+    "DELETE " + API + "devices/{device_id}/readings/manual": Reader(("ann", "manager", "lead", "clerk", "superuser"))
 }
 QUERY = {"DELETE " + API + "devices/{device_id}/readings/manual": MOMENT}
 

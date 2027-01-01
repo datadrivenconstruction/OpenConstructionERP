@@ -393,17 +393,17 @@ pub async fn put_calibration(ctx: Ctx, user: Principal, cubes: Cubes, mut change
     cubes.sort_by(|a, b| a.index.total_cmp(&b.index));
     let mut points = Vec::with_capacity(cubes.len());
     for cube in cubes {
-        let point = Point {
+        let mut point = Point {
             id: Id(new_id()),
             maturity_index: Fraction(cube.index),
-            strength_mpa: cube.strength.to_string(),
+            strength_mpa: String::new(),
             age_hours: cube.age.map(Fraction),
             note: cube.note,
         };
-        sqlx::query(
+        point.strength_mpa = sqlx::query_scalar(
             "INSERT INTO oe_site_sensors_calibration (id, created_at, updated_at, mix_id, maturity_index, \
              strength_mpa, age_hours, note) SELECT $1, now, now, $2, $3, $4::text::numeric, $5, $6 \
-             FROM clock_timestamp() now",
+             FROM clock_timestamp() now RETURNING strength_mpa::text",
         )
         .bind(&point.id.0)
         .bind(&mix.id.0)
@@ -411,7 +411,7 @@ pub async fn put_calibration(ctx: Ctx, user: Principal, cubes: Cubes, mut change
         .bind(Plain(cube.strength).to_string())
         .bind(cube.age)
         .bind(&point.note)
-        .execute(change.db())
+        .fetch_one(change.db())
         .await?;
         points.push(point);
     }
