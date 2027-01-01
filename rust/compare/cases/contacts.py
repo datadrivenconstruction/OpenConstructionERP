@@ -26,7 +26,13 @@ ID = "c0470000-0000-4000-8000-{:012d}"
 
 ONE = ROOT + "{}"
 #: The record of the general cases is ann's.
-READERS = {"/api/v1/contacts/{contact_id}": Reader(("ann",), refused=403)}
+READERS = {
+    "/api/v1/contacts/{contact_id}": Reader(("ann",), refused=403),
+    "DELETE /api/v1/contacts/{contact_id}": Reader(("manager",), refused=403, by="rust"),
+    "/api/v1/contacts/parties/review/{review_id}/reject/": Reader(("ann",), refused=404),
+}
+#: Contacts of the manager, who may remove his own: one with a tenant, one from before there were any.
+HELD, UNTENANTED = (f"c0470001-0000-4000-8000-{at:012d}" for at in (1, 2))
 
 
 REVIEWS = [f"c0480000-0000-4000-8000-{at:012d}" for at in range(1, 7)]
@@ -62,7 +68,17 @@ def rejected(name: str, review: str, expect: int = 200, **how) -> Case:
     return Case(f"reject {name}", path, method="POST", expect=expect, **how)
 
 
+async def held_by_manager(world: World) -> None:
+    who = world.people["manager"]
+    for row, tenant in ((HELD, who), (UNTENANTED, None)):
+        await world.fill(
+            "oe_contacts_contact", id=row, tenant_id=tenant, created_by=who, contact_type="client", is_active=True,
+            company_name="Managers Yard", created_at=START,
+        )  # fmt: skip
+
+
 async def seed(world: World) -> None:
+    await held_by_manager(world)
     ann, ben = world.people["ann"], world.people["ben"]
     shared, foreign = world.projects["shared"], world.projects["foreign"]
     # number, tenant, author, company, last name, kind, country, active, project, tags
@@ -256,34 +272,34 @@ FULL = {
     "notes": "Zeile",
     "metadata": {"tags": ["neu"]},
 }
-MADE = {"INSERT oe_contacts_contact": 1, "INSERT oe_core_audit_log": 1}
-PUT_AWAY = {"UPDATE oe_contacts_contact": 1, "INSERT oe_core_audit_log": 1}
+MADE = {"INSERT oe_contacts_contact": 1, "INSERT oe_core_audit_log": 1, "INSERT oe_activity_log": 1}
+PUT_AWAY = {"UPDATE oe_contacts_contact": 1, "INSERT oe_core_audit_log": 1, "INSERT oe_activity_log": 1}
 
 
 def new(name: str, sent: dict, expect: int = 201, **how) -> Case:  # noqa: ANN001, ANN003
     return Case(name, ROOT, method="POST", body=sent, expect=expect, **how)
 
 
-def drop(name: str, number: int, expect: int = 204, **how) -> Case:  # noqa: ANN001, ANN003
-    return Case(name, ONE.format(ID.format(number)), method="DELETE", expect=expect, **how)
+def drop(name: str, number: int | str, expect: int = 204, **how) -> Case:  # noqa: ANN001, ANN003
+    return Case(name, ONE.format(ID.format(number) if isinstance(number, int) else number), method="DELETE", expect=expect, **how)
 
 
 BODY = {"POST " + ROOT: NEW}
-BASE = {"DELETE " + ROOT + "{contact_id}": ONE.format(ID.format(1))}
+BASE = {"DELETE " + ROOT + "{contact_id}": ONE.format(HELD)}
 CASES += [
     new("a contact with every field", FULL, leaves=MADE),
     new("a contact with a company only", NEW, leaves=MADE),
     new("a person", {"contact_type": "lead", "first_name": "Ana", "last_name": "Ölz"}, leaves=MADE),
     new("a nameless contact", {"contact_type": "lead"}, leaves=MADE),
-    new("the same address again", NEW, again=409),
+    new("the same address again", NEW, again=409, leaves=MADE),
     new("a type Python does not know", {"contact_type": "x"}, 422, by="python"),
     new("an address that is none", {**NEW, "primary_email": "x@y"}, 422, by="python"),
     new("a contact, viewer", NEW, 403, who="viewer", leaves={}),
     new("a contact, no sign-in", NEW, 401, who=None),
-    drop("put a contact away", 1, leaves=PUT_AWAY, again=204),
+    drop("put a contact away", HELD, leaves=dict.fromkeys(PUT_AWAY, 2), again=204),
     drop("an admin puts one away", 5, who="admin", leaves=PUT_AWAY),
     drop("put away what its author does not own", 2, 403, who="ben", leaves={}),
-    drop("put away what has no tenant", 3, leaves=PUT_AWAY),
+    drop("put away what has no tenant", UNTENANTED, leaves=PUT_AWAY),
     drop("put no contact away", 99, 404, leaves={}),
     drop("put away, no sign-in", 1, 401, who=None),
 ]
