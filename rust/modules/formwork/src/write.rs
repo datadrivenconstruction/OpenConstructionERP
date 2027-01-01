@@ -429,7 +429,7 @@ struct Updated {
 
 async fn update_system(ctx: Ctx, _: Principal, new: SystemChange, mut change: Change) -> Result<Written, Stop> {
     let row = ctx.id("system_id")?.to_owned();
-    let mut system = system_row(&mut change, &row).await?;
+    system_row(&mut change, &row).await?;
     not_null("name", &new.name)?;
     not_null("system_type", &new.system_type)?;
     not_null("material", &new.material)?;
@@ -442,54 +442,38 @@ async fn update_system(ctx: Ctx, _: Principal, new: SystemChange, mut change: Ch
     not_null("currency", &new.currency)?;
     // One statement with every field sent, which moves `updated_at` even if nothing differs.
     let mut update = Update::new("oe_formwork_system");
-    for (column, field, stored) in [
-        ("name", new.name, &mut system.name),
-        ("system_type", new.system_type, &mut system.system_type),
-        ("material", new.material, &mut system.material),
-        ("rate_basis", new.basis, &mut system.rate_basis),
-        ("currency", new.currency, &mut system.currency),
+    for (column, field) in [
+        ("name", new.name),
+        ("system_type", new.system_type),
+        ("material", new.material),
+        ("rate_basis", new.basis),
+        ("currency", new.currency),
     ] {
         if let Some(Some(value)) = field {
-            update.put(column, value.clone(), "");
-            *stored = value;
+            update.put(column, value, "");
         }
     }
-    for (column, field, stored) in
-        [("supplier", new.supplier, &mut system.supplier), ("notes", new.notes, &mut system.notes)]
-    {
+    for (column, field) in [("supplier", new.supplier), ("notes", new.notes)] {
         if let Some(value) = field {
-            update.put(column, value.clone(), "");
-            *stored = value;
+            update.put(column, value, "");
         }
     }
-    for (column, field, stored) in [
-        ("unit_rate", new.unit_rate, &mut system.unit_rate),
-        ("erect_strike_rate", new.erect, &mut system.erect_strike_rate),
-        ("cycle_days", new.cycle, &mut system.cycle_days),
-    ] {
+    for (column, field) in [("unit_rate", new.unit_rate), ("erect_strike_rate", new.erect), ("cycle_days", new.cycle)] {
         if let Some(Some(value)) = field {
             update.put(column, shown(value), "::text::numeric");
-            *stored = shown(value);
         }
     }
-    for (column, field, stored) in [
-        ("reuses_max", new.reuses_max, &mut system.reuses_max),
-        ("strip_time_days", new.strip_days, &mut system.strip_time_days),
-    ] {
+    for (column, field) in [("reuses_max", new.reuses_max), ("strip_time_days", new.strip_days)] {
         if let Some(Some(value)) = field {
-            let value = small(value)?;
-            update.put(column, value, "");
-            *stored = value;
+            update.put(column, small(value)?, "");
         }
     }
     if let Some(value) = new.typical {
-        let value = value.map(small).transpose()?;
-        update.put("typical_reuses", value, "");
-        system.typical_reuses = value;
+        update.put("typical_reuses", value.map(small).transpose()?, "");
     }
-    if let Some(at) = update.run(&row, change.db()).await? {
-        system.updated_at = at;
-    }
+    update.run(&row, change.db()).await?;
+    // Python reads the row only now, with the amounts as the columns pad them.
+    let system = system_row(&mut change, &row).await?;
     let rate = Rate {
         unit_rate: num(&system.unit_rate)?,
         erect: num(&system.erect_strike_rate)?,

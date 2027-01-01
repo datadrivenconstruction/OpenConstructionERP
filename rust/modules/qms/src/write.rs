@@ -187,6 +187,16 @@ fn items(value: &Value) -> Option<Value> {
     list(0, usize::MAX, item)(value).map(Value::Array)
 }
 
+/// The same for a change, which keeps only what was sent of every item.
+fn changed_items(value: &Value) -> Option<Value> {
+    let kept = |value: &Value| {
+        let mut full = item(value)?;
+        full.as_object_mut()?.retain(|name, _| value.get(name).is_some());
+        Some(full)
+    };
+    list(0, usize::MAX, kept)(value).map(Value::Array)
+}
+
 pub struct NewTemplate {
     division: String,
     work_type: String,
@@ -257,7 +267,7 @@ impl Input for TemplateChange {
         put_or_null(fields, &mut sent, "description", stripped(0, 5000), same, "")?;
         put_or_null(fields, &mut sent, "standard_ref", stripped(0, 64), same, "")?;
         // A null list of items is left out, as the service drops it.
-        if let Some(Some(items)) = fields.get("items", items)?.sent() {
+        if let Some(Some(items)) = fields.get("items", changed_items)?.sent() {
             sent.push(("items_json", Some(dumps(&items)), "::text::json"));
         }
         let number = |number: i64| number.to_string();

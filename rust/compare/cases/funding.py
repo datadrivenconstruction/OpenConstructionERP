@@ -794,3 +794,9 @@ CASES = [
     *WRITES,
 ]
 EMPTY = [Case("no programmes", CATALOGUE, check=lambda body: body["total"] == 0)]
+
+# Python changes the row once for what was sent and once for what follows from it.
+IN_STEPS = {
+    "POST /api/v1/funding/disbursements/{disbursement_id}/receipt",
+    "POST /api/v1/funding/proofs/{proof_id}/accept",
+}

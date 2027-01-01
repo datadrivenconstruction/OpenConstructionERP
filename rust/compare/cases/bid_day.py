@@ -210,3 +210,9 @@ CASES = [
     write("reopen viewer", f"{API}{FROZEN}/reopen", None, who="viewer", expect=403),
 ]
 EMPTY: list[Case] = []
+
+# Python changes the row once for what was sent and once for what follows from it.
+IN_STEPS = {
+    "PATCH /api/v1/bid-day/boards/{board_id}/quotes/{quote_id}",
+    "POST /api/v1/bid-day/boards/{board_id}/reopen",
+}
