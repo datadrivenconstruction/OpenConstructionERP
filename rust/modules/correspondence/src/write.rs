@@ -174,6 +174,7 @@ async fn next_reference(project: &str, change: &mut Change) -> Result<String, St
 }
 
 async fn create(ctx: Ctx, user: Principal, new: NewEntry, mut change: Change) -> Result<Written, Stop> {
+    let metadata = Value::Object(new.metadata);
     RULES.gate(&ctx, &new.seen, None)?;
     let reference = next_reference(&new.project, &mut change).await?;
     let (id, seen) = (new_id(), new.seen);
@@ -203,11 +204,12 @@ async fn create(ctx: Ctx, user: Principal, new: NewEntry, mut change: Change) ->
     .bind(seen.clause)
     .bind(new.notes)
     .bind(&user.id)
-    .bind(json::dumps(&Value::Object(new.metadata)))
+    .bind(json::dumps(&metadata))
     .execute(change.db())
     .await?;
     let entry = stored(&id, &mut change).await?;
-    let (reply, events) = (Reply::json(&entry)?.created(), told("correspondence.created", &entry));
+    let (reply, events) =
+        (Reply::json(&entry)?.ordered_as(&metadata)?.created(), told("correspondence.created", &entry));
     Ok(done(change, reply, events))
 }
 
