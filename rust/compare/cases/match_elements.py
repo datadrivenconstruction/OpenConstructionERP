@@ -220,7 +220,7 @@ CASES += [
     ),
     make("prompt: the next version", _NEW, check=lambda body: body["version"] == 5),
     make("prompt: a first version", _NEW, who="ben", check=lambda body: body["version"] == 1),
-    make("prompt: two names", _NEW, again=500, leaves={f"INSERT {PROMPT}": 1}),
+    make("prompt: two names", _NEW, again=409, leaves={f"INSERT {PROMPT}": 1}),
     make("prompt: a key nobody asks for", {**_NEW, "key": "x"}, 400, by="python"),
     make("prompt: a name too long", {**_NEW, "name": "n" * 300}, 0, by="python", leaves=None),
     make("prompt: no text", {"key": "match.cost_agent", "name": "x"}, 422, by="python"),
