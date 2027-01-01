@@ -1,8 +1,12 @@
 //! What the dispatcher asks of the bookings: the curve of one, the overbooked people and machines
 //! of a window, and a saved levelling that was applied or taken back.
 
+use http::Method;
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
+    Access, Change, Ctx, Events, Fields, History, Input, Module, Outcome, Principal, Reply, Rule, State, Stop, Written,
+    ask, body,
+    json::dumps,
+    moment, new_id, projects,
     stored::{Id, Record, Stored, failed, plain},
     text,
 };
@@ -11,6 +15,10 @@ use serde_json::Value;
 use sqlx::{FromRow, PgConnection};
 
 use crate::reads::moment_asked;
+
+pub(crate) mod plan;
+
+use plan::{Params, Plan};
 
 const READ: &str = "resources.read";
 
@@ -26,6 +34,25 @@ pub(crate) fn declare(module: Module) -> Module {
             record,
             State::On,
             scenario,
+        )
+        .write_body(
+            "levelling_preview",
+            Method::POST,
+            "/api/v1/resources/portfolio/leveling/preview",
+            record,
+            State::On,
+            preview,
+        )
+        .write_body(
+            "levelling_scenario_create",
+            Method::POST,
+            "/api/v1/resources/portfolio/leveling/scenarios",
+            Access::NoProject {
+                permission: Some("resources.update"),
+                reason: "the handler checks the project that is asked for",
+            },
+            State::On,
+            create_scenario,
         )
 }
 
@@ -384,45 +411,131 @@ async fn scenario(ctx: Ctx, user: Principal) -> Outcome {
     {
         return Err(Stop::Forward("a scenario of a project the user may not open"));
     }
-    detail(&ctx, &user, saved).await
+    let stale = if saved.status == "preview" {
+        let mut db = ctx.pool.acquire().await?;
+        plan::now(&mut db, &saved.params.0).await?.hash != saved.base_hash
+    } else {
+        false
+    };
+    detail(&ctx, &user, saved, stale).await
 }
 
 /// The scenario as the change being made sees it.
 pub(crate) async fn scenario_after(ctx: &Ctx, user: &Principal, db: &mut PgConnection, id: &str) -> Outcome {
     let saved: Saved = sqlx::query_as(SAVED).bind(id).fetch_one(db).await.map_err(failed)?;
-    detail(ctx, user, saved).await
+    detail(ctx, user, saved, false).await
 }
 
-/// `_detail` of a scenario that is no preview.
-async fn detail(ctx: &Ctx, user: &Principal, saved: Saved) -> Outcome {
-    if saved.status == "preview" {
-        return Err(Stop::Forward("whether the plan changed since needs the whole plan"));
+/// Take away the rows of projects the reader may not open, and say whether all of `affected` are open.
+async fn narrowed(ctx: &Ctx, user: &Principal, preview: &mut Preview, affected: &[String]) -> Result<bool, Stop> {
+    if user.is_admin() {
+        return Ok(true);
     }
+    let mut asked: Vec<&str> = affected.iter().map(String::as_str).collect();
+    asked.extend(preview.unresolved.iter().filter_map(|row| row.project_id.as_deref()));
+    asked.extend(preview.affected_project_ids.iter().map(String::as_str));
+    asked.extend(preview.projects.iter().map(|project| project.id.as_str()));
+    let open: Vec<String> =
+        sqlx::query_scalar(OPEN).bind(&asked).bind(&user.id).fetch_all(&ctx.pool).await.map_err(failed)?;
+    preview.narrow(&open);
+    Ok(affected.iter().all(|project| open.contains(project)))
+}
+
+/// `LevellingRequest`
+struct Asked(Params);
+
+impl Input for Asked {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self(Params::sent(fields)?))
+    }
+}
+
+/// `LevellingScenarioCreate`
+struct Named {
+    name: String,
+    params: Params,
+}
+
+impl Input for Named {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let name = fields.get("name", body::text(1, 255))?.required()?;
+        let name = match text::py_strip(&name) {
+            "" => "Levelling".to_owned(),
+            name => name.to_owned(),
+        };
+        Ok(Self { name, params: Params::sent(fields)? })
+    }
+}
+
+async fn pinned(ctx: &Ctx, user: &Principal, params: &Params) -> Result<(), Stop> {
+    match &params.project {
+        Some(project) => projects::check(&ctx.pool, project, user, Rule::Shared).await,
+        None => Ok(()),
+    }
+}
+
+/// A levelled plan, of which nothing is stored.
+async fn preview(ctx: Ctx, user: Principal, asked: Asked, mut change: Change) -> Result<Written, Stop> {
+    pinned(&ctx, &user, &asked.0).await?;
+    let mut preview = Plan::load(change.db(), asked.0).await?.preview(&ctx)?;
+    let may_edit = ctx.holds(&user, "schedule.update")?;
+    let affected = preview.affected_project_ids.clone();
+    preview.can_apply = narrowed(&ctx, &user, &mut preview, &affected).await? && may_edit;
+    Ok(change.done(Reply::json(&preview)?, History::Silent("nothing is stored"), Events::Silent("nothing is stored")))
+}
+
+async fn create_scenario(ctx: Ctx, user: Principal, new: Named, mut change: Change) -> Result<Written, Stop> {
+    pinned(&ctx, &user, &new.params).await?;
+    let preview = Plan::load(change.db(), new.params).await?.preview(&ctx)?;
+    let unsure = |_| Stop::Forward("a levelling that cannot be written");
+    let params = Value::Object(preview.params.clone());
+    let mut result = serde_json::to_value(&preview).map_err(unsure)?;
+    if let Some(fields) = result.as_object_mut() {
+        // Whether the reader may apply it is not part of what is saved. It is the last field.
+        fields.remove("can_apply");
+    }
+    let (id, now) = (new_id(), change.now().await?);
+    sqlx::query(
+        "INSERT INTO oe_resources_levelling_scenario (id, created_at, updated_at, name, status, params, base_hash, \
+         result, changes, created_by) VALUES ($1, $2::text::timestamptz, $2::text::timestamptz, $3, 'preview', \
+         $4::text::json, $5, $6::text::json, '{}'::json, $7)",
+    )
+    .bind(&id)
+    .bind(&now)
+    .bind(&new.name)
+    .bind(dumps(&params))
+    .bind(&preview.base_hash)
+    .bind(dumps(&result))
+    .bind(&user.id)
+    .execute(change.db())
+    .await?;
+    let reply = scenario_after(&ctx, &user, change.db(), &id).await?.created();
+    Ok(change.done(
+        reply,
+        History::Silent("the register keeps no history"),
+        Events::Silent("nor does this change publish an event"),
+    ))
+}
+
+/// `_detail`
+async fn detail(ctx: &Ctx, user: &Principal, saved: Saved, stale: bool) -> Outcome {
     let mut preview = Preview::read(&saved.result)?;
     let rows = [changed(&saved.changes.0, "activities")?, changed(&saved.changes.0, "assignments")?];
     let changed_rows = rows[0].len() + rows[1].len();
-    let mut affected: Vec<&str> = Vec::new();
+    let mut affected: Vec<String> = Vec::new();
     for row in rows.into_iter().flatten() {
-        affected.extend(named(row.get("project_id"))?);
+        affected.extend(named(row.get("project_id"))?.map(str::to_owned));
     }
     for id in preview.moves.iter().filter_map(|row| row.project_id.as_deref()).filter(|id| !id.is_empty()) {
         if !text::is_id(id) {
             return Err(Stop::Forward("a project id in another form"));
         }
-        affected.push(id);
+        affected.push(id.to_owned());
     }
-    let mut can_apply = saved.status == "applied" && ctx.holds(user, "schedule.update")?;
-    if !user.is_admin() {
-        let mut asked = affected.clone();
-        asked.extend(preview.unresolved.iter().filter_map(|row| row.project_id.as_deref()));
-        asked.extend(preview.affected_project_ids.iter().map(String::as_str));
-        asked.extend(preview.projects.iter().map(|project| project.id.as_str()));
-        let open: Vec<String> =
-            sqlx::query_scalar(OPEN).bind(&asked).bind(&user.id).fetch_all(&ctx.pool).await.map_err(failed)?;
-        can_apply = can_apply && affected.iter().all(|project| open.iter().any(|id| id == project));
-        preview.narrow(&open);
-    }
-    Reply::json(&Detail { saved, stale: false, can_apply, preview, changed_rows })
+    let open = matches!(saved.status.as_str(), "preview" | "applied") && !stale;
+    let may_edit = open && ctx.holds(user, "schedule.update")?;
+    let can_apply = narrowed(ctx, user, &mut preview, &affected).await? && may_edit;
+    Reply::json(&Detail { saved, stale, can_apply, preview, changed_rows })
 }
 
 #[cfg(test)]

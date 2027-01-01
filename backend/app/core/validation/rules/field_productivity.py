@@ -162,14 +162,18 @@ class ActivityLabourWithoutTrade(ValidationRule):
         return out
 
 
+#: The classes of the set ``workforce``, see ``app/core/validation/front_rules.py``.
+WORKFORCE_RULES: tuple[type[ValidationRule], ...] = (ActivityLabourWithoutTrade,)
+
 PRODUCTIVITY_RULES: tuple[ValidationRule, ...] = (
     ProductivityHoursWithoutProgress(),
     ProductivityFactorImplausible(),
-    ActivityLabourWithoutTrade(),
+    *(rule() for rule in WORKFORCE_RULES),
 )
 
 __all__ = [
     "PRODUCTIVITY_RULES",
+    "WORKFORCE_RULES",
     "ActivityLabourWithoutTrade",
     "ProductivityFactorImplausible",
     "ProductivityHoursWithoutProgress",

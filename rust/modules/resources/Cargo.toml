@@ -6,6 +6,16 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[package.metadata.python]
+reads = [
+    "backend/app/core/calendar.py",
+    "backend/app/core/seeded_holidays.py",
+    "backend/app/core/validation/rules/field_productivity.py",
+    "backend/app/modules/schedule/models.py",
+    "backend/app/modules/staffing/models.py",
+    "backend/app/modules/teams/models.py",
+]
+
 [lints]
 workspace = true
 
@@ -15,5 +25,6 @@ oe-core.workspace = true
 rust_decimal.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 sqlx.workspace = true
 time.workspace = true
