@@ -439,7 +439,7 @@ BASE = {
     "POST " + ATTACH: _W + W_ITEM + "/positions/",
     "DELETE " + DETACH: _W + W_ITEM + "/positions/" + W_PLACE,
 }
-BODY = {
+BODY |= {
     **BODY,
     "POST " + ADD_ONE: _ROW,
     "POST " + ADD_MANY: [_ROW],

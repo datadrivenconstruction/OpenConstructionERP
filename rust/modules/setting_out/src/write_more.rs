@@ -297,14 +297,14 @@ const ITEM_TYPES: [&str; 9] =
 pub struct NewRequest {
     pub(crate) name: String,
     pub(crate) item_type: String,
-    tol_h_mm: Option<f64>,
-    tol_v_mm: Option<f64>,
+    pub(crate) tol_h_mm: Option<f64>,
+    pub(crate) tol_v_mm: Option<f64>,
     pub(crate) element_ref_type: String,
-    element_ref_id: String,
+    pub(crate) element_ref_id: String,
     pub(crate) element_ref_label: String,
     pub(crate) instrument: String,
     pub(crate) control_ref: String,
-    note: String,
+    pub(crate) note: String,
 }
 
 impl Input for NewRequest {
