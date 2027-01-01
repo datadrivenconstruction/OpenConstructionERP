@@ -61,6 +61,8 @@ pub struct Place<'a> {
     pub zone: &'a str,
     pub building: &'a str,
     pub band: &'a str,
+    /// What a reading of a vibration was sent with.
+    pub frequency: Option<f64>,
 }
 
 pub type Limit = (f64, String);
@@ -114,19 +116,35 @@ fn interpolated(points: &[[f64; 2]], at: f64) -> Option<f64> {
     }))
 }
 
+/// Python's `f"{number:g}"`: six digits that count, without zeros at the end.
+pub fn general(number: f64) -> String {
+    let short = |text: &str| {
+        if text.contains('.') { text.trim_end_matches('0').trim_end_matches('.').to_owned() } else { text.to_owned() }
+    };
+    let scaled = format!("{number:.5e}");
+    let Some((digits, power)) = scaled.split_once('e') else { return scaled };
+    let power: i32 = power.parse().unwrap_or_default();
+    if (-4..6).contains(&power) {
+        let places = usize::try_from(5 - power).unwrap_or_default();
+        return short(&format!("{number:.places$}"));
+    }
+    format!("{}e{}{:02}", short(digits), if power < 0 { '-' } else { '+' }, power.abs())
+}
+
 fn graded(row: &Country, place: &Place) -> Option<Limit> {
     let table = row.vibration_by_frequency.as_ref()?;
     let key = if place.building.is_empty() { table.default_line.as_str() } else { place.building };
     let line = table.lines.get(key)?;
     // The lower edge of the band, for a device has no frequency of its own.
-    let (edge, shown) = match place.band {
-        "10_50" => (10.0, "10"),
-        "50_100" => (50.0, "50"),
-        "gt100" => (100.0, "100"),
-        _ => (1.0, "1"),
+    let edge = match place.band {
+        "10_50" => 10.0,
+        "50_100" => 50.0,
+        "gt100" => 100.0,
+        _ => 1.0,
     };
-    let value = format!("{:.2}", interpolated(&line.points, edge)?).parse().ok()?;
-    Some((value, format!("{} line {key} ({}), {shown} Hz", table.source, line.label)))
+    let at = place.frequency.filter(|sent| *sent > 0.0).unwrap_or(edge);
+    let value = format!("{:.2}", interpolated(&line.points, at)?).parse().ok()?;
+    Some((value, format!("{} line {key} ({}), {} Hz", table.source, line.label, general(at))))
 }
 
 pub fn sensor(code: &str, kind: &str, at: Option<u32>, place: &Place) -> Option<Limit> {
@@ -194,6 +212,19 @@ mod tests {
         assert_eq!(at("US", Some(60), ""), Some(90.0));
         assert_eq!(at("FR", None, ""), None);
         assert!(by_ordinance("US") && !by_ordinance("DE"));
+    }
+
+    #[test]
+    fn numbers_are_short() {
+        let shown = [81.5, 70.0, 0.0, 1_234_567.0, 0.000_012_5, 999_999.7, 12.345_678].map(general);
+        assert_eq!(shown, ["81.5", "70", "0", "1.23457e+06", "1.25e-05", "1e+06", "12.3457"]);
+    }
+
+    #[test]
+    fn a_reading_brings_its_own_frequency() {
+        let place = Place { building: "1", band: "50_100", frequency: Some(10.0), ..Place::default() };
+        let (at_ten, source) = sensor("DE", "vibration", None, &place).expect("a limit");
+        assert!(at_ten < 40.0 && source.ends_with(", 10 Hz"));
     }
 
     #[test]

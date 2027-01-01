@@ -69,7 +69,7 @@ pub(crate) fn routes(module: Module) -> Module {
         .reading(|ctx| age(ctx).map(drop))
 }
 
-fn answer(change: Change, reply: Reply, events: Events) -> Written {
+pub(crate) fn answer(change: Change, reply: Reply, events: Events) -> Written {
     change.done(reply, History::Silent("site sensors keep no history of this"), events)
 }
 
@@ -105,7 +105,7 @@ fn datum(number: Num) -> bool {
 }
 
 /// A float both sides write alike.
-fn float(value: &Value) -> Option<f64> {
+pub(crate) fn float(value: &Value) -> Option<f64> {
     value.as_f64().filter(|number| *number == 0.0 && number.is_sign_positive() || plain(number.abs()))
 }
 
@@ -318,7 +318,7 @@ impl Input for Cubes {
 }
 
 /// `sum()` of floats as `CPython` 3.12 adds them up, with the lost part carried along.
-fn total(values: impl Iterator<Item = f64>) -> f64 {
+pub(crate) fn total(values: impl Iterator<Item = f64>) -> f64 {
     let (mut sum, mut lost) = (0.0_f64, 0.0_f64);
     for value in values {
         let next = sum + value;
@@ -422,7 +422,7 @@ pub async fn put_calibration(ctx: Ctx, user: Principal, cubes: Cubes, mut change
 // ── Alerts ─────────────────────────────────────────────────────────────────
 
 #[derive(FromRow, Serialize)]
-struct Alert {
+pub(crate) struct Alert {
     id: Id,
     project_id: Id,
     device_id: Id,
@@ -440,19 +440,28 @@ struct Alert {
     punch_item_id: Option<Id>,
 }
 
-const ALERT: &str = concat!(
-    "SELECT id, project_id, device_id, kind, status, ",
-    moment!("raised_at"),
-    " AS raised_at, value, limit_value, limit_source, ",
-    moment!("acknowledged_at"),
-    " AS acknowledged_at, acknowledged_by, note, diary_id, inspection_id, punch_item_id \
-     FROM oe_site_sensors_alert WHERE id = $1 FOR UPDATE"
-);
+macro_rules! alert_sql {
+    ($tail:literal) => {
+        concat!(
+            "SELECT a.id, a.project_id, a.device_id, a.kind, a.status, ",
+            oe_core::moment!("a.raised_at"),
+            " AS raised_at, a.value, a.limit_value, a.limit_source, ",
+            oe_core::moment!("a.acknowledged_at"),
+            " AS acknowledged_at, a.acknowledged_by, a.note, a.diary_id, a.inspection_id, a.punch_item_id \
+             FROM oe_site_sensors_alert a ",
+            $tail
+        )
+    };
+}
+pub(crate) use alert_sql;
 
 /// The alert of the path, locked, once the caller may see its project.
 async fn alert_row(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<Alert, Stop> {
-    let alert: Option<Alert> =
-        sqlx::query_as(ALERT).bind(ctx.id("alert_id")?).fetch_optional(change.db()).await.map_err(failed)?;
+    let alert: Option<Alert> = sqlx::query_as(alert_sql!("WHERE a.id = $1 FOR UPDATE"))
+        .bind(ctx.id("alert_id")?)
+        .fetch_optional(change.db())
+        .await
+        .map_err(failed)?;
     let alert = alert.ok_or(Stop::Forward("Python translates this refusal"))?;
     projects::check(&ctx.pool, &alert.project_id.0, user, Rule::Shared).await?;
     Ok(alert)
@@ -564,7 +573,7 @@ struct Reading {
 }
 
 /// The last raw reading becomes the last one of the device; without one the moment stays.
-const REFRESH_LAST: &str = "UPDATE oe_site_sensors_device d SET last_seen_at = coalesce(l.recorded_at, d.last_seen_at), \
+pub(crate) const REFRESH_LAST: &str = "UPDATE oe_site_sensors_device d SET last_seen_at = coalesce(l.recorded_at, d.last_seen_at), \
      last_value = l.value, updated_at = clock_timestamp() FROM (SELECT 1) one LEFT JOIN LATERAL (SELECT recorded_at, \
      value FROM oe_site_sensors_reading WHERE device_id = $1 ORDER BY recorded_at DESC LIMIT 1) l ON true \
      WHERE d.id = $1 AND (d.last_seen_at IS DISTINCT FROM coalesce(l.recorded_at, d.last_seen_at) \
