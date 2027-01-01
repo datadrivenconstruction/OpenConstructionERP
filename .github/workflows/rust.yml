@@ -81,6 +81,7 @@ on:
       - "backend/app/core/unit_conversion.py"
       - "backend/app/core/unit_system.py"
       - "backend/app/core/upload_limits.py"
+      - "backend/app/core/validation/control_rules.py"
       - "backend/app/core/validation/dsl/nl_builder.py"
       - "backend/app/core/validation/engine.py"
       - "backend/app/core/validation/messages/**"

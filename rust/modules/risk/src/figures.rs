@@ -21,11 +21,11 @@ const RISKS: &str = "\
            r.mitigation_strategy, r.currency \
       FROM oe_risk_register r WHERE r.project_id = $1 ORDER BY r.created_at, r.id";
 /// The budget lines that hold contingency, and with them the drawdowns people confirmed.
-const LINES: &str = "\
+pub const LINES: &str = "\
     SELECT b.metadata::text FROM oe_finance_budget b \
      WHERE b.project_id = $1 AND lower(coalesce(b.category, '')) = 'contingency' \
      ORDER BY b.created_at, b.wbs_id, b.id";
-const CURRENCY: &str = "SELECT currency FROM oe_projects_project WHERE id = $1";
+pub const CURRENCY: &str = "SELECT currency FROM oe_projects_project WHERE id = $1";
 const LAST: &str = "\
     SELECT r.last_simulation::text FROM oe_risk_register r \
      WHERE r.project_id = $1 AND json_typeof(r.last_simulation::json) = 'object' \
@@ -47,7 +47,7 @@ struct Row {
 }
 
 /// Python reads more spellings as a number than are read here.
-fn usual(text: &str) -> Result<&str, Stop> {
+pub fn usual(text: &str) -> Result<&str, Stop> {
     let lower = text.to_lowercase();
     if lower.contains("nan") || lower.contains("inf") || lower.contains('e') && lower.contains(|c: char| c.is_numeric())
     {
@@ -61,10 +61,10 @@ fn decimal(text: &str) -> Result<Option<Num>, Stop> {
 }
 
 /// `round(value, 2)` in Python.
-fn cents(value: f64) -> Result<f64, Stop> {
+pub fn cents(value: f64) -> Result<f64, Stop> {
     let eighths = value.abs() * 8.0;
     // Only an odd eighth can lie exactly between two hundredths, and Python then takes the even one.
-    let rounded = if eighths < 1e15 && eighths.fract() == 0.0 && eighths % 2.0 == 1.0 {
+    let rounded = if eighths < 9e15 && eighths.fract() == 0.0 && eighths % 2.0 == 1.0 {
         let hundredths = match eighths % 8.0 {
             1.0 => "12",
             3.0 => "38",
@@ -114,7 +114,7 @@ fn weight(row: &Row, drawn: bool) -> Result<Num, Stop> {
 }
 
 /// The risks whose money was drawn already, from the metadata of one contingency line.
-fn drawn_on(metadata: &str, found: &mut HashSet<String>) -> Result<(), Stop> {
+pub fn drawn_on(metadata: &str, found: &mut HashSet<String>) -> Result<(), Stop> {
     let odd = || Stop::Forward("a drawdown of another shape");
     let fields = match serde_json::from_str(metadata) {
         Ok(Value::Object(fields)) => fields,
@@ -308,7 +308,7 @@ fn cells(rows: &[Row]) -> Result<Vec<Cell<'_>>, Stop> {
 }
 
 #[derive(Serialize)]
-struct Simulation {
+pub struct Simulation {
     iterations: i64,
     risk_count: i64,
     mode: String,
@@ -408,7 +408,7 @@ fn bar(fields: &Fields) -> Result<Bar, Stop> {
     Ok(Bar { risk_id, code: fields.text("code")?, contribution: fields.amount("contribution")? })
 }
 
-fn simulation(text: &str) -> Result<Simulation, Stop> {
+pub fn simulation(text: &str) -> Result<Simulation, Stop> {
     let stored: Value = serde_json::from_str(text).map_err(|_| ODD)?;
     let record = stored.as_object().filter(|_| alike(&stored)).ok_or(ODD)?;
     if !record.get("iterations").is_some_and(truthy) {
