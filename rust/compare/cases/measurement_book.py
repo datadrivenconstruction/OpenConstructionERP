@@ -19,7 +19,12 @@ OWN_BILL, PART, CHAPTER, LOOP, ROUND, PLAIN, BROKEN, CIRCLE, ODD = (ID.format(i)
 ENTRY = ROOT + "{entry_id}"
 CHECK = ENTRY + "/check"
 PERCENT = POSITIONS + "{boq_position_id}/percent"
-BASE = {"GET " + ROOT: ROOT + "?project_id={shared}"}
+BASE = {
+    "GET " + ROOT: ROOT + "?project_id={shared}",
+    # The bodies below fit a record of every project.
+    "PATCH " + ENTRY: ROOT + "{entry_id_shared}",
+    "POST " + PERCENT: POSITIONS + "{boq_position_id_shared}/percent",
+}
 RECORDS = {ENTRY: True, CHECK: True}
 BODY = {
     "POST " + ROOT: {
