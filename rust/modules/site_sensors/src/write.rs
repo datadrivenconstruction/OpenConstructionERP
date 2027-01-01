@@ -621,7 +621,7 @@ pub async fn delete_reading(ctx: Ctx, user: Principal, mut change: Change) -> Re
         object: format!("device:{device}"),
         data: json!({"device_id": device, "project_id": project, "recorded_at": reading.at, "action": "delete"}),
     };
-    Ok(answer(change, Reply::nothing(), Events::Send(vec![event])))
+    Ok(answer(change, Reply::empty(), Events::Send(vec![event])))
 }
 
 fn age(ctx: &Ctx) -> Result<i32, Stop> {

@@ -642,7 +642,7 @@ async fn delete_period(ctx: Ctx, user: Principal, mut change: Change) -> Result<
         return Err(refuse(StatusCode::CONFLICT, "A line of this period is on a progress claim"));
     }
     sqlx::query("DELETE FROM oe_mine_period WHERE id = $1").bind(id).execute(change.db()).await.map_err(failed)?;
-    done(change, Reply::nothing())
+    done(change, Reply::empty())
 }
 
 struct NewLine {

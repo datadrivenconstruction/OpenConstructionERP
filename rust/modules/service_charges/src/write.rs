@@ -298,7 +298,7 @@ pub(crate) async fn delete_budget(ctx: Ctx, user: Principal, mut change: Change)
     draft_only(&old.status)?;
     // Lines, demands and the reconciliation go with it, as the database is told to.
     sqlx::query("DELETE FROM oe_service_charges_budget WHERE id = $1").bind(budget).execute(change.db()).await?;
-    Ok(done(change, Reply::nothing()))
+    Ok(done(change, Reply::empty()))
 }
 
 pub(crate) async fn add_budget_line(
@@ -416,7 +416,7 @@ pub(crate) async fn delete_budget_line(ctx: Ctx, user: Principal, mut change: Ch
     let (_, budget) = stored_line(&ctx, &user, &mut change, line).await?;
     draft_only(&budget.status)?;
     sqlx::query("DELETE FROM oe_service_charges_budget_line WHERE id = $1").bind(line).execute(change.db()).await?;
-    Ok(done(change, Reply::nothing()))
+    Ok(done(change, Reply::empty()))
 }
 
 pub(crate) async fn delete_key(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
@@ -437,7 +437,7 @@ pub(crate) async fn delete_key(ctx: Ctx, user: Principal, mut change: Change) ->
     }
     // Its lines go with it.
     sqlx::query("DELETE FROM oe_service_charges_key WHERE id = $1").bind(key).execute(change.db()).await?;
-    Ok(done(change, Reply::nothing()))
+    Ok(done(change, Reply::empty()))
 }
 
 pub(crate) async fn delete_association(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
@@ -464,5 +464,5 @@ pub(crate) async fn delete_association(ctx: Ctx, user: Principal, mut change: Ch
     ] {
         sqlx::query(statement).bind(association).execute(change.db()).await?;
     }
-    Ok(done(change, Reply::nothing()))
+    Ok(done(change, Reply::empty()))
 }

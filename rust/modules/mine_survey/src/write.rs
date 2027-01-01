@@ -324,7 +324,7 @@ async fn delete_unit(ctx: Ctx, user: Principal, mut change: Change) -> Result<Wr
         return Err(refuse(StatusCode::CONFLICT, "The unit is used in a period: remove its lines first"));
     }
     sqlx::query("DELETE FROM oe_mine_unit WHERE id = $1").bind(&id).execute(change.db()).await?;
-    done(change, Reply::nothing())
+    done(change, Reply::empty())
 }
 
 struct NewPeriod {
@@ -425,7 +425,7 @@ async fn delete_entry(ctx: Ctx, user: Principal, mut change: Change) -> Result<W
     if let Some((volume, _)) = status {
         sqlx::query("DELETE FROM oe_survey_volume WHERE id = $1").bind(volume).execute(change.db()).await?;
     }
-    done(change, Reply::nothing())
+    done(change, Reply::empty())
 }
 
 async fn delete_material(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
@@ -433,7 +433,7 @@ async fn delete_material(ctx: Ctx, user: Principal, mut change: Change) -> Resul
     let sql = "SELECT project_id FROM oe_mine_material WHERE id = $1 FOR UPDATE";
     owned(&ctx, &user, &mut change, sql, id, "Material polygon not found").await?;
     sqlx::query("DELETE FROM oe_mine_material WHERE id = $1").bind(id).execute(change.db()).await?;
-    done(change, Reply::nothing())
+    done(change, Reply::empty())
 }
 
 async fn delete_pattern(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
@@ -441,7 +441,7 @@ async fn delete_pattern(ctx: Ctx, user: Principal, mut change: Change) -> Result
     let sql = "SELECT project_id FROM oe_mine_blast_pattern WHERE id = $1 FOR UPDATE";
     owned(&ctx, &user, &mut change, sql, id, "Blast pattern not found").await?;
     sqlx::query("DELETE FROM oe_mine_blast_pattern WHERE id = $1").bind(id).execute(change.db()).await?;
-    done(change, Reply::nothing())
+    done(change, Reply::empty())
 }
 
 type Ring = Vec<(f64, f64)>;
