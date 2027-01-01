@@ -94,6 +94,8 @@ MARKUPS, COMMENTS = "oe_markups_markup", "oe_markups_comment"
 TABLES += [SCALES]
 SCALE_LIST = "/api/v1/markups/scales/"
 SCALE = SCALE_LIST + "{scale}"
+MY_SCALE = SCALE_LIST + "{scale_me}"
+KEEPERS = ("manager", "admin", "superuser")
 STAMP = ROOT + "{stamp}"
 REMARKS = "/api/v1/markups/{markup}/comments/"
 NOWHERE = "7c2e0000-0000-4000-8099-000000000001"
@@ -111,6 +113,16 @@ async def arrive(world: World) -> None:
         calibration_points="{}",
         created_by=world.people["ann"],
     )
+    # Only its own person may remove a scale, so everybody who holds the right has one.
+    for who in KEEPERS:
+        world.objects[f"scale_{who}"] = await world.fill(
+            SCALES,
+            document_id=who,
+            page=1,
+            unit_label="m",
+            calibration_points="{}",
+            created_by=world.people[who],
+        )
     world.objects["stamp"] = await world.fill(
         STAMPS,
         project_id=world.projects["shared"],
@@ -124,7 +136,7 @@ async def arrive(world: World) -> None:
 
 
 async def leave(world: World) -> None:
-    for table, name in ((SCALES, "scale"), (STAMPS, "stamp"), (MARKUPS, "markup")):
+    for table, name in (*((SCALES, f"scale_{who}") for who in KEEPERS), (SCALES, "scale"), (STAMPS, "stamp"), (MARKUPS, "markup")):
         await world.db.execute(f"DELETE FROM {table} WHERE id = $1", world.objects[name])
 
 
@@ -149,10 +161,12 @@ BODY = {
 
 CASES += [
     post("a new scale", SCALE_LIST, NEW_SCALE),
-    post("a scale in square metres", SCALE_LIST, {**NEW_SCALE, "unit_label": "m2"}, by="python"),
+    post("a scale in square metres", SCALE_LIST, {**NEW_SCALE, "unit_label": "m2"}, 422, by="python"),
     post("a scale of no length", SCALE_LIST, {**NEW_SCALE, "real_distance": 0}, 422, by="python"),
-    delete("delete a scale", SCALE, leaves={f"DELETE {SCALES}": 1}),
-    delete("a scale of somebody else", SCALE, 404, who="manager", by="python"),
+    delete("delete a scale", MY_SCALE, who="manager", leaves={f"DELETE {SCALES}": 1}),
+    delete("delete a scale twice", MY_SCALE, who="manager", again=404, leaves={f"DELETE {SCALES}": 1}),
+    delete("a scale of somebody else", SCALE, 404, who="manager", leaves={}),
+    delete("a scale nobody has", SCALE_LIST + NOWHERE, 404, who="manager", leaves={}),
     post("a new stamp", ROOT, NEW_STAMP),
     post("a stamp of a project", ROOT, {**NEW_STAMP, "project_id": "{shared}", "include_date": False}),
     post("a stamp without a text", ROOT, {"name": "n"}, 422, by="python"),
@@ -172,7 +186,7 @@ CASES += [
 def note(name: str, markup: str, comment: str, expect: int = 204, **how) -> Case:
     path = f"/api/v1/markups/{{markup_{markup}}}/comments/{{{comment}}}/"
     rows = {"DELETE oe_markups_comment": 1} if expect == 204 else {}
-    how = {"who": "ann", "leaves": rows} | ({} if expect == 204 else {"by": "python"}) | how
+    how = {"who": "ann", "leaves": rows} | how
     return Case(name, path, method="DELETE", expect=expect, **how)
 
 
@@ -193,6 +207,7 @@ COUNTS = LIST + "summary/?project_id={shared}"
 BASE = {
     "GET " + ONE: LIST + "{markup_open}",
     "GET " + ONE + "/comments/": LIST + "{markup_open}/comments/",
+    f"DELETE {SCALE_LIST}{{config_id}}": MY_SCALE,
 }
 # Reads go before the changes, which alter the same rows.
 CASES[:0] = [
@@ -239,7 +254,7 @@ def altered(name: str, body, expect: int = 200, path: str = OPEN, **how) -> Case
     return Case(name, path, method="PATCH", body=body, expect=expect, **how)
 
 
-BODY |= {f"POST {LIST}": NEW, f"POST {BULK}": {"markups": [NEW]}, f"PATCH {ONE}": {"label": "l"}}
+BODY |= {f"POST {LIST}": {**NEW, "project_id": "{project_id}"}, f"POST {BULK}": {"markups": [NEW]}, f"PATCH {ONE}": {"label": "l"}}
 
 CASES += [
     entered("a new markup", NEW),
@@ -249,7 +264,7 @@ CASES += [
     entered("a markup of no kind", {**NEW, "type": "note"}, 422, by="python"),
     entered("a markup, a viewer", NEW, 403, who="viewer"),
     entered("a markup, an outsider", NEW, 404, who="stranger"),
-    entered("a markup entered twice", NEW, again=201),
+    entered("a markup entered twice", NEW, again=201, leaves={f"INSERT {MARKUPS}": 2}),
     entered("two markups", {"markups": [NEW, MEASURED]}, path=BULK, leaves={f"INSERT {MARKUPS}": 2}),
     entered("no markups", {"markups": []}, 422, path=BULK, by="python"),
     entered("markups, one of a foreign project", {"markups": [NEW, {**NEW, "project_id": "{foreign}"}]}, 404, path=BULK),

@@ -3,8 +3,8 @@
 
 use http::{HeaderValue, Method, StatusCode, header};
 use oe_core::{
-    Access, Activity, Change, Ctx, Events, Fields, History, Input, Module, Outcome, Principal, Reply, Rule, State,
-    Stop, Update, Written, ask,
+    Access, Activity, Change, Ctx, Entry, Events, Fields, History, Input, Module, Outcome, Principal, Reply, Rule,
+    State, Stop, Update, Written, ask,
     body::{self, Field},
     json::dumps,
     new_id, projects,
@@ -459,11 +459,14 @@ async fn update(ctx: Ctx, user: Principal, new: Patch, mut change: Change) -> Re
         module: Some("markups"),
         metadata: Map::from_iter([("fields".to_owned(), json!(fields))]),
     };
-    let history = match status {
-        Some(status) => History::Moved { row, from: before.status.clone(), to: status.to_owned() },
-        None => History::Rows(vec![row]),
-    }
-    .under("project", before.project_id.clone());
+    // Python names nobody as the one who did it.
+    let history = History::Full(Box::new(Entry {
+        from: status.map(|_| before.status.clone()),
+        to: status.map(str::to_owned),
+        parent: Some(("project", before.project_id.clone())),
+        actor: Some(String::new()),
+        ..Entry::of(row)
+    }));
     let mut rows = [read_back(&mut change, id).await?];
     attributed(&ctx, &mut rows).await?;
     let reply = Reply::json(&rows[0])?;

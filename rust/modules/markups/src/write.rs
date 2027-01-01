@@ -1,8 +1,9 @@
 //! Changes of scales, stamp templates and comments.
 
-use http::Method;
+use http::{Method, StatusCode};
 use oe_core::{
-    Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Reply, Rule, State, Stop, Update, Written,
+    Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Refusal, Reply, Rule, State, Stop, Update,
+    Written,
     body::{flag, id, one_of, record, stripped, whole},
     json::dumps,
     new_id, projects,
@@ -26,6 +27,7 @@ pub(crate) fn routes(module: Module) -> Module {
     let stamp = "/api/v1/markups/stamps/templates/{template_id}";
     let comments = "/api/v1/markups/{markup_id}/comments/";
     let calibrate = Access::Permission("markups.create");
+    let stamped = of(Some("markups.create"), "Python only stores the project a template names");
     let unscale = of(Some("markups.delete"), "a scale belongs to the person who calibrated it");
     let restamp = of(Some("markups.update"), "the handler checks the project or the owner of the template");
     let unstamp = of(Some("markups.delete"), "the handler checks the project or the owner of the template");
@@ -33,7 +35,7 @@ pub(crate) fn routes(module: Module) -> Module {
     module
         .write_body("create_scale", Method::POST, scales, calibrate, State::On, create_scale)
         .write("delete_scale", Method::DELETE, scale, unscale, State::On, delete_scale)
-        .write_body("create_stamp_template", Method::POST, stamps, calibrate, State::On, create_stamp)
+        .write_body("create_stamp_template", Method::POST, stamps, stamped, State::On, create_stamp)
         .write_body("update_stamp_template", Method::PATCH, stamp, restamp, State::On, update_stamp)
         .write("delete_stamp_template", Method::DELETE, stamp, unstamp, State::On, delete_stamp)
         .write_body("create_markup_comment", Method::POST, comments, remark, State::On, create_comment)
@@ -131,7 +133,7 @@ async fn delete_scale(ctx: Ctx, user: Principal, mut change: Change) -> Result<W
         .execute(change.db())
         .await?;
     if removed.rows_affected() == 0 {
-        return Err(REFUSED);
+        return Err(Refusal::new(StatusCode::NOT_FOUND, "Scale config not found").into());
     }
     done(change, Reply::nothing())
 }
