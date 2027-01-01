@@ -60,12 +60,15 @@ async def scorecard(world: World, project: str, number: int, **values: Any) -> N
 
 
 async def writable(world: World) -> None:
+    bid = {"decision": "bid", "decided_at": START}
     for number, place in enumerate(PLACES):
         await scorecard(world, world.projects[place], number)
         world.objects[f"card_id_{place}"] = card_of(number)
         world.objects[f"tender_id_{place}"] = tender_of(number)
+        # An outcome needs a decision to bid.
+        await scorecard(world, world.projects[place], 30 + number, **bid)
+        world.objects[f"bid_card_id_{place}"] = card_of(30 + number)
     shared = world.projects["shared"]
-    bid = {"decision": "bid", "decided_at": START}
     await scorecard(world, shared, 10, scores={**FULL, "risk": 1, "client": None}, notes={"margin": "dünn", "risk": " "})
     await scorecard(world, shared, 11, **bid)
     await scorecard(world, shared, 12, **bid)
@@ -128,7 +131,7 @@ def outcomes(body: dict[str, Any]) -> bool:
 EMPTY: list[Case] = []
 CASES = [
     Case("the ledger of a project", LEDGER + "{shared}", check=outcomes),
-    Case("a project with one card", LEDGER + "{own}", who="lead", check=lambda body: len(body["rows"]) == 1),
+    Case("a project with two cards", LEDGER + "{own}", who="lead", check=lambda body: len(body["rows"]) == 2),
     Case("a card whose tender is gone", LEDGER + BROKEN, who="admin", expect=404),
     Case("the ledger of a foreign project", LEDGER + "{foreign}", who="stranger", expect=404),
 ]
@@ -136,7 +139,7 @@ CASES = [
 CARD = ROOT + "/scorecards/{card_id}"
 TENDERS = ROOT + "/tenders/{tender_id}/scorecard"
 CHANGE, DECIDE, ENDING = "PATCH " + CARD, "POST " + CARD + "/decision", "PUT " + CARD + "/outcome"
-RECORDS = {"GET " + TENDERS: True, CHANGE: True, DECIDE: True, ENDING: True}
+RECORDS = {"GET " + TENDERS: True, CHANGE: True, DECIDE: True, ENDING: "bid_card_id"}
 BASE = {
     "GET " + TENDERS: TENDERS.replace("{tender_id}", "{tender_id_shared}"),
     CHANGE: CARD.replace("{card_id}", "{card_id_shared}"),
@@ -145,6 +148,7 @@ BASE = {
 }
 BODY = {CHANGE: {"threshold": 70}, DECIDE: {"decision": "bid"}, ENDING: {"outcome": "lost", "note": "Preis"}}
 NOTHING_NEW = {"UPDATE oe_bid_no_bid_scorecard": 1, "INSERT oe_bid_no_bid_event": 1}
+TAKEN_BACK = NOTHING_NEW | {"UPDATE oe_bid_no_bid_scorecard": 2}
 ENTERED = NOTHING_NEW | {"INSERT oe_win_loss_entry": 1}
 
 
@@ -167,7 +171,8 @@ CASES += [
     Case("the card of a tender", TENDERS.replace("{tender_id}", "{tender_id_shared}")),
     Case("a card with gaps and a low rating", f"{ROOT}/tenders/{tender_of(10)}/scorecard"),
     Case("a card with its outcome", f"{ROOT}/tenders/{tender_of(12)}/scorecard", headers={"Accept-Language": "de"}),
-    Case("the first opening of a card", f"{ROOT}/tenders/{tender_of(20)}/scorecard", by="python"),
+    # Python is asked first and makes the card, so Rust finds it.
+    Case("the first opening of a card", f"{ROOT}/tenders/{tender_of(20)}/scorecard"),
     change("everything", 1, {
         "weights": {"margin": 30, "client": 15}, "scores": {"risk": 1, "client": None},
         "notes": {"risk": " knapp ", "client": "neu"}, "threshold": 75, "version": 3,
@@ -181,9 +186,9 @@ CASES += [
     change("a weight too high", 1, {"weights": {"client": 101}}, expect=422, by="python"),
     change("an unknown criterion", 1, {"notes": {"weather": "x"}}, expect=422, by="python"),
     decide("to bid", 1, {"decision": "bid", "version": 3}),
-    decide("against the score with a reason", 1, {"decision": "no_bid", "reason": " keine Leute "}),
+    decide("against the score with a reason", 1, {"decision": "no_bid", "reason": " keine Leute "}, leaves=TAKEN_BACK),
     decide("that drops an outcome", 12, {"decision": "no_bid", "reason": "zurück"},
-           leaves=NOTHING_NEW | {"UPDATE oe_win_loss_entry": 1}),  # fmt: skip
+           leaves=TAKEN_BACK | {"UPDATE oe_win_loss_entry": 1}),  # fmt: skip
     decide("changed with no entry", 11, {"decision": "bid"}),
     decide("against the score without a reason", 1, {"decision": "no_bid"}, expect=409, by="python"),
     decide("with a gap", 10, {"decision": "bid"}, expect=409, by="python"),
