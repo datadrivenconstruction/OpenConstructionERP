@@ -1,6 +1,8 @@
-//! Saved views of the issue list and the answers guests left on shared issues.
+//! The issues of a project out of every module, saved views of that list and the answers guests left.
 
+mod register;
 mod shares;
+mod sources;
 mod write;
 
 use http::Method;
@@ -23,6 +25,9 @@ pub fn module() -> Module {
     };
     let (view, answer) = (of_record("issues.views.write"), of_record("issues.respond_ack"));
     Module::new("issues")
+        .get("list_issues", "/api/v1/issues/", read, State::On, register::list)
+        .get("issue_kpis", "/api/v1/issues/kpis/", read, State::On, register::kpis)
+        .get("issue_checks", "/api/v1/issues/checks/", read, State::On, register::checks)
         .get("list_views", "/api/v1/issues/views/", read, State::On, list_views)
         .get("list_guest_responses", "/api/v1/issues/guest-responses/", read, State::On, list_guest_responses)
         .write_body("create_view", Method::POST, "/api/v1/issues/views/", new, State::On, write::create)
