@@ -1,9 +1,11 @@
 //! Teams: the teams of a project, their members, the records kept to a team and who can open them.
 //!
-//! The roster's writes and the validation run stay in Python, and so does every answer of a demo
-//! install that would mask a person.
+//! Changing and removing a line of the roster and the validation run stay in Python, and so does
+//! every answer of a demo install that would mask a person.
 
+mod entry;
 mod roster;
+mod write;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -11,12 +13,13 @@ use http::StatusCode;
 use oe_core::{Access, Ctx, Module, Outcome, Principal, Refusal, Reply, Rule, State, Stop, ask, moment, projects};
 use serde::Serialize;
 use serde_json::{Value, json};
+use sqlx::PgConnection;
 
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: None, rule: Rule::Shared };
     let by_team = Access::NoProject { permission: None, reason: "the handler checks the project the team belongs to" };
-    Module::new("teams")
+    let module = Module::new("teams")
         .shipped("get_roster_vocabulary", "/api/v1/teams/roster/vocabulary/", Access::SignedIn)
         .shipped("get_roster_vocabulary_bare", "/api/v1/teams/roster/vocabulary", Access::SignedIn)
         .shipped("list_entity_types", "/api/v1/teams/entity-types/", Access::SignedIn)
@@ -68,7 +71,8 @@ pub fn module() -> Module {
             of_project,
             State::On,
             roster::candidates,
-        )
+        );
+    entry::routes(write::routes(module))
 }
 
 const STATE: &str = "/api/v1/teams/project/{project_id}/visibility/{entity_type}/{entity_id}";
@@ -103,33 +107,48 @@ const ENFORCED: &str = "interface";
 
 /// One team per row with its memberships, as the JSON Python answers with. The flag says whether
 /// Python would accept the stored names and metadata.
-const TEAMS: &str = concat!(
-    "SELECT json_build_object('id', t.id, 'project_id', t.project_id, 'name', t.name, ",
-    "'name_translations', t.name_translations, ",
-    "'description', CASE WHEN json_typeof((t.metadata::json) -> 'description') = 'string' ",
-    "THEN t.metadata::json ->> 'description' ELSE '' END, ",
-    "'kind', CASE WHEN json_typeof((t.metadata::json) -> 'kind') = 'string' AND t.metadata::json ->> 'kind' IN ",
-    "('internal', 'client', 'subcontractor', 'consultant', 'supplier', 'authority') ",
-    "THEN t.metadata::json ->> 'kind' ELSE 'internal' END, ",
-    "'sort_order', t.sort_order, 'is_default', t.is_default, 'is_active', t.is_active, 'metadata', t.metadata, ",
-    "'memberships', coalesce((SELECT json_agg(json_build_object('id', m.id, 'team_id', m.team_id, ",
-    "'user_id', m.user_id, 'role', m.role, 'email', '', 'full_name', '', 'is_active', true, 'created_at', ",
-    moment!("m.created_at"),
-    ")) FROM oe_teams_membership m WHERE m.team_id = t.id), '[]'::json), ",
-    "'member_count', (SELECT count(*) FROM oe_teams_membership m WHERE m.team_id = t.id), ",
-    "'restricted_record_count', (SELECT count(*) FROM oe_teams_visibility v WHERE v.team_id = t.id), ",
-    "'created_at', ",
-    moment!("t.created_at"),
-    ", 'updated_at', ",
-    moment!("t.updated_at"),
-    ")::text, ",
-    "coalesce(json_typeof(t.metadata::json) = 'object', false) AND CASE ",
-    "WHEN t.name_translations IS NULL OR json_typeof(t.name_translations::json) = 'null' THEN true ",
-    "WHEN json_typeof(t.name_translations::json) = 'object' THEN NOT EXISTS ",
-    "(SELECT 1 FROM json_each(t.name_translations::json) e WHERE json_typeof(e.value) <> 'string') ",
-    "ELSE false END ",
-    "FROM oe_teams_team t WHERE t.project_id = $1 AND (t.is_active OR $2) ORDER BY t.sort_order, t.name"
-);
+macro_rules! teams {
+    ($which:literal) => {
+        concat!(
+            "SELECT json_build_object('id', t.id, 'project_id', t.project_id, 'name', t.name, ",
+            "'name_translations', t.name_translations, ",
+            "'description', CASE WHEN json_typeof((t.metadata::json) -> 'description') = 'string' ",
+            "THEN t.metadata::json ->> 'description' ELSE '' END, ",
+            "'kind', CASE WHEN json_typeof((t.metadata::json) -> 'kind') = 'string' AND t.metadata::json ->> 'kind' IN ",
+            "('internal', 'client', 'subcontractor', 'consultant', 'supplier', 'authority') ",
+            "THEN t.metadata::json ->> 'kind' ELSE 'internal' END, ",
+            "'sort_order', t.sort_order, 'is_default', t.is_default, 'is_active', t.is_active, 'metadata', t.metadata, ",
+            "'memberships', coalesce((SELECT json_agg(json_build_object('id', m.id, 'team_id', m.team_id, ",
+            "'user_id', m.user_id, 'role', m.role, 'email', '', 'full_name', '', 'is_active', true, 'created_at', ",
+            moment!("m.created_at"),
+            ")) FROM oe_teams_membership m WHERE m.team_id = t.id), '[]'::json), ",
+            "'member_count', (SELECT count(*) FROM oe_teams_membership m WHERE m.team_id = t.id), ",
+            "'restricted_record_count', (SELECT count(*) FROM oe_teams_visibility v WHERE v.team_id = t.id), ",
+            "'created_at', ",
+            moment!("t.created_at"),
+            ", 'updated_at', ",
+            moment!("t.updated_at"),
+            ")::text, ",
+            "coalesce(json_typeof(t.metadata::json) = 'object', false) AND CASE ",
+            "WHEN t.name_translations IS NULL OR json_typeof(t.name_translations::json) = 'null' THEN true ",
+            "WHEN json_typeof(t.name_translations::json) = 'object' THEN NOT EXISTS ",
+            "(SELECT 1 FROM json_each(t.name_translations::json) e WHERE json_typeof(e.value) <> 'string') ",
+            "ELSE false END ",
+            "FROM oe_teams_team t WHERE ",
+            $which
+        )
+    };
+}
+
+const TEAMS: &str = teams!("t.project_id = $1 AND (t.is_active OR $2) ORDER BY t.sort_order, t.name");
+/// The same for one team by its id.
+const TEAM: &str = teams!("t.id = $1");
+
+/// A row of [`TEAMS`], if Python would accept what it holds.
+fn team_read(body: &str, sound: bool) -> Result<Value, Stop> {
+    let read = sound.then(|| serde_json::from_str::<Value>(body).ok()).flatten();
+    read.ok_or(Stop::Forward("a team that Python reads its own way"))
+}
 
 async fn list(ctx: Ctx, _user: Principal) -> Outcome {
     let rows: Vec<(String, bool)> = sqlx::query_as(TEAMS)
@@ -137,13 +156,7 @@ async fn list(ctx: Ctx, _user: Principal) -> Outcome {
         .bind(ask::flag(&ctx, "include_inactive")?.unwrap_or(false))
         .fetch_all(&ctx.pool)
         .await?;
-    let teams = rows
-        .into_iter()
-        .map(|(body, sound)| {
-            let read = sound.then(|| serde_json::from_str::<Value>(&body).ok()).flatten();
-            read.ok_or(Stop::Forward("a team that Python reads its own way"))
-        })
-        .collect::<Result<Vec<_>, Stop>>()?;
+    let teams = rows.iter().map(|(body, sound)| team_read(body, *sound)).collect::<Result<Vec<_>, Stop>>()?;
     Reply::json(&teams)
 }
 
@@ -233,6 +246,18 @@ async fn state(ctx: Ctx, user: Principal) -> Outcome {
     if !KINDS.contains(&kind) || entity.contains('\0') {
         return Err(Stop::Forward("Python words the refusal of an unknown record kind"));
     }
+    let mut db = ctx.pool.acquire().await?;
+    Reply::json(&state_of(&mut db, &user, project, kind, entity).await?)
+}
+
+/// Who can open one record, as Python describes it.
+async fn state_of(
+    db: &mut PgConnection,
+    user: &Principal,
+    project: &str,
+    kind: &str,
+    entity: &str,
+) -> Result<Value, Stop> {
     let restricted: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM oe_teams_visibility v JOIN oe_teams_team t ON t.id = v.team_id \
          WHERE t.project_id = $1 AND v.entity_type = $2 AND v.entity_id = $3",
@@ -240,7 +265,7 @@ async fn state(ctx: Ctx, user: Principal) -> Outcome {
     .bind(project)
     .bind(kind)
     .bind(entity)
-    .fetch_one(&ctx.pool)
+    .fetch_one(&mut *db)
     .await?;
     let restricted = restricted > 0;
     let mut teams: Vec<Holding> = sqlx::query_as(
@@ -256,20 +281,20 @@ async fn state(ctx: Ctx, user: Principal) -> Outcome {
     .bind(project)
     .bind(kind)
     .bind(entity)
-    .fetch_all(&ctx.pool)
+    .fetch_all(&mut *db)
     .await?;
     teams.sort_by(|a, b| (a.sort_order, &a.name).cmp(&(b.sort_order, &b.name)));
     let held: Vec<&str> = teams.iter().map(|team| team.id.as_str()).collect();
     let viewers: i64 =
         sqlx::query_scalar("SELECT count(DISTINCT user_id) FROM oe_teams_membership WHERE team_id = ANY($1)")
             .bind(&held)
-            .fetch_one(&ctx.pool)
+            .fetch_one(&mut *db)
             .await?;
     let owner_or_admin: bool = user.is_admin()
         || sqlx::query_scalar("SELECT coalesce(owner_id::text = $2, false) FROM oe_projects_project WHERE id = $1")
             .bind(project)
             .bind(&user.id)
-            .fetch_optional(&ctx.pool)
+            .fetch_optional(&mut *db)
             .await?
             .unwrap_or(false);
     let own: bool = sqlx::query_scalar(
@@ -277,7 +302,7 @@ async fn state(ctx: Ctx, user: Principal) -> Outcome {
     )
     .bind(&user.id)
     .bind(&held)
-    .fetch_one(&ctx.pool)
+    .fetch_one(&mut *db)
     .await?;
     let can_see = !restricted || owner_or_admin || own;
     let teams = teams
@@ -292,7 +317,7 @@ async fn state(ctx: Ctx, user: Principal) -> Outcome {
             })
         })
         .collect::<Result<Vec<_>, Stop>>()?;
-    Reply::json(&json!({
+    Ok(json!({
         "entity_type": kind,
         "entity_id": entity,
         "project_id": project,
