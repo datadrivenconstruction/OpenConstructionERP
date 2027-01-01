@@ -68,7 +68,16 @@ pub fn module() -> Module {
         .get("get_clock_consent", "/api/v1/field-time/clock/consent/", of_project, State::On, clock_consent)
         .get("list_clock_events", "/api/v1/field-time/clock/events/", of_project, State::On, clock_events)
         .get("list_profiles", "/api/v1/field-time/payroll-export/profiles/", export, State::On, profiles)
-        .get("preview", "/api/v1/field-time/payroll-export/preview/", export, State::On, preview::preview)
+        .get(
+            "preview",
+            "/api/v1/field-time/payroll-export/preview/",
+            Access::NoProject {
+                permission: Some("field_time.export_payroll"),
+                reason: "the handler checks every project of the query",
+            },
+            State::On,
+            preview::preview,
+        )
         .reading(preview::query)
         .get("list_runs", "/api/v1/field-time/payroll-export/runs/", export, State::On, runs)
         .write_body(
@@ -328,7 +337,12 @@ struct Sheet {
 
 /// The step a project rounds its hours to, or nothing for none.
 fn increment(metadata: &Record) -> Result<Option<Num>, Stop> {
-    let read = match metadata.get("hours_rounding_increment") {
+    positive(metadata, "hours_rounding_increment")
+}
+
+/// A number above zero in the metadata of a timesheet. Anything else counts as not set.
+fn positive(metadata: &Record, key: &str) -> Result<Option<Num>, Stop> {
+    let read = match metadata.get(key) {
         Some(Value::String(text)) => Num::read(text)?,
         Some(Value::Number(number)) => Num::read(&number.to_string())?,
         _ => None,
@@ -352,6 +366,27 @@ fn rollup(lines: &[Line], step: Option<Num>) -> Result<(Num, Num), Stop> {
         }
     }
     Ok((labour.round_even(2)?, plant.round_even(2)?))
+}
+
+/// What the workers of a day did above the threshold. A worker on several sheets works one day.
+fn daily_overtime(lines: &[Line], threshold: Num) -> Result<Num, Stop> {
+    let mut workers: std::collections::BTreeMap<&str, Num> = std::collections::BTreeMap::new();
+    for line in lines {
+        let Some(worker) = &line.resource_id else { continue };
+        let hours = Num::read(&line.hours)?.ok_or(Stop::Forward("hours that are no number"))?;
+        let total = workers.entry(worker.0.as_str()).or_insert(Num::ZERO);
+        if hours.is_positive() {
+            *total = total.plus(hours)?;
+        }
+    }
+    let mut over = Num::ZERO;
+    for total in workers.values() {
+        let above = total.round_even(2)?.minus(threshold)?;
+        if above.is_positive() {
+            over = over.plus(above)?;
+        }
+    }
+    over.round_even(2)
 }
 
 async fn answered(db: &mut PgConnection, rows: Vec<SheetRow>) -> Result<Vec<Sheet>, Stop> {
@@ -446,7 +481,7 @@ struct Totals {
 }
 
 /// Approved sheets count, and a correction does not count again.
-const APPROVED: &str = "SELECT s.id, s.metadata::text AS metadata FROM oe_field_time_timesheet s \
+const APPROVED: &str = "SELECT s.id, s.date::text, s.metadata::text AS metadata FROM oe_field_time_timesheet s \
      WHERE s.project_id = $1 AND s.status = 'approved' AND s.reverses_id IS NULL";
 
 async fn summary(ctx: Ctx, _: Principal) -> Outcome {
@@ -460,30 +495,43 @@ async fn summary(ctx: Ctx, _: Principal) -> Outcome {
     .map_err(failed)?
     .into_iter()
     .collect();
-    let sheets: Vec<(String, Stored<Record>)> =
+    let sheets: Vec<(String, String, Stored<Record>)> =
         sqlx::query_as(APPROVED).bind(project).fetch_all(&ctx.pool).await.map_err(failed)?;
-    let ids: Vec<&str> = sheets.iter().map(|(id, _)| id.as_str()).collect();
+    let ids: Vec<&str> = sheets.iter().map(|(id, ..)| id.as_str()).collect();
     let lines: Vec<Line> = sqlx::query_as(LINES).bind(&ids).fetch_all(&ctx.pool).await.map_err(failed)?;
     let mut of: std::collections::HashMap<String, Vec<Line>> = std::collections::HashMap::new();
     for line in lines {
         of.entry(line.timesheet_id.0.clone()).or_default().push(line);
     }
     let (mut labour, mut plant) = (Num::ZERO, Num::ZERO);
-    for (id, metadata) in &sheets {
-        if metadata.0.get("overtime_daily_threshold").is_some_and(|value| !value.is_null()) {
-            return Err(Stop::Forward("overtime is counted per worker and day by Python"));
-        }
+    let mut days: Vec<(&str, Num, Vec<Line>)> = Vec::new();
+    for (id, day, metadata) in &sheets {
         let lines = of.remove(id).unwrap_or_default();
         let (of_labour, of_plant) = rollup(&lines, increment(&metadata.0)?)?;
         labour = labour.plus(of_labour)?;
         plant = plant.plus(of_plant)?;
+        let Some(threshold) = positive(&metadata.0, "overtime_daily_threshold")? else { continue };
+        let mut known = None;
+        for (at, (other, most, _)) in days.iter().enumerate() {
+            if *other == day.as_str() && most.compare(threshold)?.is_eq() {
+                known = Some(at);
+            }
+        }
+        match known {
+            Some(at) => days[at].2.extend(lines),
+            None => days.push((day.as_str(), threshold, lines)),
+        }
+    }
+    let mut overtime = Num::ZERO;
+    for (_, threshold, lines) in &days {
+        overtime = overtime.plus(daily_overtime(lines, *threshold)?)?;
     }
     Reply::json(&Totals {
         total: by_status.values().sum(),
         by_status,
         labour_hours: labour.round_even(2)?.to_string(),
         plant_hours: plant.round_even(2)?.to_string(),
-        overtime_hours: Num::ZERO.round_even(2)?.to_string(),
+        overtime_hours: overtime.round_even(2)?.to_string(),
     })
 }
 
