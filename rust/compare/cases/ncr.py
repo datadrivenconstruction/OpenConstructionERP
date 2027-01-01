@@ -14,6 +14,7 @@ ID = "7c2e0000-0000-4000-8000-00000000000{}"
 FULL, FOREIGN, FRACTION, ZERO = (ID.format(i) for i in range(4))
 UNKNOWN = ID.format(9)
 PLACE = "7c2e1111-0000-4000-8000-000000000001"
+SPOT = "7c2e1111-0000-4000-8000-000000000011"
 
 _MANY = """
     INSERT INTO oe_ncr_ncr (id, created_at, updated_at, project_id, ncr_number, title, description, ncr_type, severity,
@@ -117,6 +118,7 @@ async def seed(world: World) -> None:
     for project in ("foreign", "own", "company", "archived"):
         world.objects[f"open_{project}"] = await ncr(980, project, **fixed)
     world.objects["open_shared"] = world.objects["fixed"]
+    await world.fill("oe_locations_location", id=SPOT, project_id=world.projects["own"], code="N-1")
 
 
 def titles(*wanted: str):  # noqa: ANN201
@@ -232,11 +234,11 @@ EVERY = {
     "file_version_id": None,
     "due_date": "2999-01-31",
     "metadata": {"z": 1, "a": {"y": None}},
-    "location_id": PLACE,
 }
 NOTHING = {name: None for name in ("root_cause", "preventive_action", "schedule_impact_days", "due_date")}
 CASES += [
-    edit("every field", "{fixed}", EVERY, who="lead", leaves=MOVED),
+    edit("every field", "{fixed}", EVERY, leaves=MOVED),
+    edit("a place", "{open_own}", {"location_id": SPOT}, who="lead", leaves=EDITED),
     edit("nulls", "{free}", NOTHING, leaves=EDITED),
     edit("no field", "{fixed}", {}, leaves={}),
     edit("the same title", "{fixed}", {"title": "ncr 970"}, leaves=EDITED),
