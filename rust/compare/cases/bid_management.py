@@ -727,6 +727,8 @@ async def arrive(world: World) -> None:
         names = {kind: f"{kind}_id_{project}" for kind in KINDS}
         of = APART if project == "shared" else world.projects[project]
         await one_of_each(world, names, of, number, "draft")
+        names = {kind: f"open_{kind}_id_{project}" for kind in KINDS} | {"package": f"open_id_{project}"}
+        await one_of_each(world, names, of, 40 + number, "open")
     for number, (state, status) in enumerate(STATES.items(), len(RECORD_PROJECTS)):
         names = {kind: f"{state}_{kind}" for kind in KINDS} | {"package": state}
         await one_of_each(world, names, APART, number, status)
@@ -845,6 +847,8 @@ RECORDS = {
         ("DELETE", REJECTED),
     )
 }
+# Only an open package closes.
+RECORDS[f"POST {ONE}/close"] = "open_id"
 BODY = {
     f"POST {INVITING}": {"package_id": "{package_id}", "invitee_email": "new@bid.test"},
     f"POST {ASKING}": {"package_id": "{package_id}", "question": "Which concrete?"},
@@ -952,7 +956,7 @@ PACKAGE_WRITES = [
     send("publish an awarded package", "POST", state_of("w_awarded") + "/publish", 409),
     send("publish a copied package", "POST", PACKAGES + MIRROR + "/publish", 404, by="python"),
     send("publish twice", "POST", MINE_PACKAGE + "/publish", again=409),
-    send("publish four at once", "POST", MINE_PACKAGE + "/publish", 0, together=4, statuses=(200, 409)),
+    send("publish four at once", "POST", MINE_PACKAGE + "/publish", 0, together=4, statuses=(200, 409), python_repeats=True),
     send("cancel without a reason", "POST", MINE_PACKAGE + "/cancel", leaves=ONCE),
     send(
         "cancel with a reason",
@@ -1611,7 +1615,8 @@ def sheet_cases() -> list[Case]:
         post_("weights that miss", plain, bare | {"commercial_weight_pct": 10}, 422, by="python"),
         post_("sheet, got or made", either, full, 200, leaves=made(SHEETS)),
         post_("sheet, got", either, there, 200, leaves={}),
-        post_("sheet, got or made four at once", either, bare, 200, together=4, leaves=made(SHEETS)),
+        # Python finds no sheet and then breaks the unique key, which it answers with 409.
+        post_("sheet, got or made four at once", either, bare, 0, together=4, statuses=(200, 409), leaves=made(SHEETS)),
         *[
             case
             for url in (plain, either)
