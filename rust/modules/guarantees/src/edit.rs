@@ -296,7 +296,7 @@ fn published(name: &'static str, guarantee: &str, row: &Record, extra: (&str, Va
     }
     Events::Send(vec![Event {
         name,
-        source_module: "guarantees",
+        source_module: "oe_guarantees",
         object: format!("guarantee:{guarantee}"),
         data: Value::Object(data),
     }])

@@ -22,7 +22,8 @@ const MOST_POINTS: usize = 500;
 
 pub(crate) fn declare(module: Module) -> Module {
     let read = Some("photos.read");
-    let edit = Some("photos.edit");
+    let edit = Some("photos.walks.edit");
+    let remove = Some("photos.walks.delete");
     let record = |permission| Access::NoProject { permission, reason: "the handler checks the project of the walk" };
     let listed = Access::Project { permission: read, rule: Rule::Shared };
     let in_project = Access::ProjectInBody { permission: edit, rule: Rule::Shared };
@@ -39,7 +40,7 @@ pub(crate) fn declare(module: Module) -> Module {
         )
         .write_body("create_walk", Method::POST, "/api/v1/photos/walks/", in_project, State::On, create_walk)
         .write_body("patch_walk", Method::PATCH, "/api/v1/photos/walks/{walk_id}/", record(edit), State::On, patch_walk)
-        .write("delete_walk", Method::DELETE, "/api/v1/photos/walks/{walk_id}/", record(edit), State::On, delete_walk)
+        .write("delete_walk", Method::DELETE, "/api/v1/photos/walks/{walk_id}/", record(remove), State::On, delete_walk)
         .write(
             "complete_walk",
             Method::POST,
