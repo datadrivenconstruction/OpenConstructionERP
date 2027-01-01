@@ -622,11 +622,11 @@ pub async fn list(ctx: Ctx, user: Principal) -> Outcome {
         })
         .collect();
     let stale = items.iter().filter(|item| item.staleness.as_ref().is_some_and(|found| found.is_stale)).count();
-    let source = |(source, status, truncated): &Came| Source {
-        source: *source,
-        status: *status,
-        count: found.issues.iter().filter(|issue| issue.source == *source).count(),
-        truncated: *truncated,
+    let source = |&(source, status, truncated): &Came| Source {
+        source,
+        status,
+        count: found.issues.iter().filter(|issue| issue.source == source).count(),
+        truncated,
     };
     Reply::json(&List {
         items,
