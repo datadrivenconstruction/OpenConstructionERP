@@ -92,7 +92,7 @@ async def seed(world: World) -> None:
         return await requirement(project)
 
     async def requirement(project: str) -> str:
-        fields = {"permit_type_code": "building", "title": "", "applicable": True, "applicability_rationale": ""}
+        fields = {"permit_type_code": "building_permit", "title": "", "applicable": True, "applicability_rationale": ""}
         fields |= {"applicant_role": "owner", "applicant_source": "catalogue", "applicant_rationale": ""}
         fields |= {"applicant_party": "", "clock_variant": "", "governance_area_code": "", "conflict_accepted": False}
         return await add("oe_permits_requirement", project, **fields, proposed_from_route="", sort_order=0)
@@ -275,8 +275,14 @@ async def seed(world: World) -> None:
         world.objects[f"draft_id_{project}"] = draft_of
         world.objects[f"assignee_{project}"] = world.people["admin"]
         world.objects[f"free_id_{project}"] = await requirement(project)
+        about = {"application_id": filed[f"decided_{project}"], "outcome": "granted", "conditions_pending": True}
+        world.objects[f"follows_id_{project}"] = await world.fill(
+            "oe_permits_decision", project_id=world.projects[project], **about, revision=1, scope_activity_ids="[]"
+        )
         paused = {"start_notified_at": date(2026, 2, 1), "paused_since": date(2026, 3, 1)}
         world.objects[f"rest_id_{project}"] = await permit(project, await requirement(project), **paused)
+        works = {"start_notified_at": date(2026, 2, 1)}
+        world.objects[f"works_id_{project}"] = await permit(project, await requirement(project), **works)
     world.objects |= {"before_id": await requirement("shared"), "busy_id": building}
     world.objects["waits_id"] = await requirement("shared")
     edge = {"requirement_id": world.objects["waits_id"], "depends_on_id": world.objects["before_id"]}
@@ -460,7 +466,7 @@ CASES += [
 
 REGISTER = SHARED + "permits"
 CASES += [
-    Case("permits", REGISTER + "?today=2026-01-01", check=lambda body: body["total"] == 5),
+    Case("permits", REGISTER + "?today=2026-01-01", check=lambda body: body["total"] == 6),
     Case("permits today", REGISTER),
     Case("permits, viewer", REGISTER + "?today=2026-01-01", who="viewer"),
     Case("permits, manager", REGISTER + "?today=2026-01-01", who="manager"),
@@ -1044,4 +1050,319 @@ CASES += [
     sweep("overdue without stage gates", SHARED, "manager", check=swept(notified=5, unescalated=5)),
     sweep("overdue, no right", SHARED, "ann", 403),
     sweep("overdue, stranger", SHARED, "stranger", 404),
+]
+
+
+# ── what reads the types of the catalogue ──────────────────────────────
+
+REQUIRED = API + "{project_id}/requirements"
+RECORDS |= {
+    "PATCH " + REQUIRED + "/{requirement_id}": REQUIRED + "/{free_id}",
+    "POST " + FILED + "{application_id}/clock-events": FILED + "{filed_submitted}/clock-events",
+    "POST " + OF_PERMIT + "interruption": API + "{project_id}/permits/{works_id}/interruption",
+    "POST " + API + "{project_id}/decisions/{decision_id}/complete-register": API
+    + "{project_id}/decisions/{follows_id}/complete-register",
+}
+BODY |= {
+    "PATCH " + REQUIRED + "/{requirement_id}": {"title": "Bauantrag"},
+    "POST " + API + "{project_id}/applications": {"requirement_id": "{free_id}"},
+    "POST " + FILED + "{application_id}/clock-events": {"kind": "stop", "at": "2026-03-02"},
+    "POST " + OF_PERMIT + "interruption": {"on_date": "2026-03-02"},
+}
+NEEDS = SHARED + "requirements"
+
+
+def typed(catalogue: str, code: str, then: Any = None) -> Any:
+    """The roadmap of "shared" on another catalogue, with its first requirement and permit of this type."""
+
+    async def change(world: World) -> None:
+        project = world.projects["shared"]
+        await world.db.execute(
+            "UPDATE oe_permits_roadmap SET catalogue_id = $2 WHERE project_id = $1", project, catalogue
+        )
+        for table, key in (("requirement", "busy_id"), ("permit", "permit_id_shared")):
+            sql = f"UPDATE oe_permits_{table} SET permit_type_code = $2 WHERE id = $1"
+            await world.db.execute(sql, world.objects[key], code)
+        if then is not None:
+            await then(world)
+
+    return change
+
+
+def needed(name: str, body: Any, expect: int = 200, which: str = "{free_id_shared}", **more: Any) -> Case:
+    return write(name, "requirements/" + which, body, expect, method="PATCH", **more)
+
+
+def answers(key: str) -> Any:
+    """The requirement that nobody has filed for belongs to this person."""
+
+    async def change(world: World) -> None:
+        sql = "UPDATE oe_permits_requirement SET responsible_user_id = $2 WHERE id = $1"
+        await world.db.execute(sql, world.objects["free_id_shared"], world.people[key])
+
+    return change
+
+
+async def done(world: World) -> None:
+    """The applications of the first requirement are through, and its permit is in force."""
+    sql = "UPDATE oe_permits_application SET status = 'decided' WHERE requirement_id = $1"
+    await world.db.execute(sql, world.objects["busy_id"])
+    await world.db.execute("DELETE FROM oe_permits_decision WHERE id = $1", world.objects["follows_id_shared"])
+    newest = await world.db.fetchval(
+        "SELECT id FROM oe_permits_application WHERE requirement_id = $1 ORDER BY attempt DESC LIMIT 1",
+        world.objects["busy_id"],
+    )
+    about = {"application_id": newest, "outcome": "granted", "revision": 1, "scope_activity_ids": "[]"}
+    await world.fill("oe_permits_decision", project_id=world.projects["shared"], **about)
+
+
+def ticked(*kinds: str) -> Any:
+    async def change(world: World) -> None:
+        about = {"project_id": world.projects["shared"], "application_id": world.objects["filed_submitted_shared"]}
+        for number, kind in enumerate(kinds, 1):
+            await world.fill("oe_permits_clock_event", **about, kind=kind, event_date=date(2026, 2, number))
+
+    return change
+
+
+def tick(name: str, kind: str, expect: int = 201, which: str = "{filed_submitted_shared}", **more: Any) -> Case:
+    body = {"kind": kind, "at": "2026-03-02"} | more.pop("body", {})
+    return write(name, "applications/" + which + "/clock-events", body, expect, **more)
+
+
+def apply(name: str, body: Any, expect: int = 201, **more: Any) -> Case:
+    return write(name, "applications", body, expect, **more)
+
+
+def follows(outcome: str, scope: str = "full", purposes: tuple[str, ...] = ()) -> Any:
+    """The decision whose conditions follow has a permit with these conditions."""
+
+    async def change(world: World) -> None:
+        key, project = world.objects["follows_id_shared"], world.projects["shared"]
+        await world.db.execute("UPDATE oe_permits_decision SET outcome = $2 WHERE id = $1", key, outcome)
+        about = {"project_id": project, "requirement_id": world.objects["busy_id"], "decision_id": key}
+        about |= {"application_id": world.objects["filed_decided_shared"], "status": "in_force", "scope": scope}
+        permit = await world.fill("oe_permits_permit", **about, permit_type_code="building_permit")
+        for number, purpose in enumerate(purposes):
+            row = {"number": str(number), "kind": "obligation", "purpose": purpose, "status": "open"}
+            await world.fill("oe_permits_condition", project_id=project, permit_id=permit, **row, confirmed=True)
+
+    return change
+
+
+def complete(name: str, expect: int = 200, which: str = "{follows_id_shared}", **more: Any) -> Case:
+    return write(name, "decisions/" + which + "/complete-register", None, expect, **more)
+
+
+EXTENDED = {"period": 2, "unit": "months", "reason": "Nachbarn"}
+NEW_ONE = {"INSERT oe_permits_application": 1} | LOGGED
+STOP = ON_PERMIT + "interruption"
+CASES += [
+    Case("requirements", NEEDS, check=lambda b: b["total"] == len(b["items"]) > 4 and b["items"][0]["can"]["edit"]),
+    Case("requirements, manager", NEEDS, who="manager"),
+    Case("requirements, viewer", NEEDS, who="viewer"),
+    Case(
+        "requirements with a grant",
+        NEEDS,
+        who="manager",
+        before=typed("de", "baugenehmigung", done),
+        check=lambda b: "granted" in [row["state"] for row in b["items"]],
+    ),
+    Case("requirements of a category", NEEDS + "?category=building", before=typed("de", "baugenehmigung")),
+    Case("requirements of no category", NEEDS + "?category=", check=lambda b: b["total"] > 4),
+    Case("requirements of an unknown category", NEEDS + "?category=x", check=lambda b: b["items"] == []),
+    Case("requirements under stage gates", API + "{own}/requirements", who="lead"),
+    Case(
+        "requirements under a binding document",
+        API + "{own}/requirements",
+        who="lead",
+        before=document("binding", False, None),
+        check=lambda b: b["items"][0]["can"]["set_dependencies"]["change_request_required"],
+    ),
+    Case("requirements, stranger", NEEDS, who="stranger", expect=404),
+    needed(
+        "a requirement with more of it",
+        {
+            "title": " Bauantrag „Nord“ ",
+            "applicant_role": "designer",
+            "applicant_rationale": "Planer reicht ein",
+            "planned_submit_date": "2026-05-01",
+            "needed_by_date": None,
+            "responsible_user_id": "{assignee_shared}",
+            "governance_area_code": "scope",
+        },
+        check=lambda b: b["applicant_source"] == "override" and b["title"] == "Bauantrag „Nord“",
+        leaves={"UPDATE oe_permits_requirement": 1} | LOGGED,
+    ),
+    needed("a requirement with nothing new", {}, leaves=LOGGED),
+    needed("a requirement that does not apply", {"applicable": False, "applicability_rationale": "Bestand"}),
+    needed("a requirement that does not apply, without a reason", {"applicable": False}, 422, by="python"),
+    needed("a conflict accepted", {"conflict_accepted": True}),
+    needed("a requirement, whoever is responsible", {"title": "x"}, who="ann", before=answers("ann")),
+    needed("a requirement of somebody else", {"title": "x"}, 403, who="ann", by="python"),
+    needed(
+        "a conflict accepted by an editor",
+        {"conflict_accepted": True},
+        403,
+        who="ann",
+        before=answers("ann"),
+        by="python",
+    ),
+    needed("a requirement already filed", {"applicable": False}, 409, which="{busy_id}", by="python"),
+    needed("another applicant without a reason", {"applicant_role": "operator"}, 422, by="python"),
+    needed("a requirement with no activity", {"needed_by_activity_id": NOBODY}, 404, by="python"),
+    needed("a requirement with a stranger", {"responsible_user_id": NOBODY}, 422, by="python"),
+    needed(
+        "a requirement with a variant",
+        {"clock_variant": "major"},
+        which="{busy_id}",
+        before=typed("uk_england", "full_planning_permission"),
+    ),
+    needed(
+        "a requirement with no such variant",
+        {"clock_variant": "minor"},
+        422,
+        which="{busy_id}",
+        before=typed("uk_england", "full_planning_permission"),
+        by="python",
+    ),
+    needed("a requirement without a title", {"title": None}, 422, by="python"),
+    needed("no requirement", {}, 404, which=NOBODY, by="python"),
+    needed("a requirement, no right", {}, 403, who="viewer"),
+    apply("file", {"requirement_id": "{busy_id}"}, before=typed("de", "baugenehmigung", done), leaves=NEW_ONE),
+    apply(
+        "file while one is open",
+        {"requirement_id": "{busy_id}"},
+        409,
+        before=typed("de", "baugenehmigung"),
+        by="python",
+    ),
+    apply("file for a type that is none", {"requirement_id": "{busy_id}"}, 422, before=typed("de", "x"), by="python"),
+    apply(
+        "start early",
+        {"requirement_id": "{busy_id}", "kind": "early_start", "authority_name": " Amt ", "review_cycle_ids": [CYCLE]},
+        before=typed("de", "vorzeitiger_baubeginn"),
+        check=lambda b: b["kind"] == "early_start" and b["attempt"] == 1 and b["authority_name"] == "Amt",
+    ),
+    apply(
+        "start early on another type",
+        {"requirement_id": "{busy_id}", "kind": "early_start"},
+        422,
+        before=typed("de", "baugenehmigung"),
+        by="python",
+    ),
+    apply(
+        "extend the validity",
+        {
+            "requirement_id": "{busy_id}",
+            "kind": "extension_of_validity",
+            "parent_permit_id": "{permit_id_lapsed}",
+            "submission_id": PACKAGE,
+            "cde_container_id": PAPER,
+        },
+        before=typed("de", "baugenehmigung"),
+        check=lambda b: b["parent_permit_id"] is not None and b["submission_id"] == PACKAGE,
+    ),
+    apply(
+        "extend the validity of nothing",
+        {"requirement_id": "{busy_id}", "kind": "extension_of_validity"},
+        404,
+        before=typed("de", "baugenehmigung"),
+        by="python",
+    ),
+    apply(
+        "a variation",
+        {"requirement_id": "{busy_id}", "kind": "variation", "parent_permit_id": "{permit_id_shared}"},
+        before=typed("de", "baugenehmigung"),
+        by="python",
+    ),
+    apply("file for no requirement", {"requirement_id": NOBODY}, 404, by="python"),
+    apply("file for nothing", {}, 422, by="python"),
+    apply("file, no right", {"requirement_id": "{busy_id}"}, 403, who="viewer"),
+    tick("the clock stops", "stop", before=typed("de", "baugenehmigung"), check=lambda b: b["at"] == "2026-03-02"),
+    tick("the clock stops, with a reason", "stop", body={"reason": " Statik "}, before=typed("de", "baugenehmigung")),
+    tick("the clock stops twice", "stop", 422, before=typed("de", "baugenehmigung", ticked("stop")), by="python"),
+    tick("the clock goes on", "resume", before=typed("de", "baugenehmigung", ticked("stop"))),
+    tick(
+        "the clock goes on that never stopped",
+        "resume",
+        which="{filed_info_requested_shared}",
+        before=typed("de", "baugenehmigung"),
+        expect=422,
+        by="python",
+    ),
+    tick("the clock goes on that runs", "resume", 422, before=typed("de", "baugenehmigung"), by="python"),
+    tick(
+        "more time by agreement",
+        "extension_agreed",
+        body=EXTENDED,
+        before=typed("uk_england", "full_planning_permission"),
+        leaves={"INSERT oe_permits_clock_event": 1} | LOGGED,
+    ),
+    tick(
+        "more time by the authority",
+        "extension_by_authority",
+        body=EXTENDED,
+        before=typed("de", "bimschg_genehmigung"),
+    ),
+    tick(
+        "more time than the law gives",
+        "extension_by_authority",
+        422,
+        body=EXTENDED | {"period": 4},
+        before=typed("de", "bimschg_genehmigung"),
+        by="python",
+    ),
+    tick(
+        "more time by the authority twice",
+        "extension_by_authority",
+        422,
+        body=EXTENDED,
+        before=typed("de", "bimschg_genehmigung", ticked("extension_by_authority")),
+        by="python",
+    ),
+    tick(
+        "more time where none is given",
+        "extension_agreed",
+        422,
+        body=EXTENDED,
+        before=typed("de", "baugenehmigung"),
+        by="python",
+    ),
+    tick(
+        "a clock that does not run",
+        "stop",
+        409,
+        which="{filed_preparing_shared}",
+        before=typed("de", "baugenehmigung"),
+        by="python",
+    ),
+    tick("the clock stops some day", "stop", 422, body={"at": "2099-01-01"}, by="python"),
+    tick("the clock of no application", "stop", 404, which=NOBODY, by="python"),
+    tick("the clock, no right", "stop", 403, who="viewer"),
+    complete("the register is complete", check=lambda b: b["conditions_pending"] is False, again=409),
+    complete("the register of a permit", before=follows("granted_with_conditions", purposes=("",))),
+    complete("the register without a condition", 422, before=follows("granted_with_conditions"), by="python"),
+    complete("the register of an early start", before=follows("granted", "early_start", ("restoration",))),
+    complete(
+        "the register of an early start, no restoration", 422, before=follows("granted", "early_start"), by="python"
+    ),
+    complete("no decision", 404, which=NOBODY, by="python"),
+    complete("a decision of another project", 404, which="{follows_id_own}", by="python"),
+    complete("the register, no right", 403, who="ann"),
+    write(
+        "work stops",
+        STOP,
+        {"on_date": "2026-03-02"},
+        before=typed("de", "baugenehmigung", worked("2026-02-01")),
+        check=lambda b: b["paused_since"] == "2026-03-02" and b["valid_until"] == "2027-03-02",
+        leaves=ONCE | LOGGED,
+    ),
+    write(
+        "work stops, nothing lapses", STOP, {}, before=worked("2026-02-01"), check=lambda b: b["valid_until"] is None
+    ),
+    write("work stops before it began", STOP, {"on_date": "2026-01-31"}, 422, before=worked("2026-02-01"), by="python"),
+    write("work stops twice", STOP, {"on_date": "2026-03-02"}, 409, before=PAUSED, by="python"),
+    write("work stops that never began", STOP, {}, 409, before=worked(None), by="python"),
+    write("work stops, no right", STOP, {}, 403, who="viewer"),
 ]

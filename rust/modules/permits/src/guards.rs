@@ -249,6 +249,33 @@ pub fn roadmap(frame: Option<(&str, bool, bool)>, caller: &Caller) -> RoadmapCan
     }
 }
 
+#[derive(Serialize)]
+pub struct RequirementCan {
+    edit: Flag,
+    manage_fields: Flag,
+    delete: Structural,
+    set_dependencies: Structural,
+    create_application: Flag,
+    push_milestone: Flag,
+}
+
+/// `filed` tells of an application that is neither planned nor withdrawn.
+pub fn requirement(responsible: Option<&str>, filed: bool, binding: bool, caller: &Caller) -> RequirementCan {
+    let edits = || flag(&[caller.edits()]);
+    let own = caller.manage || responsible == Some(caller.id.as_str());
+    let own = if own { Ok(()) } else { no("not_requirement_owner") };
+    let free = if filed { no("requirement_has_applications") } else { Ok(()) };
+    let structural = |check| Structural { flag: flag(&[caller.manages(), check]), change_request_required: binding };
+    RequirementCan {
+        edit: flag(&[caller.edits(), own]),
+        manage_fields: flag(&[caller.manages()]),
+        delete: structural(free),
+        set_dependencies: structural(Ok(())),
+        create_application: edits(),
+        push_milestone: edits(),
+    }
+}
+
 /// What the rules read of a condition.
 pub struct Condition<'a> {
     pub status: &'a str,

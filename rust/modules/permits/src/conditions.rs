@@ -132,7 +132,7 @@ fn owned(ctx: &Ctx, user: &Principal, row: &Held) -> Result<(), Stop> {
 }
 
 /// Whoever is named as owner has access to the project.
-async fn member(ctx: &Ctx, project: &str, person: &str) -> Result<(), Stop> {
+pub(crate) async fn member(ctx: &Ctx, project: &str, person: &str) -> Result<(), Stop> {
     let role: Option<String> = sqlx::query_scalar("SELECT role FROM oe_users_user WHERE id = $1")
         .bind(person)
         .fetch_optional(&ctx.pool)
@@ -147,6 +147,10 @@ pub(crate) async fn linked(db: &mut PgConnection, kind: &str, id: &str, project:
         "cde_revision" => {
             "SELECT c.project_id::text FROM oe_cde_revision r JOIN oe_cde_container c ON c.id = r.container_id \
               WHERE r.id = $1"
+        }
+        "activity" => {
+            "SELECT s.project_id::text FROM oe_schedule_activity a JOIN oe_schedule_schedule s ON s.id = a.schedule_id \
+              WHERE a.id = $1"
         }
         "cde_container" => "SELECT project_id::text FROM oe_cde_container WHERE id = $1",
         "review_cycle" => "SELECT project_id::text FROM oe_review_authority_cycle WHERE id = $1",

@@ -27,7 +27,13 @@ async fn open(ctx: &Ctx, change: &mut Change) -> Result<(), Stop> {
     if status.is_none() || found.is_none() {
         return Err(REFUSED);
     }
-    let mut framed = status.as_deref() != Some("draft");
+    unframed(ctx, change, status.as_deref().unwrap_or_default()).await
+}
+
+/// `_structural_guard` of a roadmap in this status that nothing binds.
+pub(crate) async fn unframed(ctx: &Ctx, change: &mut Change, status: &str) -> Result<(), Stop> {
+    let project = ctx.project()?;
+    let mut framed = status != "draft";
     if let Some(model) = governance::catalogue(ctx).await?
         && let Some(host) = model.host("permits")
     {

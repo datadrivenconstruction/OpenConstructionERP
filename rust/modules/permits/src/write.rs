@@ -10,6 +10,8 @@ use serde_json::{Map, Value, json};
 use sqlx::FromRow;
 use time::{Date, Duration, OffsetDateTime};
 
+use crate::types::types;
+
 const TARGETS: [&str; 5] = ["suspended", "in_force", "revoked", "expired", "lapsed"];
 
 /// What a refusal of this write becomes: Python words it in the language of the reader.
@@ -177,6 +179,32 @@ pub async fn start(ctx: Ctx, _: Principal, asked: Start, mut change: Change) -> 
     permit.start_notified_at = Some(date.clone());
     permit.valid_until = None;
     noticed(change, &permit, "start_notified", &date)
+}
+
+/// `notify_interruption` of work that stops: the permit lapses after the period of the catalogue.
+pub async fn interrupt(ctx: Ctx, _: Principal, asked: Resumed, mut change: Change) -> Result<Written, Stop> {
+    let when = told(asked.0)?.unwrap_or_else(|| OffsetDateTime::now_utc().date());
+    let mut permit = in_force(&ctx, &mut change).await?;
+    let date = when.to_string();
+    if permit.paused_since.is_some() || permit.start_notified_at.as_ref().is_none_or(|started| date < *started) {
+        return Err(REFUSED);
+    }
+    let types = types(&ctx).await?.ok_or(REFUSED)?;
+    let validity = types.get(&permit.permit_type_code).and_then(|held| held.validity.as_ref());
+    let lapse = validity.and_then(|validity| validity.lapse_if_paused.as_ref());
+    let until = lapse.map(|period| period.after(when)).transpose()?;
+    sqlx::query(
+        "UPDATE oe_permits_permit SET paused_since = $1, valid_until = $2, updated_at = clock_timestamp() \
+          WHERE id = $3",
+    )
+    .bind(when)
+    .bind(until)
+    .bind(&permit.id.0)
+    .execute(change.db())
+    .await?;
+    permit.paused_since = Some(date.clone());
+    permit.valid_until = until.map(|day| day.to_string());
+    noticed(change, &permit, "work_interrupted", &date)
 }
 
 /// `notify_interruption` of work that goes on again.

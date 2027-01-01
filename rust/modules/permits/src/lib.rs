@@ -17,11 +17,14 @@ use time::{Date, OffsetDateTime};
 
 mod applications;
 mod conditions;
+mod filings;
 mod guards;
 mod own;
 mod register;
+mod requirement;
 mod requirements;
 mod schema;
+mod types;
 mod write;
 
 const READ: &str = "permits.read";
@@ -39,6 +42,13 @@ pub fn module() -> Module {
             applications,
         )
         .reading(|ctx| ask::id(ctx, "requirement_id").map(|_| ()))
+        .get(
+            "list_requirements",
+            "/api/v1/permits/projects/{project_id}/requirements",
+            project,
+            State::On,
+            requirement::list,
+        )
         .get("list_conditions", "/api/v1/permits/projects/{project_id}/conditions", project, State::On, conditions)
         .reading(|ctx| Asked::read(ctx).map(|_| ()))
         .get(
@@ -250,6 +260,46 @@ pub fn module() -> Module {
             conditions::PROJECT_MANAGE,
             State::On,
             applications::escalate,
+        )
+        .write_body(
+            "create_application",
+            Method::POST,
+            "/api/v1/permits/projects/{project_id}/applications",
+            conditions::PROJECT_EDIT,
+            State::On,
+            filings::create,
+        )
+        .write_body(
+            "add_clock_event",
+            Method::POST,
+            "/api/v1/permits/projects/{project_id}/applications/{application_id}/clock-events",
+            conditions::PROJECT_EDIT,
+            State::On,
+            filings::tick,
+        )
+        .write(
+            "complete_register",
+            Method::POST,
+            "/api/v1/permits/projects/{project_id}/decisions/{decision_id}/complete-register",
+            conditions::PROJECT_MANAGE,
+            State::On,
+            filings::complete,
+        )
+        .write_body(
+            "interruption_notice",
+            Method::POST,
+            "/api/v1/permits/projects/{project_id}/permits/{permit_id}/interruption",
+            conditions::PROJECT_EDIT,
+            State::On,
+            write::interrupt,
+        )
+        .write_body(
+            "patch_requirement",
+            Method::PATCH,
+            "/api/v1/permits/projects/{project_id}/requirements/{requirement_id}",
+            conditions::PROJECT_EDIT,
+            State::On,
+            requirement::patch,
         )
 }
 
