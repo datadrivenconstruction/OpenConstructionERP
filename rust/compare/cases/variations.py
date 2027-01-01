@@ -217,6 +217,11 @@ LATER: list[tuple[str, str, str, dict[str, Any]]] = [
     ("submitted_claim", DISRUPTION, wid(903), {"status": "submitted"}),
     ("submitted_eot", EXTENSION, wid(904), {"status": "submitted"}),
 ]
+#: The same where ann and the manager may change it.
+LATER_SHARED = [
+    ("submitted_claim_shared", DISRUPTION, wid(905), {"status": "submitted"}),
+    ("submitted_eot_shared", EXTENSION, wid(906), {"status": "submitted"}),
+]
 
 
 #: One moment for each seeded record.
@@ -312,9 +317,10 @@ async def seed_writes(world: World) -> None:
     await add(DISRUPTION, AGREED_DISRUPTION, "shared", description="write", status="agreed")
     await add(EXTENSION, GRANTED_EOT, "shared", description="write", status="granted")
     await add(ORDER, COMPLETED, "shared", code="W-3", title="write", status="completed")
-    for name, table, id, more in LATER:
-        OBJECTS[name] = id
-        await add(table, id, "company", description="write", **more)
+    for project, records in (("company", LATER), ("shared", LATER_SHARED)):
+        for name, table, id, more in records:
+            OBJECTS[name] = id
+            await add(table, id, project, description="write", **more)
     await add(ORDER, VOIDED, "shared", code="W-4", title="write", status="voided")
     await add(
         REQUEST,
@@ -839,8 +845,19 @@ REMOVED = [
     (SCHEDULES + "/", "line_id", SCHEDULE),
     (DAYLINES + "/", "line_id", LINE),
 ]
+BASE = {
+    f"POST {DAYWORKS}{{sheet_id}}/bill": f"{DAYWORKS}{FULL}/bill",
+    **{
+        f"POST {DISRUPTIONS}{{claim_id}}/{step}": f"{DISRUPTIONS}{{submitted_claim_shared}}/{step}"
+        for step in ("review", "decide")
+    },
+    **{
+        f"POST {EXTENSIONS}{{claim_id}}/{step}": f"{EXTENSIONS}{{submitted_eot_shared}}/{step}"
+        for step in ("review", "grant", "reject")
+    },
+    f"POST {ACCOUNTS}{{fa_id}}/close": ACCOUNTS + "{fa_id_shared}/close",
+}
 BODY = {
-    f"POST {ACCOUNTS}": {"project_id": "{project_id}"},
     f"POST {COSTS}/": {
         "variation_order_id": "{vo_id}",
         "quantity": "2",
@@ -854,7 +871,9 @@ BODY = {
     f"PATCH {MEASUREMENTS}{{sm_id}}": {"notes": "neu"},
 }
 MISSING = {f"POST {ACCOUNTS}": "rust"}
-RECORDS = dict.fromkeys(BODY, True) | {f"DELETE {path}{{{name}}}": True for path, name, _ in REMOVED}
+RECORDS = dict.fromkeys([*BODY, f"POST {ACCOUNTS}"], True) | {
+    f"DELETE {path}{{{name}}}": True for path, name, _ in REMOVED
+}
 
 
 def leaves(*changes: str) -> dict[str, int]:
@@ -1579,6 +1598,11 @@ def changes() -> list[Case]:
     return cases
 
 
+async def no_accounts(world: World) -> None:
+    """A project has one final account, so the cases every route gets need projects without one."""
+    await world.db.execute(f"DELETE FROM {ACCOUNT}")
+
+
 def accounts() -> list[Case]:
     one, new = (
         ACCOUNTS + "{fa_id_shared}",
@@ -1600,6 +1624,15 @@ def accounts() -> list[Case]:
     how: dict[str, Any] = {"who": "manager", "leaves": leaves(f"UPDATE {ACCOUNT}")}
     open_one = {"project_id": "{mine}"}
     return [
+        # Every case of the route takes its body and its preparation from this one.
+        post(
+            "opening the first final account of a project",
+            ACCOUNTS,
+            {"project_id": "{shared}"},
+            before=no_accounts,
+            borrowed=True,
+            leaves={f"INSERT {ACCOUNT}": 1, f"UPDATE {ACCOUNT}": 1},
+        ),
         # "mine" is a project the seed leaves without an account.
         post(
             "opening a final account",
@@ -1692,7 +1725,7 @@ def moved(name: str, path: str, body: dict[str, Any] | None = None, **how: Any) 
     return [
         Case(name, path, **good),
         Case(f"{name}, twice", path, again=409, **good),
-        Case(f"{name}, at once", path, together=3, statuses=(200, 409), **good),
+        Case(f"{name}, at once", path, together=3, statuses=(200, 409), python_repeats=True, **good),
         *refused(f"{name}, without the right", "POST", path, 403, body, who="viewer"),
         *refused(f"{name}, unknown", "POST", path.replace(record, UNKNOWN), 404, body),
     ]
@@ -1837,7 +1870,7 @@ def states() -> list[Case]:
             DAYWORKS + "{host_sheet_shared}/sign",
             method="POST",
             who="manager",
-            check=shows(total_amount="112.5000"),
+            check=shows(total_amount="112.50"),
         ),
         *moved("a sheet disputed", f"{sheet}/dispute"),
         *moved("a sheet billed", DAYWORKS + "{signed_sheet}/bill", **admin),
@@ -1938,7 +1971,7 @@ def states() -> list[Case]:
         ),
         *foreign("agreeing a measurement", MEASUREMENTS + "{sm_id_foreign}/agree"),
         *moved("an account closed", ACCOUNTS + "{fa_id_company}/close", **admin),
-        *refused("closing a draft account", "POST", ACCOUNTS + "{fa_id_shared}/close", 409),
+        *refused("closing a draft account", "POST", ACCOUNTS + "{fa_id_own}/close", 409, who="admin"),
     ]
     return cases
 
@@ -1952,12 +1985,22 @@ MOMENTS |= {
     NOTICES + "{acknowledged}/respond": ("response_received_at",),
     DAYWORKS + "{sheet_id_shared}/sign": ("signed_at",),
     DAYWORKS + "{host_sheet_shared}/sign": ("signed_at",),
-    DISRUPTIONS + "{submitted_claim}/decide": ("decision_at",),
-    EXTENSIONS + "{submitted_eot}/grant": ("decision_at",),
-    EXTENSIONS + "{submitted_eot}/reject": ("decision_at",),
+    **dict.fromkeys(
+        (
+            f"{DISRUPTIONS}{{submitted_claim}}/decide",
+            f"{DISRUPTIONS}{{submitted_claim_shared}}/decide",
+            *(
+                f"{EXTENSIONS}{{{name}}}/{step}"
+                for name in ("submitted_eot", "submitted_eot_shared")
+                for step in ("grant", "reject")
+            ),
+        ),
+        ("decision_at",),
+    ),
     EXTENSIONS + "{claim_id_shared}/tia": ("tia_computed_at",),
     MEASUREMENTS + "{sm_id_shared}/agree": ("agreed_with_owner_at",),
     ACCOUNTS + "{fa_id_company}/close": ("closed_at",),
+    ACCOUNTS + "{fa_id_shared}/close": ("closed_at",),
 }
 
 
@@ -2065,6 +2108,17 @@ BY_RUST |= {
     for what in ("notice", "request", "order", "sheet", "disruption", "extension")
     for how in (" without the right, German", " of a foreign project")
 }
+BY_RUST |= {
+    "opening an account without the right, German",
+    "opening an account of a foreign project",
+    *(
+        f"{what}, in a foreign project"
+        for what in ("a notice", "a measurement", "a daywork sheet", "a disruption claim", "a claim for time")
+    ),
+    "an instruction, foreign project",
+    "a request, foreign project",
+}
+BY_RUST |= {f"{name}, German" for name in BY_RUST if "foreign" in name}
 CASES = [replace(case, by="rust") if case.name in BY_RUST else case for case in CASES]
 
 # The second of two equal changes writes its row anew, and an account is changed in two steps.
@@ -2079,7 +2133,10 @@ WRITTEN: dict[str, dict[str, int]] = {
     "changing a sheet, twice": {f"UPDATE {DAYWORK}": 2},
     "changing a disruption, twice": {f"UPDATE {DISRUPTION}": 2},
     "changing a extension, twice": {f"UPDATE {EXTENSION}": 2},
-    "opening a final account": {f"INSERT {ACCOUNT}": 1, f"UPDATE {ACCOUNT}": 1},
+    **dict.fromkeys(
+        ("opening a final account", "opening a final account, twice", "opening a final account with its money"),
+        {f"INSERT {ACCOUNT}": 1, f"UPDATE {ACCOUNT}": 1},
+    ),
     "changing a final account": {f"UPDATE {ACCOUNT}": 2},
     "changing a final account, twice": {f"UPDATE {ACCOUNT}": 4},
 }
@@ -2087,12 +2144,7 @@ CASES = [replace(case, leaves=WRITTEN[case.name]) if case.name in WRITTEN else c
 
 # The records that have moved on are in the company's project, which the person of the general cases may not open.
 READERS = dict.fromkeys(
-    (
-        f"POST {NOTICES}{{notice_id}}/respond",
-        f"POST {DISRUPTIONS}{{claim_id}}/decide",
-        f"POST {EXTENSIONS}{{claim_id}}/grant",
-        f"POST {EXTENSIONS}{{claim_id}}/reject",
-    ),
+    (f"POST {NOTICES}{{notice_id}}/respond",),
     Reader(("lead",), refused=404),
 )
 # Rust words the refusal of a project that is not on file itself.
