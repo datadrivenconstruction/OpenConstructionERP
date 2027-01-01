@@ -37,14 +37,14 @@ def off(name: str, file: str, project: str = "{shared}", expect: int = 204, **ho
 
 
 ADD, CHANGE = {"INSERT oe_file_favorite": 1}, {"UPDATE oe_file_favorite": 1}
-BODY = {"POST " + PATH: body("new", "{project_id}")}
-QUERY = {"DELETE " + PATH: "&file_kind=document&file_id=gone"}
+BODY = {"POST " + PATH: body("new")}
+QUERY = {"DELETE " + PATH: "?project_id={shared}&file_kind=document&file_id=gone"}
 EMPTY: list[Case] = []
 CASES = [
     star("a new star", body(" neu ", pinned=True), 201, leaves=ADD, again=200),
     star("a star again", body("kept"), leaves={}),
     star("pin a star", body("kept", pinned=True), leaves=CHANGE),
-    star("stars at once", body("together"), 201, together=4, statuses=(200, 201)),
+    star("stars at once", body("together"), 0, together=4, statuses=(200, 201), leaves=ADD),
     star("the same file another person has", body("bens"), 201, leaves=ADD),
     star("a kind Python does not know", {**body("x"), "file_kind": "other"}, 422, by="python"),
     star("no file", body("  "), 422, by="python"),
