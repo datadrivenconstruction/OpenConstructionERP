@@ -4,6 +4,7 @@
 //! One guarantee in detail stays in Python.
 
 mod edit;
+mod papers;
 mod validation;
 mod write;
 
@@ -132,6 +133,14 @@ pub fn module() -> Module {
             write,
             State::On,
             write::delete_guarantee,
+        )
+        .write_body(
+            "link_document",
+            Method::POST,
+            "/api/v1/guarantees/projects/{project_id}/guarantees/{guarantee_id}/documents",
+            write,
+            State::On,
+            papers::link,
         )
         .write(
             "unlink_document",
