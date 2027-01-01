@@ -1,7 +1,5 @@
 //! The document list, the saved measurements and what an AI run found.
 
-use std::collections::BTreeMap;
-
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask,
     json::truthy,
@@ -12,7 +10,7 @@ use oe_core::{
     text::is_id,
 };
 use serde::Serialize;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use sqlx::FromRow;
 
 use crate::READ;
@@ -261,6 +259,12 @@ async fn measurements(ctx: Ctx, _: Principal) -> Outcome {
     Reply::json(&checked(rows)?)
 }
 
+/// Counts one more under this name. The names stay in the order of the rows, as in a `dict`.
+fn count(counts: &mut Map<String, Value>, name: String) {
+    let so_far = counts.get(&name).and_then(Value::as_u64).unwrap_or(0);
+    counts.insert(name, (so_far + 1).into());
+}
+
 async fn summary(ctx: Ctx, _: Principal) -> Outcome {
     let rows: Vec<(String, String, i32)> = sqlx::query_as(
         "SELECT type, group_name, page FROM oe_takeoff_measurement \
@@ -270,12 +274,12 @@ async fn summary(ctx: Ctx, _: Principal) -> Outcome {
     .fetch_all(&ctx.pool)
     .await
     .map_err(failed)?;
-    let (mut types, mut groups, mut pages) = (BTreeMap::new(), BTreeMap::new(), BTreeMap::new());
+    let (mut types, mut groups, mut pages) = (Map::new(), Map::new(), Map::new());
     let total = rows.len();
     for (kind, group, page) in rows {
-        *types.entry(kind).or_insert(0) += 1;
-        *groups.entry(group).or_insert(0) += 1;
-        *pages.entry(page).or_insert(0) += 1;
+        count(&mut types, kind);
+        count(&mut groups, group);
+        count(&mut pages, page.to_string());
     }
     Reply::json(&json!({ "total_measurements": total, "by_type": types, "by_group": groups, "by_page": pages }))
 }
