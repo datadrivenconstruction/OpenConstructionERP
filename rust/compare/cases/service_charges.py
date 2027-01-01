@@ -31,7 +31,7 @@ PATHS = [
     "{association_id}/validate",
 ]
 #: The routes of one record take the roles and the rest of the standard cases from the list.
-BASE = {API + path: OF_SHARED for path in PATHS}
+BASE = {f"GET {API}{path}": OF_SHARED for path in PATHS}
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 
 
