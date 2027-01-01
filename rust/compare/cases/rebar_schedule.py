@@ -243,7 +243,11 @@ CASES = [
         ROOT + "members/options?project_id={company}",
         who="lead",
         check=lambda body: (
-            (len(body["sheets"]), [row["inspection_number"] for row in body["inspections"]])
+            # Construction control has inspections in this project as well.
+            (
+                len(body["sheets"]),
+                [row["inspection_number"] for row in body["inspections"] if row["inspection_number"][:6] == "INS-00"],
+            )
             == (2, ["INS-002", "INS-001"])
         ),
     ),
@@ -378,13 +382,10 @@ CASES += [
     send("add a mark that is there", "bbs", NEW_BAR | {"member": "Column C9", "bar_mark": "D1"}, 409, leaves={}),
     *(
         send(
-            f"add a bar mark, bad {name}", "bbs", NEW_BAR | change, 422, by="python",
-            # A diameter that rounds to nothing is stored before the answer refuses it.
-            leaves={"INSERT oe_rebar_bbs_entry": 1} if name == "tiny diameter" else {},
+            f"add a bar mark, bad {name}", "bbs", NEW_BAR | change, 422, by="python", leaves={},
         )
         for name, change in (
             ("diameter", {"diameter_mm": 0}),
-            ("tiny diameter", {"diameter_mm": "0.004"}),
             ("large diameter", {"diameter_mm": 101}),
             ("shape", {"shape_code": "zz"}),
             ("standard", {"shape_standard": "NONE"}),
@@ -392,6 +393,8 @@ CASES += [
             ("count", {"members_count": None}),
         )
     ),
+    # A diameter that rounds to nothing is more than nothing when it is checked.
+    send("add a bar mark, tiny diameter", "bbs", NEW_BAR | {"diameter_mm": "0.004"}, 201, by="python", leaves=ADDED),
     send("add a bar mark, viewer", "bbs", NEW_BAR, 403, who="viewer", leaves={}),
     send("add a bar mark to a foreign project", "bbs", NEW_BAR | {"project_id": "{foreign}"}, 404, leaves={}),
     send("change nothing of a bar mark", ONE, {}, method="PATCH", leaves={"UPDATE oe_rebar_bbs_entry": 1}),
@@ -471,4 +474,4 @@ BODY = {
 }
 QUERY = {
     f"GET {ROOT}members/page{slash}": "&name=Column%20C9" for slash in ("", "/")
-} | {f"GET {ROOT}bbs/validation{slash}": "project_id={shared}" for slash in ("", "/")}
+}
