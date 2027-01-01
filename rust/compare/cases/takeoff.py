@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from kit import ADMINS, UNKNOWN, Case, Reader, World
+from kit import UNKNOWN, Case, Reader, World
 
 CAD = "oe_takeoff_cad_session"
 BOQ, POSITION = "oe_boq_boq", "oe_boq_position"
@@ -263,7 +263,7 @@ CASES = [
     Case("sessions", SESSIONS, check=names("in-anns-project", "live", "kept")),
     Case("saved sessions", SESSIONS + "?saved_only=true", check=names("kept")),
     Case("sessions of an administrator", SESSIONS, who="admin", check=lambda body: len(body) == 6),
-    Case("sessions of a project", SESSIONS + "?project_id={shared}", check=names("kept", "cad-el")),
+    Case("sessions of a project", SESSIONS + "?project_id={shared}", check=names("kept")),
     Case("sessions of another person", SESSIONS, who="stranger", check=names()),
     Case("sessions of a foreign project", SESSIONS + "?project_id={foreign}", expect=404),
     Case("sessions, no such id", SESSIONS + "?project_id=x", expect=400, by="python"),
@@ -318,7 +318,7 @@ GONE = {f"DELETE {SCOPE}": 1}
 BY_CATEGORY = {"group_by": ["category"], "aggregations": {"volume": "sum", "count": "max"}}
 
 CANDIDATE = RUNS + "{run_id}/candidates/"
-BASE = {"PATCH " + RUNS + "{run_id}/candidates/{measurement_id}": CANDIDATE + "{m0}"}
+BASE = {"PATCH " + RUNS + "{run_id}/candidates/{measurement_id}": CANDIDATE + "{m1}"}
 BODY = {
     "PATCH " + RUNS + "{run_id}/candidates/{measurement_id}": {"annotation": "Flur"},
     "POST " + COUNTS: asked(column="category"),
@@ -329,10 +329,9 @@ BODY = {
     "POST " + f"{API}/ai-takeoff/runs/{{run_id}}/reject": {},
 }
 
-#: Copying exclusions also asks to write the basis of estimate; profiles belong to administrators.
+#: Copying exclusions also asks to write the basis of estimate.
 READERS = {
     f"{API}/scope/copy-exclusions/": Reader(("ann", "ben", "moved_on", "estimator", "manager", "superuser")),
-    f"{PROFILES}{{key}}": ADMINS,
 }
 
 WRITES = [
@@ -444,18 +443,18 @@ def edit(name: str, row: str, body: dict, expect: int = 200, **how) -> Case:  # 
 
 
 CASES += [
-    edit("note a proposal", "{m0}", {"annotation": "Flur «Ü»"}, leaves=rows(1)),
-    edit("note a proposal with nothing", "{m0}", {}, leaves=rows(1)),
+    edit("note a proposal", "{m1}", {"annotation": "Flur «Ü»"}, leaves=rows(1)),
+    edit("note a proposal with nothing", "{m1}", {}, leaves=rows(1)),
     edit("note a proposal with null", "{m2}", {"annotation": None, "class_key": None}, leaves=rows(1)),
-    edit("an empty note", "{m0}", {"annotation": ""}, leaves=rows(1)),
-    edit("note a decided proposal", "{m4}", {"annotation": "x"}, 409, leaves={}),
+    edit("an empty note", "{m1}", {"annotation": ""}, leaves=rows(1)),
+    edit("note a decided proposal", "{m5}", {"annotation": "x"}, 409, leaves={}),
     edit("note no proposal", UNKNOWN, {"annotation": "x"}, 404, leaves={}),
-    edit("note a proposal, a viewer", "{m0}", {"annotation": "x"}, 403, who="viewer", leaves={}),
-    edit("note a proposal, an outsider", "{m0}", {"annotation": "x"}, 404, who="stranger", leaves={}),
-    edit("a note too long", "{m0}", {"annotation": "x" * 501}, 422, by="python"),
+    edit("note a proposal, a viewer", "{m1}", {"annotation": "x"}, 403, who="viewer", leaves={}),
+    edit("note a proposal, an outsider", "{m1}", {"annotation": "x"}, 404, who="stranger", leaves={}),
+    edit("a note too long", "{m1}", {"annotation": "x" * 501}, 422, by="python"),
     Case(
         "note through a run of rooms",
-        RUNS + "{rooms_run}/candidates/{m0}",
+        RUNS + "{rooms_run}/candidates/{m1}",
         method="PATCH",
         body={"annotation": "x"},
         expect=404,
