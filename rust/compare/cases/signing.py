@@ -88,7 +88,11 @@ CASES = [
     Case(
         "sessions, newest first",
         SHARED,
-        check=lambda body: body[0]["required_count"] == 2 and body[0]["signed_count"] == 4,
+        # Other case files open sessions in this project too.
+        check=lambda body: (
+            [row["id"] for row in body if row["id"] in (FULL, BARE)] == [FULL, BARE]
+            and next((row["required_count"], row["signed_count"]) for row in body if row["id"] == FULL) == (2, 4)
+        ),
     ),
     Case("sessions in a state", SHARED + "&status=partially_signed", check=size(1)),
     Case("sessions of an empty state", SHARED + "&status=", check=size(0)),
@@ -202,7 +206,7 @@ CASES += [
     altered("unknown", {"document_ref": "x"}, 404, path=f"{LIST}{UNKNOWN}/"),
     altered("of a foreign project", {"document_ref": "x"}, 404, path=f"{LIST}{FOREIGN}/", who="stranger"),
     altered("by a viewer", {"document_ref": "x"}, 403, who="viewer"),
-    altered("at once", {"document_ref": "together"}, path=FULL_ONE, together=3),
+    altered("at once", {"document_ref": "together"}, path=FULL_ONE, together=3, leaves={f"UPDATE {SESSION}": 1}),
     removed("with its signatures", ONE, leaves={f"DELETE {SESSION}": 1, f"DELETE {SIGNATURE}": 5}),
     removed("twice", FULL_ONE, again=404),
     removed("at once", FULL_ONE, 0, together=3, statuses=(204, 404), leaves={f"DELETE {SESSION}": 1}),

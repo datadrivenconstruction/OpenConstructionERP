@@ -85,7 +85,7 @@ async fn status(change: &mut Change, id: &str) -> Result<(), Stop> {
     // Signed roles count only for the hash the session now has.
     sqlx::query(
         "UPDATE oe_signing_session t \
-            SET delivered_capability = 'simple_electronic', status = n.status, updated_at = now() \
+            SET delivered_capability = 'simple_electronic', status = n.status, updated_at = clock_timestamp() \
            FROM (SELECT s.id, CASE \
             WHEN s.status = 'declined' OR EXISTS (SELECT 1 FROM oe_signing_signature g \
                   WHERE g.session_id = s.id AND g.status = 'declined') THEN 'declined' \
@@ -146,11 +146,13 @@ pub(crate) async fn create(_: Ctx, user: Principal, new: NewSession, mut change:
         "details": {"mode": "manual_attestation", "initiated_at": now},
     });
     metadata.insert("provider_initiation".to_owned(), initiation);
-    sqlx::query("UPDATE oe_signing_session SET metadata = $2::text::json WHERE id = $1")
-        .bind(&id)
-        .bind(dumps(&Value::Object(metadata.clone())))
-        .execute(change.db())
-        .await?;
+    sqlx::query(
+        "UPDATE oe_signing_session SET metadata = $2::text::json, updated_at = clock_timestamp() WHERE id = $1",
+    )
+    .bind(&id)
+    .bind(dumps(&Value::Object(metadata.clone())))
+    .execute(change.db())
+    .await?;
     let mut row = shown(&mut change, &id).await?;
     // Python answers with what it was sent, before the database orders the keys its own way.
     row.metadata = Stored(metadata);
@@ -226,7 +228,7 @@ pub(crate) async fn update(ctx: Ctx, user: Principal, new: Changes, mut change: 
     sqlx::query(
         "UPDATE oe_signing_session s SET (document_ref, document_content_hash, provider_capability, status, \
                 signatory_map, expires_at, metadata, updated_at) = (n.document_ref, n.document_content_hash, \
-                n.provider_capability, n.status, n.signatory_map, n.expires_at, n.metadata, now()) \
+                n.provider_capability, n.status, n.signatory_map, n.expires_at, n.metadata, clock_timestamp()) \
            FROM (SELECT (json_populate_record(o, $2::text::json)).* FROM oe_signing_session o WHERE o.id = $1) n \
           WHERE s.id = $1 AND to_jsonb(s) <> to_jsonb(n)",
     )
