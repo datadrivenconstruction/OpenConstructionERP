@@ -4,7 +4,7 @@
 use http::StatusCode;
 use oe_core::{
     Change, Ctx, Fields, Input, Principal, Refusal, Reply, Stop, Update, Written,
-    body::{decimal, flag, list, stripped, whole},
+    body::{amount, decimal, flag, list, stripped, whole},
     new_id,
     num::{Num, Plain},
 };
@@ -20,6 +20,7 @@ use crate::{
 
 /// `Decimal18_6` with `ge=0, le=_NUM_MAX`, which hold before the number is rounded and after it.
 fn coefficient(value: &Value) -> Option<Num> {
+    amount(value).filter(|sent| within(*sent))?;
     decimal(18, 6)(value).filter(|number| within(*number))
 }
 

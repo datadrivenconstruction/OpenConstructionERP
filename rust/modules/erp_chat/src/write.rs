@@ -213,5 +213,5 @@ async fn submit_message_feedback(ctx: Ctx, user: Principal, new: Verdict, mut ch
         .await
         .map_err(failed)?;
     let history = History::Silent("ratings have no history");
-    Ok(change.done(Reply::json(&row)?, history, Events::Silent("and publish no event")))
+    Ok(change.done(Reply::json(&row)?.created(), history, Events::Silent("and publish no event")))
 }

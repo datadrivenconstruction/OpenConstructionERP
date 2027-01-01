@@ -74,7 +74,8 @@ impl Input for Reference {
         // Money as `_money` takes it without doubt: not negative, two decimals, within the column.
         let money = |value: &serde_json::Value| {
             let limit = Num::new(10u128.pow(16), 0);
-            amount(value)
+            // Python takes no float for money, so that none is rounded unseen.
+            amount(Some(value).filter(|sent| !sent.is_f64())?)
                 .filter(|sum| !sum.is_negative() && sum.places() <= 2)
                 .filter(|sum| sum.compare(limit).is_ok_and(std::cmp::Ordering::is_lt))
         };
