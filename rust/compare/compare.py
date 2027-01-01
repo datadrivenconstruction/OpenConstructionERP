@@ -781,11 +781,18 @@ async def matrix_check(
 
     short = request_headers(Case("matrix", SHORT), run.world)
 
-    async def edit(permission: str, role: str) -> str:
+    def exported(permission: str) -> str:
+        return json.loads(export_path().read_text(encoding="utf-8"))["permissions"][permission]
+
+    async def edit(permission: str, role: str) -> None:
+        # Python ends the connection after a fault.
         answer = await run.python.patch(
-            f"/api/v1/admin/permissions/{permission}", json={"min_role": role}, headers=admin
+            f"/api/v1/admin/permissions/{permission}",
+            json={"min_role": role},
+            headers={**admin, "Connection": "close"},
         )
-        if answer.status_code != 200 or answer.json().get("warning"):
+        # After a fault the matrix itself says below whether the edit counts.
+        if answer.status_code != 500 and (answer.status_code != 200 or answer.json().get("warning")):
             raise Setup(f"matrix edit of {permission}: {answer.status_code} {answer.text[:200]}")
         # Every route is forwarded from the edit until the next look at Python, which is every two seconds.
         until = time.monotonic() + 20
@@ -793,18 +800,26 @@ async def matrix_check(
             if time.monotonic() > until:
                 raise Setup(f"matrix edit of {permission}: Rust does not answer again")
             await asyncio.sleep(0.1)
-        return answer.json()["previous_min_role"]
+        if exported(permission) != role:
+            raise Setup(f"matrix edit of {permission}: {answer.status_code}, and it is not in force")
 
     async def follow(permission: str) -> None:
-        # A route everybody with the permission may read proves the most, so it goes first.
+        # A route everybody with the permission may read proves the most, so it goes first, and of those one
+        # whose general cases have had a success: a refusal for another reason says nothing of the permission.
         route = min(
             (r for r in routes if r["permission"] == permission),
-            key=lambda r: (r["upload"], r["reader"] is not None),
+            key=lambda r: (
+                r["upload"],
+                not run.answered[r["method"], paths[key_of(r)].partition("?")[0]],
+                r["method"] != "GET",
+                r["reader"] is not None,
+            ),
         )
         path = paths[key_of(route)]
         await run.enter(route["module"])
         who = holder(permission)
-        before = await edit(permission, "manager")
+        before = exported(permission)
+        await edit(permission, "manager")
         try:
             for case in for_route(route, for_readers(role_cases(path, permission), route["reader"])):
                 await run.case("matrix", replace(case, name=f"{case.name}, minimum raised to manager"))
@@ -843,7 +858,7 @@ def base_path(route: dict[str, Any], paths: list[str]) -> str:
 
 def needed_query(route: dict[str, Any], cases: list[Case]) -> str:
     """The query of the first good case, for a route that has no good case without one."""
-    good = [case.path for case in cases if case.expect == 200 and matching(route, [(case.method, case.path)])]
+    good = [case.path for case in good_cases(route, cases)]
     return "" if not good or any(not path.partition("?")[2] for path in good) else "?" + good[0].split("?", 1)[1]
 
 
@@ -1091,7 +1106,7 @@ async def compare(args: argparse.Namespace) -> int:
     for route in routes:
         if not (file := files.get(route["module"])):
             continue
-        route["base"] = named(file, "BASE", route)
+        route["base"] = base_of(file, route)
         route["reader"] = named(file, "READERS", route) or (ADMINS if route["admin"] else None)
         # What a route cannot do without, beside the project.
         route["query"] = named(file, "QUERY", route) or ""
@@ -1398,6 +1413,13 @@ def named(file: ModuleType, table: str, route: dict[str, Any]) -> Any:
     return rows.get(key_of(route), rows.get(route["path"]))
 
 
+def base_of(file: ModuleType, route: dict[str, Any]) -> Any:
+    """The path `BASE` gives. One named for the reads of a path holds for a write only if it is a path of that route."""
+    base = named(file, "BASE", route)
+    own = key_of(route) in getattr(file, "BASE", {}) or route["method"] == "GET"
+    return base if base is None or own or matching(route, [(route["method"], base)]) else None
+
+
 def general_cases(route: dict[str, Any], path: str, permissions: set[str | None]) -> list[Case]:
     """The cases every route gets. `permissions` are those of the module's writes that had them all."""
     cases, roles = standard_cases(path, route["anonymous"]), role_cases(path, route["permission"])
@@ -1413,6 +1435,9 @@ def general_cases(route: dict[str, Any], path: str, permissions: set[str | None]
         cases = [replace(c, who=who) if c.who == "ann" and "session" not in c.name else c for c in cases]
     roles += project_cases(route) if route["project"] else []
     reader = route["reader"]
+    if reader and route["permission"] and not route["anonymous"] and not allowed("viewer", route["permission"]):
+        # Without the permission nobody gets as far as the reader.
+        cases = [replace(c, expect=403) if c.who == "viewer" and c.claims else c for c in cases]
     fitting = for_route(route, for_readers(cases, reader, stand_in=True) + for_readers(roles, reader))
     # Without a form in the body Python answers an upload. The form is up to the cases of the module.
     return [replace(case, expect=0, by="python") for case in fitting] if route["upload"] else fitting
