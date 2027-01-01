@@ -262,7 +262,8 @@ def standard_cases(path: str, anonymous: bool = False) -> list[Case]:
         case("refresh token, module switched off", who="shut_out", expect=0, by="python", claims={"type": "refresh"}),
         case("unknown user", expect=401, claims={"sub": str(uuid.uuid4())}),
         case("inactive user", who="inactive", expect=401),
-        case("password changed since", who="moved_on", expect=401, claims={"iat": now - 3000}),
+        # Older than the longest run, as the password was changed shortly before the seed.
+        case("password changed since", who="moved_on", expect=401, claims={"iat": now - 4 * 3600}),
         case("password changed before", who="moved_on", expect=0),
         case("signed-out session", expect=401, claims={"sid": "signed-out"}),
         case("live session", expect=0, claims={"sid": "live"}),
