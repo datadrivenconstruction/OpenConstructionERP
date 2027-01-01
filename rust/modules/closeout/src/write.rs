@@ -348,7 +348,7 @@ impl Input for Edit {
 const EDIT: &str = "UPDATE oe_closeout_slot SET title = COALESCE($2, title), category = COALESCE($3, category), \
      discipline = COALESCE($4, discipline), is_required = COALESCE($5, is_required), \
      source_kind = COALESCE($6, source_kind), generated_artifact = COALESCE($7, generated_artifact), \
-     ordinal = COALESCE($8, ordinal), metadata = COALESCE($9::text::json, metadata), updated_at = clock_timestamp() \
+     ordinal = COALESCE($8, ordinal), metadata = COALESCE($9::text, metadata::text)::json, updated_at = clock_timestamp() \
      WHERE id = $1 AND ($9::text IS NOT NULL \
            OR (COALESCE($2, title), COALESCE($3, category), COALESCE($4, discipline), COALESCE($5, is_required), \
                COALESCE($6, source_kind), COALESCE($7, generated_artifact), COALESCE($8, ordinal)) \
