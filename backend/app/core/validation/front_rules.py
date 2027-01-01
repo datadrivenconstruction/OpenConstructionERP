@@ -70,6 +70,8 @@ SETS: dict[str, tuple[str, str] | list[tuple[str, str]]] = {
         ("app.core.validation.rules.field_clock", "FIELD_CLOCK_RULE_CLASSES"),
     ],
     "bid_outcome": ("app.core.validation.rules", "BID_OUTCOME_RULES"),
+    "subcontract": ("app.core.validation.rules", "SUBCONTRACT_RULES"),
+    "subcontract_change": ("app.core.validation.rules", "SUBCONTRACT_CHANGE_RULES"),
     "subcontract_pay_app": ("app.core.validation.rules", "SUBCONTRACT_PAY_APP_RULES"),
     "subcontractor_insurance": ("app.modules.subcontractors.insurance_rules", "INSURANCE_RULES"),
     "bidder_search": ("app.core.validation.rules.subcontract_terms", "BIDDER_SEARCH_RULE_CLASSES"),

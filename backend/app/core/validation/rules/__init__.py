@@ -13284,6 +13284,29 @@ BID_OUTCOME_RULES: tuple[type[ValidationRule], ...] = (
     BidOutcomeLostReasonRecorded,
 )
 
+SUBCONTRACT_RULES: tuple[type[ValidationRule], ...] = (
+    SubcontractAgreementHasScope,
+    SubcontractPackageScopeDescribed,
+    SubcontractAgreementValuePositive,
+    SubcontractPackagesWithinValue,
+    SubcontractAgreementDatesOrdered,
+    SubcontractAgreementCurrencySet,
+    SubcontractRetentionWithinBounds,
+    SubcontractInsuranceValidAtStart,
+    SubcontractUnlinkedContractTwin,
+    SubcontractContactLinked,
+    SubcontractAgreementBudgetLine,
+    SubcontractRequiredDocuments,
+)
+
+SUBCONTRACT_CHANGE_RULES: tuple[type[ValidationRule], ...] = (
+    SubcontractChangeOwnerLinked,
+    SubcontractChangeAmountSet,
+    SubcontractChangeWithinOwnerValue,
+    SubcontractChangeOwnerApproved,
+    SubcontractChangeTimeWithinOwner,
+)
+
 SUBCONTRACT_PAY_APP_RULES: tuple[type[ValidationRule], ...] = (
     SubcontractRequiredDocuments,
     SubcontractPayAppLineOverComplete,

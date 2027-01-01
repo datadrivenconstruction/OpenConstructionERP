@@ -212,11 +212,11 @@ struct Billed {
 }
 
 /// `Decimal18_2` with the bound of a claim.
-fn amount(value: &Value) -> Option<Num> {
+pub(crate) fn amount(value: &Value) -> Option<Num> {
     money(value).filter(|sum| sum.compare(Num::new(10u128.pow(15), 0)).is_ok_and(|order| order.is_le()))
 }
 
-fn percent(value: &Value) -> Option<Num> {
+pub(crate) fn percent(value: &Value) -> Option<Num> {
     let most = Num::new(1000, 0);
     decimal(8, 4)(value).filter(|sent| !sent.is_negative() && sent.compare(most).is_ok_and(|order| order.is_le()))
 }

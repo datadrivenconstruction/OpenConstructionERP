@@ -20,6 +20,7 @@ use time::{Date, Duration, OffsetDateTime};
 mod bidders;
 mod chain;
 mod changes;
+mod checks;
 mod claims;
 mod deductions;
 mod eligibility;
@@ -27,6 +28,7 @@ mod events;
 mod generated;
 mod grid;
 mod insurance;
+mod judge;
 mod office;
 mod owner_chain;
 mod paid;
@@ -34,6 +36,7 @@ mod papers;
 mod payables;
 mod ratings;
 mod records;
+mod statement;
 mod terms;
 mod valuation;
 mod write;
@@ -215,6 +218,7 @@ pub fn module() -> Module {
             State::On,
             terms::get_sov_summary,
         );
+    let read = statement::routes(checks::routes(read));
     let read = deductions::routes(bidders::routes(insurance::routes(read)));
     paid::routes(ratings::routes(payables::routes(claims::routes(chain::routes(write::routes(read))))))
 }
@@ -500,29 +504,44 @@ struct Documents {
 
 const NOT_ACCEPTED: Stop = Stop::Forward("a policy Python does not accept as it is");
 
-/// Which documents every subcontract needs on file, and what the pack of the project proposes.
-async fn document_policy(ctx: Ctx, user: Principal) -> Outcome {
-    let project = ask::id(&ctx, "project_id")?;
-    if let Some(project) = project {
-        of_project(&ctx, &user, project).await?;
-    }
-    let known: Arc<Documents> = ctx.registry("tables/subcontract_documents.json")?;
+const DOCUMENTS: &str = "tables/subcontract_documents.json";
+
+/// What the company asks for itself, if it has said so.
+async fn own_policy(ctx: &Ctx) -> Result<Option<judge::Asked>, Stop> {
     let own: Option<(Stored<Option<Vec<Record>>>, String)> = sqlx::query_as(
         "SELECT required::text, enforcement FROM oe_subcontractors_document_policy WHERE scope = 'installation'",
     )
     .fetch_optional(&ctx.pool)
     .await
     .map_err(failed)?;
-    let is_default = own.is_none();
-    let (required, enforcement): (Option<Vec<RequiredDocument>>, String) = match own {
-        Some((required, enforcement)) => (required.0.iter().flatten().map(required_document).collect(), enforcement),
-        None => (Some(known.required.clone()), String::new()),
-    };
-    let required = required.ok_or(NOT_ACCEPTED)?;
-    let enforcement = if enforcement.is_empty() { "warn" } else { enforcement.as_str() };
-    if !matches!(enforcement, "warn" | "block") {
-        return Err(NOT_ACCEPTED);
+    let Some((required, enforcement)) = own else { return Ok(None) };
+    let required = required.0.iter().flatten().map(required_document).collect::<Option<_>>().ok_or(NOT_ACCEPTED)?;
+    match enforcement.as_str() {
+        "" | "warn" => Ok(Some(judge::Asked { required, blocks: false })),
+        "block" => Ok(Some(judge::Asked { required, blocks: true })),
+        _ => Err(NOT_ACCEPTED),
     }
+}
+
+/// The documents a subcontract needs on file: what the company asks for, else what is asked for until it does.
+async fn asked(ctx: &Ctx) -> Result<judge::Asked, Stop> {
+    if let Some(own) = own_policy(ctx).await? {
+        return Ok(own);
+    }
+    let known: Arc<Documents> = ctx.registry(DOCUMENTS)?;
+    Ok(judge::Asked { required: known.required.clone(), blocks: false })
+}
+
+/// Which documents every subcontract needs on file, and what the pack of the project proposes.
+async fn document_policy(ctx: Ctx, user: Principal) -> Outcome {
+    let project = ask::id(&ctx, "project_id")?;
+    if let Some(project) = project {
+        of_project(&ctx, &user, project).await?;
+    }
+    let known: Arc<Documents> = ctx.registry(DOCUMENTS)?;
+    let own = own_policy(&ctx).await?;
+    let is_default = own.is_none();
+    let asked = own.unwrap_or_else(|| judge::Asked { required: known.required.clone(), blocks: false });
     let place: Option<(Option<String>, Option<String>)> = match project {
         Some(project) => {
             sqlx::query_as("SELECT country_code, region FROM oe_projects_project WHERE id = $1")
@@ -537,8 +556,8 @@ async fn document_policy(ctx: Ctx, user: Principal) -> Outcome {
     let (country, region) = (code(country), code(region));
     let presets = if country.is_empty() { known.by_region.get(&region) } else { known.by_country.get(&country) };
     Reply::json(&json!({
-        "required": required,
-        "enforcement": enforcement,
+        "required": asked.required,
+        "enforcement": if asked.blocks { "block" } else { "warn" },
         "is_default": is_default,
         "roles": known.roles,
         "presets": presets.map(Vec::as_slice).unwrap_or_default(),
