@@ -100,7 +100,8 @@ async fn project(ctx: &Ctx) -> Result<(String, Value), Stop> {
 fn described(mut row: Columns, project: &str, minute: u32) -> Device {
     let (bim_model_id, bim_element_id, own_limit) = (row.bim_model_id.take(), row.bim_element_id.take(), row.own_limit);
     let country = if row.country_code.is_empty() { project } else { row.country_code.as_str() };
-    let place = Place { zone: &row.noise_zone, building: &row.building_class, band: &row.frequency_band };
+    let place =
+        Place { zone: &row.noise_zone, building: &row.building_class, band: &row.frequency_band, frequency: None };
     let of_country = limits::sensor(country, &row.kind, Some(minute), &place);
     let effective = match own_limit {
         _ if row.record_only => None,

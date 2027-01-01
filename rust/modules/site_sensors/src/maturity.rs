@@ -3,7 +3,7 @@
 
 use oe_core::{Ctx, Outcome, Principal, Reply, Stop, stored::failed, stored::plain};
 use serde::Serialize;
-use sqlx::FromRow;
+use sqlx::{FromRow, PgConnection};
 
 use crate::{iso, readings::device};
 
@@ -40,7 +40,7 @@ struct Mix {
 }
 
 #[derive(Serialize)]
-struct Step {
+pub(crate) struct Step {
     t: String,
     maturity: f64,
     temp: f64,
@@ -61,10 +61,11 @@ pub(crate) struct Maturity {
     calibrated_min: Option<f64>,
     calibrated_max: Option<f64>,
     fit_r2: Option<f64>,
-    target_strength_mpa: Option<f64>,
+    pub(crate) target_strength_mpa: Option<f64>,
     hours_to_target: Option<f64>,
     hours_to_target_range: Option<[f64; 2]>,
-    series: Vec<Step>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) series: Option<Vec<Step>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     target_maturity_c_h: Option<f64>,
 }
@@ -153,11 +154,16 @@ pub(crate) async fn read(ctx: Ctx, user: Principal) -> Outcome {
     Reply::json(&estimate(&ctx, &id).await?)
 }
 
-/// `SiteSensorsService.maturity`, without a moment to stop at.
 pub(crate) async fn estimate(ctx: &Ctx, id: &str) -> Result<Maturity, Stop> {
+    let mut db = ctx.pool.acquire().await?;
+    estimate_until(&mut db, id, None).await
+}
+
+/// `SiteSensorsService.maturity`, from the readings up to a moment or from all of them.
+pub(crate) async fn estimate_until(db: &mut PgConnection, id: &str, until: Option<&str>) -> Result<Maturity, Stop> {
     let row: Device = sqlx::query_as("SELECT mix_id FROM oe_site_sensors_device WHERE id = $1")
         .bind(id)
-        .fetch_one(&ctx.pool)
+        .fetch_one(&mut *db)
         .await
         .map_err(failed)?;
     let mix: Option<Mix> = sqlx::query_as(
@@ -167,7 +173,7 @@ pub(crate) async fn estimate(ctx: &Ctx, id: &str) -> Result<Maturity, Stop> {
          FROM oe_site_sensors_mix WHERE id = $1",
     )
     .bind(&row.mix_id)
-    .fetch_optional(&ctx.pool)
+    .fetch_optional(&mut *db)
     .await
     .map_err(failed)?;
     // Hourly means and raw readings together, from the cast of the pour on.
@@ -177,9 +183,10 @@ pub(crate) async fn estimate(ctx: &Ctx, id: &str) -> Result<Maturity, Stop> {
         " AS at FROM (SELECT hour AS at, v_avg AS temp, device_id FROM oe_site_sensors_reading_hourly \
          UNION ALL SELECT recorded_at, value, device_id FROM oe_site_sensors_reading) x \
          JOIN oe_site_sensors_device d ON d.id = x.device_id \
-         WHERE x.device_id = $1 AND (d.cast_at IS NULL OR x.at >= d.cast_at) ORDER BY x.at, x.temp"
+         WHERE x.device_id = $1 AND (d.cast_at IS NULL OR x.at >= d.cast_at) \
+         AND ($2::text IS NULL OR x.at <= $2::text::timestamptz) ORDER BY x.at, x.temp"
     );
-    let temps: Vec<Temperature> = sqlx::query_as(sql).bind(id).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let temps: Vec<Temperature> = sqlx::query_as(sql).bind(id).bind(until).fetch_all(&mut *db).await.map_err(failed)?;
     let values = series(&temps, mix.as_ref());
     let now = values.last().copied().unwrap_or(0.0);
     let method = mix.as_ref().map(|mix| mix.method.clone()).filter(|method| !method.is_empty());
@@ -211,7 +218,7 @@ pub(crate) async fn estimate(ctx: &Ctx, id: &str) -> Result<Maturity, Stop> {
         target_strength_mpa: None,
         hours_to_target: None,
         hours_to_target_range: None,
-        series: steps,
+        series: Some(steps),
         target_maturity_c_h: None,
     };
     let Some(mix) = mix else { return Ok(out) };
@@ -231,7 +238,7 @@ pub(crate) async fn estimate(ctx: &Ctx, id: &str) -> Result<Maturity, Stop> {
         "SELECT min(target_strength_mpa)::float8 FROM oe_site_sensors_strip WHERE device_id = $1 AND status <> 'struck'",
     )
     .bind(id)
-    .fetch_one(&ctx.pool)
+    .fetch_one(db)
     .await
     .map_err(failed)?;
     if let Some(target) = pending.or(mix.strip_strength) {

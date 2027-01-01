@@ -1,6 +1,6 @@
 //! Site sensors: the concrete mixes, their calibration points and the formwork strips as stored,
-//! the devices with their limits, the readings of a device and the maturity of a pour. Alerts, and
-//! the summary that sweeps for them as it reads, stay in Python. The writes are in `write.rs`.
+//! the devices with their limits, the readings of a device and the maturity of a pour. The alerts and
+//! the summary go to Python when a silent sensor has to be reported first. The writes are in `write.rs`.
 
 mod devices;
 mod limits;
@@ -8,7 +8,7 @@ mod maturity;
 mod readings;
 
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, moment,
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop,
     page::PageQuery,
     projects,
     stored::{Fraction, Id, failed},
@@ -39,7 +39,7 @@ pub fn module() -> Module {
             State::On,
             readings::audit,
         );
-    write::routes(module)
+    alerts::routes(record::routes(write::routes(module)))
 }
 
 macro_rules! mix_sql {
@@ -82,6 +82,26 @@ macro_rules! iso {
 }
 pub(crate) use iso;
 
+macro_rules! strip_sql {
+    ($tail:literal) => {
+        concat!(
+            "SELECT s.id, s.project_id, s.device_id, s.element, s.schedule_activity_id, \
+             s.target_strength_mpa::text AS target_strength_mpa, ",
+            oe_core::moment!("s.planned_at"),
+            " AS planned_at, ",
+            oe_core::moment!("s.released_at"),
+            " AS released_at, ",
+            oe_core::moment!("s.struck_at"),
+            " AS struck_at, s.strength_at_strike_mpa::text AS strength_at_strike_mpa, s.strike_reason, s.struck_by, \
+             s.status, s.bim_model_id, s.bim_element_id FROM oe_site_sensors_strip s ",
+            $tail
+        )
+    };
+}
+pub(crate) use strip_sql;
+
+mod alerts;
+mod record;
 mod write;
 
 #[derive(Serialize)]
@@ -169,17 +189,7 @@ struct Strip {
 
 async fn strips(ctx: Ctx, _: Principal) -> Outcome {
     let cut = PageQuery::read(ctx.query("limit"), ctx.query("offset"), 50, 100)?;
-    let sql = concat!(
-        "SELECT id, project_id, device_id, element, schedule_activity_id, \
-         target_strength_mpa::text AS target_strength_mpa, ",
-        moment!("planned_at"),
-        " AS planned_at, ",
-        moment!("released_at"),
-        " AS released_at, ",
-        moment!("struck_at"),
-        " AS struck_at, strength_at_strike_mpa::text AS strength_at_strike_mpa, strike_reason, struck_by, status, \
-         bim_model_id, bim_element_id FROM oe_site_sensors_strip s WHERE project_id = $1 ORDER BY s.created_at"
-    );
+    let sql = strip_sql!("WHERE s.project_id = $1 ORDER BY s.created_at");
     let rows: Vec<Strip> = sqlx::query_as(sql).bind(ctx.project()?).fetch_all(&ctx.pool).await.map_err(failed)?;
     page(rows, cut)
 }
