@@ -1,5 +1,6 @@
 //! The recorded sets of exchange rates and the currency policy of a project.
 
+mod checks;
 mod rates;
 mod write;
 
@@ -95,6 +96,14 @@ pub fn module() -> Module {
             State::On,
             policy,
         )
+        .get(
+            "validate_fx_policy",
+            "/api/v1/fx/policies/{project_id}/validation/",
+            Access::Project { permission: Some("fx.read"), rule: Rule::Shared },
+            State::On,
+            checks::validate,
+        )
+        .reading(|ctx| ask::day(ctx, "on_date").map(drop))
 }
 
 #[derive(Serialize)]

@@ -39,22 +39,22 @@ fn q_rate(rate: Num) -> Result<Num, Stop> {
 }
 
 /// A rate map with all there is to say about where it came from, `ResolvedRates`.
-struct Resolved {
-    base: String,
-    rates: BTreeMap<String, Num>,
-    provenance: Provenance,
+pub(crate) struct Resolved {
+    pub(crate) base: String,
+    pub(crate) rates: BTreeMap<String, Num>,
+    pub(crate) provenance: Provenance,
     asked: Option<String>,
 }
 
 #[derive(Serialize, Clone)]
-struct Provenance {
-    as_of: Option<String>,
-    source: String,
+pub(crate) struct Provenance {
+    pub(crate) as_of: Option<String>,
+    pub(crate) source: String,
     origin: &'static str,
     source_ref: String,
     fetched_at: Option<String>,
-    rate_set_id: Option<String>,
-    is_locked: bool,
+    pub(crate) rate_set_id: Option<String>,
+    pub(crate) is_locked: bool,
     covers_requested_date: bool,
 }
 
@@ -144,7 +144,7 @@ fn seed(base: &str, asked: Option<&str>) -> Result<Resolved, Stop> {
 }
 
 /// `resolve_rates`: the set asked for by name, else the newest set of the day, the old cache, the seed.
-async fn resolve(ctx: &Ctx, base: &str, asked: Option<&str>, set: Option<&str>) -> Result<Resolved, Stop> {
+pub(crate) async fn resolve(ctx: &Ctx, base: &str, asked: Option<&str>, set: Option<&str>) -> Result<Resolved, Stop> {
     const NAMED: &str = head!("s.id = $1");
     const NEWEST: &str = head!(
         "s.base_currency = $1 AND ($2::text IS NULL OR s.rate_date <= $2::text::date) \
