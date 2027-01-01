@@ -565,7 +565,7 @@ jobs:
     name: Quick check of the changed modules
     if: ${{ (github.event_name == 'push' && startsWith(github.ref_name, 'wip/rust-') && !startsWith(github.ref_name, 'wip/rust-base-')) || inputs.only != '' }}
     concurrency:
-      group: erp-rust-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && 1 || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && 2 || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && 3 || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && 4 || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && 5 }}
+      group: erp-rust-${{ startsWith(github.ref_name, 'wip/rust-base-13b-') && 'second-' || '' }}${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && 1 || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && 2 || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && 3 || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && 4 || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && 5 }}
       queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -790,7 +790,7 @@ jobs:
     name: Rust checks and build
     if: ${{ inputs.only == '' && (github.event_name != 'push' || !startsWith(github.ref_name, 'wip/rust-') || startsWith(github.ref_name, 'wip/rust-base-')) }}
     concurrency:
-      group: erp-rust-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && 1 || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && 2 || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && 3 || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && 4 || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && 5 }}
+      group: erp-rust-${{ startsWith(github.ref_name, 'wip/rust-base-13b-') && 'second-' || '' }}${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && 1 || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && 2 || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && 3 || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && 4 || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && 5 }}
       queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -827,7 +827,7 @@ jobs:
     name: Python tests of the shared code
     if: ${{ inputs.only == '' && (github.event_name != 'push' || !startsWith(github.ref_name, 'wip/rust-') || startsWith(github.ref_name, 'wip/rust-base-')) }}
     concurrency:
-      group: erp-rust-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && 2 || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && 3 || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && 4 || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && 5 || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && 1 }}
+      group: erp-rust-${{ startsWith(github.ref_name, 'wip/rust-base-13b-') && 'second-' || '' }}${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && 2 || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && 3 || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && 4 || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && 5 || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && 1 }}
       queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -847,7 +847,7 @@ jobs:
       matrix:
         part: [1, 2, 3, 4, 5]
     concurrency:
-      group: erp-rust-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && fromJSON('[2, 3, 4, 5, 1]')[strategy.job-index] || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && fromJSON('[3, 4, 5, 1, 2]')[strategy.job-index] || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && fromJSON('[4, 5, 1, 2, 3]')[strategy.job-index] || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && fromJSON('[5, 1, 2, 3, 4]')[strategy.job-index] || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && fromJSON('[1, 2, 3, 4, 5]')[strategy.job-index] }}
+      group: erp-rust-${{ startsWith(github.ref_name, 'wip/rust-base-13b-') && 'second-' || '' }}${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && fromJSON('[2, 3, 4, 5, 1]')[strategy.job-index] || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && fromJSON('[3, 4, 5, 1, 2]')[strategy.job-index] || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && fromJSON('[4, 5, 1, 2, 3]')[strategy.job-index] || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && fromJSON('[5, 1, 2, 3, 4]')[strategy.job-index] || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && fromJSON('[1, 2, 3, 4, 5]')[strategy.job-index] }}
       queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -904,7 +904,7 @@ jobs:
       matrix:
         part: [1, 2, 3]
     concurrency:
-      group: erp-rust-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && fromJSON('[1, 5, 4]')[strategy.job-index] || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && fromJSON('[2, 1, 5]')[strategy.job-index] || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && fromJSON('[3, 2, 1]')[strategy.job-index] || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && fromJSON('[4, 3, 2]')[strategy.job-index] || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && fromJSON('[5, 4, 3]')[strategy.job-index] }}
+      group: erp-rust-${{ startsWith(github.ref_name, 'wip/rust-base-13b-') && 'second-' || '' }}${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && fromJSON('[1, 5, 4]')[strategy.job-index] || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && fromJSON('[2, 1, 5]')[strategy.job-index] || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && fromJSON('[3, 2, 1]')[strategy.job-index] || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && fromJSON('[4, 3, 2]')[strategy.job-index] || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && fromJSON('[5, 4, 3]')[strategy.job-index] }}
       queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -940,7 +940,7 @@ jobs:
     needs: [build, python-tests, cases, timing]
     if: ${{ !cancelled() && inputs.only == '' && (github.event_name != 'push' || !startsWith(github.ref_name, 'wip/rust-') || startsWith(github.ref_name, 'wip/rust-base-')) }}
     concurrency:
-      group: erp-rust-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && 5 || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && 1 || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && 2 || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && 3 || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && 4 }}
+      group: erp-rust-${{ startsWith(github.ref_name, 'wip/rust-base-13b-') && 'second-' || '' }}${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && 5 || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && 1 || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && 2 || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && 3 || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && 4 }}
       queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 10
