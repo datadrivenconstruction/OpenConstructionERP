@@ -549,9 +549,10 @@ pub async fn update_entity(ctx: Ctx, _: Principal, new: ChangedEntity, mut chang
                 registration_number, tax_id, legal_name, address, tax_ids, invoice_prefix, default_signatory, bank, \
                 logo_data_url, is_default, is_active, metadata, updated_at) = \
                 (n.code, n.name, n.country_code, n.subdivision_code, n.functional_currency, n.registration_number, \
-                 n.tax_id, n.legal_name, coalesce(n.address, CASE WHEN e.address IS NOT NULL THEN 'null'::json END), \
+                 n.tax_id, n.legal_name, \
+                 CASE WHEN n.address IS NULL AND e.address IS NOT NULL THEN 'null' ELSE n.address END, \
                  n.tax_ids, n.invoice_prefix, n.default_signatory, \
-                 coalesce(n.bank, CASE WHEN e.bank IS NOT NULL THEN 'null'::json END), \
+                 CASE WHEN n.bank IS NULL AND e.bank IS NOT NULL THEN 'null' ELSE n.bank END, \
                  n.logo_data_url, n.is_default, n.is_active, n.metadata, now()) \
            FROM (SELECT (json_populate_record(o, $2::text::json)).* FROM oe_legal_entities_entity o \
                   WHERE o.id = $1) n \
