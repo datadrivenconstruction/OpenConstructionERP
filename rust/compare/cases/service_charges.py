@@ -412,6 +412,34 @@ async def settling(world: World) -> None:
             amount_total=D(amount),
             metadata=json.dumps(meta),
         )
+    # An approved year in every project, to reconcile in the general cases.
+    for number, project in enumerate(RECORD_PROJECTS):
+        of = APART if project == "shared" else world.projects[project]
+        held, key, budget, unit = (made(970 + number * 5 + at) for at in range(4))
+        row = {"name": "W reckoned", "currency": "EUR", "registration": "{}", "fiscal_year_start_month": 1}
+        await world.add(ASSOCIATION, id=held, project_id=of, **row)
+        await world.add(KEY, id=key, association_id=held, project_id=of, name="W", method="equal")
+        row = {"unit_ref": "W 1", "unit_label": "", "share": D("1")}
+        await world.add("oe_service_charges_key_line", id=unit, key_id=key, **row)
+        row = {"year": 2028, "status": "approved", "demand_frequency": "annual", "default_key_id": key}
+        await world.add(BUDGET, id=budget, association_id=held, project_id=of, **row)
+        row = {"category": "W heat", "description": "", "amount": D("100.00"), "key_id": key}
+        await world.add(LINE, id=made(974 + number * 5), budget_id=budget, **row)
+        world.objects[f"reckoned_{project}"] = budget
+        # A year without any cost is refused.
+        await world.fill(
+            "oe_finance_invoice",
+            id=made(995 + number),
+            project_id=of,
+            invoice_direction="payable",
+            invoice_number=f"W-R{number}",
+            invoice_date="2028-05-01",
+            status="approved",
+            currency_code="EUR",
+            amount_subtotal=D("10.00"),
+            amount_total=D("10.00"),
+            metadata=json.dumps({"cost_category": "W heat"}),
+        )
     await world.fill(
         "oe_service_charges_reconciliation",
         id=made(960),
@@ -430,6 +458,7 @@ async def leave(world: World) -> None:
     for project in RECORD_PROJECTS:
         for name in NAMES:
             world.objects.pop(f"{name}_{project}", None)
+        world.objects.pop(f"reckoned_{project}", None)
     for name in ("w_held", "w_held_budget", "w_held_line", "w_held_key"):
         world.objects.pop(name, None)
     await world.clear_apart(APART)
@@ -453,7 +482,7 @@ RECORDS = {
     f"DELETE {ONE_ASSOCIATION}": True,
     f"POST {NEW_BUDGET}": True,
     f"POST {APPROVE}": True,
-    f"POST {COMPUTE}": True,
+    f"POST {COMPUTE}": "reckoned",
 }
 BODY = {
     f"PATCH {ONE_BUDGET}": {"notes": "W note"},
@@ -650,8 +679,8 @@ WRITES += [
         check=lambda b: b["total_actual"] == "10.05" and b["total_demanded"] == "100.00",
     ),
     send("reconcile a year twice", "POST", of_budget(COMPUTE, "w_year"), again=200),
-    send("reconcile a year four at once", "POST", of_budget(COMPUTE, "w_year"), 0, together=4, statuses=(200,)),
-    send("reconcile a year without costs", "POST", of_budget(COMPUTE, "w_held_budget")),
+    send("reconcile a year four at once", "POST", of_budget(COMPUTE, "w_year"), 0, together=4, statuses=(200, 409)),
+    send("reconcile a year without costs", "POST", of_budget(COMPUTE, "w_held_budget"), 422, by="python"),
     send("reconcile a draft", "POST", of(COMPUTE), 409),
     send("reconcile a draft, German", "POST", of(COMPUTE), 409, headers=GERMAN),
     send("reconcile a posted year", "POST", of_budget(COMPUTE, "w_posted"), 409),

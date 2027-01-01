@@ -462,7 +462,11 @@ pub(crate) async fn compute_reconciliation(ctx: Ctx, user: Principal, mut change
          ON CONFLICT (id) DO UPDATE SET status = 'draft', actual_by_category = EXCLUDED.actual_by_category, \
          unit_balances = EXCLUDED.unit_balances, unallocated = EXCLUDED.unallocated, sources = EXCLUDED.sources, \
          total_actual = EXCLUDED.total_actual, total_demanded = EXCLUDED.total_demanded, \
-         updated_at = EXCLUDED.updated_at",
+         updated_at = EXCLUDED.updated_at \
+         WHERE (r.status, r.actual_by_category::jsonb, r.unit_balances::jsonb, r.unallocated::jsonb, \
+         r.sources::jsonb, r.total_actual, r.total_demanded) IS DISTINCT FROM ('draft', \
+         EXCLUDED.actual_by_category::jsonb, EXCLUDED.unit_balances::jsonb, EXCLUDED.unallocated::jsonb, \
+         EXCLUDED.sources::jsonb, EXCLUDED.total_actual, EXCLUDED.total_demanded)",
     )
     .bind(&found.id)
     .bind(budget)
