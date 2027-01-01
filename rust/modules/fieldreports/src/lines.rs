@@ -197,6 +197,7 @@ async fn create_workforce(ctx: Ctx, user: Principal, new: NewCrew, mut change: C
     };
     let (id, of) = (new_id(), report.id.clone());
     judge(&ctx, "workforce_create", report, line, None)?;
+    let metadata = new.metadata.unwrap_or_else(|| "{}".into());
     sqlx::query(
         "INSERT INTO oe_fieldreports_workforce (id, created_at, updated_at, field_report_id, worker_type, company, \
          headcount, hours_worked, overtime_hours, wbs_id, cost_category, metadata) \
@@ -211,10 +212,11 @@ async fn create_workforce(ctx: Ctx, user: Principal, new: NewCrew, mut change: C
     .bind(overtime)
     .bind(new.wbs_id.flatten())
     .bind(new.cost_category.flatten())
-    .bind(new.metadata.unwrap_or_else(|| "{}".into()))
+    .bind(&metadata)
     .execute(change.db())
     .await?;
-    let reply = Reply::json(&worker(&mut change, &id).await?)?.created();
+    let written = [("metadata", Some(metadata), "json")];
+    let reply = Reply::json(&worker(&mut change, &id).await?)?.created().ordered_as_sent(&written)?;
     Ok(done(change, reply))
 }
 
@@ -271,6 +273,7 @@ async fn create_equipment(ctx: Ctx, user: Principal, new: NewMachine, mut change
     let (id, of) = (new_id(), report.id.clone());
     let line = Line::Machine { id: String::new(), item: item.clone(), hours: hours.clone() };
     judge(&ctx, "equipment_create", report, line, None)?;
+    let metadata = new.metadata.unwrap_or_else(|| "{}".into());
     let [operational, standby, breakdown] = hours;
     sqlx::query(
         "INSERT INTO oe_fieldreports_equipment (id, created_at, updated_at, field_report_id, equipment_description, \
@@ -285,10 +288,11 @@ async fn create_equipment(ctx: Ctx, user: Principal, new: NewMachine, mut change
     .bind(standby)
     .bind(breakdown)
     .bind(new.operator_name.flatten())
-    .bind(new.metadata.unwrap_or_else(|| "{}".into()))
+    .bind(&metadata)
     .execute(change.db())
     .await?;
-    let reply = Reply::json(&machine(&mut change, &id).await?)?.created();
+    let written = [("metadata", Some(metadata), "json")];
+    let reply = Reply::json(&machine(&mut change, &id).await?)?.created().ordered_as_sent(&written)?;
     Ok(done(change, reply))
 }
 

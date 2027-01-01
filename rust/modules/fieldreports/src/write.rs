@@ -262,17 +262,19 @@ pub async fn link_documents(
             format!("Cannot link documents to a report with status '{status}' - only draft reports are editable");
         return Err(Refusal::new(StatusCode::BAD_REQUEST, detail).into());
     }
-    // Python skips what is no id and matches the others by their one spelling.
-    if !new.document_ids.iter().all(|document| oe_core::text::is_id(document)) {
+    // Python checks nothing where no text is an id, and matches the others by their one spelling.
+    let notes = new.document_ids.iter().all(|text| text.chars().filter(|c| *c != '-').count() < 32);
+    if !notes && !new.document_ids.iter().all(|document| oe_core::text::is_id(document)) {
         return Err(Stop::Forward("a document id Python reads its own way"));
     }
     let foreign: bool = sqlx::query_scalar(
-        "SELECT EXISTS (SELECT 1 FROM unnest($2::text[]) AS asked(id) WHERE NOT EXISTS (\
+        "SELECT NOT $3 AND EXISTS (SELECT 1 FROM unnest($2::text[]) AS asked(id) WHERE NOT EXISTS (\
          SELECT 1 FROM oe_documents_document d WHERE d.id = asked.id AND d.project_id = (\
          SELECT project_id FROM oe_fieldreports_report WHERE id = $1)))",
     )
     .bind(id)
     .bind(&new.document_ids)
+    .bind(notes)
     .fetch_one(change.db())
     .await?;
     if foreign {
