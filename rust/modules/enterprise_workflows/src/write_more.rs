@@ -7,7 +7,7 @@ use oe_core::{
     json::{self, dumps},
     permissions::{Role, meets},
     projects,
-    stored::{alike, failed},
+    stored::{Stored, alike, failed},
     text,
 };
 use serde_json::{Value, json};
@@ -197,7 +197,9 @@ async fn decide(
         .await?;
     }
     const SQL: &str = concat!("SELECT ", approval_request_response!(), "FROM oe_workflows_request t WHERE t.id = $1");
-    let row: ApprovalRequestResponse = sqlx::query_as(SQL).bind(id).fetch_one(change.db()).await.map_err(failed)?;
+    let mut row: ApprovalRequestResponse = sqlx::query_as(SQL).bind(id).fetch_one(change.db()).await.map_err(failed)?;
+    // Python answers the trail as it built it, not as jsonb orders it.
+    row.metadata = Stored::sent(metadata)?;
     let reply = Reply::json(&row)?;
     let history = History::Silent("the trail of the request is its history");
     Ok(change.done(reply, history, Events::Silent("Python publishes none")))
@@ -237,7 +239,9 @@ async fn cancel(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written
     .execute(change.db())
     .await?;
     const SQL: &str = concat!("SELECT ", approval_request_response!(), "FROM oe_workflows_request t WHERE t.id = $1");
-    let row: ApprovalRequestResponse = sqlx::query_as(SQL).bind(id).fetch_one(change.db()).await.map_err(failed)?;
+    let mut row: ApprovalRequestResponse = sqlx::query_as(SQL).bind(id).fetch_one(change.db()).await.map_err(failed)?;
+    // Python answers the trail as it built it, not as jsonb orders it.
+    row.metadata = Stored::sent(metadata)?;
     let reply = Reply::json(&row)?;
     let history = History::Silent("the trail of the request is its history");
     Ok(change.done(reply, history, Events::Silent("Python publishes none")))
