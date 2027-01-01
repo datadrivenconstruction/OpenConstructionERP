@@ -9,7 +9,7 @@ use oe_core::{
     body::{self, Fields, Input},
     json::dumps,
     new_id, projects,
-    stored::{Record, failed},
+    stored::{Record, Stored, failed},
 };
 use serde_json::{Map, Value, json};
 
@@ -79,11 +79,14 @@ impl Input for NewSession {
     }
 }
 
-/// `recompute_session_status` over what the database holds for the session.
+/// `recompute_session_status` over what the database holds for the session, which moves the time of
+/// the change only when something is different, as the ORM decides it.
 async fn status(change: &mut Change, id: &str) -> Result<(), Stop> {
     // Signed roles count only for the hash the session now has.
     sqlx::query(
-        "UPDATE oe_signing_session s SET delivered_capability = 'simple_electronic', status = CASE \
+        "UPDATE oe_signing_session t \
+            SET delivered_capability = 'simple_electronic', status = n.status, updated_at = now() \
+           FROM (SELECT s.id, CASE \
             WHEN s.status = 'declined' OR EXISTS (SELECT 1 FROM oe_signing_signature g \
                   WHERE g.session_id = s.id AND g.status = 'declined') THEN 'declined' \
             WHEN EXISTS (SELECT 1 FROM json_array_elements(s.signatory_map::json) e \
@@ -96,8 +99,10 @@ async fn status(change: &mut Change, id: &str) -> Result<(), Stop> {
             WHEN s.expires_at < now() THEN 'expired' \
             WHEN EXISTS (SELECT 1 FROM oe_signing_signature g WHERE g.session_id = s.id AND g.status = 'signed' \
                   AND g.signatory_role <> '' AND g.content_hash = s.document_content_hash) THEN 'partially_signed' \
-            WHEN s.status = 'draft' THEN 'draft' ELSE 'awaiting_signatures' END \
-          WHERE s.id = $1",
+            WHEN s.status = 'draft' THEN 'draft' ELSE 'awaiting_signatures' END AS status \
+              FROM oe_signing_session s WHERE s.id = $1) n \
+          WHERE t.id = n.id \
+            AND (t.status, t.delivered_capability) IS DISTINCT FROM (n.status, 'simple_electronic')",
     )
     .bind(id)
     .execute(change.db())
@@ -116,29 +121,42 @@ async fn shown(change: &mut Change, id: &str) -> Result<Session, Stop> {
 pub(crate) async fn create(_: Ctx, user: Principal, new: NewSession, mut change: Change) -> Result<Written, Stop> {
     let id = new_id();
     let mut columns = new.columns;
-    let initiation = json!({
-        "accepted": true, "provider_name": "null", "external_reference": null,
-        "details": {"mode": "manual_attestation"},
-    });
-    let Some(Value::Object(metadata)) = columns.get_mut("metadata") else { return Err(ODD) };
-    metadata.insert("provider_initiation".to_owned(), initiation);
     columns.insert("id".to_owned(), json!(id));
     columns.insert("created_by".to_owned(), json!(user.id));
+    // Nobody has signed yet, so only the expiry and the draft asked for decide the state.
     sqlx::query(
         "INSERT INTO oe_signing_session (id, project_id, document_ref, document_content_hash, provider_capability, \
-                signatory_map, status, expires_at, metadata, created_by, created_at, updated_at) \
-         SELECT id, project_id, document_ref, document_content_hash, provider_capability, signatory_map, \
-                coalesce(status, 'awaiting_signatures'), expires_at, \
-                jsonb_set(metadata::jsonb, '{provider_initiation,details,initiated_at}', to_jsonb( \
-                    replace(to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US'), '.000000', '') \
-                    || '+00:00'))::json, created_by, now(), now() \
+                delivered_capability, signatory_map, status, expires_at, metadata, created_by, created_at, updated_at) \
+         SELECT id, project_id, document_ref, document_content_hash, provider_capability, 'simple_electronic', \
+                signatory_map, CASE WHEN expires_at < now() THEN 'expired' WHEN status = 'draft' THEN 'draft' \
+                ELSE 'awaiting_signatures' END, expires_at, metadata, created_by, now(), now() \
            FROM json_populate_record(NULL::oe_signing_session, $1::text::json)",
     )
-    .bind(dumps(&Value::Object(columns)))
+    .bind(dumps(&Value::Object(columns.clone())))
     .execute(change.db())
     .await?;
-    status(&mut change, &id).await?;
+    let now: String = sqlx::query_scalar(
+        "SELECT replace(to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US'), '.000000', '') || '+00:00'",
+    )
+    .fetch_one(change.db())
+    .await?;
+    let Some(Value::Object(mut metadata)) = columns.remove("metadata") else { return Err(ODD) };
+    let initiation = json!({
+        "accepted": true, "provider_name": "null", "external_reference": null,
+        "details": {"mode": "manual_attestation", "initiated_at": now},
+    });
+    metadata.insert("provider_initiation".to_owned(), initiation);
+    sqlx::query("UPDATE oe_signing_session SET metadata = $2::text::json WHERE id = $1")
+        .bind(&id)
+        .bind(dumps(&Value::Object(metadata.clone())))
+        .execute(change.db())
+        .await?;
     let mut row = shown(&mut change, &id).await?;
+    // Python answers with what it was sent, before the database orders the keys its own way.
+    row.metadata = Stored(metadata);
+    if let Some(Value::Array(map)) = columns.remove("signatory_map") {
+        row.signatory_map = Stored(map.into_iter().filter_map(|entry| entry.as_object().cloned()).collect());
+    }
     if new.expires.is_some() {
         row.expires_at = new.expires;
     }
@@ -194,39 +212,29 @@ async fn held(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<String
 
 pub(crate) async fn update(ctx: Ctx, user: Principal, new: Changes, mut change: Change) -> Result<Written, Stop> {
     let id = held(&ctx, &user, &mut change).await?;
-    let before: (String, String) = sqlx::query_as(
-        "SELECT to_jsonb(s)::text, coalesce(s.metadata, '{}')::text FROM oe_signing_session s WHERE s.id = $1",
-    )
-    .bind(&id)
-    .fetch_one(change.db())
-    .await
-    .map_err(failed)?;
     let mut columns = new.columns;
     if let Some(incoming) = new.metadata {
-        let mut merged: Record = serde_json::from_str(&before.1).map_err(|_| ODD)?;
+        let held: String =
+            sqlx::query_scalar("SELECT coalesce(metadata, '{}')::text FROM oe_signing_session WHERE id = $1")
+                .bind(&id)
+                .fetch_one(change.db())
+                .await?;
+        let mut merged: Record = serde_json::from_str(&held).map_err(|_| ODD)?;
         merged.extend(incoming);
         columns.insert("metadata".to_owned(), Value::Object(merged));
     }
     sqlx::query(
         "UPDATE oe_signing_session s SET (document_ref, document_content_hash, provider_capability, status, \
-                signatory_map, expires_at, metadata) = (n.document_ref, n.document_content_hash, \
-                n.provider_capability, n.status, n.signatory_map, n.expires_at, n.metadata) \
+                signatory_map, expires_at, metadata, updated_at) = (n.document_ref, n.document_content_hash, \
+                n.provider_capability, n.status, n.signatory_map, n.expires_at, n.metadata, now()) \
            FROM (SELECT (json_populate_record(o, $2::text::json)).* FROM oe_signing_session o WHERE o.id = $1) n \
-          WHERE s.id = $1",
+          WHERE s.id = $1 AND to_jsonb(s) <> to_jsonb(n)",
     )
     .bind(&id)
     .bind(dumps(&Value::Object(columns)))
     .execute(change.db())
     .await?;
     status(&mut change, &id).await?;
-    // The time of the change moves only when something is different, as the ORM decides it.
-    sqlx::query(
-        "UPDATE oe_signing_session s SET updated_at = now() WHERE s.id = $1 AND to_jsonb(s) <> $2::text::jsonb",
-    )
-    .bind(&id)
-    .bind(&before.0)
-    .execute(change.db())
-    .await?;
     let row = shown(&mut change, &id).await?;
     done(change, Reply::json(&row)?)
 }
