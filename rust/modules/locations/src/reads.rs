@@ -13,25 +13,34 @@ use crate::{Location, tree};
 const PRESETS: &str = include_str!("../../../../backend/app/core/country_data/location_presets.json");
 
 #[derive(Serialize, FromRow)]
-struct Settings {
-    project_id: String,
-    preset: String,
-    require_progress_evidence: bool,
-    auto_writeback: bool,
+pub(crate) struct Settings {
+    pub project_id: String,
+    pub preset: String,
+    pub require_progress_evidence: bool,
+    pub auto_writeback: bool,
+}
+
+pub(crate) const SETTINGS: &str = "SELECT project_id::text, preset, require_progress_evidence, auto_writeback \
+     FROM oe_locations_settings WHERE project_id = $1";
+
+pub(crate) fn presets() -> Result<Map<String, Value>, Stop> {
+    let mut presets: Map<String, Value> =
+        serde_json::from_str(PRESETS).map_err(|_| Stop::Forward("presets Rust cannot read"))?;
+    presets.retain(|code, _| !code.starts_with('_'));
+    Ok(presets)
 }
 
 pub(crate) async fn settings(ctx: Ctx, _: Principal) -> Outcome {
     let project = ctx.project()?;
-    let saved: Option<Settings> = sqlx::query_as(
-        "SELECT project_id::text, preset, require_progress_evidence, auto_writeback \
-         FROM oe_locations_settings WHERE project_id = $1",
-    )
-    .bind(project)
-    .fetch_optional(&ctx.pool)
-    .await?;
-    if let Some(saved) = saved {
-        return Reply::json(&saved);
+    let saved: Option<Settings> = sqlx::query_as(SETTINGS).bind(project).fetch_optional(&ctx.pool).await?;
+    match saved {
+        Some(saved) => Reply::json(&saved),
+        None => Reply::json(&unsaved(&ctx, project).await?),
     }
+}
+
+/// What holds until somebody saves a policy: the preset of the project's country.
+pub(crate) async fn unsaved(ctx: &Ctx, project: &str) -> Result<Settings, Stop> {
     let country: Option<Option<String>> =
         sqlx::query_scalar("SELECT country_code FROM oe_projects_project WHERE id = $1")
             .bind(project)
@@ -41,11 +50,10 @@ pub(crate) async fn settings(ctx: Ctx, _: Principal) -> Outcome {
     if country == "UK" {
         "GB".clone_into(&mut country);
     }
-    let presets: Map<String, Value> =
-        serde_json::from_str(PRESETS).map_err(|_| Stop::Forward("presets Rust cannot read"))?;
-    let preset: &str = if !country.starts_with('_') && presets.contains_key(&country) { &country } else { "iso19650" };
+    let presets = presets()?;
+    let preset: &str = if presets.contains_key(&country) { &country } else { "iso19650" };
     let evidence = presets.get(preset).and_then(|p| p.get("require_progress_evidence")).and_then(Value::as_bool);
-    Reply::json(&Settings {
+    Ok(Settings {
         project_id: project.to_owned(),
         preset: preset.to_owned(),
         require_progress_evidence: evidence.unwrap_or(false),

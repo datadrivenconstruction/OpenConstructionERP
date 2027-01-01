@@ -1,5 +1,6 @@
 //! The location tree of a project. The path of a location is built from the codes above it.
 
+mod policy;
 mod reads;
 mod write;
 
@@ -34,6 +35,14 @@ pub fn module() -> Module {
         .get("list_locations", "/api/v1/locations/", of_project, State::On, locations)
         .get("get_location", "/api/v1/locations/{location_id}", by_id, State::On, location)
         .get("location_references", "/api/v1/locations/{location_id}/references", by_id, State::On, references)
+        .write_body(
+            "update_settings",
+            Method::PUT,
+            "/api/v1/locations/settings",
+            Access::Project { permission: Some("locations.settings"), rule: Rule::Shared },
+            State::On,
+            policy::update,
+        )
         .write_body("resolve", Method::POST, "/api/v1/locations/resolve", named(READ), State::On, write::resolve)
         .write_body(
             "import_takt",

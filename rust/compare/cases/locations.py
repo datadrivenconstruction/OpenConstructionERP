@@ -18,6 +18,7 @@ TABLES = [
     "oe_progress_entry",
     "oe_progress_plan",
     "oe_documents_photo",
+    "oe_locations_settings",
     LOCATION,
 ]
 ROOT = "/api/v1/locations/"
@@ -52,9 +53,8 @@ async def seed(world: World) -> None:
         }
         await world.add(LOCATION, **row)
 
-    await add(
-        SITE, "SITE", None, kind="site", description="Gelände – Süd", sort_order=1
-    )
+    await world.fill("oe_locations_settings", project_id=world.projects["own"], preset="DE")
+    await add(SITE, "SITE", None, kind="site", description="Gelände – Süd", sort_order=1)
     await add(
         FLOOR,
         "L02",
@@ -91,9 +91,7 @@ async def seed(world: World) -> None:
         named = {"ncr_number": "NCR-LOC"} if table == "oe_ncr_ncr" else {}
         await world.fill(table, project_id=world.projects[owner], location_id=location, **named)
     # A branch nothing points at, for the writes.
-    await add(
-        TOWER, "T", None, kind="building", sort_order=9, name="Türm", bim_storey=" eg "
-    )
+    await add(TOWER, "T", None, kind="building", sort_order=9, name="Türm", bim_storey=" eg ")
     await add(
         LEVEL,
         "T1",
@@ -124,9 +122,7 @@ async def arrive(world: World) -> None:
             project_id=world.projects[name],
             name="Takt",
         )
-        await world.fill(
-            PREFIX + "takt_schedule", id=takt, master_schedule_id=programme, name="Takt"
-        )
+        await world.fill(PREFIX + "takt_schedule", id=takt, master_schedule_id=programme, name="Takt")
         world.objects[f"takt_id_{name}"] = takt
     zones = [
         (LINKED, 3, "linked", None),
@@ -148,9 +144,7 @@ async def arrive(world: World) -> None:
     for key, storey in (("a", "EG"), ("b", " og "), ("c", "Roof")):
         await world.fill("oe_bim_element", model_id=MODEL, stable_id=f"location-{key}", storey=storey)
     # A question about the zone, which keeps it and what is above it.
-    await world.fill(
-        "oe_rfi_rfi", id=MENTION, project_id=world.projects["shared"], location_id=ZONE
-    )
+    await world.fill("oe_rfi_rfi", id=MENTION, project_id=world.projects["shared"], location_id=ZONE)
 
 
 async def leave(world: World) -> None:
@@ -162,9 +156,7 @@ async def leave(world: World) -> None:
         ("takt_schedule", "id", takts),
         ("master_schedule", "id", programmes),
     ):
-        await world.db.execute(
-            f"DELETE FROM {PREFIX}{table} WHERE {column} = ANY($1)", list(ids)
-        )
+        await world.db.execute(f"DELETE FROM {PREFIX}{table} WHERE {column} = ANY($1)", list(ids))
 
 
 def paths(*wanted: str):  # noqa: ANN201
@@ -197,9 +189,7 @@ CASES = [
     ),
     Case("locations, a role without the permission", SHARED, who="nobody", expect=403),
     Case("locations, no project", ROOT, expect=422, by="python"),
-    Case(
-        "a location", ROOT + ZONE, check=lambda body: body["path"] == "SITE / L02 / Z1"
-    ),
+    Case("a location", ROOT + ZONE, check=lambda body: body["path"] == "SITE / L02 / Z1"),
     Case("a location with a shape", ROOT + FLOOR),
     Case("a location that is its own parent", ROOT + LOOP),
     Case("a location, no sign-in", ROOT + ZONE, who=None, expect=401),
@@ -240,9 +230,7 @@ CASES = [
         who="nobody",
         expect=403,
     ),
-    Case(
-        "references, unknown", ROOT + UNKNOWN + "/references", expect=404, by="python"
-    ),
+    Case("references, unknown", ROOT + UNKNOWN + "/references", expect=404, by="python"),
 ]
 CASES += shipped.cases("/api/v1/locations/presets")
 CASES += [
@@ -299,7 +287,10 @@ RESOLVE, IMPORT = ROOT + "resolve", ROOT + "import/takt"
 BY_ID = "DELETE " + ROOT + "{location_id}"
 BASE = {BY_ID: ROOT + TOWER}
 QUERY = {ROOT + "at-point": f"&document_id={UNKNOWN}&page=3&x=0.9&y=0.4"}
+POLICY = ROOT + "settings?project_id={shared}"
+OWN_POLICY = ROOT + "settings?project_id={own}"
 BODY = {
+    f"PUT {ROOT}settings": {"auto_writeback": True},
     f"POST {RESOLVE}": {"project_id": "{project_id}", "code": "T"},
     f"POST {IMPORT}": {"project_id": "{project_id}", "takt_schedule_id": "{takt_id}"},
 }
@@ -310,11 +301,7 @@ ZONES = {**WHERE, "takt_schedule_id": "{takt_id_shared}"}
 
 def find(name: str, code: str | None, /, **sent: Any) -> Case:
     """`code` is that of the location found, None when there is none."""
-    check = (
-        (lambda body: body is None)
-        if code is None
-        else (lambda body: body["path"] == body["code"] == code)
-    )
+    check = (lambda body: body is None) if code is None else (lambda body: body["path"] == body["code"] == code)
     return Case(
         f"find {name}",
         RESOLVE,
@@ -337,13 +324,9 @@ def bring(name: str, expect: int = 200, added: int = 0, **how: Any) -> Case:
     return Case(f"import, {name}", IMPORT, method="POST", expect=expect, **how)
 
 
-def remove(
-    name: str, row: str, expect: int = 204, who: str = "manager", **how: Any
-) -> Case:
+def remove(name: str, row: str, expect: int = 204, who: str = "manager", **how: Any) -> Case:
     how = {"leaves": {}, **how} if expect != 204 else how
-    return Case(
-        f"removal, {name}", ROOT + row, method="DELETE", who=who, expect=expect, **how
-    )
+    return Case(f"removal, {name}", ROOT + row, method="DELETE", who=who, expect=expect, **how)
 
 
 CASES += [
@@ -394,8 +377,7 @@ CASES += [
         "a number that is taken",
         added=2,
         check=lambda body: (
-            [(row["code"], row["name"]) for row in body["created"]]
-            == [("Z01-2", "Nord"), ("Z02", "Süd")]
+            [(row["code"], row["name"]) for row in body["created"]] == [("Z01-2", "Nord"), ("Z02", "Süd")]
             and body["existing"] == 1
         ),
     ),
@@ -440,4 +422,47 @@ CASES += [
     remove("a foreign one", FOREIGN, 404),
     remove("from outside the project", TOWER, 404, "stranger"),
     remove("without the right", TOWER, 403, "ann"),
+]
+
+
+SAVED = {"INSERT oe_locations_settings": 1}
+ALTERED = {"UPDATE oe_locations_settings": 1}
+
+
+def policy(name: str, sent: dict[str, Any], expect: int = 200, path: str = POLICY, **how: Any) -> Case:
+    how = {"leaves": {} if expect != 200 else SAVED, **how}
+    if path == OWN_POLICY:
+        how = {"who": "lead", **how}
+    return Case(f"policy, {name}", path, method="PUT", body=sent, expect=expect, **how)
+
+
+def holds(preset: str, evidence: bool, writeback: bool) -> Any:
+    names = ("preset", "require_progress_evidence", "auto_writeback")
+    return lambda body: [body[n] for n in names] == [preset, evidence, writeback]
+
+
+CASES += [
+    policy("the first time", {"auto_writeback": True}),
+    policy(
+        "every field",
+        {"preset": "GB", "require_progress_evidence": True, "auto_writeback": True},
+        check=holds("GB", True, True),
+    ),
+    policy("nothing sent, nothing saved yet", {}),
+    policy("twice", {"preset": "US"}, again=200),
+    policy(
+        "a saved one",
+        {"require_progress_evidence": True, "preset": None},
+        path=OWN_POLICY,
+        leaves=ALTERED,
+        check=holds("DE", True, False),
+    ),
+    policy("what it holds already", {"preset": "DE"}, path=OWN_POLICY, leaves={}),
+    policy("no such preset", {"preset": "XX"}, 422, by="python"),
+    policy("the note of the file", {"preset": "_doc"}, 422, by="python"),
+    policy("a flag that is a word", {"auto_writeback": "perhaps"}, 422, by="python"),
+    policy("by a viewer", {"preset": "DE"}, 403, who="viewer"),
+    policy("by an editor", {"preset": "DE"}, 403, who="ann"),
+    policy("by a stranger", {"preset": "DE"}, 404, who="stranger"),
+    policy("no sign-in", {"preset": "DE"}, 401, who=None),
 ]
