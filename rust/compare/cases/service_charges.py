@@ -243,6 +243,7 @@ ASSOCIATION, KEY, BUDGET, LINE = (
     "oe_service_charges_budget_line",
 )
 FORWARDS_MISSING = True
+MISSING = {f"{method} /api/v1/service-charges/budget-lines/{{line_id}}": "rust" for method in ("PATCH", "DELETE")}
 
 
 def made(number: int) -> str:
@@ -497,13 +498,27 @@ def new_budget(title: str, expect: int = 201, **values: Any) -> Case:
     return send(title, "POST", of(NEW_BUDGET), expect, body={"year": 2031} | values, **how)
 
 
-def removal(title: str, path: str, held: str, unknown: str) -> list[Case]:
+def removal(title: str, path: str, held: str, unknown: str, by: str = "python") -> list[Case]:
     good = of(path)
+    at_once = send(f"remove {title} four times at once", "DELETE", good, 0, together=4, statuses=(204, 404))
+    if path == ONE_LINE:
+        # Python takes the line out of the budget as it reads it then, and ends in a 500 when it is gone by now.
+        at_once = send(
+            at_once.name,
+            "DELETE",
+            good,
+            0,
+            body=[],
+            together=4,
+            alone=(204, 404, 404, 404),
+            check=lambda b: b["detail"] == "Budget line not found",
+            leaves={f"DELETE {LINE}": 1},
+        )
     return [
         send(f"remove {title}", "DELETE", good, 204),
         send(f"remove {title} twice", "DELETE", good, 204, again=404),
-        send(f"remove {title} four times at once", "DELETE", good, 0, together=4, statuses=(204, 404)),
-        send(f"remove {title}, unknown", "DELETE", path.replace(unknown, APART), 404, by="python"),
+        at_once,
+        send(f"remove {title}, unknown", "DELETE", path.replace(unknown, APART), 404, by=by),
         send(
             f"remove {title} of somebody else",
             "DELETE",
@@ -531,7 +546,7 @@ TWO_LINES = [
 WRITES = [
     *removal("a key", ONE_KEY, "{w_held_key}", "{key_id}"),
     *removal("a budget", ONE_BUDGET, "{w_held_budget}", "{budget_id}"),
-    *removal("a line", ONE_LINE, "{w_held_line}", "{line_id}"),
+    *removal("a line", ONE_LINE, "{w_held_line}", "{line_id}", by="rust"),
     *removal("an association", ONE_ASSOCIATION, "{w_held}", "{association_id}"),
     line("add a line", description="  pipes  ", check=lambda b: b["amount"] == "10.50" and b["description"] == "pipes"),
     line("add a line with a float", amount=10.5, check=lambda b: b["amount"] == "10.5"),
@@ -575,7 +590,7 @@ WRITES = [
     line_change("change a line twice", {"description": "x"}, again=200),
     line_change("change a line four at once", {"description": "x"}, together=4),
     send("change an approved line", "PATCH", API + "budget-lines/{w_held_line}", 409, body={}),
-    send("change an unknown line", "PATCH", API + "budget-lines/{nowhere}", 404, body={}, by="python"),
+    send("change an unknown line", "PATCH", API + "budget-lines/{nowhere}", 404, body={}),
     send("change a line without the right", "PATCH", of(ONE_LINE), 403, who="viewer", body={}),
     budget_change(
         "change every field of a budget",
@@ -612,7 +627,6 @@ WRITES = [
     new_budget("plan four at once", 0, together=4, statuses=(201, 409)),
     send("plan for an unknown association", "POST", API + "{nowhere}/budgets", 404, body={"year": 2031}, by="python"),
 ]
-
 
 
 def of_budget(path: str, budget: str) -> str:
