@@ -266,6 +266,7 @@ _RULES: tuple[ValidationRule, ...] = (
     ItemDueAfterBid(),
     ItemSelfChecked(),
 )
+RULE_CLASSES: tuple[type[ValidationRule], ...] = tuple(type(rule) for rule in _RULES)
 RULE_IDS: tuple[str, ...] = tuple(r.rule_id for r in _RULES)
 
 

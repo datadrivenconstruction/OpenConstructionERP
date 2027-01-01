@@ -126,8 +126,11 @@ class PunchPhotoEvidenceRule(ValidationRule):
         return results
 
 
+PUNCHLIST_RULES: tuple[type[ValidationRule], ...] = (PunchClosurePhotoRule, PunchPhotoEvidenceRule)
+
+
 def register_punchlist_validation_rules() -> None:
     """Register the punch list rules under the ``punchlist`` rule set."""
-    rule_registry.register(PunchClosurePhotoRule(), ["punchlist"])
-    rule_registry.register(PunchPhotoEvidenceRule(), ["punchlist"])
-    logger.debug("punchlist: registered 2 validation rules")
+    for rule_class in PUNCHLIST_RULES:
+        rule_registry.register(rule_class(), ["punchlist"])
+    logger.debug("punchlist: registered %d validation rules", len(PUNCHLIST_RULES))

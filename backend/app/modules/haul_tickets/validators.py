@@ -287,6 +287,7 @@ _TICKET_RULES: tuple[ValidationRule, ...] = (
 #: The classes, for the front server, which runs the same checks.
 TICKET_RULE_CLASSES: tuple[type[ValidationRule], ...] = tuple(type(rule) for rule in _TICKET_RULES)
 _INVOICE_RULES: tuple[ValidationRule, ...] = (InvoiceLineHasTicket(),)
+INVOICE_RULE_CLASSES: tuple[type[ValidationRule], ...] = tuple(type(rule) for rule in _INVOICE_RULES)
 _VARIANCE_RULES: tuple[ValidationRule, ...] = (HauledVsExcavated(), UnresolvedTickets())
 RULE_IDS: tuple[str, ...] = tuple(r.rule_id for r in _TICKET_RULES + _INVOICE_RULES + _VARIANCE_RULES)
 
