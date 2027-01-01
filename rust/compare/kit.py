@@ -405,7 +405,8 @@ def for_readers(cases: list[Case], reader: Reader | None, stand_in: bool = False
             # Python looks at the right before it looks at the body.
             return replace(case, who="admin")
         answered = case.who is not None and case.by == "rust" and case.expect in (0, 200)
-        if not answered or reader.allows(case.who, case.path):
+        # The project is in the path or in the body.
+        if not answered or reader.allows(case.who, f"{case.path} {case.body}"):
             return case
         if stand_in and case.who == "ann" and reader.allows("admin"):
             return replace(case, who="admin")

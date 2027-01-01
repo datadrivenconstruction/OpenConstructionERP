@@ -336,10 +336,15 @@ def _working_days() -> dict[str, Any]:
     from app.core.seeded_holidays import SEEDED_HOLIDAY_COUNTS
 
     def holidays(code: str, year: int) -> list[str] | None:
+        known = (code, year) in calendar._holiday_cache
         try:
-            return sorted(f"{day:%m%d}" for day in calendar.resolve_holidays(code, year)["dates"])
+            dates = calendar.resolve_holidays(code, year)["dates"]
         except calendar.HolidayCalculationError:
             return None
+        if not known:
+            # The running server would keep every year of every country.
+            calendar._holiday_cache.pop((code, year), None)
+        return sorted(f"{day.month:02}{day.day:02}" for day in dates)
 
     seeded = {country for country, _ in SEEDED_HOLIDAY_COUNTS}
     codes = sorted(calendar._HOLIDAY_FUNCS.keys() | calendar._SUBDIVISION_HOLIDAY_FUNCS.keys() | seeded)

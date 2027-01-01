@@ -69,6 +69,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from datetime import date, timedelta
+from functools import lru_cache
 from typing import Any
 
 from dateutil.easter import EASTER_ORTHODOX, easter  # type: ignore[import]
@@ -176,7 +177,8 @@ def _hijri_year_coverage(year: int) -> str:
     return HIJRI_EDGE if reachable == 1 else HIJRI_OUT_OF_RANGE
 
 
-def _hijri_dates_in_gregorian_year(month: int, day: int, year: int) -> list[date]:
+@lru_cache(maxsize=1024)
+def _hijri_dates_in_gregorian_year(month: int, day: int, year: int) -> tuple[date, ...]:
     """Return every Gregorian date matching a fixed Hijri month/day in ``year``.
 
     Converts the given Islamic-calendar day (e.g. 1 Shawwal for Eid al-Fitr,
@@ -202,7 +204,7 @@ def _hijri_dates_in_gregorian_year(month: int, day: int, year: int) -> list[date
         year:  Gregorian year to search.
 
     Returns:
-        list[date] - Gregorian dates landing in ``year``, one or two of them.
+        tuple[date, ...] - Gregorian dates landing in ``year``, one or two of them.
         This return used to be documented as empty when the year was outside the
         converter's range *or* no match existed, which is one value standing for
         a defect and an answer at the same time. The second case does not exist,
@@ -239,7 +241,7 @@ def _hijri_dates_in_gregorian_year(month: int, day: int, year: int) -> list[date
         converted = date(g.year, g.month, g.day)
         if converted.year == year:
             matches.append(converted)
-    return matches
+    return tuple(matches)
 
 
 def _equinox_day(year: int, *, spring: bool) -> int:

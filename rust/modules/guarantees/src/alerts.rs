@@ -92,7 +92,9 @@ pub(crate) async fn run(ctx: Ctx, _: Principal, mut change: Change) -> Result<Wr
                     words: words.clone(),
                     link: Some(format!("/projects/{}/guarantees/{}", text_of(&row, "project_id"), one.id)),
                 };
-                told.push(tell_with(change.db(), person, notice, Map::from_iter([("band".to_owned(), band.into())])).await?);
+                told.push(
+                    tell_with(change.db(), person, notice, Map::from_iter([("band".to_owned(), band.into())])).await?,
+                );
             }
             let mut events =
                 events_of(published("guarantees.guarantee.expiring", &one.id, &row, ("days_band", band.into())));
