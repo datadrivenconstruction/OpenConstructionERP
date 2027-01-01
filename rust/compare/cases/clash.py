@@ -296,6 +296,9 @@ async def arrive(world: World) -> None:
     )
     await world.spread(PROFILE, "profile_id", SEEDED)
     await world.spread(RESULT, "result_id", ID.format(8), run_id="run_id")
+    # The copies belong to no issue, whose members the reads count.
+    copies = [world.objects[f"result_id_{project}"] for project in ("own", "company", "foreign", "archived")]
+    await world.db.execute(f"UPDATE {RESULT} SET issue_id = NULL WHERE id = ANY($1)", copies)
     world.objects |= {f"cluster_id_{name}": "0" for name in world.projects}
 
 
