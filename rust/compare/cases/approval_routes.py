@@ -168,6 +168,7 @@ async def seed(world: World) -> None:
     world.objects.update(ap_idle=idle, ap_lost=lost)
     world.objects.update(ap_route=mine, ap_tenant=tenant, ap_empty=empty, ap_running=running, ap_done=done, ap_far=far)
     world.objects["ap_target"] = target
+    await moving(world)
 
 
 LOGGED = {"INSERT oe_activity_log": 1}
@@ -371,4 +372,342 @@ CASES += [
     refused("DELETE", "revoke as the delegate", HANDS + "/{ap_hand1}", None, 404, who="ben"),
     refused("DELETE", "revoke nothing", HANDS + "/" + UNKNOWN, None, 404),
     refused("DELETE", "revoke as viewer", HANDS + "/{ap_hand1}", None, 403, who="viewer"),
+]
+
+
+# ── An approval on its way ────────────────────────────────────────────
+
+LONG_AGO = datetime(2020, 2, 3, 4, 5, 6, tzinfo=UTC)
+OUTBOX, STATE, RUN = "oe_integrations_delivery", "oe_approval_routes_step_state", "oe_approval_routes_instance"
+TO_PAY = "0b9d0c52-6f0b-4b38-8b1e-0d8a3f0d{:04d}"
+
+
+def heard(events: int = 1) -> dict[str, int]:
+    return {f"INSERT {OUTBOX}": events, f"UPDATE {OUTBOX}": events}
+
+
+async def chain(world: World, key: str, project: str, kind: str, steps: list[dict]) -> str:
+    """A route, its steps under `<key>_1`, `<key>_2` and so on."""
+    made = await world.add(
+        "oe_approval_routes_route",
+        project_id=world.projects[project],
+        name=key,
+        target_kind=kind,
+        is_active=True,
+        created_at=LONG_AGO,
+        updated_at=LONG_AGO,
+    )
+    world.objects[key] = made
+    for ordinal, step in enumerate(steps, 1):
+        world.objects[f"{key}_{ordinal}"] = await world.add(
+            "oe_approval_routes_step", route_id=made, ordinal=ordinal, **({"mode": "any"} | step)
+        )
+    return made
+
+
+async def moving(world: World) -> None:
+    """Routes and approvals to start, decide, hand over and cancel. They began long ago, so that no
+    other list or statistic meets them."""
+    people = world.people
+    role = await chain(
+        world,
+        "ap_by_role",
+        "shared",
+        "invoice",
+        [{"approver_role": "editor"}, {"approver_role": "estimator"}, {"approver_role": "manager"}],
+    )
+    named = await chain(
+        world,
+        "ap_by_name",
+        "shared",
+        "invoice",
+        [{"approver_user_id": people["ben"], "mode": "all"}, {"approver_role": "editor"}],
+    )
+    both = await chain(
+        world, "ap_by_two", "shared", "invoice", [{"approver_role": "editor", "mode": "all", "sla_hours": 5}]
+    )
+    most = await chain(
+        world,
+        "ap_by_most",
+        "shared",
+        "invoice",
+        [{"approver_role": "editor", "mode": "majority", "required_approver_count": 1}],
+    )
+    faced = await chain(world, "ap_faced", "shared", "interface", [{"approver_role": "editor"}])
+    bands = await chain(
+        world,
+        "ap_bands",
+        "mine",
+        "purchase_order",
+        [
+            {"approver_role": "editor", "amount_max": D("1000.00")},
+            {"approver_role": "editor", "amount_min": D("1000.00")},
+            {"approver_role": "editor", "amount_min": D("500.00"), "amount_max": D("5000.00")},
+        ],
+    )
+    await chain(world, "ap_narrow", "mine", "invoice", [{"approver_role": "editor", "amount_max": D("10.00")}])
+    for name, of, values in (
+        ("ap_role_1", role, {}),
+        ("ap_role_2", role, {"current_step_ordinal": 2, "started_by": people["ann"]}),
+        ("ap_role_3", role, {"current_step_ordinal": 3}),
+        ("ap_role_4", role, {"current_assignee_user_id": people["ben"]}),
+        ("ap_role_5", role, {"current_assignee_user_id": people["ann"], "started_by": people["ben"]}),
+        ("ap_named", named, {}),
+        ("ap_two", both, {}),
+        ("ap_most", most, {}),
+        ("ap_face", faced, {"target_kind": "interface", "started_by": people["ann"]}),
+        (
+            "ap_order",
+            bands,
+            {"target_kind": "purchase_order", "amount": D("700.00"), "amount_currency": "EUR"},
+        ),
+    ):
+        world.objects[name] = await instance(
+            world, of, 0, **({"started_at": LONG_AGO, "created_at": LONG_AGO, "updated_at": LONG_AGO} | values)
+        )
+    for number, value, currency in ((1, "1234.567", "chf"), (2, "", "")):
+        world.objects[f"ap_po_{number}"] = await world.add(
+            "oe_procurement_po",
+            id=TO_PAY.format(number),
+            project_id=world.projects["mine"],
+            po_number=f"AP-{number}",
+            po_type="standard",
+            status="draft",
+            tax_amount="0",
+            amount_total="0",
+            amount_subtotal=value,
+            currency_code=currency,
+        )
+
+
+RUNS = API + "instances"
+NEW_TARGET = TO_PAY.format(90)
+BEGUN = {f"INSERT {RUN}": 1, **LOGGED, **heard()}
+STAYS = {f"INSERT {STATE}": 1, **LOGGED}
+GOES = {**STAYS, f"UPDATE {RUN}": 1, **heard()}
+
+
+def begin(route_key: str, kind: str = "invoice", target: str = NEW_TARGET, **values) -> dict:
+    return {"route_id": "{" + route_key + "}", "target_kind": kind, "target_id": target, **values}
+
+
+def decision(name: str, run: str, step: str, expect: int = 200, word: str = "approved", **how) -> Case:
+    body = {"step_id": step, "decision": word} | how.pop("more", {})
+    return write("POST", name, f"{RUNS}/{run}/decide", body, expect, **how)
+
+
+def handed(name: str, run: str, to: str, expect: int = 200, **how) -> Case:
+    return write("POST", name, f"{RUNS}/{run}/reassign", {"to_user_id": to} | how.pop("more", {}), expect, **how)
+
+
+def skips(*ordinals: int):
+    return lambda body: body["skipped_step_ordinals"] == list(ordinals)
+
+
+PASSED_ON = {f"UPDATE {RUN}": 1, **LOGGED, "INSERT oe_notifications_notification": 1, **heard(2)}
+BODY = {
+    f"POST {RUNS}": {
+        "route_id": UNKNOWN,
+        "target_kind": "invoice",
+        "target_id": UNKNOWN,
+    },
+    f"POST {RUNS}/{{instance_id}}/decide": {"step_id": UNKNOWN, "decision": "approved"},
+    f"POST {RUNS}/{{instance_id}}/cancel": {},
+    f"POST {RUNS}/{{instance_id}}/reassign": {"to_user_id": "{viewer}"},
+}
+CASES += [
+    write("POST", "approval begins", RUNS, begin("ap_by_role"), 201, leaves=BEGUN),
+    write(
+        "POST",
+        "approval of an amount begins",
+        RUNS,
+        begin("ap_by_role", amount="12.345", amount_currency=" eur "),
+        201,
+        leaves=BEGUN,
+        check=lambda body: body["amount"] == "12.345" and body["amount_currency"] == "EUR",
+    ),
+    write("POST", "approval of a currency alone", RUNS, begin("ap_by_role", amount_currency="EUR"), 201, leaves=BEGUN),
+    write("POST", "approval begins twice", RUNS, begin("ap_by_role"), 201, again=409, leaves=BEGUN),
+    write(
+        "POST",
+        "approval begins at once",
+        RUNS,
+        begin("ap_by_role"),
+        0,
+        together=3,
+        statuses=(201, 409),
+        python_repeats=True,
+        leaves=BEGUN,
+    ),
+    write(
+        "POST",
+        "approval of an order",
+        RUNS,
+        begin("ap_bands", "purchase_order", "{ap_po_1}", amount=1),
+        201,
+        leaves=BEGUN,
+        check=lambda body: skips(1)(body) and body["amount"] == "1234.567" and body["amount_currency"] == "CHF",
+    ),
+    write(
+        "POST",
+        "approval of an order without a value",
+        RUNS,
+        begin("ap_bands", "purchase_order", "{ap_po_2}", amount=1),
+        201,
+        leaves=BEGUN,
+        check=skips(2, 3),
+    ),
+    write(
+        "POST",
+        "approval of an order that is not on file",
+        RUNS,
+        begin("ap_bands", "purchase_order", amount=1000),
+        201,
+        leaves=BEGUN,
+        check=skips(1),
+    ),
+    write(
+        "POST",
+        "approval of no amount on bands",
+        RUNS,
+        begin("ap_bands", "purchase_order"),
+        201,
+        leaves=BEGUN,
+        check=skips(),
+    ),
+    refused("POST", "approval of an amount no step covers", RUNS, begin("ap_narrow", amount=10), 422),
+    refused("POST", "approval of a negative amount", RUNS, begin("ap_by_role", amount=-1), 422),
+    refused("POST", "approval of a long currency", RUNS, begin("ap_by_role", amount=1, amount_currency="EURO"), 422),
+    refused("POST", "approval by a paused route", RUNS, begin("ap_rfi", "rfi"), 422, by="rust"),
+    refused("POST", "approval by a route without steps", RUNS, begin("ap_empty"), 422, by="rust"),
+    refused("POST", "approval by a route of another kind", RUNS, begin("ap_by_role", "rfi"), 422),
+    refused("POST", "approval of a pending record", RUNS, begin("ap_by_role", target="{ap_target}"), 409, by="rust"),
+    refused("POST", "approval by no route", RUNS, begin("ap_by_role") | {"route_id": UNKNOWN}, 404),
+    refused("POST", "approval from outside", RUNS, begin("ap_by_role"), 404, by="rust", who="stranger"),
+    refused("POST", "approval by a viewer", RUNS, begin("ap_by_role"), 403, by="rust", who="viewer"),
+    decision(
+        "first step approved",
+        "{ap_role_1}",
+        "{ap_by_role_1}",
+        leaves=GOES,
+        check=lambda body: body["status"] == "pending" and body["current_step_ordinal"] == 2,
+    ),
+    decision("step approved twice", "{ap_role_1}", "{ap_by_role_1}", again=409, leaves=GOES),
+    decision(
+        "step approved at once",
+        "{ap_role_1}",
+        "{ap_by_role_1}",
+        0,
+        together=3,
+        statuses=(200, 409),
+        leaves=GOES,
+    ),
+    decision(
+        "step of a title approved with a comment",
+        "{ap_role_2}",
+        "{ap_by_role_2}",
+        more={"comment": "  Geprüft "},
+        leaves=GOES,
+    ),
+    decision(
+        "last step approved",
+        "{ap_role_3}",
+        "{ap_by_role_3}",
+        who="admin",
+        leaves=GOES | heard(2),
+        check=lambda body: body["status"] == "approved" and body["completed_at"] is not None,
+    ),
+    decision(
+        "step rejected",
+        "{ap_role_1}",
+        "{ap_by_role_1}",
+        word="rejected",
+        more={"comment": ""},
+        leaves=GOES,
+        check=lambda body: body["status"] == "rejected" and len(body["step_states"]) == 1,
+    ),
+    decision(
+        "one of two approves",
+        "{ap_two}",
+        "{ap_by_two_1}",
+        leaves=STAYS,
+        again=409,
+        check=lambda body: body["status"] == "pending",
+    ),
+    decision("most of one approve", "{ap_most}", "{ap_by_most_1}", leaves=GOES | heard(2)),
+    decision("named approver approves", "{ap_named}", "{ap_by_name_1}", who="ben", leaves=GOES),
+    decision("stand-in of the named approver approves", "{ap_named}", "{ap_by_name_1}", leaves=GOES),
+    decision("somebody else approves", "{ap_named}", "{ap_by_name_1}", 403, who="manager"),
+    decision(
+        "assigned approver approves",
+        "{ap_role_5}",
+        "{ap_by_role_1}",
+        leaves=GOES,
+        check=lambda body: body["current_assignee_user_id"] is None,
+    ),
+    decision("approval by another than the assigned one", "{ap_role_4}", "{ap_by_role_1}", 403),
+    decision("step of a higher role", "{ap_role_3}", "{ap_by_role_3}", 403),
+    decision("own interface approved", "{ap_face}", "{ap_faced_1}", 403),
+    decision("own interface rejected", "{ap_face}", "{ap_faced_1}", word="rejected", leaves=GOES),
+    decision("interface of somebody else approved", "{ap_face}", "{ap_faced_1}", who="ben", leaves=GOES | heard(2)),
+    decision(
+        "order passes the step its amount skips",
+        "{ap_order}",
+        "{ap_bands_1}",
+        leaves=GOES,
+        check=lambda body: body["current_step_ordinal"] == 3 and skips(2)(body),
+    ),
+    decision("step of another route", "{ap_role_1}", "{ap_by_name_1}", 422),
+    decision("step that is none", "{ap_role_1}", UNKNOWN, 422),
+    decision("step that is not the current one", "{ap_role_1}", "{ap_by_role_2}", 409, by="python"),
+    decision("decision of a finished approval", "{ap_done}", "{ap_by_role_1}", 409, by="python"),
+    decision("decision of no approval", UNKNOWN, "{ap_by_role_1}", 404, by="python"),
+    decision("decision that is none", "{ap_role_1}", "{ap_by_role_1}", 422, word="pending", by="python"),
+    decision("decision from outside", "{ap_role_1}", "{ap_by_role_1}", 404, who="stranger"),
+    decision("decision of a viewer", "{ap_role_1}", "{ap_by_role_1}", 403, who="viewer"),
+    write(
+        "POST",
+        "approval cancelled",
+        RUNS + "/{ap_role_4}/cancel",
+        {"reason": " Doppelt "},
+        who="manager",
+        leaves={f"UPDATE {RUN}": 1, **LOGGED, **heard()},
+        check=lambda body: body["status"] == "cancelled" and body["current_assignee_user_id"] is not None,
+    ),
+    write(
+        "POST",
+        "approval on bands cancelled",
+        RUNS + "/{ap_order}/cancel",
+        {},
+        who="admin",
+        leaves={f"UPDATE {RUN}": 1, **LOGGED, **heard()},
+        check=skips(2),
+    ),
+    refused("POST", "finished approval cancelled", RUNS + "/{ap_done}/cancel", {}, 409, who="manager"),
+    refused("POST", "no approval cancelled", RUNS + f"/{UNKNOWN}/cancel", {}, 404, who="manager"),
+    refused(
+        "POST", "approval cancelled from outside", RUNS + "/{ap_role_1}/cancel", {}, 404, by="rust", who="stranger"
+    ),
+    refused("POST", "approval cancelled by an editor", RUNS + "/{ap_role_1}/cancel", {}, 403, by="rust"),
+    handed("step handed over", "{ap_role_1}", "{viewer}", more={"reason": " Urlaub "}, leaves=PASSED_ON),
+    handed("step of an assigned one handed on", "{ap_role_5}", "{manager}", leaves=PASSED_ON),
+    handed(
+        "step handed to the same one",
+        "{ap_role_5}",
+        "{ann}",
+        leaves={key: count for key, count in PASSED_ON.items() if key != f"UPDATE {RUN}"},
+    ),
+    handed("step handed over by a manager", "{ap_role_4}", "{viewer}", who="manager", leaves=PASSED_ON),
+    handed("step handed over by a stand-in", "{ap_named}", "{viewer}", leaves=PASSED_ON),
+    handed("step of another handed over", "{ap_role_4}", "{viewer}", 403),
+    handed("step of a higher role handed over", "{ap_role_3}", "{viewer}", 403),
+    handed("step handed to the starter", "{ap_role_5}", "{ben}", 422),
+    handed("step handed to an outsider", "{ap_role_1}", "{stranger}", 422),
+    handed("step handed to an administrator", "{ap_role_1}", "{admin}", leaves=PASSED_ON),
+    handed("step handed to nobody", "{ap_role_1}", UNKNOWN, 422),
+    handed("step for two handed over", "{ap_two}", "{viewer}", 422, by="python"),
+    handed("finished approval handed over", "{ap_done}", "{viewer}", 409, by="python"),
+    handed("no approval handed over", UNKNOWN, "{viewer}", 404, by="python"),
+    handed("step handed over from outside", "{ap_role_1}", "{viewer}", 404, who="stranger"),
+    handed("step handed over by a viewer", "{ap_role_1}", "{viewer}", 403, who="viewer"),
 ]
