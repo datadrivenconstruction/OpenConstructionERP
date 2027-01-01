@@ -125,8 +125,8 @@ CASES = [
 
 
 BODY = {
-    "POST " + ROOT: {"name": "Neu", "scope_id": "{case_me}"},
-    "POST " + ROOT + "presets/{preset_id}/install": {"scope_type": "user", "scope_id": "{case_me}"},
+    "POST " + ROOT: {"name": "Neu", "scope_id": "{me}"},
+    "POST " + ROOT + "presets/{preset_id}/install": {"scope_type": "user", "scope_id": "{me}"},
     "PUT " + ROOT + "{view_id}": {"name": "Umbenannt"},
 }
 INSTALL = ROOT + "presets/walls_by_fire_rating/install"
