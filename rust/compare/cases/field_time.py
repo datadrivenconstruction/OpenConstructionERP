@@ -884,7 +884,6 @@ CASES += [
         SHEETS,
         201,
         {**MADE, **ADDED},
-        by="python",
         body={
             **NEW_DAY,
             "lines": [{**_WORK, "started_at": "2026-06-02T07:00:00Z", "ended_at": "2026-06-02T15:00:00Z"}],
@@ -1016,4 +1015,385 @@ CASES += [
     as_sent(CASES, "enter a day: every field", "metadata"),
 ]
 
+
+# ── The clock, decisions on a sheet and days recorded offline ────────────────
+
+arrive_before, leave_before = arrive, leave
+RESOURCE, LEDGER, ORDER = "oe_resources_resource", "oe_field_sync_ledger", "oe_variations_order"
+HAND, MATE, CREW, MACHINE = (made(701 + at) for at in range(4))
+#: Copies of the projects whose lists other cases count.
+COPIES = {name: made(801 + at) for at, name in enumerate(AFAR)} | {"shared": APART}
+CREW_EVENTS, BUILT = EVENTS + "crew/", ROOT + "clock/build-timesheet/"
+OFFLINE, WITHDRAWN = SHEETS + "offline/", SHEETS + "offline/withdraw/"
+DECIDED = {name: EVENTS + "{event_id}/" + name + "/" for name in ("approve", "reject")}
+STEP = {name: _SHEET + name + "/" for name in ("submit", "approve", "reverse")}
+
+
+async def arrive(world: World) -> None:  # noqa: F811
+    await arrive_before(world)
+    for name in AFAR:
+        row = await world.db.fetchrow("SELECT * FROM oe_projects_project WHERE id = $1", world.projects[name])
+        await world.add("oe_projects_project", **dict(row or {}) | {"id": COPIES[name], "name": f"copy of {name}"})
+    for at, (ident, kind) in enumerate(((HAND, "person"), (MATE, "person"), (CREW, "crew"))):
+        await world.add(
+            RESOURCE,
+            id=ident,
+            code=f"FT-W-{at}",
+            name=f"Kürşat {at}",
+            resource_type=kind,
+            default_cost_rate=Decimal("42.1250") if ident == HAND else Decimal("0"),
+            currency="EUR",
+            status="active",
+            notes="",
+            metadata="{}",
+        )
+    for member in (HAND, MATE):
+        await world.fill(
+            "oe_resources_resource_link",
+            primary_resource_id=CREW,
+            secondary_resource_id=member,
+            link_type="crew_member",
+        )
+    await world.fill("oe_equipment_equipment", id=MACHINE, code="FT-W-M", name="W digger")
+    for rate in ("80", "95.5"):
+        await world.fill(
+            "oe_equipment_rental",
+            equipment_id=MACHINE,
+            project_id=APART,
+            start_date="2026-06-01",
+            internal_rate_per_hour=Decimal(rate),
+        )
+    for worker in (HAND, CREW):
+        await world.add(CONSENT, project_id=APART, resource_id=worker, granted=True, granted_at=START, text_version="1")
+    order = await world.fill(ORDER, project_id=APART, code="W-2", status="issued")
+    await world.add(
+        "oe_payroll_period",
+        project_id=APART,
+        label="June 2028",
+        period_start=date(2028, 6, 1),
+        period_end=date(2028, 6, 30),
+        status="locked",
+    )
+
+    async def clock(number: int, project: str, **values: Any) -> str:
+        row = {
+            "id": made(number),
+            "project_id": project,
+            "resource_id": HAND,
+            "kind": "in",
+            "occurred_at": datetime(2026, 6, 1, 7, tzinfo=UTC),
+            "inside": True,
+            "approval_status": "not_required",
+            "position_purged_at": START,
+            **values,
+        }
+        return await world.add(EVENT, **row)
+
+    async def sheet(name: str, day: date, *lines: dict[str, Any], project: str = APART, **values: Any) -> str:
+        row = {"project_id": project, "reference": f"W-{name}", "date": day, "status": "draft", "metadata": "{}"}
+        made_sheet = await world.add(SHEET, **row | values)
+        for at, line in enumerate(lines):
+            row = {"timesheet_id": made_sheet, "hours": Decimal("8"), "cost_code": "01", "hour_type": "regular"}
+            who = {} if "equipment_id" in line else {"resource_id": HAND}
+            await world.add(LINE, **row | who | {"created_at": START + timedelta(seconds=at)} | line)
+        return made_sheet
+
+    # A tap the server has already taken, in each project that the general cases write to.
+    for at, name in enumerate(RECORD_PROJECTS):
+        for more, key in enumerate(("W known 1", "W known 1:0")):
+            await clock(
+                960 + 2 * at + more,
+                world.projects[name],
+                client_op_id=key,
+                occurred_at=datetime(2026, 1, 1, tzinfo=UTC),
+            )
+        waiting = {"inside": False, "approval_status": "pending", "distance_m": Decimal("41.5")}
+        name_it(world, f"event_id_{name}", await clock(970 + at, COPIES[name], **waiting, kind="out"))
+        copy = {"project": COPIES[name]}
+        name_it(world, f"w_draft_{name}", await sheet("draft", date(2026, 6, 8), {}, **copy))
+        sent = {"status": "submitted", "submitted_by": world.people["ben"], "submitted_at": START}
+        name_it(world, f"w_sent_{name}", await sheet("sent", date(2026, 6, 9), {}, **copy, **sent))
+        passed = sent | {"status": "approved", "approved_by": world.people["manager"], "approved_at": START}
+        name_it(world, f"w_passed_{name}", await sheet("passed", date(2026, 6, 10), {}, **copy, **passed))
+    name_it(world, "w_rejected", await clock(975, APART, inside=False, approval_status="rejected"))
+    name_it(world, "w_decided", await clock(976, APART, inside=False, approval_status="approved", kind="out"))
+
+    at_work = {"hours": Decimal("7.5"), "note": " Gräben "}
+    daywork = {"is_daywork": True, "variation_id": order}
+    machine = {"equipment_id": MACHINE, "hours": Decimal("2.25")}
+    work = ({**at_work, **daywork}, {"hours": Decimal("0.3333"), **daywork}, {**machine, "is_daywork": True}, machine)
+    for name, state in (("w_daywork", sent), ("w_undone", passed)):
+        name_it(world, name, await sheet(name, date(2026, 6, 11), *work, **state))
+    name_it(world, "w_bare", await sheet("bare", date(2026, 6, 12)))
+    name_it(world, "w_uncoded", await sheet("uncoded", date(2026, 6, 12), {"cost_code": " "}))
+    name_it(world, "w_too_long", await sheet("long", date(2026, 6, 12), {"hours": Decimal("24.5")}))
+    name_it(world, "w_closed", await sheet("closed", date(2028, 6, 1), {}))
+
+    # Two days of closed shifts, the second with a clock outside, and two days that have their sheet.
+    for at, (day, hour, kind) in enumerate(
+        ((15, 7, "in"), (15, 11, "out"), (15, 12, "in"), (16, 2, "out"), (18, 7, "in"), (18, 16, "out"))
+    ):
+        flag = {"inside": False, "approval_status": "pending"} if at == 5 else {}
+        when = datetime(2026, 6, day, hour, 30, 15, 250000, tzinfo=UTC)
+        await clock(980 + at, APART, kind=kind, occurred_at=when, geofence_id=made(810), **flag)
+    source = {"metadata": '{"source": "clock"}'}
+    await sheet("clock sent", date(2026, 6, 17), {}, **sent, **source)
+    await sheet("clock draft", date(2026, 6, 18), {}, {}, **source)
+
+    kept = await sheet("kept", date(2026, 6, 19), {"note": "n"}, note="Regen", metadata='{"b": 1, "offline": {}}')
+    name_it(world, "w_kept", kept)
+    for key, kind, result, of in (
+        ("W kept 001", "field.time.timesheet", "field_timesheet", kept),
+        ("W sent 001", "field.time.timesheet", "field_timesheet", world.objects["w_sent_shared"]),
+        ("W gone 001", "field.time.timesheet", "field_timesheet_withdrawn", None),
+        ("W other 01", "field.other", "other", None),
+    ):
+        row = {"client_op_id": key, "op_kind": kind, "result_type": result, "result_id": of}
+        await world.add(LEDGER, project_id=APART, user_id=world.people["ann"], **row)
+
+
+async def leave(world: World) -> None:  # noqa: F811
+    for project in COPIES.values():
+        for table in (EVENT, LEDGER, SHEET, ORDER, "oe_payroll_period"):
+            await world.db.execute(f"DELETE FROM {table} WHERE project_id = $1", project)
+    await leave_before(world)
+    for name in AFAR:
+        await world.db.execute("DELETE FROM oe_projects_project WHERE id = $1", COPIES[name])
+    await world.db.execute("DELETE FROM oe_equipment_equipment WHERE id = $1", MACHINE)
+    await world.db.execute(f"DELETE FROM {RESOURCE} WHERE id = ANY($1)", [HAND, MATE, CREW])
+
+
+RECORDS |= {
+    f"POST {DECIDED['approve']}": True,
+    f"POST {DECIDED['reject']}": True,
+    f"POST {STEP['submit']}": "w_draft",
+    f"POST {STEP['approve']}": "w_sent",
+    f"POST {STEP['reverse']}": "w_passed",
+}
+AT_GATE = {"latitude": 48.1234567, "longitude": 11.5}
+BODY |= {
+    f"POST {EVENTS}": {
+        "project_id": "{project_id}",
+        "resource_id": HAND,
+        "kind": "in",
+        **AT_GATE,
+        "client_op_id": "W known 1",
+    },
+    f"POST {CREW_EVENTS}": {
+        "project_id": "{project_id}",
+        "resource_id": HAND,
+        "kind": "in",
+        **AT_GATE,
+        "client_op_id": "W known 1",
+    },
+    f"POST {DECIDED['approve']}": {"reason": "was sent to the depot"},
+    f"POST {DECIDED['reject']}": {"reason": "was at home"},
+    f"POST {BUILT}": {"project_id": "{project_id}", "date": "2026-06-25"},
+    f"POST {OFFLINE}": {"entry_key": "W device 1", "project_id": "{project_id}", "date": "2026-06-26"},
+    f"POST {WITHDRAWN}": {"entry_key": "W device 9", "project_id": "{project_id}"},
+    f"POST {STEP['reverse']}": {"note": "twice"},
+}
+#: Python writes the sheet, its lines and its state one after the other.
+IN_STEPS |= {f"POST {path}" for path in (*STEP.values(), BUILT, OFFLINE, WITHDRAWN)}
+
+
+def step(name: str, path: str, expect: int = 200, body: Any = None, **how: Any) -> Case:
+    """A write others listen to: what they make of it counts as well."""
+    how.setdefault("who", "manager")
+    how.setdefault("leaves", {} if expect >= 400 else None)
+    return Case(name, path, method="POST", expect=expect, body=body, **how)
+
+
+def tap(name: str, expect: int = 201, path: str = EVENTS, **values: Any) -> Case:
+    keys = ("by", "who", "leaves", "again", "together", "statuses", "headers", "check")
+    how = {"who": "ann"} | {key: values.pop(key) for key in keys if key in values}
+    body = {"project_id": "{apart}", "resource_id": HAND, "kind": "in", **AT_GATE} | values
+    return step(name, path, expect, body, **how)
+
+
+def code(wanted: str):  # noqa: ANN201
+    return lambda body: body["detail"]["code"] == wanted
+
+
+def skips(events: int, *codes: str):  # noqa: ANN201
+    return lambda body: len(body["events"]) == events and [row["code"] for row in body["skipped"]] == list(codes)
+
+
+def offline(name: str, expect: int = 200, path: str = OFFLINE, **values: Any) -> Case:
+    keys = ("by", "who", "leaves", "again", "headers", "check")
+    how = {"who": "ann"} | {key: values.pop(key) for key in keys if key in values}
+    body = {"entry_key": "W device 2", "project_id": "{apart}"} | values
+    return step(name, path, expect, body if path == WITHDRAWN else {"date": "2026-06-26"} | body, **how)
+
+
+def came(outcome: str, submitted: bool = False, lines: int | None = None):  # noqa: ANN201
+    return lambda body: (
+        (body["outcome"], body["submitted"]) == (outcome, submitted)
+        and (lines is None or len(body["timesheet"]["lines"]) == lines)
+    )
+
+
+def withdrawn(body: Any) -> bool:
+    return body["outcome"] == "withdrawn" and body["timesheet"] is None
+
+
+def at(name: str, which: str) -> str:
+    return STEP[which].replace("{timesheet_id}", "{" + name + "}")
+
+
+def event(name: str, which: str) -> str:
+    return DECIDED[which].replace("{event_id}", "{" + name + "}")
+
+
+OUTSIDE = {"latitude": 48.13, "longitude": 11.5}
+_TIMED = {"resource_id": HAND, "cost_code": "01", "started_at": "2026-06-26T22:00:00+02:00"}
+_TIMED |= {"ended_at": "2026-06-27T06:30:00+02:00", "break_minutes": 30}
+_CODED = {"resource_id": HAND, "hours": "8", "cost_code": "01"}
+_KEPT = {"entry_key": "W kept 001", "date": "2026-06-19", "note": "Regen"}
+_SENT = {"entry_key": "W sent 001", "date": "2026-06-09"}
+CASES += [
+    draft(
+        "enter one clock time",
+        "POST",
+        SHEETS,
+        0,
+        None,
+        by="python",
+        body={**BODY[f"POST {SHEETS}"], "lines": [{**_WORK, "started_at": "2026-06-02T07:00:00Z"}]},
+    ),
+    tap("clock in at the gate", check=lambda body: body["inside"] and body["approval_status"] == "not_required"),
+    tap("clock in with everything", accuracy_m=12.345, client_op_id="W tap 1", note=" Tor "),
+    tap(
+        "clock in outside",
+        **OUTSIDE,
+        check=lambda body: body["approval_status"] == "pending" and body["distance_m"] > 600,
+    ),
+    tap("clock in long ago", occurred_at="2026-01-01T08:00:00+01:00", check=lambda body: body["latitude"] is None),
+    tap("clock out", kind="out", resource_id=WORKER, check=lambda body: body["pair_event_id"] == made(901)),
+    tap("clock in twice", again=409),
+    tap("clock in twice with one key", client_op_id="W tap 2", again=201),
+    tap("clock in four times at once", 0, together=4, statuses=(201, 409)),
+    tap("clock in who is in", 409, resource_id=WORKER, check=code("already_clocked_in")),
+    tap("clock in who is in, German", 409, resource_id=WORKER, headers={"Accept-Language": "de"}),
+    tap("clock out who is out", 409, kind="out", check=code("not_clocked_in")),
+    tap("clock in without consent", 422, resource_id=MATE, check=code("consent_required")),
+    tap("clock in where the clock is off", 422, project_id="{shared}", check=code("clock_disabled")),
+    tap("clock off the globe", 422, latitude=91, by="python"),
+    tap("clock no kind", 422, kind="pause", by="python"),
+    tap("clock as a viewer", 403, who="viewer"),
+    tap("clock on a project of others", 404, project_id="{foreign}", who="stranger"),
+    tap("clock a crew in", path=CREW_EVENTS, resource_id=CREW, check=skips(2, "consent_required")),
+    tap("clock a crew in outside", path=CREW_EVENTS, resource_id=CREW, **OUTSIDE, note="n"),
+    tap("clock a crew twice with one key", path=CREW_EVENTS, resource_id=CREW, client_op_id="W crew", again=201),
+    tap("clock a crew twice", path=CREW_EVENTS, resource_id=CREW, again=201),
+    tap(
+        "clock a crew where the clock is off",
+        path=CREW_EVENTS,
+        resource_id=CREW,
+        project_id="{shared}",
+        leaves={},
+        check=skips(0, *["clock_disabled"] * 3),
+    ),
+    tap("clock a crew as a viewer", 403, path=CREW_EVENTS, who="viewer"),
+    tap("clock a crew of others", 404, path=CREW_EVENTS, project_id="{foreign}", who="stranger"),
+    step("approve a clock", event("event_id_shared", "approve"), body={"reason": "  on an errand  "}, again=409),
+    step("approve a rejected clock", event("w_rejected", "approve"), body={"reason": "looked again"}),
+    step("reject a clock", event("event_id_shared", "reject"), body={"reason": "not there"}, again=409),
+    step("reject a clock twice", event("w_rejected", "reject"), 409, {"reason": "not there"}),
+    step("reject an approved clock", event("w_decided", "reject"), 409, {"reason": "not there"}),
+    step("decide for too short a reason", event("event_id_shared", "approve"), 422, {"reason": "ok"}, by="python"),
+    step("approve an unknown clock", event("nowhere", "approve"), 404, {"reason": "not there"}),
+    step("approve a clock of others", event("event_id_foreign", "approve"), 404, {"reason": "why"}, who="stranger"),
+    step("approve a clock as an editor", event("event_id_shared", "approve"), 403, {"reason": "why"}, who="ann"),
+    step(
+        "build a day",
+        BUILT,
+        body={"project_id": "{apart}", "date": "2026-06-15"},
+        check=lambda body: len(body["lines"]) == 2 and body["lines"][0]["cost_code"] == "01",
+    ),
+    step(
+        "build a day again",
+        BUILT,
+        body={"project_id": "{apart}", "date": "2026-06-18"},
+        who="ann",
+        check=lambda body: len(body["lines"]) == 1 and body["reference"] == "W-clock draft",
+    ),
+    step("build a day twice", BUILT, body={"project_id": "{apart}", "date": "2026-06-15"}, again=200),
+    step("build a day that is sent", BUILT, 409, {"project_id": "{apart}", "date": "2026-06-17"}),
+    step("build a day of a locked period", BUILT, 409, {"project_id": "{apart}", "date": "2028-06-02"}, by="python"),
+    step("build no day", BUILT, 422, {"project_id": "{apart}"}, by="python"),
+    step("build a day of others", BUILT, 404, {"project_id": "{foreign}", "date": "2026-06-15"}, who="stranger"),
+    step("build a day as a viewer", BUILT, 403, {"project_id": "{apart}", "date": "2026-06-15"}, who="viewer"),
+    step("send a day", at("w_draft_shared", "submit"), who="ann", again=400),
+    step("send a day that is sent", at("w_sent_shared", "submit"), 400),
+    step("send a day without lines", at("w_bare", "submit"), 400),
+    step("send a day without a cost code", at("w_uncoded", "submit"), 422, by="python"),
+    step("send a day of 24.5 hours", at("w_too_long", "submit"), 422, by="python"),
+    step("send a day of a locked period", at("w_closed", "submit"), 409, by="python"),
+    step("send an unknown day", at("nowhere", "submit"), 404),
+    step("send a day of others", at("w_draft_foreign", "submit"), 404, who="stranger"),
+    step("send a day as a viewer", at("w_draft_shared", "submit"), 403, who="viewer"),
+    step("approve a day", at("w_sent_shared", "approve"), check=lambda body: body["status"] == "approved", again=400),
+    step(
+        "approve a day with daywork",
+        at("w_daywork", "approve"),
+        check=lambda body: sum(line["daywork_sheet_id"] is not None for line in body["lines"]) == 3,
+    ),
+    step("approve a draft", at("w_draft_shared", "approve"), 400),
+    step("approve an unknown day", at("nowhere", "approve"), 404),
+    step("approve a day of others", at("w_sent_foreign", "approve"), 404, who="stranger"),
+    step("approve a day as an editor", at("w_sent_shared", "approve"), 403, who="ann"),
+    step(
+        "reverse a day",
+        at("w_undone", "reverse"),
+        body={"note": " wrong site "},
+        check=lambda body: body["status"] == "approved" and len(body["lines"]) == 4,
+        again=400,
+    ),
+    step("reverse a day without a word", at("w_passed_shared", "reverse"), body={}),
+    step("reverse a draft", at("w_draft_shared", "reverse"), 400, {}),
+    step("reverse an unknown day", at("nowhere", "reverse"), 404, {}),
+    step("reverse a day of others", at("w_passed_foreign", "reverse"), 404, {}, who="stranger"),
+    step("reverse a day as an editor", at("w_passed_shared", "reverse"), 403, {}, who="ann"),
+    offline(
+        "a day arrives with everything",
+        note=" Frost ",
+        metadata={"b": [1, None], "a": "ü"},
+        lines=[_TIMED, _CODED],
+        captured_at="2026-06-26T18:00:00+02:00",
+        device=" Tablet 3 ",
+        check=came("created", lines=2),
+        again=200,
+    ),
+    offline("a day arrives and is sent", lines=[_TIMED], submit=True, check=came("created", True, 1), again=200),
+    offline("a day arrives that cannot be sent", lines=[_WORK], submit=True, check=came("created", False, 1)),
+    offline("a day arrives empty and is to be sent", submit=True, check=lambda body: body["detail"] is not None),
+    offline("a day arrives again", **_KEPT, lines=[{**_CODED, "note": "n"}], check=came("replayed"), leaves={}),
+    offline("a sent day arrives again", **_SENT, lines=[_CODED], check=came("replayed", True), leaves={}),
+    offline("a day arrives corrected", **_KEPT, lines=[_CODED, _CODED], check=came("updated", lines=2)),
+    offline("a day arrives corrected and is sent", **_KEPT, lines=[_CODED], submit=True, check=came("updated", True)),
+    offline("a day arrives moved", entry_key="W kept 001", date="2026-06-20", metadata={"b": 2}),
+    offline("a sent day arrives corrected", 409, **_SENT, lines=[_TIMED]),
+    offline("a withdrawn day arrives", 409, entry_key="W gone 001"),
+    offline("a day arrives with the key of another record", 409, entry_key="W other 01"),
+    offline("a day arrives for a locked period", 409, date="2028-06-03", by="python"),
+    offline("a day arrives with a line of nobody", 422, lines=[{"hours": 1}]),
+    offline("a day arrives with too short a key", 422, entry_key="short", by="python"),
+    offline("a day arrives for others", 404, project_id="{foreign}", who="stranger"),
+    offline("a day arrives from a viewer", 403, who="viewer"),
+    offline("withdraw a day", path=WITHDRAWN, entry_key="W kept 001", who="manager", check=withdrawn, again=200),
+    offline("withdraw a day before it arrives", path=WITHDRAWN, who="manager", check=withdrawn, again=200),
+    offline(
+        "withdraw a withdrawn day",
+        path=WITHDRAWN,
+        entry_key="W gone 001",
+        who="manager",
+        leaves={},
+        check=lambda body: body["detail"] == "Already withdrawn.",
+    ),
+    offline("withdraw a sent day", 409, path=WITHDRAWN, entry_key="W sent 001", who="manager"),
+    offline("withdraw another record", 409, path=WITHDRAWN, entry_key="W other 01", who="manager"),
+    offline("withdraw a day of others", 404, path=WITHDRAWN, project_id="{foreign}", who="stranger"),
+    offline("withdraw a day as an editor", 403, path=WITHDRAWN),
+]
 CASES += changed_rules("field_time", CHECKED + "{shared}")

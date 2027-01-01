@@ -1,9 +1,12 @@
 //! Field time: the timesheets of a site, the time clock with its fences and consent, and the
-//! payroll exports, and the changes to fences, settings, consent and export layouts.
+//! payroll exports, and the changes to fences, settings, consent, export layouts and timesheets.
 //!
 //! Hours are read as the text of their `NUMERIC` column or calculated as Python's `Decimal`.
 //! Coordinates are floats in the answer of Python too.
 
+mod clock;
+mod lifecycle;
+mod offline;
 mod preview;
 mod reports;
 mod write;
@@ -166,7 +169,9 @@ fn writes(module: Module) -> Module {
     let reason = "the handler checks the project the record belongs to";
     let update = Access::NoProject { permission: Some("field_time.update"), reason };
     let delete = Access::NoProject { permission: Some("field_time.delete"), reason };
-    let create = Access::ProjectInBody { permission: Some("field_time.create"), rule: Rule::Shared };
+    let approve = Access::NoProject { permission: Some("field_time.approve"), reason };
+    let in_body = |permission| Access::ProjectInBody { permission: Some(permission), rule: Rule::Shared };
+    let create = in_body("field_time.create");
     let sheet = "/api/v1/field-time/timesheets/{timesheet_id}/";
     let lines = "/api/v1/field-time/timesheets/{timesheet_id}/lines/";
     let line = "/api/v1/field-time/timesheets/{timesheet_id}/lines/{line_id}/";
@@ -184,6 +189,86 @@ fn writes(module: Module) -> Module {
         .write_body("add_line", Method::POST, lines, update, State::On, write_more::add_line)
         .write_body("update_line", Method::PATCH, line, update, State::On, write_more::update_line)
         .write("delete_line", Method::DELETE, line, update, State::On, write_more::remove_line)
+        .write(
+            "submit_timesheet",
+            Method::POST,
+            "/api/v1/field-time/timesheets/{timesheet_id}/submit/",
+            update,
+            State::On,
+            lifecycle::submit_timesheet,
+        )
+        .write(
+            "approve_timesheet",
+            Method::POST,
+            "/api/v1/field-time/timesheets/{timesheet_id}/approve/",
+            approve,
+            State::On,
+            lifecycle::approve_timesheet,
+        )
+        .write_body(
+            "reverse_timesheet",
+            Method::POST,
+            "/api/v1/field-time/timesheets/{timesheet_id}/reverse/",
+            approve,
+            State::On,
+            lifecycle::reverse_timesheet,
+        )
+        .write_body(
+            "record_offline_entry",
+            Method::POST,
+            "/api/v1/field-time/timesheets/offline/",
+            create,
+            State::On,
+            offline::record_offline_entry,
+        )
+        .write_body(
+            "withdraw_offline_entry",
+            Method::POST,
+            "/api/v1/field-time/timesheets/offline/withdraw/",
+            in_body("field_time.delete"),
+            State::On,
+            offline::withdraw_offline_entry,
+        )
+        .write_body(
+            "build_timesheet_from_clock",
+            Method::POST,
+            "/api/v1/field-time/clock/build-timesheet/",
+            create,
+            State::On,
+            clock::build_timesheet_from_clock,
+        )
+        .write_body(
+            "record_clock_event",
+            Method::POST,
+            "/api/v1/field-time/clock/events/",
+            in_body("field_time.clock"),
+            State::On,
+            clock::record_clock_event,
+        )
+        .write_body(
+            "record_crew_clock_event",
+            Method::POST,
+            "/api/v1/field-time/clock/events/crew/",
+            in_body("field_time.clock"),
+            State::On,
+            clock::record_crew_clock_event,
+        )
+        .write_body(
+            "approve_clock_event",
+            Method::POST,
+            "/api/v1/field-time/clock/events/{event_id}/approve/",
+            approve,
+            State::On,
+            clock::approve,
+        )
+        .write_body(
+            "reject_clock_event",
+            Method::POST,
+            "/api/v1/field-time/clock/events/{event_id}/reject/",
+            approve,
+            State::On,
+            clock::reject,
+        )
 }
 
 /// A list envelope as this module writes it: the offset before the limit.
@@ -920,22 +1005,28 @@ macro_rules! of_events {
 }
 
 /// The names of the worker and the fence come with the row, where Python asks for each fence.
-const EVENTS: &str = concat!(
-    "SELECT e.id, e.project_id, e.resource_id, COALESCE(r.name, '') AS resource_name, e.kind, ",
-    moment!("e.occurred_at"),
-    " AS occurred_at, e.latitude::float8 AS latitude, e.longitude::float8 AS longitude, ",
-    "e.accuracy_m::float8 AS accuracy_m, e.geofence_id, g.name AS geofence_name, e.inside, ",
-    "e.distance_m::float8 AS distance_m, e.approval_status, e.approval_reason, e.approved_by, ",
-    moment!("e.approved_at"),
-    " AS approved_at, e.pair_event_id, e.timesheet_id, e.position_purged_at IS NOT NULL AS position_purged, ",
-    "e.note, ",
-    moment!("e.created_at"),
-    " AS created_at FROM oe_field_time_clock_event e ",
-    "LEFT JOIN oe_resources_resource r ON r.id = e.resource_id ",
-    "LEFT JOIN oe_field_time_geofence g ON g.id = e.geofence_id WHERE ",
-    of_events!(),
-    " ORDER BY e.occurred_at DESC LIMIT $6 OFFSET $7"
-);
+macro_rules! event_rows {
+    ($rest:expr) => {
+        concat!(
+            "SELECT e.id, e.project_id, e.resource_id, COALESCE(r.name, '') AS resource_name, e.kind, ",
+            moment!("e.occurred_at"),
+            " AS occurred_at, e.latitude::float8 AS latitude, e.longitude::float8 AS longitude, ",
+            "e.accuracy_m::float8 AS accuracy_m, e.geofence_id, g.name AS geofence_name, e.inside, ",
+            "e.distance_m::float8 AS distance_m, e.approval_status, e.approval_reason, e.approved_by, ",
+            moment!("e.approved_at"),
+            " AS approved_at, e.pair_event_id, e.timesheet_id, e.position_purged_at IS NOT NULL AS position_purged, ",
+            "e.note, ",
+            moment!("e.created_at"),
+            " AS created_at FROM oe_field_time_clock_event e ",
+            "LEFT JOIN oe_resources_resource r ON r.id = e.resource_id ",
+            "LEFT JOIN oe_field_time_geofence g ON g.id = e.geofence_id WHERE ",
+            $rest
+        )
+    };
+}
+
+const EVENTS: &str = event_rows!(concat!(of_events!(), " ORDER BY e.occurred_at DESC LIMIT $6 OFFSET $7"));
+const EVENTS_BY_ID: &str = event_rows!("e.id = ANY($1) ORDER BY array_position($1, e.id::text)");
 const EVENT_COUNT: &str = concat!("SELECT count(*) FROM oe_field_time_clock_event e WHERE ", of_events!());
 
 #[derive(Serialize)]

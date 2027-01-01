@@ -1,24 +1,24 @@
 //! The draft of a timesheet: entered, changed and removed.
 //!
 //! What a locked payroll period or a submitted sheet forbids is left to Python, which words it, and
-//! so are the clock times, from which Python derives the hours.
+//! so is a change to a line with clock times, or times that make no shift.
 
 use http::StatusCode;
 use oe_core::{
     Change, Ctx, Events, Fields, History, Input, Principal, Refusal, Reply, Rule, Stop, Update, Written,
-    body::{self, day, flag, id, list, stripped, whole},
+    body::{self, Moment, day, flag, id, list, moment, stripped, whole},
     json, new_id,
     num::Num,
     projects,
     stored::{Record, Stored, failed},
-    text::py_strip,
+    text::{self, py_strip},
 };
 use serde_json::{Map, Value};
 use sqlx::PgConnection;
 
 use crate::{SHEET, Sheet, SheetRow, answered};
 
-const HOURS_LEFT: Stop = Stop::Forward("clock times, or a value Python words the refusal of");
+pub(crate) const HOURS_LEFT: Stop = Stop::Forward("clock times, or a value Python words the refusal of");
 const NO_HISTORY: History = History::Silent("Python logs no activity for this");
 const NO_EVENT: Events = Events::Silent("Python publishes no event for a draft");
 const HOUR_TYPES: [&str; 7] = ["regular", "overtime", "night", "travel", "standby", "leave", "other"];
@@ -37,7 +37,7 @@ fn choice(allowed: &'static [&'static str]) -> impl Fn(&Value) -> Option<String>
     move |value| value.as_str().map(py_strip).filter(|text| allowed.contains(text)).map(str::to_owned)
 }
 
-fn date(value: &Value) -> Option<String> {
+pub(crate) fn date(value: &Value) -> Option<String> {
     day(value)?;
     value.as_str().map(str::to_owned)
 }
@@ -55,31 +55,92 @@ fn minutes(value: &Value) -> Option<i64> {
 
 // What a line is made of.
 
-struct NewLine {
-    resource: Option<String>,
-    equipment: Option<String>,
-    hours: String,
-    cost_code: String,
-    wbs: Option<String>,
-    boq_position: Option<String>,
-    is_daywork: bool,
-    variation: Option<String>,
-    note: Option<String>,
-    break_minutes: Option<i64>,
-    employer_kind: Option<String>,
-    subcontractor: Option<String>,
-    hour_type: String,
+/// A moment as its column takes it, and in microseconds since 1970.
+#[derive(Clone)]
+pub(crate) struct Instant {
+    pub(crate) text: String,
+    pub(crate) at: i64,
+}
+
+const SECOND: i64 = 1_000_000;
+
+/// The instant of a moment with a zone. One without is Python's, which compares it in its own way.
+pub(crate) fn instant(moment: &Moment) -> Option<Instant> {
+    const EPOCH: i32 = 2_440_588;
+    let text = moment.stored();
+    if text != moment.shown() {
+        return None;
+    }
+    let two = |from: usize| text.get(from..from + 2)?.parse::<i64>().ok();
+    let days = i64::from(text::day(text.get(..10)?)?.to_julian_day() - EPOCH);
+    let seconds = days * 86_400 + two(11)? * 3600 + two(14)? * 60 + two(17)?;
+    let rest = text.get(19..)?;
+    let (micros, zone) = match rest.strip_prefix('.') {
+        Some(fraction) => (fraction.get(..6)?.parse::<i64>().ok()?, fraction.get(6..)?),
+        None => (0, rest),
+    };
+    let offset = match zone.as_bytes() {
+        [b'Z'] => 0,
+        [sign, ..] if zone.len() == 6 => {
+            let minutes = zone.get(1..3)?.parse::<i64>().ok()? * 60 + zone.get(4..)?.parse::<i64>().ok()?;
+            if *sign == b'-' { -minutes } else { minutes }
+        }
+        _ => return None,
+    };
+    let at = (seconds - offset * 60) * SECOND + micros;
+    Some(Instant { text, at })
+}
+
+/// `worked_hours`: what a shift comes to without its break. Python words what makes no shift.
+pub(crate) fn worked(from: i64, to: i64, pause: i64) -> Result<Num, Stop> {
+    let to = if to < from { to + 86_400 * SECOND } else { to };
+    let gross = Num::of_float((to - from) as f64 / 1e6)?.over(Num::new(3600, 0))?.round_even(2)?;
+    let pause = Num::read(&pause.to_string())?.ok_or(HOURS_LEFT)?.over(Num::new(60, 0))?.round_even(2)?;
+    if !gross.is_positive() || gross.compare(Num::new(24, 0))?.is_gt() || pause.compare(gross)?.is_ge() {
+        return Err(HOURS_LEFT);
+    }
+    gross.minus(pause)?.round_even(2)
+}
+
+#[derive(Default)]
+pub(crate) struct NewLine {
+    pub(crate) resource: Option<String>,
+    pub(crate) equipment: Option<String>,
+    pub(crate) hours: String,
+    pub(crate) cost_code: String,
+    pub(crate) wbs: Option<String>,
+    pub(crate) boq_position: Option<String>,
+    pub(crate) is_daywork: bool,
+    pub(crate) variation: Option<String>,
+    pub(crate) note: Option<String>,
+    pub(crate) started: Option<Instant>,
+    pub(crate) ended: Option<Instant>,
+    pub(crate) break_minutes: Option<i64>,
+    pub(crate) employer_kind: Option<String>,
+    pub(crate) subcontractor: Option<String>,
+    pub(crate) hour_type: String,
 }
 
 impl NewLine {
-    fn of(fields: &Fields) -> Result<Self, Stop> {
-        if ["started_at", "ended_at"].iter().any(|name| fields.get(name, |_| None::<()>).is_err()) {
-            return Err(HOURS_LEFT);
+    pub(crate) fn of(fields: &Fields) -> Result<Self, Stop> {
+        let time = |name: &str| fields.get(name, |value: &Value| instant(&moment(value)?)).map(body::Field::optional);
+        let (started, ended) = (time("started_at")?, time("ended_at")?);
+        let mut booked = fields.get("hours", hours)?.or("0".into())?;
+        match (&started, &ended) {
+            (None, None) => {}
+            // With clock times on the line they make its hours.
+            (Some(from), Some(to)) => {
+                let pause = fields.get("break_minutes", minutes)?.optional().unwrap_or_default();
+                booked = worked(from.at, to.at, pause)?.to_string();
+            }
+            _ => return Err(HOURS_LEFT),
         }
         Ok(Self {
+            started,
+            ended,
             resource: fields.get("resource_id", id)?.optional(),
             equipment: fields.get("equipment_id", id)?.optional(),
-            hours: fields.get("hours", hours)?.or("0".into())?,
+            hours: booked,
             cost_code: fields.get("cost_code", stripped(0, 100))?.or(String::new())?,
             wbs: fields.get("wbs", stripped(0, 100))?.optional(),
             boq_position: fields.get("boq_position_id", id)?.optional(),
@@ -93,20 +154,20 @@ impl NewLine {
         })
     }
 
-    fn one_of_two(&self) -> Result<(), Stop> {
+    pub(crate) fn one_of_two(&self) -> Result<(), Stop> {
         if self.resource.is_some() == self.equipment.is_some() {
             return Err(refuse(StatusCode::UNPROCESSABLE_ENTITY, ONE_OF_TWO));
         }
         Ok(())
     }
 
-    async fn insert(&self, db: &mut PgConnection, sheet: &str) -> Result<(), Stop> {
+    pub(crate) async fn insert(&self, db: &mut PgConnection, sheet: &str) -> Result<(), Stop> {
         sqlx::query(
             "INSERT INTO oe_field_time_line (id, created_at, updated_at, timesheet_id, resource_id, equipment_id, \
              hours, cost_code, wbs, boq_position_id, is_daywork, variation_id, note, break_minutes, employer_kind, \
-             employer_subcontractor_id, hour_type) \
-             SELECT $1, t, t, $2, $3, $4, $5::text::numeric, $6, $7, $8, $9, $10, $11, $12::int, $13, $14, $15 \
-             FROM clock_timestamp() t",
+             employer_subcontractor_id, hour_type, started_at, ended_at) \
+             SELECT $1, t, t, $2, $3, $4, $5::text::numeric, $6, $7, $8, $9, $10, $11, $12::int, $13, $14, $15, \
+             $16::text::timestamptz, $17::text::timestamptz FROM clock_timestamp() t",
         )
         .bind(new_id())
         .bind(sheet)
@@ -123,6 +184,8 @@ impl NewLine {
         .bind(&self.employer_kind)
         .bind(&self.subcontractor)
         .bind(&self.hour_type)
+        .bind(self.started.as_ref().map(|time| time.text.as_str()))
+        .bind(self.ended.as_ref().map(|time| time.text.as_str()))
         .execute(db)
         .await?;
         Ok(())
@@ -132,31 +195,37 @@ impl NewLine {
 // What is asked of a sheet before it changes.
 
 #[derive(sqlx::FromRow)]
-struct Held {
-    project_id: String,
-    status: String,
-    date: String,
-    metadata: Stored<Record>,
+pub(crate) struct Held {
+    pub(crate) project_id: String,
+    pub(crate) reference: String,
+    pub(crate) status: String,
+    pub(crate) date: String,
+    pub(crate) metadata: Stored<Record>,
+}
+
+/// A sheet by its id, locked.
+pub(crate) async fn locked(db: &mut PgConnection, id: &str) -> Result<Option<Held>, Stop> {
+    sqlx::query_as(
+        "SELECT project_id, reference, status, date::text AS date, metadata::text AS metadata \
+         FROM oe_field_time_timesheet WHERE id = $1 FOR UPDATE",
+    )
+    .bind(id)
+    .fetch_optional(db)
+    .await
+    .map_err(failed)
 }
 
 /// `_authorized_timesheet`: the sheet of the path, locked, if the user may open its project.
-async fn held(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<(String, Held), Stop> {
+pub(crate) async fn held(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<(String, Held), Stop> {
     let id = ctx.id("timesheet_id")?.to_owned();
-    let sheet: Option<Held> = sqlx::query_as(
-        "SELECT project_id, status, date::text AS date, metadata::text AS metadata \
-         FROM oe_field_time_timesheet WHERE id = $1 FOR UPDATE",
-    )
-    .bind(&id)
-    .fetch_optional(change.db())
-    .await
-    .map_err(failed)?;
+    let sheet = locked(change.db(), &id).await?;
     let sheet = sheet.ok_or_else(|| refuse(StatusCode::NOT_FOUND, NO_SHEET))?;
     projects::check(&ctx.pool, &sheet.project_id, user, Rule::Shared).await?;
     Ok((id, sheet))
 }
 
 /// `assert_day_open`: a locked or exported payroll period closes its days.
-async fn open_day(db: &mut PgConnection, project: &str, day: &str) -> Result<(), Stop> {
+pub(crate) async fn open_day(db: &mut PgConnection, project: &str, day: &str) -> Result<(), Stop> {
     let locked: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM oe_payroll_period WHERE project_id = $1 \
          AND status IN ('locked', 'exported') AND period_start <= $2::date AND period_end >= $2::date)",
@@ -178,7 +247,7 @@ async fn draft(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<(Stri
 }
 
 /// The sheet as it is answered.
-async fn sheet(db: &mut PgConnection, id: &str) -> Result<Sheet, Stop> {
+pub(crate) async fn sheet(db: &mut PgConnection, id: &str) -> Result<Sheet, Stop> {
     let row: Option<SheetRow> = sqlx::query_as(SHEET).bind(id).fetch_optional(&mut *db).await.map_err(failed)?;
     let row = row.ok_or(Stop::Forward("no timesheet"))?;
     answered(db, vec![row]).await?.pop().ok_or(Stop::Forward("no timesheet"))
@@ -186,18 +255,58 @@ async fn sheet(db: &mut PgConnection, id: &str) -> Result<Sheet, Stop> {
 
 // The sheet.
 
+/// One past the highest number a reference of the project `$2` ends with.
+macro_rules! next_reference {
+    () => {
+        "'FT-' || to_char(1 + COALESCE((SELECT max(substring(reference FROM \
+         '([0-9]{1,15})\\s*$')::bigint) FROM oe_field_time_timesheet WHERE project_id = $2), 0), \
+         'FM999999999999000000')"
+    };
+}
+pub(crate) use next_reference;
+
+/// `create_timesheet`: a draft with its lines, in a day that is open. Returns its id.
+pub(crate) async fn write_sheet(change: &mut Change, user: &Principal, new: &NewSheet) -> Result<String, Stop> {
+    open_day(change.db(), &new.project, &new.date).await?;
+    let mut metadata = new.metadata.clone();
+    metadata.entry("created_by").or_insert_with(|| Value::String(user.id.clone()));
+    let id = new_id();
+    sqlx::query(concat!(
+        "INSERT INTO oe_field_time_timesheet (id, created_at, updated_at, project_id, reference, date, status, note, \
+         working_time_regime, metadata) SELECT $1, t, t, $2, ",
+        next_reference!(),
+        ", $3::date, 'draft', $4, $5, $6::text::json FROM clock_timestamp() t",
+    ))
+    .bind(&id)
+    .bind(&new.project)
+    .bind(&new.date)
+    .bind(&new.note)
+    .bind(&new.regime)
+    .bind(json::dumps(&Value::Object(metadata)))
+    .execute(change.db())
+    .await?;
+    for line in &new.lines {
+        line.insert(change.db(), &id).await?;
+    }
+    Ok(id)
+}
+
 pub(crate) struct NewSheet {
-    project: String,
-    date: String,
-    note: Option<String>,
-    metadata: Map<String, Value>,
-    lines: Vec<NewLine>,
-    regime: Option<String>,
+    pub(crate) project: String,
+    pub(crate) date: String,
+    pub(crate) note: Option<String>,
+    pub(crate) metadata: Map<String, Value>,
+    pub(crate) lines: Vec<NewLine>,
+    pub(crate) regime: Option<String>,
+}
+
+/// A line in a list of them.
+pub(crate) fn line(value: &Value) -> Option<NewLine> {
+    Fields::of(value).and_then(|fields| NewLine::of(&fields).ok())
 }
 
 impl Input for NewSheet {
     fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
-        let line = |value: &Value| Fields::of(value).and_then(|fields| NewLine::of(&fields).ok());
         Ok(Self {
             project: fields.get("project_id", id)?.required()?,
             date: fields.get("date", date)?.required()?,
@@ -213,28 +322,7 @@ pub(crate) async fn create(_: Ctx, user: Principal, new: NewSheet, mut change: C
     for line in &new.lines {
         line.one_of_two()?;
     }
-    open_day(change.db(), &new.project, &new.date).await?;
-    let mut metadata = new.metadata.clone();
-    metadata.entry("created_by").or_insert_with(|| Value::String(user.id.clone()));
-    let id = new_id();
-    sqlx::query(
-        "INSERT INTO oe_field_time_timesheet (id, created_at, updated_at, project_id, reference, date, status, note, \
-         working_time_regime, metadata) \
-         SELECT $1, t, t, $2, 'FT-' || to_char(1 + COALESCE((SELECT max(substring(reference FROM \
-         '([0-9]{1,15})\\s*$')::bigint) FROM oe_field_time_timesheet WHERE project_id = $2), 0), \
-         'FM999999999999000000'), $3::date, 'draft', $4, $5, $6::text::json FROM clock_timestamp() t",
-    )
-    .bind(&id)
-    .bind(&new.project)
-    .bind(&new.date)
-    .bind(&new.note)
-    .bind(&new.regime)
-    .bind(json::dumps(&Value::Object(metadata)))
-    .execute(change.db())
-    .await?;
-    for line in &new.lines {
-        line.insert(change.db(), &id).await?;
-    }
+    let id = write_sheet(&mut change, &user, &new).await?;
     let answer = sheet(change.db(), &id).await?;
     Ok(change.done(Reply::json(&answer)?.ordered_as(&new.metadata)?.created(), NO_HISTORY, NO_EVENT))
 }
