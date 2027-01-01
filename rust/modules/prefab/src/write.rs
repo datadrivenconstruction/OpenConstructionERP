@@ -88,7 +88,7 @@ pub(crate) async fn update_unit(
         UPDATE oe_prefab_unit SET ref = COALESCE($2, ref), unit_type = COALESCE($3, unit_type), \
                target_install_date = CASE WHEN $4 THEN $5::text::date ELSE target_install_date END, \
                drawing_ref = CASE WHEN $6 THEN $7 ELSE drawing_ref END, \
-               bim_element_ids = CASE WHEN $8 THEN $9::text::json ELSE bim_element_ids END, \
+               bim_element_ids = CASE WHEN $8 THEN $9 ELSE bim_element_ids::text END::json, \
                element_ref = CASE WHEN $10 THEN $11 ELSE element_ref END, \
                notes = CASE WHEN $12 THEN $13 ELSE notes END, updated_at = clock_timestamp() \
          WHERE id = $1";
