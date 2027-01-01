@@ -70,12 +70,22 @@ impl Input for NewBill {
     }
 }
 
+/// Python names who started a bill in a step of its own, after the bill is there.
+pub(crate) async fn started_by(change: &mut Change, bill: &str, user: &Principal) -> Result<(), Stop> {
+    sqlx::query("UPDATE oe_boq_boq SET created_by = $1, updated_at = clock_timestamp() WHERE id = $2")
+        .bind(&user.id)
+        .bind(bill)
+        .execute(change.db())
+        .await?;
+    Ok(())
+}
+
 pub(crate) async fn create(_: Ctx, user: Principal, new: NewBill, mut change: Change) -> Result<Written, Stop> {
     let bill = new_id();
     sqlx::query(
         "INSERT INTO oe_boq_boq (id, created_at, updated_at, project_id, name, description, status, estimate_type, \
-         is_locked, base_date, tax_date, created_by, metadata) \
-         SELECT $1, t, t, $2, $3, $4, 'draft', $5, false, $6, $7, $8, \
+         is_locked, base_date, tax_date, metadata) \
+         SELECT $1, t, t, $2, $3, $4, 'draft', $5, false, $6, $7, \
          '{\"display_columns\": [\"ordinal\", \"description\", \"unit\", \"quantity\", \"unit_rate\", \"total\"]}'::json \
          FROM clock_timestamp() t",
     )
@@ -86,9 +96,9 @@ pub(crate) async fn create(_: Ctx, user: Principal, new: NewBill, mut change: Ch
     .bind(&new.estimate_type)
     .bind(&new.base_date)
     .bind(&new.tax_date)
-    .bind(&user.id)
     .execute(change.db())
     .await?;
+    started_by(&mut change, &bill, &user).await?;
     let details = Map::from_iter([
         ("name".to_owned(), Value::from(new.name.clone())),
         ("project_id".to_owned(), Value::from(new.project.clone())),

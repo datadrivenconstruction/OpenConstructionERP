@@ -215,6 +215,8 @@ async def odd_bills(add: Seed) -> None:
     await add.line("foreign line", "foreign bill")
     await add.bill("own bill", "own")
     await add.line("own line", "own bill", metadata={"resources": [{"code": "R-1", "name": "Hidden"}]})
+    for name in ("twin 1", "twin 2"):
+        await add.line(name, "own bill", link_role="peer", link_group_id=fixed("twins"))
     await add.bill("archived bill", "archived")
     await add.line("archived line", "archived bill")
     await add.bill("variation", variation_request_id=fixed("request"))
@@ -788,7 +790,7 @@ CASES += [
     move("moved to the top", "n", leaves=MOVED),
     move("moved past the end", "m", index=99, leaves=MOVED),
     move("moved under another line", "n", "m1", leaves={"UPDATE oe_boq_position": 6}),
-    move("moved under a line without lines", "m11", "n", leaves=MOVED),
+    move("moved under a line without lines", "m11", "n", leaves={"UPDATE oe_boq_position": 6}),
     move("moved under itself", "m", "m", expect=422, by="python", leaves={}),
     move("moved under its own line", "m", "m11", expect=400, by="python", leaves={}),
     move("moved under a line of another bill", "n", "wall", expect=422, by="python", leaves={}),
@@ -1203,6 +1205,14 @@ READERS = dict.fromkeys(
         "DELETE /api/v1/boq/boqs/{boq_id}/columns/{column_name}",
         "POST /api/v1/boq/boqs/{boq_id}/positions/reorder/",
         "POST /api/v1/boq/boqs/{boq_id}/positions/move/",
+        "PATCH /api/v1/boq/boqs/{boq_id}",
+        "DELETE /api/v1/boq/boqs/{boq_id}",
+        "POST /api/v1/boq/boqs/{boq_id}/create-revision/",
+        "POST /api/v1/boq/boqs/{boq_id}/sections/",
+        "POST /api/v1/boq/boqs/{boq_id}/markups/",
+        "PATCH /api/v1/boq/boqs/{boq_id}/markups/{markup_id}",
+        "DELETE /api/v1/boq/boqs/{boq_id}/markups/{markup_id}",
+        "DELETE /api/v1/boq/positions/{position_id}",
         "DELETE /api/v1/boq/boqs/{boq_id}/snapshots/{snapshot_id}",
         "DELETE /api/v1/boq/positions/{position_id}/quantity-links/{link_id}",
     ),
@@ -1233,6 +1243,10 @@ def change(name: str, path: str, expect: int, method: str = "POST", who: str = "
     return Case(name, path, method=method, expect=expect, who=who, **how)
 
 
+#: Python tells of a removal once for each request that still found the row.
+AT_ONCE: dict[str, Any] = {"together": 3, "statuses": (204, 404), "python_repeats": True}
+
+
 def new_bill(title: str, expect: int = 201, who: str = "ann", **body: Any) -> Case:
     how = {key: body.pop(key) for key in ("by", "again", "together", "statuses") if key in body}
     return change(title, NEW_BILL, expect, who=who, body={"project_id": "{mine}", "name": "Tender", **body}, **how)
@@ -1240,6 +1254,17 @@ def new_bill(title: str, expect: int = 201, who: str = "ann", **body: Any) -> Ca
 
 BODY = {
     "POST " + NEW_BILL: {"project_id": "{project_id}", "name": "Tender"},
+    # The register of this project holds no bill that Python answers for.
+    "POST /api/v1/boq/boqs/by-projects/": {"project_ids": ["{shared}"]},
+}
+#: What everybody in the team may open, and a copy without linked occurrences, which get a new group each time.
+BASE = {
+    "GET /api/v1/boq/line-items/": f"{ROOT}/line-items/?project_id={{shared}}",
+    "GET /api/v1/boq/anomalies/": f"{ODD}{{shared}}",
+    "GET /api/v1/boq/boqs/{boq_id}/abc-report/": bill("base", "/abc-report/"),
+    "GET /api/v1/boq/boqs/{boq_id}/branches/": bill("base", "/branches/"),
+    "GET /api/v1/boq/boqs/{boq_id}/revisions/": bill("base", "/revisions/"),
+    "POST /api/v1/boq/boqs/{boq_id}/duplicate/": bill("branch", "/duplicate/"),
 }
 
 CASES += [
@@ -1282,14 +1307,14 @@ CASES += [
     change("a bill changed to the same", PRICED, 200, "PATCH", body={"name": "priced"}, again=200),
     change("a bill changed at once", PRICED, 200, "PATCH", body={"name": "n"}, together=3, statuses=(200,)),
     change("the name of a locked bill", bill("base"), 200, "PATCH", body={"name": "n"}),
-    change("the state of a locked bill", bill("base"), 409, "PATCH", body={"status": "draft"}),
+    change("the state of a locked bill", bill("base"), 409, "PATCH", body={"status": "final"}),
     change("an unknown state", PRICED, 422, "PATCH", body={"status": "open"}),
     change("no such bill changed", f"{NEW_BILL}{NOTHING}", 404, "PATCH", body={"name": "n"}),
     change("a bill changed by a stranger", PRICED, 404, "PATCH", who="stranger", body={"name": "n"}),
     change("a bill removed by its author", bill("authored"), 204, "DELETE"),
     change("a bill removed by an administrator", PRICED, 204, "DELETE", who="admin"),
     change("a bill removed twice", bill("authored"), 204, "DELETE", again=404),
-    change("a bill removed at once", bill("authored"), 204, "DELETE", together=3, statuses=(204, 404)),
+    change("a bill removed at once", bill("authored"), 204, "DELETE", **AT_ONCE),
     change("a bill removed with the right", PRICED, 204, "DELETE", by="python"),
     change("a locked bill removed", bill("base"), 409, "DELETE", who="admin"),
     change("another's bill removed by a viewer", bill("empty"), 403, "DELETE", who="viewer"),
@@ -1389,20 +1414,21 @@ CASES += [
     change("a markup changed by a stranger", markup_path("plain"), 404, "PATCH", who="stranger", body={"name": "n"}),
     change("a markup removed", markup_path("plain"), 204, "DELETE"),
     change("a markup removed twice", markup_path("plain"), 204, "DELETE", again=404),
-    change("a markup removed at once", markup_path("plain"), 204, "DELETE", together=3, statuses=(204, 404)),
+    change("a markup removed at once", markup_path("plain"), 204, "DELETE", **AT_ONCE),
     change("a markup of another bill removed", markup_path("plain", "moving"), 404, "DELETE", by="rust"),
     change("a markup removed by a viewer", markup_path("plain"), 403, "DELETE", who="viewer"),
     change("a markup removed by a stranger", markup_path("plain"), 404, "DELETE", who="stranger"),
 ]
 
-LINE_GONE = {"DELETE oe_boq_position": 1, "INSERT oe_boq_activity_log": 1}
+#: The router and the event each leave a row in the activity of the bill.
+LINE_GONE = {"DELETE oe_boq_position": 1, "INSERT oe_boq_activity_log": 2, "INSERT oe_activity_log": 1}
 CASES += [
     change("a line removed", line("priced.line"), 204, "DELETE", leaves=LINE_GONE),
     change("a line removed with its flag", line("priced.line") + "?cascade=true", 204, "DELETE", leaves=LINE_GONE),
     change("a line removed twice", line("priced.line"), 204, "DELETE", again=404),
-    change("a line removed at once", line("priced.line"), 204, "DELETE", together=3, statuses=(204, 404)),
+    change("a line removed at once", line("priced.line"), 204, "DELETE", **AT_ONCE),
     change("a section with a line removed", line("priced.head"), 409, "DELETE"),
-    change("a linked occurrence removed", line("peer 1"), 204, "DELETE", by="python", who="admin"),
+    change("a linked occurrence removed", line("twin 1"), 204, "DELETE", by="python", who="admin"),
     change("a line of a locked bill removed", line("late"), 409, "DELETE"),
     change("no such line removed", line("nothing at all"), 404, "DELETE"),
     change("a line removed by a viewer", line("priced.line"), 403, "DELETE", who="viewer"),
@@ -1426,7 +1452,7 @@ CASES += [
     Case("ranking of a full bill", bill("base", ABC)),
     Case("ranking of a priced bill", bill("priced", ABC)),
     Case("ranking of an empty bill", bill("empty", ABC)),
-    Case("ranking with a total that is no number", bill("issue 1", ABC), by="python"),
+    Case("ranking with a total that is no number", bill("issue 1", ABC), expect=500, by="python"),
     Case("tree of a bill without branches", bill("base", TREE)),
     Case("tree asked at a branch", bill("branch", TREE)),
     Case("tree with simple markups", bill("issue 0", TREE)),
@@ -1442,7 +1468,7 @@ CASES += [
     Case("roll up by an unknown key", ROLLUP + "{mine}&group_by=nothing"),
     Case("roll up of a project of someone else", ROLLUP + "{shared}", expect=404, who="stranger"),
     Case("roll up of an unknown project", ROLLUP + NOTHING, expect=404),
-    registers("registers of two projects", ["{shared}", "{mine}", "{shared}"]),
+    registers("registers of two projects", ["{own}", "{company}", "{own}"], who="lead"),
     registers("registers of no project", []),
     registers("registers, one bill each", ["{shared}", "{mine}"], query="?limit=1"),
     registers("registers, the second page", ["{shared}", "{mine}"], query="?limit=2&offset=2"),
@@ -1459,7 +1485,7 @@ CASES += [
     post("duplicate with lines and markups", bill("issue 0", "/duplicate/"), 201, body={}, leaves=None),
     post("duplicate twice", bill("issue 0", "/duplicate/"), 201, body={}, again=201, leaves=None),
     post("duplicate of peers and odd lines", bill("issue 1", "/duplicate/"), 201, body={}, leaves=None),
-    post("duplicate from outside", bill("issue 0", "/duplicate/"), 404, who="clerk", body={}, by="python", leaves={}),
+    post("duplicate from outside", bill("issue 0", "/duplicate/"), 404, who="stranger", body={}, by="python", leaves={}),
     post("duplicate of nothing", f"{ROOT}/boqs/{NOTHING}/duplicate/", 404, body={}, by="python", leaves={}),
     post(
         "revision past a legacy member",
@@ -1472,6 +1498,6 @@ CASES += [
     post("revision of a revision", bill("issue 1", "/create-revision/"), 201, body={}, leaves=None),
     post("revision of a scenario", bill("issue what if", "/create-revision/"), 201, body={}, leaves=None),
     post("revision twice", bill("issue 0", "/create-revision/"), 201, body={}, again=201, leaves=None),
-    post("revision from outside", bill("issue 0", "/create-revision/"), 404, who="clerk", body={}, by="python", leaves={}),
+    post("revision from outside", bill("issue 0", "/create-revision/"), 404, who="stranger", body={}, by="python", leaves={}),
     post("revision of nothing", f"{ROOT}/boqs/{NOTHING}/create-revision/", 404, body={}, by="python", leaves={}),
 ]
