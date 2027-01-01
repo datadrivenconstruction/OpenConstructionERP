@@ -77,7 +77,7 @@ fn days(value: &Value) -> Option<i64> {
     whole(-3650, 3650)(value)
 }
 
-async fn money_of(change: &mut Change, sent: &str) -> Result<Money, Stop> {
+pub(crate) async fn money_of(change: &mut Change, sent: &str) -> Result<Money, Stop> {
     Ok(sqlx::query_scalar("SELECT $1::text::numeric").bind(sent).fetch_one(change.db()).await?)
 }
 

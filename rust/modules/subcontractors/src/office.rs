@@ -5,6 +5,7 @@ use http::{Method, StatusCode};
 use oe_core::{
     Access, Change, Ctx, Fields, Input, Module, Money, Principal, Refusal, Reply, State, Stop, Update, Written,
     body::{amount, flag, id, list, one_of, stripped, text, whole},
+    contact_book::contact_for,
     json::dumps,
     new_id,
     num::Num,
@@ -55,6 +56,14 @@ pub(crate) fn routes(module: Module) -> Module {
             of(UPDATE),
             State::On,
             dismiss_twin,
+        )
+        .write_body(
+            "create_subcontractor_contact",
+            Method::POST,
+            "/api/v1/subcontractors/contacts/",
+            of(UPDATE),
+            State::On,
+            create_contact,
         )
         .write_body(
             "update_subcontractor_contact",
@@ -193,7 +202,7 @@ async fn dismiss_twin(ctx: Ctx, user: Principal, new: Twin, mut change: Change) 
 pub struct ContactSets {
     name: Option<String>,
     role: Option<Option<String>>,
-    email: bool,
+    email: Option<Option<String>>,
     phone: Option<Option<String>>,
     primary: Option<bool>,
 }
@@ -203,43 +212,34 @@ impl Input for ContactSets {
         Ok(Self {
             name: filled(fields.get("name", stripped(1, 255))?.sent())?,
             role: fields.get("role", stripped(0, 120))?.sent(),
-            email: fields.get("email", stripped(0, 255))?.sent().is_some(),
+            email: fields.get("email", stripped(0, 255))?.sent(),
             phone: fields.get("phone", stripped(0, 64))?.sent(),
             primary: filled(fields.get("primary", flag)?.sent())?,
         })
     }
 }
 
-async fn update_contact(ctx: Ctx, _: Principal, new: ContactSets, mut change: Change) -> Result<Written, Stop> {
-    let id = ctx.id("contact_id")?;
-    let held: Option<(Option<String>, bool)> = sqlx::query_as(
-        "SELECT email, contact_id IS NOT NULL FROM oe_subcontractors_subcontractor_contact WHERE id = $1 FOR UPDATE",
-    )
-    .bind(id)
-    .fetch_optional(change.db())
-    .await?;
-    let Some((email, linked)) = held else { return Err(missing("Contact not found")) };
-    let changes = new.name.is_some() || new.role.is_some() || new.phone.is_some() || new.primary.is_some();
-    // A new address, or a person not yet in the contact book, goes through the contacts module.
-    let unlinked = !linked && email.as_deref().is_some_and(|email| !py_strip(email).is_empty());
-    if new.email || changes && unlinked {
-        return Err(Stop::Forward("the contact book is to be written"));
+/// A person as the register of firms keeps them.
+#[derive(sqlx::FromRow)]
+struct Held {
+    name: String,
+    email: Option<String>,
+    phone: Option<String>,
+    contact_id: Option<String>,
+}
+
+/// `_link_contact_person`: who stands in the contact book of the caller under this address.
+async fn in_book(change: &mut Change, user: &Principal, person: &Held) -> Result<Option<String>, Stop> {
+    let Some(email) = person.email.as_deref().filter(|email| !py_strip(email).is_empty()) else { return Ok(None) };
+    if person.phone.as_ref().is_some_and(|phone| phone.chars().count() > 50) {
+        return Err(Stop::Forward("a number too long for the contact book, which Python then leaves alone"));
     }
-    let mut update = Update::new("oe_subcontractors_subcontractor_contact");
-    if let Some(value) = new.name {
-        update.put("name", value, "");
-    }
-    if let Some(value) = new.role {
-        update.put("role", value, "");
-    }
-    if let Some(value) = new.phone {
-        update.put("phone", value, "");
-    }
-    if let Some(value) = new.primary {
-        update.put("\"primary\"", value, "");
-    }
-    update.run(id, change.db()).await?;
-    let row: SubcontractorContactResponse = sqlx::query_as(concat!(
+    let kind = ("subcontractor", "subcontractor", Some("natural_person"));
+    Ok(Some(contact_for(change, &person.name, email, person.phone.as_deref(), &user.id, kind).await?))
+}
+
+async fn contact(change: &mut Change, id: &str) -> Result<SubcontractorContactResponse, Stop> {
+    sqlx::query_as(concat!(
         "SELECT ",
         subcontractor_contact_response!(),
         "FROM oe_subcontractors_subcontractor_contact t WHERE t.id = $1"
@@ -247,8 +247,91 @@ async fn update_contact(ctx: Ctx, _: Principal, new: ContactSets, mut change: Ch
     .bind(id)
     .fetch_one(change.db())
     .await
-    .map_err(failed)?;
-    let reply = Reply::json(&row)?;
+    .map_err(failed)
+}
+
+pub struct NewContact {
+    firm: String,
+    role: Option<String>,
+    primary: bool,
+    person: Held,
+}
+
+impl Input for NewContact {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self {
+            firm: fields.get("subcontractor_id", id)?.required()?,
+            role: fields.get("role", stripped(0, 120))?.optional(),
+            primary: fields.get("primary", flag)?.or(false)?,
+            person: Held {
+                name: fields.get("name", stripped(1, 255))?.required()?,
+                email: fields.get("email", stripped(0, 255))?.optional(),
+                phone: fields.get("phone", stripped(0, 64))?.optional(),
+                contact_id: None,
+            },
+        })
+    }
+}
+
+async fn create_contact(_: Ctx, user: Principal, new: NewContact, mut change: Change) -> Result<Written, Stop> {
+    lock_firm(&mut change, &new.firm).await?;
+    let (id, linked) = (new_id(), in_book(&mut change, &user, &new.person).await?);
+    sqlx::query(
+        "INSERT INTO oe_subcontractors_subcontractor_contact (id, created_at, updated_at, subcontractor_id, \
+         contact_id, name, role, email, phone, \"primary\") \
+         SELECT $1, t, t, $2, $3, $4, $5, $6, $7, $8 FROM clock_timestamp() t",
+    )
+    .bind(&id)
+    .bind(&new.firm)
+    .bind(linked)
+    .bind(&new.person.name)
+    .bind(&new.role)
+    .bind(&new.person.email)
+    .bind(&new.person.phone)
+    .bind(new.primary)
+    .execute(change.db())
+    .await?;
+    let reply = Reply::json(&contact(&mut change, &id).await?)?.created();
+    done(change, reply)
+}
+
+async fn update_contact(ctx: Ctx, user: Principal, new: ContactSets, mut change: Change) -> Result<Written, Stop> {
+    let id = ctx.id("contact_id")?;
+    let held: Option<Held> = sqlx::query_as(
+        "SELECT name, email, phone, contact_id::text AS contact_id FROM oe_subcontractors_subcontractor_contact \
+          WHERE id = $1 FOR UPDATE",
+    )
+    .bind(id)
+    .fetch_optional(change.db())
+    .await?;
+    let Some(mut person) = held else { return Err(missing("Contact not found")) };
+    let addressed = new.email.is_some();
+    let mut update = Update::new("oe_subcontractors_subcontractor_contact");
+    if let Some(value) = new.name {
+        person.name.clone_from(&value);
+        update.put("name", value, "");
+    }
+    if let Some(value) = new.role {
+        update.put("role", value, "");
+    }
+    if let Some(value) = new.email {
+        person.email.clone_from(&value);
+        update.put("email", value, "");
+    }
+    if let Some(value) = new.phone {
+        person.phone.clone_from(&value);
+        update.put("phone", value, "");
+    }
+    if let Some(value) = new.primary {
+        update.put("\"primary\"", value, "");
+    }
+    // A new address, or a person not yet in the contact book, is looked up there.
+    if update.changes() && (addressed || person.contact_id.is_none()) {
+        let linked = in_book(&mut change, &user, &person).await?;
+        update.set("contact_id", &person.contact_id, linked);
+    }
+    update.run(id, change.db()).await?;
+    let reply = Reply::json(&contact(&mut change, id).await?)?;
     done(change, reply)
 }
 

@@ -18,7 +18,7 @@ use crate::{
     of, record,
     records::*,
     registers::{CLAIM, LEAD, in_warranty},
-    write_people::{LEAD_SOURCES, LEAD_STATUSES, contact_for, iso_currency, score},
+    write_people::{LEAD_SOURCES, LEAD_STATUSES, iso_currency, score},
     write_sales::{NewReservation, event, free_plot, next_number, numbered, reserve, told},
 };
 
@@ -119,7 +119,7 @@ async fn create_lead(ctx: Ctx, user: Principal, new: NewLead, mut change: Change
         return Err(REFUSED);
     }
     let contact = if sync && !(new.email.is_empty() && new.name.is_empty()) {
-        let kind = ("lead", "property_dev_lead");
+        let kind = ("lead", "property_dev_lead", None);
         Some(contact_for(&mut change, &new.name, &new.email, new.phone.as_deref(), &user.id, kind).await?)
     } else {
         None
