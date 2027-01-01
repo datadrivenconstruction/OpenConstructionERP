@@ -190,17 +190,25 @@ CASES = [
     update("a new title", {"title": "After"}, check=lambda body: body["version"] == 2),
     update("every field changed", {**FULL, "change_note": "why"}),
     update("the same values", {"title": "Before", "rule": {"a": [True], "n": 1}, "tags": ["x"]}, leaves={}),
-    update("one as Python counts it", {"rule": {"n": True, "a": [1]}}, by="python", leaves={}),
+    update("one as Python counts it", {"rule": {"n": True, "a": [1]}}, leaves={}),
     update("nothing sent", {}, leaves={}),
     update("a foreign skill", {"title": "x"}, 404, id=THEIRS),
     update("an unknown skill", {"title": "x"}, 404, id=UNKNOWN_SKILL, by="python"),
     update("changed twice", {"title": "x"}, again=200),
-    update("changed at once", {"title": "x"}, together=4),
+    # Python takes no lock: who comes too late there writes the same version again and is refused.
+    update("changed at once", {"title": "x"}, 0, together=4, statuses=(200, 409), leaves=None),
     remove("a skill deleted"),
     remove("a foreign skill deleted", THEIRS, 404),
     remove("an unknown skill deleted", UNKNOWN_SKILL, 404, by="python"),
     remove("deleted twice", again=404),
-    remove("deleted at once", expect=0, together=4, statuses=(204, 404), leaves=None),
+    remove(
+        "deleted at once",
+        expect=0,
+        together=4,
+        statuses=(204, 404),
+        python_repeats=True,
+        leaves={f"DELETE {SKILL_TABLE}": 1, "INSERT oe_integrations_delivery": 1},
+    ),
 ]
 
 
