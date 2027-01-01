@@ -7,7 +7,9 @@ ID = "9f1c0000-0000-4000-8020-0000000000{:02}"
 SNAPSHOT, SCHEDULE, BASELINE, RISK = (ID.format(i) for i in range(4))
 ACTIVITIES = (("2026-01-01", "2026-03-01", "100"), ("2026-02-01", "2026-08-01", "25"))
 FORECAST = "/api/v1/project_intelligence/{}/forecast"
-MOMENTS = {FORECAST.format("{mine}"): "generated_at", FORECAST.format("{shared}"): "generated_at"}
+PLACES = ("{mine}", "{shared}", "{own}", "{company}", "{foreign}", "{archived}", "{plain}")
+MOMENTS = {FORECAST.format(place): "generated_at" for place in PLACES}
+APART = "9f1c0000-0000-4000-8020-000000000099"
 
 
 async def seed(world: World) -> None:
@@ -17,7 +19,11 @@ async def seed(world: World) -> None:
 async def arrive(world: World) -> None:
     """A project behind its plan, over its budget and with one open risk."""
     await leave(world)
-    project = world.projects["mine"]
+    world.objects["plain"] = world.projects["shared"]
+    # Money without a currency is a finding, and other modules have plans in the shared projects.
+    await world.project_apart(APART)
+    await world.db.execute("UPDATE oe_projects_project SET currency = 'EUR' WHERE id = $1", APART)
+    project = APART
     await world.fill(
         "oe_finance_evm_snapshot",
         id=SNAPSHOT,
@@ -72,11 +78,12 @@ async def leave(world: World) -> None:
     await world.db.execute("DELETE FROM oe_schedule_baseline WHERE id = $1", BASELINE)
     await world.db.execute("DELETE FROM oe_schedule_schedule WHERE id = $1", SCHEDULE)
     await world.db.execute("DELETE FROM oe_risk_register WHERE id = $1", RISK)
+    await world.clear_apart(APART)
 
 
 EMPTY = [Case("no forecast data", FORECAST.format("{mine}"))]
 CASES = [
-    Case("a forecast with every section", FORECAST.format("{mine}"), check=lambda b: b["risk"]["band"] != ""),
-    Case("a forecast of a project with no data", FORECAST.format("{shared}")),
-    Case("the forecast of a stranger", FORECAST.format("{mine}"), who="stranger", expect=404),
+    Case("a forecast with every section", FORECAST.format("{shared}"), check=lambda b: b["risk"]["band"] != ""),
+    Case("a forecast of a project with no data", FORECAST.format("{plain}")),
+    Case("the forecast of a stranger", FORECAST.format("{shared}"), who="stranger", expect=404),
 ]
