@@ -60,11 +60,11 @@ async def no_policy(world: World) -> None:
 EMPTY: list[Case] = [Case("no policy", POLICY + "{shared}/", expect=404)]
 
 CASES = [
-    Case("all sets", SETS, check=lambda body: body["total"] == 4),
+    Case("all sets", SETS, check=lambda body: body["total"] == 5),
     Case("one base, in small letters", SETS + "?base=chf", check=lambda body: body["total"] == 1),
-    Case("one source", SETS + "?source=manual", check=lambda body: body["total"] == 2),
-    Case("an empty source", SETS + "?source=", check=lambda body: body["total"] == 4),
-    Case("a page", SETS + "?limit=2&offset=1", check=lambda body: len(body["items"]) == 2 and body["total"] == 4),
+    Case("one source", SETS + "?source=manual", check=lambda body: body["total"] == 3),
+    Case("an empty source", SETS + "?source=", check=lambda body: body["total"] == 5),
+    Case("a page", SETS + "?limit=2&offset=1", check=lambda body: len(body["items"]) == 2 and body["total"] == 5),
     Case("no such base", SETS + "?base=JPY", check=lambda body: body["items"] == []),
     Case("too short a base", SETS + "?base=EU", expect=422, by="python"),
     Case("too large a page", SETS + "?limit=201", expect=422, by="python"),
@@ -226,4 +226,61 @@ CASES += [
     revalued("an unknown reporting currency", reporting_currency="Q1Q", expect=422, by="python"),
     revalued("an unknown set to start from", baseline_rate_set_id=NOBODY, expect=404, by="python"),
     revalued("no lines", lines=[], expect=422, by="python"),
+]
+
+CHECKS = "/api/v1/fx/policies/{}/validation/"
+_sets = seed
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    """Also a later set of the second source, which its first one can be held against."""
+    await _sets(world)
+    later = await world.add(
+        "oe_fx_rate_set",
+        base_currency="EUR",
+        source="manual",
+        rate_date=date(2026, 2, 1),
+        fetched_at=datetime(2026, 2, 1, 12, 30, tzinfo=UTC),
+        note="",
+        is_locked=False,
+    )
+    for currency, rate in (("USD", "1.5625"), ("GBP", "1.1625"), ("EUR", "1"), ("IRR", "0.0000000123")):
+        await world.add("oe_fx_rate_quote", rate_set_id=later, currency=currency, rate=Decimal(rate))
+
+
+def found(status: str, *rules: str):
+    def check(body: dict) -> bool:
+        told = {one["rule_id"] for one in body["errors"] + body["warnings"]}
+        return body["status"] == status and told == {f"fx.{rule}" for rule in rules}
+
+    return check
+
+
+CASES += [
+    Case(
+        "rules of a pinned policy",
+        CHECKS.format("{shared}"),
+        check=found("errors", "quote_integrity", "policy_currency_coverage", "pinned_set_resolvable"),
+    ),
+    Case(
+        "rules of live rates, today",
+        CHECKS.format("{mine}"),
+        check=found("errors", "quote_integrity", "quote_movement", "policy_currency_coverage", "rate_freshness"),
+    ),
+    Case(
+        "rules of live rates, another day",
+        CHECKS.format("{mine}") + "?on_date=2026-02-20",
+        check=found("errors", "quote_integrity", "quote_movement", "policy_currency_coverage"),
+    ),
+    Case(
+        "rules of the shipped rates",
+        CHECKS.format("{own}") + "?on_date=2025-01-01",
+        who="lead",
+        check=lambda body: body["status"] == "passed",
+    ),
+    Case("rules without a policy", CHECKS.format("{own}"), who="lead", before=no_policy),
+    Case("rules, a viewer", CHECKS.format("{shared}"), who="viewer"),
+    Case("rules, a day that is none", CHECKS.format("{shared}") + "?on_date=x", expect=422, by="python"),
+    Case("rules of a foreign project", CHECKS.format("{foreign}"), who="stranger", expect=404),
+    Case("rules, a role that is none", CHECKS.format("{shared}"), who="nobody", expect=403),
 ]
