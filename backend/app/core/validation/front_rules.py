@@ -52,6 +52,7 @@ SETS: dict[str, tuple[str, str] | list[tuple[str, str]]] = {
     "assemblies": ("app.modules.assemblies.validators", "ASSEMBLIES_RULES"),
     "cost_match": ("app.modules.cost_match.validators", "_COST_MATCH_RULES"),
     "formwork": ("app.modules.formwork.validators", "_FORMWORK_RULES"),
+    "funding": ("app.modules.funding.validators", "FUNDING_RULES"),
     "fx": ("app.modules.fx.validators", "_FX_RULES"),
     "norms_registry": ("app.core.validation.rules.norms_registry", "NORMS_REGISTRY_RULES"),
     "project_catalogue": ("app.modules.project_catalogue.validators", "PROJECT_CATALOGUE_RULES"),
