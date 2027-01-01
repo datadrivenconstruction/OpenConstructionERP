@@ -320,7 +320,10 @@ fn writes(module: Module) -> Module {
             "create_activity",
             Method::POST,
             "/api/v1/carbon/company/activities",
-            Access::Permission("carbon.create"),
+            Access::NoProject {
+                permission: Some("carbon.create"),
+                reason: "the handler checks the project when one is named",
+            },
             State::On,
             write::create_activity,
         )
