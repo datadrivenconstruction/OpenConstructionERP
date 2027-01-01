@@ -1,6 +1,7 @@
 //! Condition assessments of a project's elements, the scales they are rated on and the actions that
 //! follow from them, with the plan of what they cost.
 
+mod checks;
 mod plan;
 mod records;
 mod write;
@@ -44,6 +45,7 @@ pub fn module() -> Module {
     };
     let create = Access::ProjectInBody { permission: Some("condition.create"), rule: Rule::Shared };
     write_more::routes(Module::new("condition"))
+        .get("validate_condition", "/api/v1/condition/validate", of_project, State::On, checks::validate)
         .get("list_scales", "/api/v1/condition/scales", of_project, State::On, scales)
         .get("assessments", "/api/v1/condition/assessments", of_project, State::On, assessments)
         .reading(|ctx| asked(ctx).map(drop))
@@ -101,7 +103,7 @@ struct OwnScale {
 }
 
 /// The scales that come with the code, then those of the project. A shipped key cannot be replaced.
-async fn scales(ctx: Ctx, _: Principal) -> Outcome {
+async fn all_scales(ctx: &Ctx, project: &str) -> Result<Vec<Scale>, Stop> {
     if ctx.state.active_pack()?.is_some() {
         return Err(Stop::Forward("the active pack may bring scales of its own"));
     }
@@ -110,7 +112,7 @@ async fn scales(ctx: Ctx, _: Principal) -> Outcome {
         "SELECT id, key, name, description, action_threshold, levels::text AS levels \
            FROM oe_condition_scale WHERE project_id = $1 ORDER BY key",
     )
-    .bind(ctx.project()?)
+    .bind(project)
     .fetch_all(&ctx.pool)
     .await
     .map_err(failed)?;
@@ -129,7 +131,11 @@ async fn scales(ctx: Ctx, _: Principal) -> Outcome {
             });
         }
     }
-    All::answer(items)
+    Ok(items)
+}
+
+async fn scales(ctx: Ctx, _: Principal) -> Outcome {
+    All::answer(all_scales(&ctx, ctx.project()?).await?)
 }
 
 type Asked<'a> = (Option<&'a str>, Option<&'a str>, Option<&'a str>);

@@ -371,3 +371,48 @@ CASES += [
     unrated("edit a foreign rating", {"notes": "y"}, 404, "/api/v1/condition/assessments/{rating_foreign}", by="rust"),
     unrated("edit an unknown rating", {"notes": "y"}, 404, "/api/v1/condition/assessments/{none}"),
 ]
+
+CHECKS = "/api/v1/condition/validate?project_id={}"
+_rated = seed
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    """Also, in the project own, a rating off its scale, two of one asset, and work without a price."""
+    await _rated(world)
+    own = world.projects["own"]
+    for name, reference, level, scale_key, more in (
+        ("Tor", None, 9, "default_6", {}),
+        ("Kran «5»", "K-1", 6, "default_6", {"severity": 2, "extent_pct": 10.0}),
+        ("Kran «5»", " k-1", 6, "default_6", {}),
+        ("Rampe", None, 1, "gone", {}),
+        ("DACH", "", 6, "default_6", {}),
+    ):
+        row = {"project_id": own, "element_name": name, "asset_ref": reference, "rating": level, "scale_key": scale_key}
+        day = date(2026, 2, 1) + timedelta(days=len(name))
+        await world.add(RATED, **row, assessed_at=day, created_at=START, **more)
+    await world.add(
+        ACT,
+        project_id=own,
+        element_name="Zaun",
+        action_type="repair",
+        description="",
+        first_year=2031,
+        priority=3,
+        status="approved",
+        created_at=START,
+    )
+
+
+def broken(*rules: str) -> Any:
+    return lambda body: {one["rule_id"].removeprefix("condition.") for one in body["results"]} == set(rules)
+
+
+EVERY_RULE = ("rating_on_scale", "poor_rating_has_action", "action_priced", "defect_record_complete")
+CASES += [
+    Case("rules", CHECKS.format("{shared}")),
+    Case("rules, all of them", CHECKS.format("{own}"), who="lead", check=broken(*EVERY_RULE)),
+    Case("rules, all of them, German", CHECKS.format("{own}"), who="lead", headers={"Accept-Language": "de"}),
+    Case("rules, a viewer", CHECKS.format("{shared}"), who="viewer"),
+    Case("rules of a foreign project", CHECKS.format("{foreign}"), who="stranger", expect=404),
+    Case("rules, a role that is none", CHECKS.format("{shared}"), who="nobody", expect=403),
+]
