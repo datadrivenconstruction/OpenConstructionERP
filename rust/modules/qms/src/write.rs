@@ -187,6 +187,16 @@ fn items(value: &Value) -> Option<Value> {
     list(0, usize::MAX, item)(value).map(Value::Array)
 }
 
+/// The items of a change: `exclude_unset` reaches into the list, so only the fields sent are stored.
+fn changed_items(value: &Value) -> Option<Value> {
+    let sent_only = |value: &Value| {
+        let (sent, mut whole) = (value.as_object()?, item(value)?);
+        whole.as_object_mut()?.retain(|name, _| sent.contains_key(name));
+        Some(whole)
+    };
+    list(0, usize::MAX, sent_only)(value).map(Value::Array)
+}
+
 pub struct NewTemplate {
     division: String,
     work_type: String,
@@ -257,7 +267,7 @@ impl Input for TemplateChange {
         put_or_null(fields, &mut sent, "description", stripped(0, 5000), same, "")?;
         put_or_null(fields, &mut sent, "standard_ref", stripped(0, 64), same, "")?;
         // A null list of items is left out, as the service drops it.
-        if let Some(Some(items)) = fields.get("items", items)?.sent() {
+        if let Some(Some(items)) = fields.get("items", changed_items)?.sent() {
             sent.push(("items_json", Some(dumps(&items)), "::text::json"));
         }
         let number = |number: i64| number.to_string();
@@ -512,9 +522,8 @@ async fn update_punch(ctx: Ctx, user: Principal, new: PunchChange, mut change: C
     if let Some(target) = value_of(&new.0, "status") {
         guard("punch", &status, target, punch_moves(&status))?;
     }
-    let written = new.0.clone();
     store(&mut change, "oe_qms_punch_item", row, new.0).await?;
-    let reply = punch(&mut change, row).await?.ordered_as_sent(&written)?;
+    let reply = punch(&mut change, row).await?;
     done(change, reply)
 }
 
@@ -813,9 +822,8 @@ async fn update_inspection(
         };
         guard("inspection", &status, target, allowed)?;
     }
-    let written = new.0.clone();
     store(&mut change, "oe_qms_inspection", row, new.0).await?;
-    let reply = inspection(&mut change, row).await?.ordered_as_sent(&written)?;
+    let reply = inspection(&mut change, row).await?;
     done(change, reply)
 }
 
