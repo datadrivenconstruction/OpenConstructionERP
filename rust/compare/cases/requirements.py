@@ -242,7 +242,7 @@ _read_seed = seed
 
 async def seed(world: World) -> None:  # noqa: F811
     await _read_seed(world)
-    for project, of, item, one in (("mine", W_SET, W_ITEM, W_ONE), ("foreign", F_SET, F_ITEM, F_ONE)):
+    for project, of, item, one in (("shared", W_SET, W_ITEM, W_ONE), ("foreign", F_SET, F_ITEM, F_ONE)):
         await world.fill(
             SETS, id=of, project_id=world.projects[project], name="Writes", gate_status="{}", metadata="{}"
         )
@@ -251,6 +251,19 @@ async def seed(world: World) -> None:  # noqa: F811
             DELIVERABLES, id=one, requirement_id=item, deliverable_type="model", lod="200",
             submitted_at=START, notes="n",
         )  # fmt: skip
+
+
+#: What a deliverable may be due at. Milestones belong to another module, so it is there only while this runs.
+DUE = ID.format(850)
+
+
+async def arrive(world: World) -> None:
+    await leave(world)
+    await world.fill("oe_projects_milestone", id=DUE, project_id=world.projects["shared"], name="Due")
+
+
+async def leave(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_projects_milestone WHERE id = $1", DUE)
 
 
 ONE_SET = API + "{set_id}"
@@ -274,7 +287,7 @@ CHANGED, GONE = {f"UPDATE {DELIVERABLES}": 1}, {f"DELETE {DELIVERABLES}": 1}
 ELSEWHERE = f"{API}requirements/{F_ITEM}/deliverables/{F_ONE}"
 ASTRAY = f"{API}requirements/{W_ITEM}/deliverables/{F_ONE}"
 EVERY = {
-    "deliverable_type": "pset", "lod": None, "loi": "3", "due_milestone_id": ID.format(850),
+    "deliverable_type": "pset", "lod": None, "loi": "3", "due_milestone_id": DUE,
     "submitted_at": None, "notes": " Ü ",
 }  # fmt: skip
 SET_GONE = {f"DELETE {SETS}": 1, f"DELETE {ITEMS}": 1, f"DELETE {DELIVERABLES}": 1}
