@@ -157,7 +157,12 @@ async def seed(world: World) -> None:  # noqa: F811
         )
 
 
-def make(name: str, body: dict, expect: int = 201, **how: Any) -> Case:
+# Written with escapes, because a name in braces stands for an id in a case.
+PLACEHOLDER = '{"kind": "intro", "body": "\\u007bnothing\\u007d"}'
+OF_YEAR = '{"number_pattern": "OF-\\u007bYYYY\\u007d-\\u007bseq\\u007d"}'
+
+
+def make(name: str, body: dict | str, expect: int = 201, **how: Any) -> Case:
     how.setdefault("leaves", {f"INSERT {TEXT}": 1} if expect == 201 else {})
     return Case(name, TEXTS, method="POST", body=body, expect=expect, **how)
 
@@ -175,6 +180,9 @@ def remove(name: str, row: str, expect: int = 204, **how: Any) -> Case:
 FIELDS = {"kind": "intro", "name": "n", "language": "de", "body": "Ü", "is_default": False, "position": "closing"}
 ALL_OF_PROJECT = {"kind": "intro", "language": "de", "scope": "project", "project_id": "{shared}", "is_default": True}
 
+# Python stores a new text empty and fills it in then.
+IN_STEPS = {"POST " + TEXTS}
+
 CASES += [
     make("a company text", FIELDS),
     make("defaults only", {"kind": "warranty"}),
@@ -183,7 +191,7 @@ CASES += [
     make("a text of one's own", {"kind": "custom", "name": "Mein", "is_default": True}),
     make("one's own without a title", {"kind": "custom", "name": " "}, 422, by="python"),
     make("an unknown kind", {"kind": "other"}, 422, by="python"),
-    make("an unknown placeholder", {"kind": "intro", "body": "{nothing}"}, 422, by="python"),
+    make("an unknown placeholder", PLACEHOLDER, 422, by="python"),
     make("a project text without a project", {"kind": "intro", "scope": "project"}, 422, by="python"),
     make("a text in a foreign project", {**ALL_OF_PROJECT, "project_id": "{foreign}"}, 404),
     change("change every field", SECOND, {**FIELDS, "language": "en"}),
@@ -212,8 +220,25 @@ ROLE = ROOT + "positions/{position_id}/role"
 SCHEDULE = ROOT + "project-schedule"
 BODY |= {
     "PATCH /api/v1/offers/positions/{position_id}/role": {"role": "optional"},
-    "PUT /api/v1/offers/project-schedule": {"project_id": "{mine}", "name": "Drei Raten Ü"},
+    "PUT /api/v1/offers/project-schedule": {"project_id": "{shared}", "name": "Drei Raten Ü"},
 }
+# Everybody may change a bill, so the general cases ask for one of the project they all work in.
+BASE["PATCH /api/v1/offers/positions/{position_id}/role"] = ROLE.replace("position_id", "position_team")
+
+
+async def arrive(world: World) -> None:
+    """A bill in "shared" that no other module sees."""
+    bill = await world.fill("oe_boq_boq", project_id=world.projects["shared"], name="Angebot", metadata="{}")
+    row = {"boq_id": bill, "ordinal": "1", "description": "Beton", "unit": "m3", "metadata": "{}"}
+    world.objects["position_team"] = await world.fill("oe_boq_position", **row)
+    world.objects["bill_team"] = bill
+
+
+async def leave(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_boq_position WHERE id = $1", world.objects["position_team"])
+    await world.db.execute("DELETE FROM oe_boq_boq WHERE id = $1", world.objects["bill_team"])
+
+
 PLACED = {"UPDATE oe_boq_position": 1}
 PICKED = {"UPDATE oe_projects_project": 1}
 
@@ -254,7 +279,13 @@ BODY |= {"PATCH /api/v1/offers/settings": {"validity_days": 30}}
 SAVED = {"UPDATE oe_offers_settings": 1}
 
 
-def setting(name: str, body: dict[str, Any], leaves: dict | None = None, **how: Any) -> Case:
+def year_turns() -> bool:
+    """Whether it is another year in one time zone than in another, when Rust leaves the year to Python."""
+    now = datetime.now(UTC)
+    return (now - timedelta(hours=12)).year != (now + timedelta(hours=14)).year
+
+
+def setting(name: str, body: dict[str, Any] | str, leaves: dict | None = None, **how: Any) -> Case:
     how = {"expect": 200, **how}
     return Case(name, SETTINGS, method="PATCH", body=body, leaves=SAVED if leaves is None else leaves, **how)
 
@@ -263,7 +294,7 @@ CASES += [
     setting("the days an offer is good for", {"validity_days": 30, "payment_days": 0}),
     setting("the days taken away again", {"validity_days": None}, leaves={}),
     setting("the numbering of offers", {"number_pattern": "A-{seq:4}"}, check=lambda b: b["next_number"] != ""),
-    setting("a pattern of its own year", {"number_pattern": "OF-{YYYY}-{seq}"}),
+    setting("a pattern of its own year", OF_YEAR, by="python" if year_turns() else "rust"),
     setting("how the markups show", {"markup_presentation": "lines"}),
     setting("no default schedule", {"default_schedule": ""}),
     setting("nothing to change", {}, leaves={}),
@@ -272,5 +303,6 @@ CASES += [
     setting("a pattern without a sequence", {"number_pattern": "A-1"}, {}, expect=422, by="python"),
     setting("a schedule nobody has", {"default_schedule": "x"}, {}, expect=422, by="python"),
     setting("too many days", {"payment_days": 366}, {}, expect=422, by="python"),
-    setting("settings by a viewer", {"payment_days": 1}, {}, who="viewer", expect=403),
+    setting("settings by a viewer", {"payment_days": 1}, who="viewer"),
+    setting("settings by a role that is none", {"payment_days": 1}, {}, who="nobody", expect=403),
 ]
