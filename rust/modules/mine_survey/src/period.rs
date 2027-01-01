@@ -604,7 +604,7 @@ async fn update_period(ctx: Ctx, user: Principal, new: PeriodPatch, mut change: 
         };
         if lo.is_none() != hi.is_none() || lo.zip(hi).is_some_and(|(lo, hi)| lo > hi) {
             let text = "Set both ends of the compliance band, lower end first, or neither";
-            return Err(refuse(StatusCode::BAD_REQUEST, text));
+            return Err(refuse(StatusCode::UNPROCESSABLE_ENTITY, text));
         }
         put("band_lo_pct", lo, &old.lo)?;
         put("band_hi_pct", hi, &old.hi)?;
@@ -849,7 +849,7 @@ async fn confirm_actual(ctx: Ctx, user: Principal, _: Acknowledged, mut change: 
     .await
     .map_err(failed)?;
     match status.as_deref() {
-        None => return Err(refuse(StatusCode::BAD_REQUEST, "Compute the actual first")),
+        None => return Err(refuse(StatusCode::UNPROCESSABLE_ENTITY, "Compute the actual first")),
         Some("draft") => return Err(Stop::Forward("confirming a volume")),
         Some(_) => {}
     }
