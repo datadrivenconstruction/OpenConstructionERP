@@ -1,0 +1,155 @@
+"""The comparison of the two servers takes out what is new in every request, and nothing else."""
+
+import json
+import os
+import sys
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from types import SimpleNamespace
+
+import httpx
+import pytest
+
+os.environ.setdefault("JWT_SECRET", "x" * 40)
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "rust" / "compare"))
+
+import compare
+import kit
+import writes
+
+PACKAGE, NOTE = "oe_tendering_package", "oe_tendering_clarification"
+OLD = "6a2c0000-0000-4000-8000-000000000800"
+ONE, TWO = "3560515a-dae2-4f92-b486-06a288f84ace", "55254fcd-08b8-4726-83b6-ae5ab0fb6937"
+
+
+def row(*values: str | None) -> str:
+    """A row in the text form of PostgreSQL."""
+    quoted = ["" if v is None else '"' + v.replace("\\", "\\\\").replace('"', '""') + '"' for v in values]
+    return f"({','.join(quoted)})"
+
+
+@pytest.fixture
+def watch() -> writes.Watch:
+    watch = writes.Watch(None)
+    for name, columns in ((PACKAGE, ["id", "metadata", "updated_at"]), (NOTE, ["id", "addendum_id", "updated_at"])):
+        watch.tables[name] = writes.Table(columns, columns, {"id": "uuid"})
+    return watch
+
+
+def package(*ids: str, title: str = "a") -> str:
+    return row("p", json.dumps({"addenda": [{"id": id, "title": title} for id in ids]}), None)
+
+
+def promoted(new: str, link: str | None = None, title: str = "a") -> list[writes.Change]:
+    """An addendum inside the package, and the question that points to it."""
+    return [
+        writes.Change(PACKAGE, "UPDATE", package(OLD), package(OLD, new, title=title)),
+        writes.Change(NOTE, "UPDATE", row("q", None, None), row("q", link or new, None)),
+    ]
+
+
+def told(watch: writes.Watch, changes: list[writes.Change]) -> tuple[dict[str, int], str]:
+    plain = watch.without_new(changes, datetime.now(UTC))
+    return watch.told(changes, plain), plain(json.dumps({"id": changes[1].new}))
+
+
+def test_an_id_made_inside_a_json_list_is_new_wherever_it_stands(watch: writes.Watch) -> None:
+    assert told(watch, promoted(ONE)) == told(watch, promoted(TWO))
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        pytest.param(promoted(TWO, title="b"), id="another title"),
+        pytest.param(promoted(TWO, link=ONE), id="a link to something else"),
+        pytest.param(promoted(OLD), id="an id that was there before"),
+        pytest.param(promoted("no id"), id="no id"),
+        pytest.param(promoted(TWO)[:1] * 2, id="no link"),
+    ],
+)
+def test_another_entry_or_link_is_still_a_difference(watch: writes.Watch, other: list[writes.Change]) -> None:
+    assert told(watch, promoted(ONE)) != told(watch, other)
+
+
+def test_ids_in_other_lists_and_tables_stay(watch: writes.Watch) -> None:
+    changes = [writes.Change(PACKAGE, "UPDATE", row("p", "{}", None), row("p", json.dumps({"x": [{"id": ONE}]}), None))]
+    assert ONE in watch.without_new(changes, datetime.now(UTC))(ONE)
+
+
+def test_a_row_written_just_before_the_request_keeps_its_time(watch: writes.Watch) -> None:
+    since = datetime.now(UTC)
+    plain = watch.without_new([], since)
+    before = (since - timedelta(milliseconds=300)).replace(microsecond=160206).isoformat()
+    before = before if datetime.fromisoformat(before) < since else (since - timedelta(seconds=1)).isoformat()
+    assert plain(before) == before
+    assert plain(datetime.now(UTC).isoformat()) == "(nowT)+00:00"
+    assert plain((since - timedelta(seconds=1)).replace(microsecond=0).isoformat()) == "(nowT)+00:00"
+
+
+def test_a_time_counted_from_now_needs_its_distance(watch: writes.Watch) -> None:
+    day, since = timedelta(days=1), datetime.now(UTC)
+    plain = watch.without_new([], since, later=day)
+    at = [(since + day - timedelta(seconds=s)).replace(microsecond=0).isoformat() for s in (0, 5, 3600)]
+    assert plain(at[0]) == "(now + 1 day, 0:00:00T)+00:00"
+    assert plain(at[1]) == at[1]
+    assert plain(at[2]) == at[2]
+    assert watch.without_new([], since)(at[0]) == at[0]
+
+
+ROUTE = {
+    "method": "DELETE",
+    "path": "/seals/{seal_id}",
+    "body": False,
+    "example": None,
+    "anonymous": False,
+    "permission": None,
+    "project": None,
+    "reader": None,
+    "upload": False,
+}
+
+
+def answer(status: int, by: str = "rust") -> httpx.Response:
+    return httpx.Response(status, headers={compare.MARK: by}, json={})
+
+
+def test_a_route_that_always_refuses_is_compared_by_that_refusal() -> None:
+    route = {**ROUTE, "always": 409}
+    cases = {case.name: case for case in compare.general_cases(route, "/seals/x", set())}
+    page = cases["a page of an allowed origin"]
+    assert page.expect == 409
+    assert cases["no token"].expect == 401
+    assert compare.expectations(page, answer(409)) == []
+    assert compare.expectations(page, answer(204))
+    assert compare.expectations(page, answer(409, "python"))
+    assert page in compare.good_cases(route, cases.values())
+    assert page not in compare.good_cases(ROUTE, cases.values())
+
+
+def test_only_the_declared_refusal_counts_as_compared() -> None:
+    run = compare.Run(SimpleNamespace(db=None), None, None, [{**ROUTE, "always": 409, "state": "on"}])
+    assert run.always(kit.Case("x", "/seals/x", method="DELETE")) == 409
+    assert run.always(kit.Case("x", "/seals/x", method="PATCH")) is None
+    assert run.always(kit.Case("x", "/other/x", method="DELETE")) is None
+
+
+def test_python_says_whether_a_body_is_needed() -> None:
+    route = {**ROUTE, "method": "POST", "path": "/x", "body": True, "example": {"a": 1}}
+    cases = {case.name: case for case in compare.general_cases(route, "/x", set())}
+    for name in kit.NO_BODY:
+        assert compare.expectations(cases[name], answer(200, "python")) == []
+        assert compare.expectations(cases[name], answer(200, "rust"))
+        assert compare.differences(cases[name], answer(200), answer(422))
+    assert cases["a body that is no JSON"].expect == 422
+    assert cases["no body, no token"].expect == 401
+
+
+def test_the_owner_of_the_project_in_the_path_is_a_reader() -> None:
+    assert kit.OWNERS == {
+        "shared": "ben", "own": "lead", "mine": "ann", "foreign": "ben", "company": "ben", "archived": "lead"
+    }  # fmt: skip
+    reader = kit.Reader(("superuser",), by="rust", owner=True)
+    asked = [("lead", "own"), ("lead", "company"), ("manager", "shared"), ("admin", "foreign"), ("superuser", "shared")]
+    cases = [kit.Case("x", f"/p/{{{project}}}/entity", who=who) for who, project in asked]
+    assert [case.expect for case in kit.for_readers(cases, reader)] == [200, 403, 403, 200, 200]
+    assert not kit.Reader(()).allows("lead", "/p/{own}")

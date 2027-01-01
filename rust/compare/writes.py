@@ -8,6 +8,7 @@ all of them: its log holds name, payload, source and what else a subscriber sees
 from __future__ import annotations
 
 import asyncio
+import json
 import re
 import time
 from collections import Counter
@@ -31,6 +32,8 @@ MADE = {
     "oe_bcf_viewpoint": ("guid",),
     "oe_equipment_rate_catalogue": ("family_id",),
 }
+#: The same inside a JSON column: the list whose entries get an `id` when they are added, by table and column.
+MADE_INSIDE = {"oe_tendering_package": {"metadata": "addenda"}}
 UUID = re.compile(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}")
 #: How long nothing may happen before a request counts as finished: with events on their way, after a
 #: success of Python, and when all is done with the answer. What comes later shows as a difference.
@@ -257,12 +260,16 @@ class Watch:
         return frozenset(str(row[0]) for row in found)
 
     def without_new(
-        self, changes: list[Change], since: datetime, known: frozenset[str] = frozenset()
+        self,
+        changes: list[Change],
+        since: datetime,
+        known: frozenset[str] = frozenset(),
+        later: timedelta | None = None,
     ) -> Callable[[str], str]:
         """Takes out of a text what is new in every request: the ids of new rows and the time.
 
         An id of MADE is named by the order of its first appearance, so that one value in two places
-        stays one value, and two stay two.
+        stays one value, and two stay two. `later`: a time in whole seconds this far from now is new as well.
         """
         fresh: dict[str, str] = {}
         for change in changes:
@@ -278,11 +285,25 @@ class Watch:
                     if UUID.fullmatch(value) and value not in known and value not in fresh:
                         count += 1
                         fresh[value] = f"(made {change.table}.{column} {count})"
+        before = " ".join(change.old for change in changes if change.old)
+        for change in changes:
+            for column, entries in MADE_INSIDE.get(change.table, {}).items() if change.new else ():
+                for value in entry_ids(self.row(change)[column], entries):
+                    if UUID.fullmatch(value) and value not in before and value not in fresh:
+                        count += 1
+                        fresh[value] = f"(made {change.table}.{column} {count})"
 
         def moment(match: re.Match[str]) -> str:
-            at = datetime.fromisoformat(f"{match[1]}T{match[3]}").replace(tzinfo=UTC)
-            recent = since - timedelta(seconds=2) <= at <= datetime.now(UTC) + timedelta(seconds=1)
-            return f"(now{match[2]})" if recent else match[0]
+            at = datetime.fromisoformat(f"{match[1]}T{match[3]}{match[4] or ''}").replace(tzinfo=UTC)
+            # A time cut to whole seconds may seem earlier than the request. One with a fraction is not: a row
+            # that was written just before keeps its own time.
+            cut = timedelta(seconds=2) if match[4] is None else timedelta(milliseconds=1)
+            now = datetime.now(UTC)
+            if since - cut <= at <= now + timedelta(seconds=1):
+                return f"(now{match[2]})"
+            if later and match[4] is None and since + later - timedelta(seconds=1) <= at <= now + later:
+                return f"(now + {later}{match[2]})"
+            return match[0]
 
         def plain(value: str) -> str:
             value = EVENT_ID.sub(r"\1(event)", TIME.sub(moment, value))
@@ -332,6 +353,13 @@ class Watch:
             ]
             found[f"{change.kind} {change.table}: {', '.join(shown)}"] += 1
         return found
+
+
+def entry_ids(text: str | None, entries: str) -> list[str]:
+    """The ids of the entries of one list in a JSON column."""
+    held = json.loads(text) if text else None
+    rows = held.get(entries) if isinstance(held, dict) else None
+    return [str(row.get("id")) for row in rows or () if isinstance(row, dict)]
 
 
 def not_delivered(changes: list[Change], succeeded: bool) -> list[str]:

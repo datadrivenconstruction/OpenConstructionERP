@@ -555,6 +555,7 @@ on:
       - "backend/tests/unit/test_registry_export.py"
       # End of the written part.
       - "backend/tests/unit/test_rust_pack_configs.py"
+      - "backend/tests/unit/test_rust_compare.py"
       - "backend/tests/unit/test_rust_port.py"
   workflow_dispatch:
     inputs:
@@ -758,6 +759,7 @@ jobs:
             tests/unit/test_permission_registry.py \
             tests/unit/test_rust_pack_configs.py \
             tests/unit/test_registry_export.py \
+            tests/unit/test_rust_compare.py \
             tests/unit/test_rust_port.py \
             tests/modules/users/test_sidebar_preferences_read.py
       - &python-log

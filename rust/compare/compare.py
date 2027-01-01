@@ -52,6 +52,7 @@ sys.path[:0] = [str(HERE), str(ROOT / "backend")]
 from kit import (  # noqa: E402
     ADMINS,
     ESSENTIAL,
+    NO_BODY,
     PEOPLE,
     SUCCESS,
     Case,
@@ -291,6 +292,7 @@ class Run:
         self.watch = Watch(world.db)
         self.off = [route for route in routes if route["state"] == "off"]
         self.in_steps = [route for route in routes if route.get("in_steps")]
+        self.refusing = [route for route in routes if route.get("always")]
         #: Failed cases of routes that are off by default.
         self.off_different: list[str] = []
         self.passed = self.failed = 0
@@ -384,6 +386,10 @@ class Run:
                 return True
         return False
 
+    def always(self, case: Case) -> int | None:
+        """The refusal that is the only answer of the route, if it has one."""
+        return next((route["always"] for route in self.refusing if matching(route, [(case.method, case.path)])), None)
+
     async def compare(self, group: str, case: Case, again: bool = False) -> None:
         if case.intended and not case.check:
             raise Setup(f"{group} / {case.name}: an intended difference needs a check of the answer")
@@ -415,7 +421,7 @@ class Run:
         if rust.headers.get(MARK) == "rust":
             path = case.path.split("?")[0]
             self.by_rust[path] += 1
-            self.answered[case.method, path] += rust.is_success
+            self.answered[case.method, path] += rust.is_success or self.always(case) == rust.status_code
         moment = self.moments.get(case.path.split("?")[0])
         found = changed if writes(case) else differences(case, python, rust, moment)
         wrong += expectations(case, rust)
@@ -500,7 +506,7 @@ class Run:
             if only_the_end:
                 net = self.watch.net([change for change in changes if change.table not in TOOLS])
                 changes = net + [change for change in changes if change.table in TOOLS]
-            without_new = self.watch.without_new(changes, since, known)
+            without_new = self.watch.without_new(changes, since, known, case.later)
             if case.random:
                 without_new = blurred(without_new, case.random)
             if case.together > 1:
@@ -554,7 +560,7 @@ def good_cases(route: dict[str, Any], cases: Iterable[Case], prepared: bool = Fa
         case
         for case in cases
         if case.expect is not None
-        and (case.expect == SUCCESS or 200 <= case.expect < 300)
+        and (case.expect in (SUCCESS, route.get("always")) or 200 <= case.expect < 300)
         and case.by == "rust"
         and bool(case.before) == prepared
         and not (case.alone or case.together > 1)
@@ -1112,6 +1118,8 @@ async def compare(args: argparse.Namespace) -> int:
         route["query"] = named(file, "QUERY", route) or ""
         route["example"] = named(file, "BODY", route)
         route["missing"] = named(file, "MISSING", route)
+        # What the route answers to everybody who gets as far, such as 409 where nothing may be changed.
+        route["always"] = named(file, "ALWAYS", route)
         # Python changes a row in several steps, so only the end counts.
         route["in_steps"] = key_of(route) in getattr(file, "IN_STEPS", ())
         if record := named(file, "RECORDS", route):
@@ -1439,6 +1447,8 @@ def general_cases(route: dict[str, Any], path: str, permissions: set[str | None]
         # Without the permission nobody gets as far as the reader.
         cases = [replace(c, expect=403) if c.who == "viewer" and c.claims else c for c in cases]
     fitting = for_route(route, for_readers(cases, reader, stand_in=True) + for_readers(roles, reader))
+    # Python takes these where the body is optional. It answers them in any case.
+    fitting = [replace(c, expect=0) if c.name in NO_BODY and c.expect == 422 else c for c in fitting]
     # Without a form in the body Python answers an upload. The form is up to the cases of the module.
     return [replace(case, expect=0, by="python") for case in fitting] if route["upload"] else fitting
 

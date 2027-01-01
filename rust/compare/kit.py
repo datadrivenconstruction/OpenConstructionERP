@@ -63,6 +63,8 @@ PROJECTS = {
 }
 
 
+OWNERS = {name: owner for name, text in PROJECTS.items() for owner in PEOPLE if re.match(rf"owned by {owner}\b", text)}
+
 #: Stands for every name in a path that nobody has seeded.
 UNKNOWN = "5f0c6c1e-93d6-4b8e-9d55-0a4a7c1b2d3e"
 #: As the expected status: any 2xx.
@@ -215,6 +217,8 @@ class Case:
     alone: tuple[int, ...] = ()
     #: A pattern of what each server draws at random, such as a part of a stored file name.
     random: str = ""
+    #: How far from now a write sets a time in whole seconds of its own.
+    later: timedelta | None = None
 
 
 Rows = dict[str, list[dict[str, Any]]]
@@ -317,6 +321,10 @@ ESSENTIAL = {
 }
 
 
+#: Answered by Python, with a success where the route can do without a body.
+NO_BODY = {"a body that is null", "no body"}
+
+
 def write_cases(path: str, body: bool, rows: bool = False) -> list[Case]:
     """What only a write is asked: pages of another origin, and bodies that are none. `rows`: it takes a list."""
     page, other = {"Origin": "http://localhost:5173"}, {"Origin": "https://elsewhere.example"}
@@ -361,16 +369,18 @@ class Reader:
 
     A case file names it per route path in `READERS`; the base path of a route by id must be a record
     these people may read. `refused` is the status everyone else gets, 0 when the case file itself says
-    it. `by` tells who words that refusal. A route with `Access::Admin` has `ADMINS` without being named.
+    it. `by` tells who words that refusal. `owner`: whoever owns the project in the path is a reader too. A route with `Access::Admin` has `ADMINS` without being named.
     """
 
     who: tuple[str, ...]
     refused: int = 403
     admin: bool = True
     by: str = "python"
+    owner: bool = False
 
-    def allows(self, who: str) -> bool:
-        return who in self.who or (self.admin and PEOPLE[who]["role"] == "admin")
+    def allows(self, who: str, path: str = "") -> bool:
+        owns = self.owner and any(f"{{{project}}}" in path for project, owner in OWNERS.items() if owner == who)
+        return who in self.who or owns or (self.admin and PEOPLE[who]["role"] == "admin")
 
 
 #: Python's role requirement, which counts this title as an administrator and which Rust answers itself.
@@ -388,11 +398,11 @@ def for_readers(cases: list[Case], reader: Reader | None, stand_in: bool = False
         return cases
 
     def turned(case: Case) -> Case:
-        if stand_in and case.who == "ann" and case.expect == 422 and not reader.allows("ann"):
+        if stand_in and case.who == "ann" and case.expect == 422 and not reader.allows("ann", case.path):
             # Python looks at the right before it looks at the body.
             return replace(case, who="admin")
         answered = case.who is not None and case.by == "rust" and case.expect in (0, 200)
-        if not answered or reader.allows(case.who):
+        if not answered or reader.allows(case.who, case.path):
             return case
         if stand_in and case.who == "ann" and reader.allows("admin"):
             return replace(case, who="admin")
@@ -410,7 +420,7 @@ def for_route(route: dict[str, Any], cases: list[Case]) -> list[Case]:
         if case.method != "GET":
             return case
         body = example(route, "{shared}") if case.body is None else case.body
-        expect = SUCCESS if case.expect == 200 else case.expect
+        expect = (route.get("always") or SUCCESS) if case.expect == 200 else case.expect
         before = case.before or route.get("before")
         return replace(case, method=route["method"], body=body, expect=expect, before=before)
 
