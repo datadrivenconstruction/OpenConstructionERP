@@ -1,7 +1,8 @@
 //! The rule set `moc`, as `moc/validators.py` has it.
 
 use oe_core::{
-    Num, Stop,
+    Stop,
+    num::Num,
     rules::{Fail, Found, RuleSet},
     text::py_strip,
 };

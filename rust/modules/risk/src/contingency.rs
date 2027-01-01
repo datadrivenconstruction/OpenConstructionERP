@@ -8,12 +8,12 @@ use std::{
 
 use http::StatusCode;
 use oe_core::{
-    Change, Ctx, Events, Fields, History, Input, Num, Outcome, Principal, Refusal, Reply, Stop, Written,
+    Change, Ctx, Events, Fields, History, Input, Outcome, Principal, Refusal, Reply, Stop, Written,
     bill::{amount_of, minor_units, text_of},
     body::{id, stripped},
     commitment,
     json::dumps,
-    num::Plain,
+    num::{Num, Plain},
     stored::{self, Record, failed},
     text::{is_id, py_strip},
     write::{Event, Update},

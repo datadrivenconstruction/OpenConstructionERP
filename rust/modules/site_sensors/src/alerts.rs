@@ -11,7 +11,6 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 
 use crate::{
-    iso,
     maturity::{Maturity, estimate},
     page,
     write::{Alert, alert_sql},
@@ -87,6 +86,9 @@ struct Summary {
     latest_alerts: Vec<Latest>,
 }
 
+/// An alert with its kind, its device, its time, the value and the limit.
+type Raised = (String, String, String, String, Option<f64>, Option<f64>);
+
 /// Add the numbers of one project, or of all of them.
 async fn add(ctx: &Ctx, project: Option<&str>, to: &mut Summary) -> Result<(), Stop> {
     let devices: Vec<(String, String, String, String, bool)> = sqlx::query_as(
@@ -97,7 +99,7 @@ async fn add(ctx: &Ctx, project: Option<&str>, to: &mut Summary) -> Result<(), S
     .fetch_all(&ctx.pool)
     .await
     .map_err(failed)?;
-    let alerts: Vec<(String, String, String, String, Option<f64>, Option<f64>)> = sqlx::query_as(concat!(
+    let alerts: Vec<Raised> = sqlx::query_as(concat!(
         "SELECT a.id::text, a.kind, a.device_id::text, ",
         iso!("a.raised_at"),
         ", a.value, a.limit_value FROM oe_site_sensors_alert a WHERE ($1::text IS NULL OR a.project_id = $1) \

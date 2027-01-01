@@ -12,6 +12,7 @@ central_purchasing oe_costmodel_budget_line 1
 central_purchasing oe_costmodel_cost_line 12
 certified_payroll oe_certpay_week 3
 changeorders oe_variations_order 125
+commitment_release oe_commitment_matrix 1
 construction_control oe_cc_asbuilt_record 3
 construction_control oe_cc_inspection 3
 contracts oe_boq_boq 1
