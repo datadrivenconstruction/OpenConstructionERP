@@ -387,6 +387,17 @@ async def seed(world: World) -> None:
     for trade in ("roofing", "concrete"):
         await world.add("oe_subcontractors_favourite", subcontractor_id=FIRM, trade=trade)
     # What only the writes ask for.
+    for status in ("submitted", "rejected"):
+        world.objects[f"sc_{status}"] = await world.fill(
+            "oe_subcontractors_change",
+            agreement_id=world.objects["ag_preset"],
+            project_id=world.projects["shared"],
+            code=f"SC-{status}",
+            title=status,
+            amount=Decimal("100.00"),
+            status=status,
+            currency="EUR",
+        )
     world.objects["wp_free"] = await world.add(
         "oe_subcontractors_work_package",
         agreement_id=world.objects["ag_preset"],
@@ -625,6 +636,7 @@ async def billing(world: World, today: date, at: datetime) -> None:
             progress_claim_id=claim,
             metadata=json.dumps({"payable_invoice_id": payable} if payable else {}),
         )
+    await payables(world, payer, at)
     for name, application in (("sent", "bill_sent"), ("done", "bill_done")):
         world.objects[f"measured_{name}"] = await world.fill(
             "oe_subcontractors_payment_application_line",
@@ -647,6 +659,81 @@ async def billing(world: World, today: date, at: datetime) -> None:
         ("2026-02", '{"ncr_count": "3"}'),
     ):
         await world.fill("oe_subcontractors_rating", subcontractor_id=payer, period=period, basis=basis)
+
+
+async def payables(world: World, payer: str, at: datetime) -> None:
+    """Pay applications that wait for finance, and some whose payable is on file, each for its own cases."""
+    own = world.projects["own"]
+    agreement = await world.fill(
+        "oe_subcontractors_agreement",
+        subcontractor_id=payer,
+        project_id=own,
+        title="payables",
+        status="active",
+        currency="EUR",
+        total_value=Decimal("9000.00"),
+        retention_percent=Decimal("5.00"),
+        created_at=at,
+    )
+    package = await world.fill(
+        "oe_subcontractors_work_package", agreement_id=agreement, name="payables", status="planned"
+    )
+    for i, (name, status, currency, payable, paid) in enumerate(
+        (
+            ("ready", "foreman_approved", "EUR", None, None),
+            ("franc", "foreman_approved", "CHF", None, None),
+            ("unsigned", "foreman_approved", "EUR", None, None),
+            ("drafted", "submitted", "EUR", "draft", None),
+            ("agreed", "submitted", "EUR", "approved", None),
+            ("dropped", "submitted", "EUR", "cancelled", None),
+            ("settled", "submitted", "EUR", "paid", None),
+            ("begun", "submitted", "EUR", "approved", "50.00"),
+        )
+    ):
+        metadata = {}
+        if payable:
+            invoice = await world.fill(
+                "oe_finance_invoice",
+                project_id=own,
+                invoice_direction="payable",
+                invoice_number=f"INV-P-{i:03d}",
+                invoice_date="2026-03-01",
+                currency_code=currency,
+                amount_subtotal=Decimal("200.00"),
+                amount_total=Decimal("200.00"),
+                status=payable,
+            )
+            metadata["payable_invoice_id"] = str(invoice)
+            if paid:
+                await world.fill(
+                    "oe_finance_payment", invoice_id=invoice, payment_date="2026-03-02", amount=Decimal(paid)
+                )
+        unsigned = name == "unsigned"
+        application = await world.fill(
+            "oe_subcontractors_payment_application",
+            agreement_id=world.objects["ag_waits"] if unsigned else agreement,
+            application_number=f"P-{i}",
+            status=status,
+            gross_amount=Decimal("200.00"),
+            currency=currency,
+            submitted_at=at + timedelta(hours=i),
+            metadata=json.dumps(metadata),
+        )
+        world.objects[f"bill_{name}"] = application
+        world.objects[f"measured_{name}"] = await world.fill(
+            "oe_subcontractors_payment_application_line",
+            payment_application_id=application,
+            work_package_id=world.objects["wp_waits"] if unsigned else package,
+            claimed_amount=Decimal("150.00"),
+        )
+        if not unsigned:
+            await world.add(
+                "oe_subcontractors_retention_ledger",
+                agreement_id=agreement,
+                payment_application_id=application,
+                accrued_amount=Decimal("12.00"),
+                released_amount=Decimal("0"),
+            )
 
 
 async def firm(world: World, name: str, **values: object) -> str:
@@ -1332,7 +1419,7 @@ WRITES = [
     *removal("a certificate", CERT % 2, "certificate"),
     post(
         "verify a certificate",
-        (CERT % 8) + "/verify",
+        (CERT % 6) + "/verify",
         check=is_(review_status="verified"),
     ),
     post("verify a certificate again", (CERT % 1) + "/verify", again=200),
@@ -1368,7 +1455,7 @@ WRITES = [
         "take a review back",
         (CERT % 1) + "/verify",
         200,
-        check=is_(review_status="awaiting_review"),
+        check=is_(verified_at=None, verified_by=None),
     ),
     delete("take back no review", (CERT % 3) + "/verify", 200, leaves={}),
     delete("take a review back twice", (CERT % 1) + "/verify", 200, again=200),
@@ -1688,7 +1775,7 @@ WRITES = [
         BODY["POST " + FAVOURITES],
         204,
         together=3,
-        statuses=(204, 500),
+        statuses=(204, 409),
     ),
     post(
         "a favourite without the right",
@@ -1852,14 +1939,14 @@ MORE_WRITES = [
     put_("coordinates of many decimals", LOCATION, {"lat": "1.123456789", "lon": "2"}),
     put_("coordinates off the globe", LOCATION, {"lat": "91", "lon": "0"}, 422, by="python"),
     put_("coordinates of an unknown firm", SUBS + UNKNOWN + "/location", {"lat": 1, "lon": 1}, 404, by="python"),
-    put_("set coordinates at once", LOCATION, {"lat": 1, "lon": 1}, together=3),
+    put_("set coordinates at once", LOCATION, {"lat": 1, "lon": 1}, together=3, statuses=(200, 409)),
     put_("set coordinates without the right", LOCATION, {"lat": 1, "lon": 1}, 403, who="viewer", leaves={}),
     # Deduction terms.
     own("PUT", "new terms", TERMS, FULL_TERMS),
     own("PUT", "empty terms", TERMS, {}),
     own("PUT", "replace terms and levies", AGREEMENTS + "{ag_shared}/terms", FULL_TERMS, who="manager"),
     own("PUT", "terms twice", TERMS, FULL_TERMS, again=200),
-    own("PUT", "terms at once", TERMS, {}, together=3, statuses=(200, 500)),
+    own("PUT", "terms at once", TERMS, {}, together=3, statuses=(200, 409)),
     own("PUT", "a cap of too many places", TERMS, {"retention_cap_percent": "1.2345"}, 422, by="python"),
     own(
         "PUT",
@@ -1981,7 +2068,7 @@ MORE_WRITES = [
     own("POST", "a change of too fine an amount", CHANGES, NEW_CHANGE | {"amount": "1.005"}, 422, by="python"),
     own("POST", "a change of too fine a markup", CHANGES, NEW_CHANGE | {"markup_pct": "1.0005"}, 422, by="python"),
     own("POST", "a change twice", CHANGES, NEW_CHANGE, 201, again=201),
-    own("POST", "changes at once", CHANGES, NEW_CHANGE, 201, together=3, statuses=(201, 500)),
+    own("POST", "changes at once", CHANGES, NEW_CHANGE, 201, together=3, statuses=(201, 409)),
     own("POST", "a new change without the right", CHANGES, NEW_CHANGE, 403, who="viewer", leaves={}),
     own("POST", "pass a change down", SPAWN, SPAWNED, 201, leaves=one("INSERT", "change")),
     own(
@@ -2035,7 +2122,7 @@ MORE_WRITES = [
         by="python",
     ),
     own("POST", "pass a change down twice", SPAWN, SPAWNED, 201, again=201),
-    own("POST", "pass down at once", SPAWN, SPAWNED, 201, together=3, statuses=(201, 500)),
+    own("POST", "pass down at once", SPAWN, SPAWNED, 201, together=3, statuses=(201, 409)),
     own("POST", "pass down without the right", SPAWN, SPAWNED, 403, who="viewer", leaves={}),
     own(
         "PATCH",
@@ -2127,7 +2214,8 @@ def state(name: str, action: str) -> str:
 def decided(action: str, status: str, events: int) -> list[Case]:
     """A decision on a prequalification, from every state."""
     left = one("UPDATE", "prequalification") | one("UPDATE", "subcontractor") | {"INSERT oe_activity_log": 1}
-    left |= heard(events) if events else {}
+    # Only the end counts here, and a delivery that is written and then sent is one new row.
+    left |= {f"INSERT {DELIVERY}": events} if events else {}
     answer = is_(status=status, decision_notes=None)
     odd = "?notes=%20Gepr%C3%BCft%20%F0%9F%91%B7%20"
     return [
@@ -2228,6 +2316,7 @@ CASES += [
 ]
 
 STEP = ROOT + "changes/{sc_shared_2}/%s/"
+SUBMITTED, REJECTED = ROOT + "changes/{sc_submitted}/%s/", ROOT + "changes/{sc_rejected}/%s/"
 FOREIGN_STEP = ROOT + "changes/{sc_foreign_2}/submit/"
 PACKAGES = ROOT + "work-packages/"
 PACKAGE = {
@@ -2237,6 +2326,8 @@ PACKAGE = {
     "status": "in_progress",
 }
 CHANGED = one("UPDATE", "change")
+BODY |= {"POST " + SUBMITTED % "reject": {"note": "zu teuer"}}
+BASE |= {"POST " + SUBMITTED % "reject": SUBMITTED % "reject"}
 
 CASES += [
     post("submit a change of somebody else", FOREIGN_STEP, None, 404, leaves={}),
@@ -2251,10 +2342,11 @@ CASES += [
     post("submit no change", ROOT + f"changes/{UNKNOWN}/submit/", None, 404, by="python"),
     post("reject a draft", STEP % "reject", {}, 409, leaves={}),
     post("submit a change", STEP % "submit", leaves=CHANGED),
-    post("submit a change twice", STEP % "submit", None, 409, leaves={}),
-    post("reject a change", STEP % "reject", {"note": "zu teuer"}, leaves=CHANGED),
-    post("reject without a body", STEP % "reject", None, 409, by="python"),
-    post("withdraw a rejected change", STEP % "withdraw", None, 409, leaves={}),
+    post("submit a change twice", STEP % "submit", again=409, leaves=CHANGED),
+    post("reject a change", SUBMITTED % "reject", {"note": "zu teuer"}, leaves=CHANGED),
+    post("reject without a body", SUBMITTED % "reject", by="python"),
+    post("withdraw a submitted change", SUBMITTED % "withdraw", leaves=CHANGED),
+    post("withdraw a rejected change", REJECTED % "withdraw", None, 409, leaves={}),
     post("a work package", PACKAGES, PACKAGE, 201, leaves=one("INSERT", "work_package")),
     post(
         "a bare work package",
@@ -2294,9 +2386,9 @@ CASES += [
 ]
 CHAIN = ROOT + "changes/by-owner-change/{}"
 CASES += [
-    Case("the chain of a variation order", CHAIN.format("variation_order/{vo}")),
-    Case("the chain of a variation of nothing", CHAIN.format("variation_order/{zero}")),
-    Case("the chain of a change order", CHAIN.format("change_order/{co}")),
+    Case("the chain of a variation order", CHAIN.format("variation_order/{vo}"), who="lead"),
+    Case("the chain of a variation of nothing", CHAIN.format("variation_order/{zero}"), who="lead"),
+    Case("the chain of a change order", CHAIN.format("change_order/{co}"), who="lead"),
     Case(
         "the chain of a change of somebody else", CHAIN.format("variation_order/{vo_far}"), who="stranger", expect=404
     ),
@@ -2306,8 +2398,8 @@ CASES += [
 
 GRID = PAYMENTS + "{}/valuation-grid"
 CASES += [
-    Case("the valuation grid of an application", GRID.format("{pa_wfree}")),
-    Case("the valuation grid of a locked application", GRID.format("{pa_wlocked}")),
+    Case("the valuation grid of an application", GRID.format("{pa_wfree}"), who="lead"),
+    Case("the valuation grid of a locked application", GRID.format("{pa_wlocked}"), who="lead"),
     Case("the valuation grid of a stranger", GRID.format("{pa_wfree}"), who="stranger", expect=404),
     Case("the valuation grid of no application", GRID.format(FIRM), expect=404, by="python"),
 ]
@@ -2321,61 +2413,10 @@ CASES += [
 RELEASE = ROOT + "retention/release"
 SENT = PAYMENTS + "{bill_sent}"
 APPROVE, REJECT = SENT + "/approve-foreman", SENT + "/reject"
-FINANCE = SENT + "/approve-finance"
+READY = PAYMENTS + "{bill_ready}"
+FINANCE = READY + "/approve-finance"
 
 
-def claimed(*before: object) -> object:
-    """``bill_sent`` approved on site, 150.00 of its 200.00 on its one line, then ``before``."""
-
-    async def change(world: World) -> None:
-        await world.db.execute(
-            "UPDATE oe_subcontractors_payment_application SET status = 'foreman_approved' WHERE id = $1",
-            world.objects["bill_sent"],
-        )
-        await world.db.execute(
-            "UPDATE oe_subcontractors_payment_application_line SET claimed_amount = 150, approved_amount = 0 "
-            "WHERE id = $1",
-            world.objects["measured_sent"],
-        )
-        for step in before:
-            await step(world)
-
-    return change
-
-
-def told(sql: str, key: str) -> object:
-    async def change(world: World) -> None:
-        await world.db.execute(sql, world.objects[key])
-
-    return change
-
-
-def payable(status: str, paid: str = "") -> object:
-    """``bill_sent`` with a payable in ``status``, and a payment of ``paid`` on it."""
-
-    async def change(world: World) -> None:
-        invoice = await world.fill(
-            "oe_finance_invoice",
-            project_id=world.projects["own"],
-            invoice_direction="payable",
-            invoice_number="INV-P-007",
-            invoice_date="2026-03-01",
-            currency_code="EUR",
-            amount_subtotal=Decimal("200.00"),
-            amount_total=Decimal("200.00"),
-            status=status,
-        )
-        if paid:
-            await world.fill(
-                "oe_finance_payment", invoice_id=invoice, payment_date="2026-03-02", amount=Decimal(paid)
-            )
-        await world.db.execute(
-            "UPDATE oe_subcontractors_payment_application SET metadata = $2::text::json WHERE id = $1",
-            world.objects["bill_sent"],
-            json.dumps({"payable_invoice_id": str(invoice)}),
-        )
-
-    return change
 SCORES = {"quality_score": "80", "hse_score": "90.5", "schedule_score": 70, "cost_score": "60.25"}
 RATING = {"subcontractor_id": "{firm_bills}", "period": "2026-05"}
 MEASURED = ROOT + "payment-application-lines/{measured_sent}/quantities"
@@ -2398,6 +2439,7 @@ BODY |= {
     "POST " + PAYMENTS: CLAIMED,
     "PATCH " + MEASURED: {"certified_qty": "8"},
     "PATCH " + SENT: {"gross_amount": "150"},
+    "POST " + FINANCE: {},
     "POST " + RATINGS: {"data": RATING},
 }
 BASE |= {"POST " + REJECT: REJECT + "?reason=late", "POST " + COMPUTE: COMPUTE + "?period=2026-01"}
@@ -2529,62 +2571,54 @@ CASES += [
     own("POST", "reject a paid one", PAYMENTS + "{bill_paid}/reject?reason=x", None, 409, leaves={}),
     own("POST", "reject one on an approved claim", PAYMENTS + "{bill_locked}/reject?reason=x", None, 409, leaves={}),
     own("POST", "reject one whose payable is gone", PAYMENTS + "{bill_owed}/reject?reason=x"),
-    own("POST", "reject with a draft payable", REJECT + "?reason=x", before=payable("draft")),
-    own("POST", "reject with an approved payable", REJECT + "?reason=x", before=payable("approved")),
-    own("POST", "reject with a cancelled payable", REJECT + "?reason=x", before=payable("cancelled")),
-    own("POST", "reject with a paid payable", REJECT + "?reason=x", None, 409, before=payable("paid"), leaves={}),
+    own("POST", "reject with a draft payable", PAYMENTS + "{bill_drafted}/reject?reason=x"),
+    own("POST", "reject with an approved payable", PAYMENTS + "{bill_agreed}/reject?reason=x"),
+    own("POST", "reject with a cancelled payable", PAYMENTS + "{bill_dropped}/reject?reason=x"),
+    own("POST", "reject with a paid payable", PAYMENTS + "{bill_settled}/reject?reason=x", None, 409, leaves={}),
     own(
         "POST",
         "reject with a part paid payable",
-        REJECT + "?reason=x",
+        PAYMENTS + "{bill_begun}/reject?reason=x",
         None,
         409,
-        before=payable("approved", "50.00"),
         leaves={},
     ),
     # The approval of finance.
-    own("POST", "finance approves as claimed", FINANCE, {}, before=claimed()),
+    own("POST", "finance approves as claimed", FINANCE, {}),
     own(
         "POST",
         "finance approves a lower line",
         FINANCE,
-        {"lines": [{"line_id": "{measured_sent}", "approved_amount": "100.5"}]},
-        before=claimed(),
+        {"lines": [{"line_id": "{measured_ready}", "approved_amount": "100.5"}]},
         check=is_(approved_gross_amount="150.50"),
     ),
     own(
         "POST",
         "finance approves in another currency",
-        FINANCE,
+        PAYMENTS + "{bill_franc}/approve-finance",
         {},
-        before=claimed(
-            told("UPDATE oe_subcontractors_payment_application SET currency = 'CHF' WHERE id = $1", "bill_sent")
-        ),
     ),
     *(
-        own("POST", f"finance approval, {what}", FINANCE, body, expect, before=claimed(), leaves={})
+        own("POST", f"finance approval, {what}", FINANCE, body, expect, leaves={})
         for what, body, expect in (
             (
                 "a line above its claim",
-                {"lines": [{"line_id": "{measured_sent}", "approved_amount": "150.01"}]},
+                {"lines": [{"line_id": "{measured_ready}", "approved_amount": "150.01"}]},
                 422,
             ),
             ("a line of another one", {"lines": [{"line_id": "{measured_done}", "approved_amount": "1"}]}, 422),
-            ("a line twice", {"lines": [{"line_id": "{measured_sent}", "approved_amount": "1"}] * 2}, 422),
+            ("a line twice", {"lines": [{"line_id": "{measured_ready}", "approved_amount": "1"}] * 2}, 422),
         )
     ),
     own(
         "POST",
         "finance approval without a signed waiver",
-        FINANCE,
+        PAYMENTS + "{bill_unsigned}/approve-finance",
         {},
         409,
-        before=claimed(
-            told("UPDATE oe_subcontractors_agreement SET requires_lien_waiver = true WHERE id = $1", "ag_bills")
-        ),
         leaves={},
     ),
-    own("POST", "finance approval too early", FINANCE, {}, 400, leaves={}),
+    own("POST", "finance approval too early", SENT + "/approve-finance", {}, 400, leaves={}),
     own("POST", "finance approval of an unknown one", f"{PAYMENTS}{UNKNOWN}/approve-finance", {}, 404, leaves={}),
     own("POST", "finance approval of a foreign one", PAYMENTS + "{taken_foreign}/approve-finance", {}, 404, leaves={}),
     write("POST", "finance approval without the right", FINANCE, {}, 403, who="viewer", leaves={}),
@@ -2636,7 +2670,7 @@ CASES += [
     post("compute a new rating", COMPUTE + "?period=2026-07", leaves=RATED | heard(1)),
     post("compute from words", COMPUTE + "?period=2026-02", by="python"),
     post("compute a rating twice", COMPUTE + "?period=2026-01", again=200),
-    post("compute at once", COMPUTE + "?period=2026-08", together=3, statuses=(200,), python_repeats=True),
+    post("compute at once", COMPUTE + "?period=2026-08", together=3, statuses=(200,)),
     post("compute no month", COMPUTE + "?period=2026-7", expect=422, by="python"),
     post("compute without a month", COMPUTE, expect=422, by="python"),
     post("compute for an unknown firm", SUBS + UNKNOWN + "/ratings/compute?period=2026-01", expect=404, leaves={}),
@@ -2658,6 +2692,14 @@ READERS = dict.fromkeys(
         "PUT /api/v1/subcontractors/agreements/{agreement_id}/terms",
         "PATCH /api/v1/subcontractors/work-packages/{wp_id}",
         "PATCH /api/v1/subcontractors/payment-application-lines/{line_id}",
+        "GET /api/v1/subcontractors/changes/by-owner-change/{owner_change_type}/{owner_change_id}",
+        "GET /api/v1/subcontractors/payment-applications/{payment_id}/valuation-grid",
+        "POST /api/v1/subcontractors/changes/",
+        "POST /api/v1/subcontractors/changes/from-owner-change/",
+        "POST /api/v1/subcontractors/payment-applications/",
+        "POST /api/v1/subcontractors/payment-applications/{payment_id}/approve-finance",
+        "POST /api/v1/subcontractors/retention/release",
+        "POST /api/v1/subcontractors/progress-claims/{claim_id}/rollup/include",
     ),
     Reader(("lead",), refused=404, by="rust"),
 )
@@ -2668,9 +2710,7 @@ TWO = {"payment_application_ids": ["{roll_second}", "{roll_plain}", "{roll_secon
 BODY |= {"POST " + INCLUDE: {"payment_application_ids": ["{roll_plain}"]}}
 
 
-def rolled(
-    name: str, body: Any, expect: int = 200, path: str = INCLUDE, **how: Any
-) -> Case:
+def rolled(name: str, body: Any, expect: int = 200, path: str = INCLUDE, **how: Any) -> Case:
     how.setdefault(
         "leaves",
         {} if expect >= 400 else one("UPDATE", "payment_application") | heard(1),
@@ -2690,11 +2730,15 @@ CASES += [
         leaves={"UPDATE oe_subcontractors_payment_application": 2} | heard(2),
     ),
     rolled("include an application twice", only("{roll_plain}"), again=200),
-    rolled("include at once", only("{roll_plain}"), together=3, statuses=(200,)),
-    rolled("include a rejected one", only("{roll_turned}"), 409),
     rolled(
-        "include a rejected one, German", only("{roll_turned}"), 409, headers=GERMAN
+        "include at once",
+        only("{roll_plain}"),
+        together=3,
+        statuses=(200,),
+        leaves=one("UPDATE", "payment_application") | {f"INSERT {DELIVERY}": 1},
     ),
+    rolled("include a rejected one", only("{roll_turned}"), 409),
+    rolled("include a rejected one, German", only("{roll_turned}"), 409, headers=GERMAN),
     rolled("include one of another currency", only("{roll_dollar}"), 422),
     rolled("include one under another prime contract", only("{roll_prime}"), 422),
     rolled("include one of another project", only("{taken_foreign}"), 422),

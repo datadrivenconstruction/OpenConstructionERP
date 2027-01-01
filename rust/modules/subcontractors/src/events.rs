@@ -222,8 +222,7 @@ impl Input for Reason {
     }
 }
 
-/// Set or lift the block. Python answers with the row it had read, so the time of the last change
-/// is the one before.
+/// Set or lift the block.
 async fn set_block(change: &mut Change, id: &str, reason: Option<&str>) -> Result<Reply, Stop> {
     let row: Option<SubcontractorResponse> = sqlx::query_as(concat!(
         "SELECT ",
@@ -238,7 +237,9 @@ async fn set_block(change: &mut Change, id: &str, reason: Option<&str>) -> Resul
     let mut update = Update::new(FIRM);
     update.put("is_blocked", reason.is_some(), "");
     update.put("blocked_reason", reason, "");
-    update.run(id, change.db()).await?;
+    if let Some(at) = update.run(id, change.db()).await? {
+        row.updated_at = at;
+    }
     row.is_blocked = reason.is_some();
     row.blocked_reason = reason.map(str::to_owned);
     Reply::json(&row)
@@ -264,7 +265,6 @@ async fn unblock_firm(ctx: Ctx, user: Principal, mut change: Change) -> Result<W
 
 async fn exclude_application(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let id = ctx.id("payment_id")?;
-    // Python answers with the row it had read here too.
     let row: Option<PaymentApplication> = sqlx::query_as(concat!(
         "SELECT ",
         payment_application!(),
@@ -299,7 +299,9 @@ async fn exclude_application(ctx: Ctx, user: Principal, mut change: Change) -> R
     }
     let mut update = Update::new("oe_subcontractors_payment_application");
     update.put("progress_claim_id", None::<String>, "");
-    update.run(id, change.db()).await?;
+    if let Some(at) = update.run(id, change.db()).await? {
+        row.updated_at = at;
+    }
     row.progress_claim_id = None;
     let data = json!({
         "payment_application_id": id,
@@ -391,7 +393,7 @@ async fn include_applications(ctx: Ctx, user: Principal, new: Included, mut chan
         return Err(Refusal::new(StatusCode::NOT_FOUND, detail).into());
     }
 
-    let mut answer = Vec::with_capacity(wanted.len());
+    let mut answer: Vec<PaymentApplication> = Vec::with_capacity(wanted.len());
     let mut linked: Vec<(String, String, String)> = Vec::new();
     for id in wanted {
         let Some(mut row) = locked.remove(id) else {
@@ -442,12 +444,14 @@ async fn include_applications(ctx: Ctx, user: Principal, new: Included, mut chan
         answer.push(row);
     }
 
-    // Python answers with the rows it had read, so the time of the last change is the one before.
     let mut events = Vec::with_capacity(linked.len());
     for (id, agreement, firm) in linked {
         let mut update = Update::new("oe_subcontractors_payment_application");
         update.put("progress_claim_id", claim.to_owned(), "");
-        update.run(&id, change.db()).await?;
+        let at = update.run(&id, change.db()).await?;
+        if let (Some(at), Some(row)) = (at, answer.iter_mut().find(|row| row.id.0 == id)) {
+            row.updated_at = at;
+        }
         events.push(Event {
             name: "subcontractors.payment_application.included",
             source_module: "subcontractors",
