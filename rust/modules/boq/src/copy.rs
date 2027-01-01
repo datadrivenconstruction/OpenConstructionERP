@@ -6,7 +6,12 @@ use std::collections::{HashMap, HashSet};
 use oe_core::{Change, Ctx, Events, History, Principal, Stop, Written, json::dumps, new_id};
 use serde_json::{Map, Value, json};
 
-use crate::{access, bill_writes::event, bills, guard, log, reads, stored::object};
+use crate::{
+    access,
+    bill_writes::{event, started_by},
+    bills, guard, log, reads,
+    stored::object,
+};
 
 const ODD: Stop = Stop::Forward("a stored line that Python copies its own way");
 const UNRECORDED: &str = "Python writes no row of the platform history for this change";
@@ -50,27 +55,21 @@ fn norm(line: &Line, metadata: &Map<String, Value>) -> Result<(Option<String>, O
     }
 }
 
-/// Copy the header of `source` as `name`, then everything under it. Answers the new id.
-async fn bill(
-    change: &mut Change,
-    user: &Principal,
-    source: &str,
-    name: &str,
-    metadata: &Map<String, Value>,
-) -> Result<String, Stop> {
+/// Copy the header of `source`, called `name`, then everything under it. Answers the new id.
+async fn bill(change: &mut Change, source: &str, name: &str, metadata: &Map<String, Value>) -> Result<String, Stop> {
+    let name = format!("{name} (Copy)");
     if name.chars().count() > 255 {
         return Err(Stop::Forward("a name the database does not hold"));
     }
     let new = new_id();
     sqlx::query(
         "INSERT INTO oe_boq_boq (id, created_at, updated_at, project_id, name, description, status, is_locked, \
-         base_date, tax_date, variation_request_id, created_by, metadata) \
+         base_date, tax_date, variation_request_id, metadata) \
          SELECT $1, t, t, project_id, $2, description, 'draft', false, base_date, tax_date, variation_request_id, \
-         $3, $4::text::json FROM oe_boq_boq, clock_timestamp() t WHERE id = $5",
+         $3::text::json FROM oe_boq_boq, clock_timestamp() t WHERE id = $4",
     )
     .bind(&new)
     .bind(name)
-    .bind(&user.id)
     .bind(dumps(&Value::Object(metadata.clone())))
     .bind(source)
     .execute(change.db())
@@ -261,7 +260,8 @@ fn duplicated(source: &str, new: &str, project: &str) -> Events {
 pub(crate) async fn duplicate(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let source = access::bill(&ctx, &user).await?;
     let (name, project, metadata) = head(&mut change, source).await?;
-    let new = bill(&mut change, &user, source, &format!("{name} (Copy)"), &metadata).await?;
+    let new = bill(&mut change, source, &name, &metadata).await?;
+    started_by(&mut change, &new, &user).await?;
     let reply = bills::told(change.db(), &new).await?.created();
     let sent = duplicated(source, &new, &project);
     Ok(change.done(reply, History::Silent(UNRECORDED), sent))
@@ -289,18 +289,23 @@ pub(crate) async fn revision(ctx: Ctx, user: Principal, mut change: Change) -> R
     }
     let number = highest.checked_add(1).ok_or(ODD)?;
     let (name, project, mut metadata) = head(&mut change, source).await?;
-    // Python copies the bill first, so a name too long for the copy fails before the rename.
-    if name.chars().count() > 248 {
-        return Err(Stop::Forward("a name the database does not hold"));
-    }
+    let new = bill(&mut change, source, &name, &metadata).await?;
     metadata.insert("revision".to_owned(), json!({"number": number, "root_id": root, "lines_linked": true}));
     let name = revision_name(&name, number);
-    let new = bill(&mut change, &user, source, &name, &metadata).await?;
-    sqlx::query("UPDATE oe_boq_boq SET parent_estimate_id = $1 WHERE id = $2")
-        .bind(source)
-        .bind(&new)
-        .execute(change.db())
-        .await?;
+    if name.chars().count() > 255 {
+        return Err(Stop::Forward("a name the database does not hold"));
+    }
+    sqlx::query(
+        "UPDATE oe_boq_boq SET name = $1, parent_estimate_id = $2, created_by = $3, metadata = $4::text::json, \
+         updated_at = clock_timestamp() WHERE id = $5",
+    )
+    .bind(&name)
+    .bind(source)
+    .bind(&user.id)
+    .bind(dumps(&Value::Object(metadata.clone())))
+    .bind(&new)
+    .execute(change.db())
+    .await?;
     let entry = log::Entry {
         action: "revision_created",
         target_type: "boq",
@@ -308,7 +313,7 @@ pub(crate) async fn revision(ctx: Ctx, user: Principal, mut change: Change) -> R
         description: format!("Created revision '{name}'"),
     };
     log::log_changes(&mut change, &user, &new, entry, &json!({"source_boq_id": source})).await?;
-    let reply = bills::told(change.db(), &new).await?.created();
+    let reply = bills::told_with(change.db(), &new, Some(metadata)).await?.created();
     let sent = duplicated(source, &new, &project);
     Ok(change.done(reply, History::Silent(UNRECORDED), sent))
 }
