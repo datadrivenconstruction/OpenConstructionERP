@@ -144,7 +144,7 @@ CASES += [
     save("an outsider saves", "{sub0}", {"title": "x"}, 404, who="stranger"),
     save("save an unknown one", NOTHING, {"title": "x"}, 404),
     save("a title too long", "{sub0}", {"title": "x" * 301}, 422, by="python"),
-    save("saved twice", "{sub0}", {"title": "x"}, again=200),
+    save("saved twice", "{sub0}", {"title": "x"}, again=200, leaves={f"UPDATE {FILLED}": 2}),
     drop("delete a submission", SENT.format("{sub0}"), FILLED),
     drop("an outsider deletes a submission", SENT.format("{sub0}"), FILLED, 404, who="stranger"),
     drop("delete an unknown submission", SENT.format(NOTHING), FILLED, 404),
