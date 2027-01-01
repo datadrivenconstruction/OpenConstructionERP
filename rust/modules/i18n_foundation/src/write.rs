@@ -262,7 +262,7 @@ pub(crate) async fn create_work_calendar(
     .bind(&id)
     .bind(&new.country)
     .bind(&new.name)
-    .bind(dumped_or_null(new.translations))
+    .bind(dumped_or_null(new.translations.clone()))
     .bind(&new.year)
     .bind(&new.hours)
     .bind(dumped_days(new.days))
@@ -271,7 +271,11 @@ pub(crate) async fn create_work_calendar(
     .execute(change.db())
     .await?;
     let row: Calendar = stored(&mut change, CALENDAR, &id).await?;
-    let reply = Reply::json(&row)?.ordered_as(&new.exceptions)?.ordered_as(&new.metadata)?.created();
+    let reply = Reply::json(&row)?
+        .ordered_as(&new.translations)?
+        .ordered_as(&new.exceptions)?
+        .ordered_as(&new.metadata)?
+        .created();
     Ok(done(change, reply))
 }
 

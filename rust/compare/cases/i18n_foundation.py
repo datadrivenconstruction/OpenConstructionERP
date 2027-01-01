@@ -72,7 +72,7 @@ async def seed(world: World) -> None:
             tax_code="VAT",
             rate_pct=rate,
             tax_type="vat",
-            combination="national" if sub is None else "stacks_on_federal",
+            combination="stacks_on_federal" if sub else "federal" if code == "CA" else "national",
             subdivision_code=sub,
             effective_from="2000-01-01",
             effective_to=ends,
@@ -379,5 +379,5 @@ CASES += [
 # A create answers its objects as they were written, not in the order jsonb keeps.
 CASES += [
     as_sent(CASES, "POST exchange_rate, defaults", "metadata"),
-    as_sent(CASES, "POST work_calendar, defaults", "exceptions", "metadata"),
+    as_sent(CASES, "POST work_calendar, every field", "exceptions", "metadata"),
 ]
