@@ -5,6 +5,7 @@
 //! plan or a scenario that is not on file and a list narrowed to a portfolio node.
 
 mod compare;
+mod funding;
 mod write;
 
 use http::Method;
@@ -23,6 +24,8 @@ const WRITE: &str = "capital_plan.write";
 #[must_use]
 pub fn module() -> Module {
     let portfolio = Access::NoProject { permission: Some(READ), reason: "portfolio plans, which belong to no project" };
+    let of_items =
+        Access::NoProject { permission: Some(READ), reason: "the handler leaves out items of other projects" };
     let author = Access::Permission(WRITE);
     // An item of a project the caller cannot open is checked by the handlers, not the plan.
     let manages = Access::NoProject { permission: Some(WRITE), reason: "a plan belongs to no project" };
@@ -31,14 +34,23 @@ pub fn module() -> Module {
         .get("get_plan", "/api/v1/capital-plan/plans/{plan_id}/", portfolio, State::On, get_plan)
         .get("list_envelopes", "/api/v1/capital-plan/plans/{plan_id}/envelopes/", portfolio, State::On, list_envelopes)
         .get("list_scenarios", "/api/v1/capital-plan/plans/{plan_id}/scenarios/", portfolio, State::On, list_scenarios)
-        .get(
-            "list_items",
-            "/api/v1/capital-plan/scenarios/{scenario_id}/items/",
-            Access::NoProject { permission: Some(READ), reason: "the handler leaves out items of other projects" },
-            State::On,
-            list_items,
-        )
+        .get("list_items", "/api/v1/capital-plan/scenarios/{scenario_id}/items/", of_items, State::On, list_items)
         .get("compare", "/api/v1/capital-plan/plans/{plan_id}/compare/", portfolio, State::On, compare::read)
+        .get(
+            "get_summary",
+            "/api/v1/capital-plan/scenarios/{scenario_id}/summary/",
+            of_items,
+            State::On,
+            funding::summary,
+        )
+        .write(
+            "autofund",
+            Method::POST,
+            "/api/v1/capital-plan/scenarios/{scenario_id}/autofund/",
+            of_items,
+            State::On,
+            funding::suggest,
+        )
         .write_body("create_plan", Method::POST, "/api/v1/capital-plan/plans/", author, State::On, write::create_plan)
         .write_body(
             "patch_plan",
