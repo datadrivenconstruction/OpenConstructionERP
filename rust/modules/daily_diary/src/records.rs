@@ -169,7 +169,7 @@ const SURVEY: &str = survey_rows!("s.id = $1");
 const CAPTURES: &str = capture_rows!("c.project_id = $1 ORDER BY c.captured_at DESC LIMIT $2 OFFSET $3");
 const CAPTURE: &str = capture_rows!("c.id = $1");
 const SIGNATURES: &str = signature_rows!("g.diary_id = $1 ORDER BY g.revision");
-const SIGNATURE: &str = signature_rows!("g.id = $1");
+pub(crate) const SIGNATURE: &str = signature_rows!("g.id = $1");
 
 pub(crate) fn window(ctx: &Ctx) -> Result<PageQuery, Stop> {
     PageQuery::read(ctx.query("limit"), ctx.query("offset"), 100, 500)

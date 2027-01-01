@@ -5,14 +5,15 @@ use oe_core::{
     Access, Change, Ctx, Event, Events, Fields, Input, Module, Principal, Refusal, Reply, State, Stop, Update, Written,
     body::{one_of, stripped},
     json, new_id,
-    stored::{Id, Record, Stored, failed},
+    stored::{Id, failed},
 };
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 use crate::{
     DIARY_TO_CHANGE, Diary, ENTRIES_OF_DAY, Entry, NAME, PHOTOS_OF_DAY, Photo, figures, locked, missing_diary,
-    parts::NO_HISTORY, records::Signature,
+    parts::NO_HISTORY,
+    records::{SIGNATURE, Signature},
 };
 
 const TABLE: &str = "oe_daily_diary_diary";
@@ -213,46 +214,39 @@ async fn sign(ctx: Ctx, user: Principal, sent: Sign, mut change: Change) -> Resu
             .fetch_optional(change.db())
             .await?;
     let revision = last.unwrap_or(0).checked_add(1).ok_or(Stop::Forward("a revision beyond the column"))?;
-    let mut kept = Record::new();
-    kept.insert("algorithm".into(), sent.algorithm.into());
-    kept.insert("signer_role".into(), sent.signer_role.clone().into());
-    kept.insert("signer_name".into(), sent.signer_name.clone().into());
-    kept.insert("signature_data".into(), sent.signature_data.into());
-    let signature = Signature {
-        id: Id(new_id()),
-        diary_id: Id(diary.id.0.clone()),
-        content_sha256,
-        signed_at: now.clone(),
-        signed_by: Some(Id(user.id.clone())),
-        signature_payload: Stored(kept),
-        revision,
-        created_at: now.clone(),
-        updated_at: now,
-    };
+    let kept = json!({
+        "algorithm": sent.algorithm,
+        "signer_role": sent.signer_role,
+        "signer_name": sent.signer_name,
+        "signature_data": sent.signature_data,
+    });
+    let id = new_id();
     sqlx::query(
         "INSERT INTO oe_daily_diary_archive_signature (id, created_at, updated_at, diary_id, content_sha256, \
          signed_at, signed_by, signature_payload, revision) \
          SELECT $1, t, t, $3, $4, t, $5, $6::text::json, $7 FROM (SELECT $2::text::timestamptz AS t) now",
     )
-    .bind(&signature.id.0)
-    .bind(&signature.created_at)
-    .bind(&signature.diary_id.0)
-    .bind(&signature.content_sha256)
+    .bind(&id)
+    .bind(&now)
+    .bind(&diary.id.0)
+    .bind(&content_sha256)
     .bind(&user.id)
-    .bind(json::dumps(&Value::Object(signature.signature_payload.0.clone())))
+    .bind(json::dumps(&kept))
     .bind(revision)
     .execute(change.db())
     .await?;
+    // Python answers the row as it is stored, with the fields of the payload in that order.
+    let signature: Signature = sqlx::query_as(SIGNATURE).bind(&id).fetch_one(change.db()).await.map_err(failed)?;
     let column = if sent.signer_role == "owner" { "owner_signature_ref" } else { "supervisor_signature_ref" };
     let name = sent.signer_name.filter(|name| !name.is_empty());
     let mut update = Update::new(TABLE);
     update.put("status", "signed", "");
-    update.put(column, name.unwrap_or_else(|| signature.content_sha256[..32].to_owned()), "");
+    update.put(column, name.unwrap_or_else(|| content_sha256[..32].to_owned()), "");
     update.run(&diary.id.0, change.db()).await?;
     let data = json!({
         "diary_id": diary.id,
         "project_id": diary.project_id,
-        "content_sha256": signature.content_sha256,
+        "content_sha256": content_sha256,
         "revision": revision,
         "signer_role": sent.signer_role,
     });
