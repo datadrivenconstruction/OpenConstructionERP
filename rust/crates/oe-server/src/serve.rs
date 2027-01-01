@@ -527,7 +527,19 @@ async fn answer(
             Handler::Read(_) => None,
         };
         match entry.route.access {
-            Access::Project { rule, .. } => projects::check(&pools.door, ctx.project()?, &user, rule).await?,
+            Access::Project { rule, .. } => {
+                let checked = projects::check(&pools.door, ctx.project()?, &user, rule).await;
+                if let Err(refused) = checked {
+                    // Python refuses a query value before the project, and here only the handler reads them.
+                    if let (Stop::Refuse(_), None, Handler::Read(handler)) =
+                        (&refused, entry.route.query, &entry.route.handler)
+                        && let Err(unsure @ Stop::Forward(_)) = app.room.run(handler(ctx, user)).await
+                    {
+                        return Err(unsure);
+                    }
+                    return Err(refused);
+                }
+            }
             Access::ProjectInBody { rule, .. } => {
                 let project = sent.fields()?.get("project_id", body::id)?.required()?;
                 projects::check(&pools.door, &project, &user, rule).await?;
