@@ -31,12 +31,12 @@ CASES = [
         LIST,
         check=lambda body: (
             [(row["supplier_name"], row["line_count"]) for row in body["items"]]
-            == [("supplier 2", 0), ("Bäckerei Ö", 2), ("supplier 3", 0)]
+            == [("supplier 2", 0), ("Bäckerei Ö", 2), ("supplier 3", 0), ("gone", 0)]
         ),
     ),
     Case("of one package", f"{LIST}?package_id={PACKAGE}", check=lambda body: body["total"] == 2),
     Case("of an unknown package", LIST + "?package_id={unknown}", check=lambda body: body["total"] == 0),
-    Case("a page", LIST + "?limit=1&offset=1", check=lambda body: len(body["items"]) == 1 and body["total"] == 3),
+    Case("a page", LIST + "?limit=1&offset=1", check=lambda body: len(body["items"]) == 1 and body["total"] == 4),
     Case("a package id that is none", LIST + "?package_id=x", expect=422, by="python"),
     Case("a page that is too long", LIST + "?limit=101", expect=422, by="python"),
 ]
@@ -46,7 +46,12 @@ LARGE = ["/api/v1/quote-capture/projects/{mine}/quotes?limit=100"]
 async def arrive(world: World) -> None:
     """A row that only the delete removes."""
     world.objects["gone"] = await world.fill(
-        "oe_quote_capture_quote", project_id=world.projects["shared"], status="draft"
+        "oe_quote_capture_quote",
+        project_id=world.projects["shared"],
+        supplier_name="gone",
+        status="draft",
+        lines="[]",
+        created_at=START - timedelta(days=1),
     )
 
 
@@ -69,7 +74,6 @@ CASES += [
         who="stranger",
         method="DELETE",
         expect=404,
-        by="python",
         leaves={},
     ),
     Case(
