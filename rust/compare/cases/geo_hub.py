@@ -4,7 +4,7 @@ import json
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from kit import UNKNOWN, Case, Reader, World
+from kit import UNKNOWN, Case, Reader, World, changed_rules
 
 TABLES = [
     "oe_geo_hub_tile_job",
@@ -37,6 +37,7 @@ def at(day: int) -> datetime:
 
 SURVEY_ID = "8b570000-0000-4000-8000-{:012}"
 CAPTURE, FOREIGN_CAPTURE, SHARED_CAPTURE = (SURVEY_ID.format(at) for at in (1, 2, 10))
+SCAN = "8b570000-0000-4000-8000-0000000001{:02}"
 
 
 async def survey(world: World) -> None:
@@ -110,6 +111,30 @@ async def survey(world: World) -> None:
             note="gesehen" if at == 0 else "",
         )
     world.objects["survey_id"] = CAPTURE
+    # The scans a survey can be made from, in a project that has no other ones.
+    scans = (
+        ({}, {}),
+        (
+            {"name": "Halle Ü", "captured_on": "", "capture_date": " 2026-05-09T10:00:00Z"},
+            {"min_lat": "48.1", "min_lon": "11.5", "max_lat": "48.1100001", "max_lon": "11.52"},
+        ),
+        ({"date": 5}, {}),
+        ({"name": "x" * 300, "scan_date": "2026-05-10"}, {"min_lat": "48.1"}),
+    )
+    await world.db.execute(
+        "DELETE FROM oe_pointcloud_scan_dataset WHERE id = ANY($1)", [SCAN.format(at) for at in range(1, 9)]
+    )
+    for at, (metadata, box) in enumerate(scans, 1):
+        await world.fill(
+            "oe_pointcloud_scan_dataset",
+            id=SCAN.format(at),
+            project_id=world.projects["mine"],
+            tenant_id=world.people["ann"],
+            crs_epsg=25832 if at == 2 else None,
+            scan_metadata=json.dumps(metadata),
+            created_at=datetime(2026, 5, 3, 23, 30, tzinfo=UTC),
+            **{f"bbox_{side}": Decimal(value) for side, value in box.items()},
+        )
 
 
 async def seed(world: World) -> None:
@@ -481,6 +506,9 @@ async def seed(world: World) -> None:  # noqa: F811
     )
 
 
+GENERATE = ROOT + "tilesets/generate/"
+FROM_SCAN = ROOT + "surveys/from-scan"
+SEEN = ROOT + "surveys/{survey_id}/observations/{activity_id}"
 RECORDS = {
     **{
         f"{method} {ROOT}{kind}/{{{_PARAM[kind]}}}": WRITTEN[kind][0]
@@ -495,6 +523,12 @@ _NEW = {
     "viewpoints": {"project_id": "{shared}", "name": "Blick"},
     "overlays": {"project_id": "{shared}"},
 }
+BODY |= {
+    f"POST {ROOT}anchors/": {"project_id": "{shared}", "lat": "52.5"},
+    f"POST {GENERATE}": {"project_id": "{shared}", "source_id": "ca4b0000-0000-4000-8000-000000000071"},
+    f"POST {FROM_SCAN}": {"scan_id": SCAN.format(1)},
+    f"PUT {SEEN}": {"observed_pct": 55},
+}
 _CHANGE = {kind: {"address" if kind == "anchors" else "name": "neu"} for kind in WRITTEN}
 BODY |= {
     **{f"POST {ROOT}{kind}/": body for kind, body in _NEW.items()},
@@ -502,7 +536,9 @@ BODY |= {
 }
 #: The removal of a plan looks for the right only once it has found the plan.
 READERS = {
-    f"DELETE {ROOT}raster-overlays/{{overlay_id}}": Reader(("manager", "superuser", "lead", "clerk", "stranger"), by="python"),
+    f"DELETE {ROOT}raster-overlays/{{overlay_id}}": Reader(
+        ("manager", "superuser", "lead", "clerk", "stranger"), by="python"
+    ),
 }
 
 _META = {"b": "neu", "c": [1, 2.5]}
@@ -645,7 +681,9 @@ for kind, (param, table) in WRITTEN.items():
         _write(f"remove {kind}: from outside", "DELETE", one, 404, who="stranger", **held),
     ]
     if kind in _HANDED:
-        CASES.append(_write(f"change {kind}: left to Python", "PATCH", one, 0, changed, body=_HANDED[kind], by="python"))
+        CASES.append(
+            _write(f"change {kind}: left to Python", "PATCH", one, 0, changed, body=_HANDED[kind], by="python")
+        )
     if kind not in _NEW:
         continue
     path, new = ROOT + kind + "/", _NEW[kind]
@@ -731,3 +769,166 @@ CASES += [
     Case("surveys, too many", SURVEYS + "&limit=501", expect=422, by="python"),
     Case("surveys, no project", ROOT + "surveys/", expect=422, by="python"),
 ]
+
+# The writes that other modules hear of.
+
+_TOLD = {"INSERT oe_integrations_delivery": 1, "UPDATE oe_integrations_delivery": 1}
+ANCHOR, NEW_JOB = "oe_geo_hub_anchor", {"INSERT oe_geo_hub_tile_job": 1}
+LAID = {f"UPDATE {ANCHOR}": 1}
+
+
+def anchor(name: str, expect: int, leaves: dict | None = None, project: str = "{shared}", **how) -> Case:  # noqa: ANN003
+    body = {"project_id": project} | how.pop("body", {})
+    return _write(f"anchor: {name}", "POST", ROOT + "anchors/", expect, leaves, body=body, **how)
+
+
+_AS_SEEDED = {
+    "lat": "52.5200066",
+    "lon": "-0.0000001",
+    "alt": 34.5,
+    "epsg_code": 25832,
+    "region_code": "DE-BE",
+    "address": "Unter den Linden 1",
+    "accuracy_m": 0,
+    "metadata": {"a": [1.5, None], "b": 1},
+}
+CASES += [
+    anchor("over the first one", 201, LAID, body=_ALL["anchors"]),
+    anchor("over the first one, the defaults", 201, LAID),
+    anchor("the same again", 201, body=_AS_SEEDED),
+    anchor("the first one", 201, {f"INSERT {ANCHOR}": 1} | _TOLD, project="{mine}", body=_ALL["anchors"]),
+    anchor("the first one, the defaults", 201, {f"INSERT {ANCHOR}": 1} | _TOLD, project="{mine}"),
+    anchor("the first one, very close to zero", 201, None, project="{mine}", body={"lat": "0.0000001", "lon": "1.50"}),
+    anchor(
+        "twice",
+        201,
+        {f"INSERT {ANCHOR}": 1} | _TOLD,
+        project="{mine}",
+        body={"lat": 1},
+        again=201,
+    ),
+    anchor("out of range", 422, body={"lon": 180.1}, by="python"),
+    anchor("an unknown region", 422, body={"region_code": "de"}, by="python"),
+    anchor("from outside", 404, who="stranger", by="python"),
+    anchor("unknown project", 404, project=UNKNOWN, by="python"),
+    anchor("without the right", 403, who="nobody"),
+]
+
+
+def job(name: str, expect: int, leaves: dict | None = None, **how) -> Case:  # noqa: ANN003
+    body = {"project_id": "{shared}", "source_id": SURVEY_ID.format(71)} | how.pop("body", {})
+    return _write(f"tile job: {name}", "POST", GENERATE, expect, leaves, body=body, **how)
+
+
+async def tiles_ready(world: World) -> None:
+    await world.db.execute(
+        "UPDATE oe_geo_hub_tileset SET tileset_json_uri = 'tiles/2/tileset.json' WHERE project_id = $1",
+        world.projects["shared"],
+    )
+
+
+async def newest_failed(world: World) -> None:
+    await world.db.execute(
+        "UPDATE oe_geo_hub_tileset SET status = 'failed' WHERE project_id = $1 AND name LIKE 'Modell 2%'",
+        world.projects["shared"],
+    )
+
+
+_READY = {"source_id": "{shared}"}
+CASES += [
+    job("queued", 202, NEW_JOB | _TOLD),
+    job("queued, every field", 202, NEW_JOB | _TOLD, body={"source_kind": " point_cloud ", "force": True}),
+    job("tiles that are ready", 202, NEW_JOB, body=_READY, check=lambda b: b["state"] == "completed"),
+    job("tiles that are ready, with their address", 202, NEW_JOB, body=_READY, before=tiles_ready),
+    job("ready and forced", 202, NEW_JOB | _TOLD, body=_READY | {"force": True}),
+    job("the newest tiles failed", 202, NEW_JOB | _TOLD, body=_READY, before=newest_failed),
+    job("tiles of another kind", 202, NEW_JOB | _TOLD, body=_READY | {"source_kind": "federation"}),
+    job("an unknown kind", 422, body={"source_kind": "x"}, by="python"),
+    job("from outside", 404, who="stranger", by="python"),
+    job("without the right", 403, who="nobody"),
+]
+
+
+def scan(name: str, number: int, expect: int, leaves: dict | None = None, **how) -> Case:  # noqa: ANN003
+    body = {"scan_id": SCAN.format(number)} | how.pop("body", {})
+    return _write(f"survey of a scan: {name}", "POST", FROM_SCAN, expect, leaves, body=body, **how)
+
+
+def planned(starts: str | None = None, ends: str | None = None, lat: str | None = None):  # noqa: ANN201
+    """The dates of the project with the scans, and where its anchor is."""
+
+    async def arrive(world: World) -> None:
+        await world.db.execute(
+            "UPDATE oe_projects_project SET planned_start_date = $1, planned_end_date = $2 WHERE id = $3",
+            starts,
+            ends,
+            world.projects["mine"],
+        )
+        if lat:
+            await world.fill(ANCHOR, project_id=world.projects["mine"], lat=Decimal(lat), lon=Decimal("11.51"))
+
+    return arrive
+
+
+SURVEYED = {"INSERT oe_geo_survey_capture": 1} | _TOLD
+
+
+def dated(day: str, name: str):  # noqa: ANN201
+    return lambda body: (body["captured_on"], body["name"], body["findings"]) == (day, name, [])
+
+
+CASES += [
+    scan("the day it was stored", 1, 201, SURVEYED, check=dated("2026-05-03", "Scan 8b570000")),
+    scan("what the scan says", 2, 201, SURVEYED, check=dated("2026-05-09", "Halle Ü")),
+    scan("a long name", 4, 201, SURVEYED, check=dated("2026-05-10", "x" * 255)),
+    scan(
+        "every field",
+        2,
+        201,
+        SURVEYED,
+        body={"captured_on": "2026-05-01", "platform": "ground", "name": " Flug "},
+        check=dated("2026-05-01", " Flug "),
+    ),
+    scan("an empty name", 1, 201, SURVEYED, body={"name": "", "captured_on": None}),
+    scan(
+        "a month before the start", 1, 201, None, body={"captured_on": "2026-04-20"}, before=planned("2026-05-20", "")
+    ),
+    scan("a month after the end", 1, 201, None, body={"captured_on": "2026-05-31"}, before=planned(None, "2026-05-01")),
+    scan("long after the end", 1, 201, None, before=planned(None, "2026-03-01"), by="python"),
+    scan("around the anchor", 2, 201, None, before=planned(lat="48.105")),
+    scan("four kilometres off the anchor", 2, 201, None, before=planned(lat="48.064")),
+    scan("six kilometres off the anchor", 2, 201, None, before=planned(lat="48.046"), by="python"),
+    scan("an odd date in the scan", 3, 201, None, by="python"),
+    scan("in the future", 1, 422, body={"captured_on": "2999-01-01"}, by="python"),
+    scan("an unknown platform", 1, 422, body={"platform": "balloon"}, by="python"),
+    scan("unknown", 99, 404),
+    scan("from outside", 1, 404, who="stranger", by="python"),
+    scan("without the right", 1, 403, who="nobody"),
+]
+
+
+def seen(name: str, activity: int, expect: int, leaves: dict | None = None, capture: str = CAPTURE, **how) -> Case:  # noqa: ANN003
+    path = f"{ROOT}surveys/{capture}/observations/{SURVEY_ID.format(activity)}"
+    how.setdefault("body", {"observed_pct": 55})
+    return _write(f"observation: {name}", "PUT", path, expect, leaves, **how)
+
+
+_SEEN = "oe_geo_survey_observation"
+CASES += [
+    seen("the first", 6, 200, {f"INSERT {_SEEN}": 1} | _TOLD, body={"observed_pct": "33.335", "note": " halb ü "}),
+    seen("another", 4, 200, {f"UPDATE {_SEEN}": 1} | _TOLD, body={"observed_pct": 100}),
+    seen("nothing done yet", 5, 200, {f"UPDATE {_SEEN}": 1} | _TOLD, body={"observed_pct": 0, "note": "0"}),
+    seen("more than all", 4, 422, body={"observed_pct": 100.01}, by="python"),
+    seen("no figure", 4, 422, body={"note": "x"}, by="python"),
+    seen("an activity that is not there", 90, 404, by="python"),
+    seen("an activity of another project", 4, 404, capture=FOREIGN_CAPTURE, who="ben", by="python"),
+    seen("an unknown survey", 4, 404, capture=UNKNOWN),
+    seen("from outside", 4, 404, who="stranger"),
+    seen("without the right", 4, 403, who="nobody"),
+]
+CASES += changed_rules(
+    "geo_hub_survey",
+    f"{ROOT}surveys/{CAPTURE}/observations/{SURVEY_ID.format(4)}",
+    method="PUT",
+    body={"observed_pct": 55},
+)

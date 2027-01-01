@@ -192,15 +192,16 @@ class ObservationRequiresActivityInProject(_SurveyRule):
         return bool(part.get("activity_in_project")), {}
 
 
-_RULES: list[ValidationRule] = [
-    CapturedOnNotFuture(),
-    CapturedOnInProjectWindow(),
-    Georeferenced(),
-    BboxIntersectsAnchor(),
-    GsdReasonable(),
-    ObservedPctRange(),
-    ObservationRequiresActivityInProject(),
-]
+SURVEY_RULES: tuple[type[_SurveyRule], ...] = (
+    CapturedOnNotFuture,
+    CapturedOnInProjectWindow,
+    Georeferenced,
+    BboxIntersectsAnchor,
+    GsdReasonable,
+    ObservedPctRange,
+    ObservationRequiresActivityInProject,
+)
+_RULES: list[ValidationRule] = [rule() for rule in SURVEY_RULES]
 
 
 def register_geo_hub_survey_rules() -> None:

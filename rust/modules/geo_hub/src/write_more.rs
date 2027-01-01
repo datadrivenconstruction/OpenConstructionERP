@@ -22,11 +22,12 @@ use crate::{
     Viewpoint, may_see,
 };
 
-const WRITE: &str = "geo_hub.write";
+pub(crate) const WRITE: &str = "geo_hub.write";
 const DELETE: &str = "geo_hub.delete";
 
 const PROVIDERS: [&str; 5] = ["osm", "bing", "wms", "wmts", "custom"];
-const SOURCE_KINDS: [&str; 6] = ["bim_model", "federation", "development", "upload", "point_cloud", "photogrammetry"];
+pub(crate) const SOURCE_KINDS: [&str; 6] =
+    ["bim_model", "federation", "development", "upload", "point_cloud", "photogrammetry"];
 const TILE_FORMATS: [&str; 5] = ["b3dm", "i3dm", "pnts", "cmpt", "copc"];
 const TILESET_STATUSES: [&str; 5] = ["draft", "generating", "ready", "failed", "obsolete"];
 const OVERLAY_KINDS: [&str; 12] = [
@@ -190,22 +191,22 @@ fn done(change: Change, reply: Reply) -> Written {
 // The fields.
 
 /// `str` of a schema that strips: the length is that of the stripped text.
-fn line(most: usize) -> impl Fn(&Value) -> Option<String> {
+pub(crate) fn line(most: usize) -> impl Fn(&Value) -> Option<String> {
     move |value| stripped(0, most)(value)
 }
 
 /// A stripped text that is one of the words of the pattern.
-fn word(allowed: &'static [&'static str]) -> impl Fn(&Value) -> Option<String> {
+pub(crate) fn word(allowed: &'static [&'static str]) -> impl Fn(&Value) -> Option<String> {
     move |value| stripped(0, usize::MAX)(value).filter(|text| allowed.contains(&text.as_str()))
 }
 
-fn stripped_record(value: &Value) -> Option<Record> {
+pub(crate) fn stripped_record(value: &Value) -> Option<Record> {
     record(value).filter(|fields| fields.keys().all(|key| key.trim() == key))
 }
 
 /// A bounded decimal of `digits` and `places`, from `-below` to `above`. The number that is sent and
 /// the rounded one both have to be inside, what rounds across a bound goes to Python.
-fn bounded(digits: u32, places: u32, below: u128, above: u128) -> impl Fn(&Value) -> Option<Num> {
+pub(crate) fn bounded(digits: u32, places: u32, below: u128, above: u128) -> impl Fn(&Value) -> Option<Num> {
     move |value| {
         let inside = |number: &Num| {
             let bound = if number.is_negative() { below } else { above };
@@ -216,15 +217,15 @@ fn bounded(digits: u32, places: u32, below: u128, above: u128) -> impl Fn(&Value
     }
 }
 
-fn latitude(value: &Value) -> Option<Num> {
+pub(crate) fn latitude(value: &Value) -> Option<Num> {
     bounded(10, 7, 90, 90)(value)
 }
 
-fn longitude(value: &Value) -> Option<Num> {
+pub(crate) fn longitude(value: &Value) -> Option<Num> {
     bounded(10, 7, 180, 180)(value)
 }
 
-fn altitude(value: &Value) -> Option<Num> {
+pub(crate) fn altitude(value: &Value) -> Option<Num> {
     decimal(8, 2)(value)
 }
 
@@ -233,7 +234,7 @@ fn count(value: &Value) -> Option<i64> {
 }
 
 /// `^[A-Z]{2}(-[A-Z0-9]{1,3})?$`
-fn region(value: &Value) -> Option<String> {
+pub(crate) fn region(value: &Value) -> Option<String> {
     stripped(0, 8)(value).filter(|text| {
         let (country, part) = match text.split_once('-') {
             Some((country, part)) => (country, Some(part)),
@@ -255,17 +256,17 @@ fn filled<T>(field: Field<T>) -> Result<Option<T>, Stop> {
     }
 }
 
-fn amounted(number: Num) -> Result<Money, Stop> {
+pub(crate) fn amounted(number: Num) -> Result<Money, Stop> {
     number.to_string().parse().map(Money).map_err(|_| Stop::Forward("an amount with more digits than are kept here"))
 }
 
-fn dumped(fields: &Record) -> String {
+pub(crate) fn dumped(fields: &Record) -> String {
     json::dumps(&Value::Object(fields.clone()))
 }
 
 // The rows.
 
-async fn stored<T>(change: &mut Change, select: &'static str, id: &str) -> Result<T, Stop>
+pub(crate) async fn stored<T>(change: &mut Change, select: &'static str, id: &str) -> Result<T, Stop>
 where
     T: for<'r> FromRow<'r, PgRow> + Send + Unpin,
 {
@@ -276,7 +277,7 @@ where
 
 /// The record of the path, locked, if the user may see its project. `lock` names its project. Python
 /// says `missing` both for a record it has not and for one of a project that is not the user's.
-async fn held(
+pub(crate) async fn held(
     ctx: &Ctx,
     user: &Principal,
     change: &mut Change,

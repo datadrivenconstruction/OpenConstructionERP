@@ -11,6 +11,7 @@ use serde::Serialize;
 use serde_json::Value;
 use sqlx::{FromRow, Postgres, QueryBuilder, postgres::PgRow};
 
+mod announced;
 mod mapped;
 mod pins;
 mod surveys;
@@ -61,7 +62,7 @@ pub fn module() -> Module {
             State::On,
             mapped::photos,
         );
-    surveys::routes(write_more::declare(write::routes(module)))
+    announced::declare(surveys::routes(write_more::declare(write::routes(module))))
 }
 
 /// A record that belongs to a project.

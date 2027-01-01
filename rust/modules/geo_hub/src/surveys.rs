@@ -14,7 +14,7 @@ use sqlx::FromRow;
 use crate::may_see;
 
 const REFUSED: Stop = Stop::Forward("Python words this refusal");
-const OTHER: Stop = Stop::Forward("a stored value of another shape");
+pub(crate) const OTHER: Stop = Stop::Forward("a stored value of another shape");
 /// `CACHE_TTL`
 const DAYS: i32 = 30;
 
@@ -34,21 +34,30 @@ pub(crate) fn routes(module: Module) -> Module {
     )
 }
 
-const CAPTURES: &str = concat!(
-    "SELECT json_build_object('id', t.id, 'project_id', t.project_id, 'kind', t.kind, 'platform', t.platform, ",
-    "'captured_on', t.captured_on, 'name', t.name, 'overlay_id', t.overlay_id, 'scan_id', t.scan_id, ",
-    "'gsd_cm', t.gsd_cm::text, 'crs_epsg', t.crs_epsg, 'bbox_min_lat', t.bbox_min_lat::text, ",
-    "'bbox_min_lon', t.bbox_min_lon::text, 'bbox_max_lat', t.bbox_max_lat::text, ",
-    "'bbox_max_lon', t.bbox_max_lon::text, 'sensor', t.sensor, 'width_px', t.width_px, ",
-    "'height_px', t.height_px, 'metadata', t.metadata, 'created_at', ",
-    moment!("t.created_at"),
-    ", 'updated_at', ",
-    moment!("t.updated_at"),
-    ", 'warnings', CASE WHEN json_typeof(t.metadata::json -> 'warnings') = 'array' ",
-    "THEN t.metadata::json -> 'warnings' ELSE '[]'::json END, 'findings', '[]'::json)::text ",
-    "FROM oe_geo_survey_capture t WHERE t.project_id = $1 ",
-    "ORDER BY t.captured_on DESC, t.created_at DESC, t.id LIMIT $2 OFFSET $3"
-);
+/// The `SELECT` of captures as the API shows them, without findings.
+macro_rules! captures {
+    ($rest:literal) => {
+        concat!(
+            "SELECT json_build_object('id', t.id, 'project_id', t.project_id, 'kind', t.kind, 'platform', t.platform, ",
+            "'captured_on', t.captured_on, 'name', t.name, 'overlay_id', t.overlay_id, 'scan_id', t.scan_id, ",
+            "'gsd_cm', t.gsd_cm::text, 'crs_epsg', t.crs_epsg, 'bbox_min_lat', t.bbox_min_lat::text, ",
+            "'bbox_min_lon', t.bbox_min_lon::text, 'bbox_max_lat', t.bbox_max_lat::text, ",
+            "'bbox_max_lon', t.bbox_max_lon::text, 'sensor', t.sensor, 'width_px', t.width_px, ",
+            "'height_px', t.height_px, 'metadata', t.metadata, 'created_at', ",
+            moment!("t.created_at"),
+            ", 'updated_at', ",
+            moment!("t.updated_at"),
+            ", 'warnings', CASE WHEN json_typeof(t.metadata::json -> 'warnings') = 'array' ",
+            "THEN t.metadata::json -> 'warnings' ELSE '[]'::json END, 'findings', '[]'::json)::text ",
+            "FROM oe_geo_survey_capture t WHERE ",
+            $rest
+        )
+    };
+}
+
+const CAPTURES: &str =
+    captures!("t.project_id = $1 ORDER BY t.captured_on DESC, t.created_at DESC, t.id LIMIT $2 OFFSET $3");
+pub(crate) const CAPTURE: &str = captures!("t.id = $1");
 
 /// A list carries no findings: the rules run for one capture at a time.
 async fn list(ctx: Ctx, user: Principal) -> Outcome {
@@ -94,7 +103,7 @@ async fn cache(ctx: Ctx, _: Principal) -> Outcome {
 }
 
 /// A stored date as `parse_date` reads it: the number of a day, or nothing for none.
-fn date(stored: Option<&str>) -> Result<Option<i32>, Stop> {
+pub(crate) fn date(stored: Option<&str>) -> Result<Option<i32>, Stop> {
     let Some(text) = stored.filter(|text| !text.is_empty()) else { return Ok(None) };
     // Python also reads other spellings, and takes what it cannot read for none.
     let found = text.trim().get(..10).and_then(day);

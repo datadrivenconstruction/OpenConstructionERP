@@ -117,6 +117,7 @@ def _storage(settings: Any) -> dict[str, Any] | None:
 def _content(registry: PermissionRegistry) -> dict[str, Any]:
     from app.config import get_settings
     from app.core import permission_overrides
+    from app.core.demo_heavy import demo_heavy_disabled
     from app.core.jwt_keys import verification_keys
 
     settings = get_settings()
@@ -131,6 +132,7 @@ def _content(registry: PermissionRegistry) -> dict[str, Any]:
             "row_level_security": bool(settings.rls_enforce),
             "demo_read_only": bool(settings.demo_read_only),
             "trusted_proxies": settings.trusted_proxies,
+            "heavy_disabled": demo_heavy_disabled(),
             "storage": _storage(settings),
         },
         "registries": _registries,
