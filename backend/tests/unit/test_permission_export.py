@@ -48,6 +48,7 @@ def test_describes_the_running_server(registry: PermissionRegistry, monkeypatch:
         trusted_proxies="10.0.0.0/8",
     )
     monkeypatch.setattr("app.config.get_settings", lambda: settings)
+    monkeypatch.delenv("OE_DEMO_MODE", raising=False)
     install(registry)
     content = exported()
     assert content.pop("fingerprint") == permission_export.running_fingerprint()
@@ -70,6 +71,7 @@ def test_describes_the_running_server(registry: PermissionRegistry, monkeypatch:
             "row_level_security": True,
             "demo_read_only": False,
             "trusted_proxies": "10.0.0.0/8",
+            "heavy_disabled": False,
         },
         "registries": None,
         "active_pack": None,
