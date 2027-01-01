@@ -30,6 +30,7 @@ HANDED_IN, SILENT, PLAIN_CREW, PAPER, THEIR_PAPER = (f"f1e40000-0000-4000-8000-0
 QUERY = {REPORTS + "calendar/": "&month=2026-05"}
 BASE = {
     REPORTS + "{report_id}": REPORTS + FULL,
+    REPORTS + "{report_id}/documents/": f"{REPORTS}{FULL}/documents/",
     ROOT + "/templates/{template_id}": f"{ROOT}/templates/{TEMPLATE}?project_id={{shared}}",
     "DELETE " + REPORTS + "{report_id}": REPORTS + BARE,
     "PATCH " + REPORTS + "{report_id}": REPORTS + LOGGED,
@@ -50,7 +51,6 @@ BODY = {
         "fields": [{"key": "crew", "label": "Crew", "type": "number"}],
     },
     "POST " + REPORTS: {"project_id": "{project_id}", "report_date": "2026-05-06"},
-    "POST " + REPORTS + "{report_id}/link-documents/": {"document_ids": ["a note"]},
     "PATCH " + ROOT + "/templates/{template_id}": {"name": "Renamed"},
     "PATCH " + REPORTS + "{report_id}": {"notes": "n"},
     "PATCH " + ROOT + "/workforce/{entry_id}": {"headcount": 2},
@@ -145,7 +145,7 @@ async def broken(world: World) -> None:
 
 
 async def to_submit(world: World) -> None:
-    crew = [{"trade": "mason", "count": 2, "hours": 7.5}, {"worker_type": "x", "hours": "3", "cost_rate": 1.5}]
+    crew = [{"trade": "mason", "count": 2, "hours": 7.5}, {"worker_type": "x", "hours": 3, "cost_rate": 1.5}]
     said = {"work_performed": "Walls", "created_by": world.people["ann"]}
     await report(world, "shared", date(2019, 3, 4), id=HANDED_IN, status="submitted", **said)
     await report(world, "shared", date(2019, 3, 5), id=SILENT, delay_hours=1.5)
@@ -159,6 +159,11 @@ async def to_submit(world: World) -> None:
     )  # fmt: skip
     for id, project in ((PAPER, "mine"), (THEIR_PAPER, "foreign")):
         await world.fill("oe_documents_document", id=id, project_id=world.projects[project], name="Plan")
+
+
+async def hours_as_text(world: World) -> None:
+    text = "jsonb_set(workforce::jsonb, '{1,hours}', '\"3\"')::json"
+    await world.db.execute(f"UPDATE oe_fieldreports_report SET workforce = {text} WHERE id = $1", PLAIN_CREW)
 
 
 async def seed(world: World) -> None:
@@ -478,28 +483,27 @@ def link(name: str, ids: Any, expect: int = 200, report_id: str = LOGGED, who: s
     return Case(name, path, method="POST", body={"document_ids": ids}, expect=expect, who=who, **how)
 
 
-async def sent_in(world: World) -> None:
-    await world.db.execute("UPDATE oe_fieldreports_report SET status = 'submitted' WHERE id = $1", LOGGED)
-
-
-async def filed(world: World) -> None:
+async def arrive(world: World) -> None:
     """The documents to link. Other modules count the documents, so they are not seeded."""
     for document, project in ((PLAN, "shared"), (PHOTO, "shared"), (ELSEWHERE, "foreign")):
         await world.fill("oe_documents_document", id=document, project_id=world.projects[project])
 
 
+async def leave(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_documents_document WHERE id = ANY($1)", [PLAN, PHOTO, ELSEWHERE])
+
+
 async def linked_already(world: World) -> None:
-    await filed(world)
     sql = "UPDATE oe_fieldreports_report SET document_ids = $2::json WHERE id = $1"
     await world.db.execute(sql, LOGGED, json.dumps([PHOTO, "an old link"]))
 
 
 CASES += [
-    link("documents linked", [PLAN, PHOTO, PLAN], before=filed),
+    link("documents linked", [PLAN, PHOTO, PLAN]),
     link("documents linked after those held", [PLAN, PHOTO], before=linked_already),
-    link("documents to a report sent in", [PLAN], 400, before=sent_in),
-    link("a document of another project", [PLAN, ELSEWHERE], 422, by="python", before=filed),
-    link("a link that is no id", ["plan"], 0, by="python", leaves={"UPDATE oe_fieldreports_report": 1}),
+    link("documents to a report sent in", [PLAN], 400, HANDED_IN),
+    link("a document of another project", [PLAN, ELSEWHERE], 422, by="python"),
+    link("a link that is no id", ["plan"]),
     link("no document at all", [], 422, by="python"),
     link("documents of an unknown report", [PLAN], 404, UNKNOWN),
     link("documents linked by a viewer", [PLAN], 403, who="viewer"),
@@ -676,6 +680,13 @@ def move(name: str, id: str, step: str, expect: int = 200, body: Any = None, **h
     return Case(f"{step}: {name}", f"{REPORTS}{id}/{step}/", method="POST", expect=expect, body=body, **how)
 
 
+#: The report, and its two events with what the timeline keeps of each.
+SUBMITTED = {
+    f"UPDATE {WHOLE}": 1,
+    "INSERT oe_activity_log": 2,
+    "INSERT oe_integrations_delivery": 2,
+    "UPDATE oe_integrations_delivery": 2,
+}
 EVERY_PART = {
     "report_date": "2026-05-05", "report_type": "concrete_pour", "weather_condition": "partly_cloudy",
     "temperature_c": -3, "wind_speed": " 5 m/s ", "precipitation": "", "humidity": 100,
@@ -707,8 +718,19 @@ CASES += [
     move("none", LOGGED, "link-documents", 422, {"document_ids": []}, by="python"),
     move("to an approved report", FULL, "link-documents", 400, {"document_ids": ["x"]}),
     move("to a report of others", FOREIGN, "link-documents", 404, {"document_ids": ["x"]}, who="stranger"),
-    move("a report with a crew", LOGGED, "submit", leaves={f"UPDATE {WHOLE}": 1}),
-    move("a report with a free crew", PLAIN_CREW, "submit", leaves={f"UPDATE {WHOLE}": 1}),
+    move("a report with a crew", LOGGED, "submit", leaves=SUBMITTED),
+    move(
+        "a report with a free crew",
+        PLAIN_CREW,
+        "submit",
+        before=hours_as_text,
+        leaves=SUBMITTED
+        | {
+            "INSERT oe_costmodel_budget_line": 1,
+            "UPDATE oe_costmodel_budget_line": 1,
+            "INSERT oe_safety_observation": 1,
+        },
+    ),
     move("one that says nothing", SILENT, "submit", 422),
     move("one that says nothing, German", SILENT, "submit", 422, headers=GERMAN),
     move("a broken one", LATE, "submit", 422),
@@ -765,7 +787,7 @@ CASES += [
         "more metadata",
         {"metadata": {"a": [0.5], "c": None}},
         id=LINKED,
-        check=lambda body: list(body["metadata"].items()) == [("b", 1), ("a", [0.5]), ("c", None)],
+        check=lambda body: list(body["metadata"].items()) == [("a", [0.5]), ("b", 1), ("c", None)],
     ),
     edit("a delay without a reason", {"delay_hours": 1.5}, check=lambda body: len(body["validation_warnings"]) == 1),
     edit("a crew without sleep", {"workforce": [{"trade": "m", "count": 1, "hours": 25}]}, 422),
