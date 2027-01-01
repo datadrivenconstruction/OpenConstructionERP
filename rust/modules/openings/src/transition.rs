@@ -110,6 +110,8 @@ pub async fn transition_opening(ctx: Ctx, user: Principal, new: Move, mut change
         "submitted" => {
             update.put("submitted_at", at(&now), "::text::timestamptz");
             if opening.due_date.is_none() {
+                // Python looks the settings up in between, which writes the first half.
+                std::mem::replace(&mut update, Update::new("oe_openings_request")).run(id, change.db()).await?;
                 let days: Option<i32> =
                     sqlx::query_scalar("SELECT review_days FROM oe_openings_settings WHERE project_id = $1")
                         .bind(&project)
@@ -173,7 +175,7 @@ pub async fn transition_opening(ctx: Ctx, user: Principal, new: Move, mut change
     let mut moved = found(id, &mut change).await?;
     moved.validation_warnings =
         warnings.iter().map(serde_json::to_value).collect::<Result<_, _>>().map_err(unreadable)?;
-    let reply = Reply::json(&moved)?;
+    let reply = Reply::json(&moved)?.ordered_as(&history)?;
     Ok(change.done(reply, History::Silent("the request keeps its own"), Events::Send(vec![event])))
 }
 
