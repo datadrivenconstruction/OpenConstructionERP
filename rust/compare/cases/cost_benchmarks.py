@@ -5,12 +5,12 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 TABLES = ["oe_cost_benchmarks_element", "oe_cost_benchmarks_record"]
 LIST = "/api/v1/cost-benchmarks/records/"
 ID = "be0c0000-0000-4000-8000-0000000000{:02}"
-DROP, BENS = ID.format(1), ID.format(2)
+DROP, BENS, ADMINS = ID.format(1), ID.format(2), ID.format(3)
 
 
 async def seed(world: World) -> None:
@@ -47,6 +47,7 @@ async def seed(world: World) -> None:
     await record(4, "ben")
     await record(5, "lead", id=DROP)
     await record(6, "ben", id=BENS)
+    await record(7, "admin", id=ADMINS)
 
 
 def names(*wanted: str):  # noqa: ANN201
@@ -106,7 +107,9 @@ def drop(name: str, record: str, expect: int = 204, **how) -> Case:  # noqa: ANN
 
 
 BODY = {"POST " + LIST: NEW}
-BASE = {"DELETE " + LIST + "{record_id}": LIST + DROP}
+# A record is its owner's alone, so the standard cases ask for one the administrator has kept.
+BASE = {"DELETE " + LIST + "{record_id}": LIST + ADMINS}
+READERS = dict.fromkeys(BASE, Reader((), refused=404, by="rust"))
 CASES += [
     new("a record with every field", FULL, leaves=TWO),
     new("a record with the defaults", NEW, leaves=ADD),
