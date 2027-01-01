@@ -103,14 +103,15 @@ async def drafts(world: World) -> None:
     await to_issue(world)
     await answering(world)
     for id, project, locked in (
-        (DRAFT, "mine", False),
-        (ISSUED, "mine", True),
+        (DRAFT, "shared", False),
+        (ISSUED, "shared", True),
         (THEIRS, "foreign", False),
         (COMPANY, "company", False),
     ):
         await world.fill(
             MAIN, id=id, project_id=world.projects[project], transmittal_number=f"TR-{id[-2:]}", subject="W",
             purpose_code="for_information", status="draft", is_locked=locked, metadata="{}",
+            created_at=START - timedelta(days=1),
         )  # fmt: skip
     for id, transmittal in ((THERE, DRAFT), (LOCKED, ISSUED)):
         await world.fill(RECIPIENT, id=id, transmittal_id=transmittal, recipient_name="R")
@@ -133,7 +134,7 @@ CASES = [
 
 SHARED = ROOT + "?project_id={shared}"
 CASES += [
-    Case("the transmittals", SHARED, check=lambda body: body["total"] == 2 and len(body["items"][1]["items"]) == 2),
+    Case("the transmittals", SHARED, check=lambda body: body["total"] == 4 and len(body["items"][1]["items"]) == 2),
     Case("the transmittals issued", SHARED + "&status=issued", check=lambda body: body["total"] == 1),
     Case("the transmittals of no such status", SHARED + "&status=gone", check=lambda body: body["items"] == []),
     Case("the transmittals, a second page", SHARED + "&offset=1&limit=1", check=lambda body: len(body["items"]) == 1),
