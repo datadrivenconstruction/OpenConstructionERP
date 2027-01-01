@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 API = "/api/v1/file-comments/mentions/me/"
 ID = "fc0e0000-0000-4000-8000-{:012}"
@@ -38,6 +38,7 @@ def ack(name: str, at: int, expect: int = 204, **how: object) -> Case:
 BASE = {
     "POST /api/v1/file-comments/mentions/{mention_id}/acknowledge/": f"/api/v1/file-comments/mentions/{ID.format(20)}/acknowledge/"
 }
+READERS = dict.fromkeys(BASE, Reader(("ann",), refused=404, admin=False, by="rust"))
 EMPTY = [Case("no mentions", API, check=lambda body: body == {"items": [], "total": 0})]
 
 CASES = [
