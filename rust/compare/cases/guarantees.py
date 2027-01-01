@@ -503,13 +503,14 @@ CASES += [
 
 CASES += changed_rules("guarantees", FINDINGS)
 
+
 async def history(world: World) -> None:
     """Two events on every guarantee, so the history is shown in the order it happened."""
     await world.db.execute(
         "INSERT INTO oe_guarantees_event (id, created_at, updated_at, guarantee_id, action, from_status, "
         "to_status, amount_before, amount_after, changes, source, note) "
         "SELECT gen_random_uuid()::text, t.at, t.at, g.id, t.action, NULL, g.status, NULL, g.amount, "
-        "'{\"z\": 1, \"aa\": {\"from\": null}}'::json, t.source, 'n' FROM oe_guarantees_guarantee g, "
+        '\'{"z": 1, "aa": {"from": null}}\'::json, t.source, \'n\' FROM oe_guarantees_guarantee g, '
         "(VALUES (timestamptz '2026-01-02 03:04:05+00', 'created', NULL), "
         "(timestamptz '2026-02-02 03:04:05.000007+00', 'amended', 'manual')) t(at, action, source)"
     )
@@ -522,4 +523,37 @@ CASES += [
     Case("one guarantee, unknown", of("shared", f"guarantees/{UNKNOWN}"), expect=404, by="python"),
     Case("one guarantee, stranger", ONE, who="stranger", expect=404),
     Case("one guarantee, a role without the permission", ONE, who="field_worker", expect=403),
+]
+
+DAILY = API + "alerts/run"
+
+
+async def extends(world: World) -> None:
+    """Three that end soon: one renews itself, one has been told of, one stands behind a contract."""
+    for n, values in (
+        (1, "auto_extend = true, extension_months = 1, last_alert_band = 60"),
+        (2, "last_alert_band = 30"),
+        (9, f"expiry_date = DATE '{TODAY + timedelta(days=3)}', auto_extend = true"),
+    ):
+        await world.db.execute(f"UPDATE oe_guarantees_guarantee SET {values} WHERE id = $1", ID.format(n))  # noqa: S608
+
+
+def daily(name: str, days: int | None = None, expect: int = 200, **how: Any) -> Case:
+    day = "" if days is None else f"?as_of={TODAY + timedelta(days=days)}"
+    return Case(f"daily job {name}", DAILY + day, method="POST", expect=expect, **how)
+
+
+def counted(alerts: int, extended: int, expired: int) -> Any:
+    return lambda body: body == {"alerts": alerts, "extended": extended, "expired": expired}
+
+
+CASES += [
+    daily("today", check=lambda body: body["alerts"] >= 4 and body["expired"] == 0),
+    daily("today, of which one is told already", before=extends, check=lambda body: body["alerts"] >= 4),
+    daily("in fifty days", 50, check=lambda body: body["expired"] >= 4),
+    daily("in a hundred days, one renews itself", 100, before=extends, check=lambda body: body["extended"] == 1),
+    daily("long ago", -4000, leaves={}, check=counted(0, 0, 0)),
+    daily("on no day", expect=403, who="viewer", leaves={}),
+    daily("without sign-in", expect=401, who=None, leaves={}),
+    Case("daily job on a day that is none", DAILY + "?as_of=x", method="POST", expect=422, by="python", leaves={}),
 ]
