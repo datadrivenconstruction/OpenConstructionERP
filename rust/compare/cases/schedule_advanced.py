@@ -369,7 +369,8 @@ async def seed(world: World) -> None:
         )
 
     await board_rows(world, like)
-    await like("master_schedule", id=ID.format(40), project_id=world.projects["shared"], name="bare", status="x")
+    await like("master_schedule", id=ID.format(40), project_id=world.projects["shared"], name="bare", status="x",
+               created_at=START - timedelta(days=9))
     for table, key in (("takt_schedule", FOREIGN_TAKT), ("baseline", FOREIGN_KEPT)):
         await world.add(PREFIX + table, id=key, master_schedule_id=MASTER, name="foreign", **PLAIN[table])
     await writes_rows(world, like)
@@ -1772,3 +1773,25 @@ CASES = [
     *QUALITIES,
     *SIGNALS,
 ]
+
+# Rust words these refusals itself, and both sides answer an id that is none with 400.
+BY_RUST = {
+    "pull a completed phase", "pull an unknown phase", "pull a foreign phase", "clear a stuck constraint",
+    "clear a foreign constraint", "commit a kept promise", "commit a foreign promise", "complete a planned promise",
+    "miss a kept promise", "close a draft week", "a baseline of an unknown programme",
+    "line of balance of a foreign takt",
+}  # fmt: skip
+
+
+def answered(case: Case) -> Case:
+    if case.name in BY_RUST:
+        return replace(case, by="rust")
+    if case.name == "a phase that is no id" or case.name.endswith((": no id", "trade that is no id")):
+        return replace(case, expect=400)
+    if case.name == "dashboard of no programme":
+        return replace(case, expect=200, by="rust")
+    return case
+
+
+CASES = [answered(case) for case in CASES]
+
