@@ -116,7 +116,7 @@ async fn delete_candidate(ctx: Ctx, user: Principal, mut change: Change) -> Resu
         return Err(REFUSED);
     }
     let history = History::Rows(vec![logged("procurement_candidate", candidate, "deleted")]);
-    Ok(change.done(Reply::nothing(), history, Events::Silent("no event is published")))
+    Ok(change.done(Reply::empty(), history, Events::Silent("no event is published")))
 }
 
 /// A field of a change: `_In` refuses a `null` for it.
@@ -366,20 +366,21 @@ impl Input for Target {
 async fn framework_state(ctx: Ctx, user: Principal, new: Target, mut change: Change) -> Result<Written, Stop> {
     let framework = ctx.id("framework_id")?;
     // A token with a tenant of its own never gets here: the tenant is the user.
-    let locked: Option<i32> = sqlx::query_scalar(
-        "SELECT 1 FROM oe_procurement_concept_framework WHERE id = $1 AND tenant_id = $2 FOR UPDATE",
+    let version: Option<i32> = sqlx::query_scalar(
+        "SELECT version FROM oe_procurement_concept_framework WHERE id = $1 AND tenant_id = $2 FOR UPDATE",
     )
     .bind(framework)
     .bind(&user.id)
     .fetch_optional(change.db())
     .await?;
-    locked.ok_or(REFUSED)?;
+    let version = version.ok_or(REFUSED)?;
     let mut row = frameworks::own(&ctx, &user).await?;
     if !frameworks::next(&row.state).contains(&new.0) {
         return Err(REFUSED);
     }
     let mut changes = Update::new("oe_procurement_concept_framework");
     changes.put("state", new.0, "");
+    changes.put("version", version + 1, "");
     changes.run(framework, change.db()).await?;
     let history = History::Moved {
         row: logged("procurement_framework", framework, new.0),
