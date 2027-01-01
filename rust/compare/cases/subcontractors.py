@@ -1178,6 +1178,8 @@ BODY = {
     "POST " + FAVOURITES: {"subcontractor_id": FIRM, "trade": "painting"},
 }
 BASE = {"DELETE " + FAVOURITES: FAVOURED}
+# The standard cases ask as people of the shared project; none of them is in "mine".
+BASE["GET " + ROOT + "unlinked-twins/"] = ROOT + "unlinked-twins/?project_id={shared}"
 
 
 def write(method: str, name: str, path: str, body: Any = None, expect: int = 200, **how: Any) -> Case:
