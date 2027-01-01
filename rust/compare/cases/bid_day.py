@@ -213,3 +213,9 @@ CASES = [
 # Python writes the new currency of a quote before its rate.
 IN_STEPS = {"PATCH /api/v1/bid-day/boards/{board_id}/quotes/{quote_id}"}
 EMPTY: list[Case] = []
+
+# Python changes the row once for what was sent and once for what follows from it.
+IN_STEPS = {
+    "PATCH /api/v1/bid-day/boards/{board_id}/quotes/{quote_id}",
+    "POST /api/v1/bid-day/boards/{board_id}/reopen",
+}

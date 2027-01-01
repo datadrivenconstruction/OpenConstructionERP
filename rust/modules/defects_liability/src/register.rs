@@ -220,11 +220,12 @@ pub async fn register(ctx: Ctx, _: Principal) -> Outcome {
     let entries = entries(&ctx, today).await?;
     let mut late: HashMap<String, Vec<Late>> = HashMap::new();
     if entries.iter().any(|entry| entry.overdue > 0) {
+        // Python names no order here and gets the rows as they lie in the table.
         let rows: Vec<Late> = sqlx::query_as(
             "SELECT d.warranty_id, d.severity, d.status, d.due_date::text AS due_date \
                FROM oe_dlp_defect d JOIN oe_dlp_warranty w ON w.id = d.warranty_id \
               WHERE w.project_id = $1 AND d.status IN ('open', 'rectifying') AND d.due_date < $2 \
-              ORDER BY d.created_at",
+              ORDER BY d.ctid",
         )
         .bind(ctx.project()?)
         .bind(today)

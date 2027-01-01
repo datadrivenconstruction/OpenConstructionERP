@@ -330,3 +330,6 @@ WRITES = [
 ]
 
 CASES += WRITES
+
+# Python changes the row once for what was sent and once for what follows from it.
+IN_STEPS = {"PATCH /api/v1/formwork/assignments/{assignment_id}"}
