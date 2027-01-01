@@ -93,8 +93,6 @@ async def seed(world: World) -> None:
     for project in ("company", "archived", "mine"):
         await brief(world, project)
     world.objects |= {"concept_id_shared": AGREED_ITEM, "milestone_id_shared": EARLY, "study_id_shared": PLAIN_STUDY}
-    for project in ("own", "company", "archived", "foreign"):
-        await one_of_each(world, project)
     for project in ("shared", "foreign"):
         brief_id = await brief(world, project, of_set if project == "shared" else None)
         of = {"project_id": world.projects[project], "brief_id": brief_id}
@@ -131,6 +129,8 @@ async def seed(world: World) -> None:
                 created_at=START,
                 **of,
             )
+    for project in ("own", "company", "archived", "foreign"):
+        await one_of_each(world, project)
 
 
 async def one_of_each(world: World, project: str) -> None:
