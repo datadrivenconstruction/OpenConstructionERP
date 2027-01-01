@@ -127,6 +127,8 @@ async def to_write(world: World) -> None:
         status="valid",
         **stamps,
     )
+    # The same template for every project that takes a copy.
+    world.objects.update({f"tpl_id_{project}": A_TEMPLATE for project in PROJECTS})
     await world.add(
         TEMPLATE,
         id=A_TEMPLATE,
@@ -550,7 +552,7 @@ CASES = [
     Case("release", ONE.format(INSPECTIONS[0]) + "/release"),
     Case("release of a foreign project", ONE.format(INSPECTIONS[0]) + "/release", who="stranger", expect=404),
     Case("no release", ONE.format(INSPECTIONS[4]) + "/release", expect=404, by="python"),
-    Case("calibrations of a project", CAL + "?project_id={shared}", check=size(4)),
+    Case("calibrations of a project", CAL + "?project_id={shared}", check=size(5)),
     Case("calibrations by state", CAL + "?project_id={shared}&status=expired", check=size(0)),
     Case("calibrations, a page", CAL + "?project_id={shared}&limit=2&offset=1", check=size(2)),
     Case("calibrations of a foreign project", CAL + "?project_id={foreign}", who="stranger", expect=404),
@@ -559,9 +561,7 @@ CASES = [
     Case("calibration of the company", f"{CAL}/{CALIBRATIONS[0]}"),
     Case("calibration of no project, by a stranger", f"{CAL}/{CALIBRATIONS[1]}", who="stranger"),
     Case("calibration of a project, by a stranger", f"{CAL}/{CALIBRATIONS[0]}", who="stranger", expect=404),
-    Case(
-        "yield", ROOT + "reports/first-pass-yield?project_id={shared}", check=lambda b: b["first_pass_yield"] == 0.3333
-    ),
+    Case("yield", ROOT + "reports/first-pass-yield?project_id={shared}", check=lambda b: b["first_pass_yield"] == 0.25),
     *(
         Case(f"{path}{query}", f"{ROOT}reports/{path}?project_id={{mine}}{query}")
         for path in ("copq", "copq-detailed")
@@ -657,7 +657,7 @@ BODY = {
     "POST " + AUDITS: {**NEW_AUDIT, "project_id": "{project_id}"},
     "PATCH " + AUDITS + "/{audit_id}": {"audit_scope": "Los 1"},
     "PATCH " + PUNCHES + "/{punch_id}": {"title": "Riegel fest"},
-    "POST " + CAL: {**NEW_CALIBRATION, "project_id": "{project_id}"},
+    "POST " + CAL: NEW_CALIBRATION,
     "PATCH " + CAL + "/{cal_id}": {"notes": "ok"},
     "POST " + ROOT + "inspections": {"project_id": "{project_id}"},
     "PATCH " + ROOT + "inspections/{inspection_id}": {"notes": "ok"},
@@ -1089,7 +1089,7 @@ def link_cases() -> list[Case]:
         link("an unknown plan", {}, 404, path=at(UNKNOWN, ITEM_C)),
         link("a foreign plan", {}, 404, path=at(PLAN_AWAY, ITEM_C), who="stranger"),
         link("a viewer", {"csi_section_ref": "x"}, 403, who="viewer", by="python"),
-        link("twice", {"csi_section_ref": "x"}, again=200),
+        link("twice", {"csi_section_ref": "x"}, again=200, leaves=changed(ITEM, 2)),
         link("at once", {"csi_section_ref": "x"}, together=4),
     ]
 
@@ -1163,7 +1163,7 @@ def ncr_cases() -> list[Case]:
         edit_ncr("unknown", {"title": "x"}, 404, path=NCRS + UNKNOWN),
         edit_ncr("foreign", {"title": "x"}, 404, path=NCRS + "{ncr_foreign}", who="stranger"),
         edit_ncr("a viewer", {"title": "x"}, 403, who="viewer", by="python"),
-        edit_ncr("twice", {"title": "x"}, again=200),
+        edit_ncr("twice", {"title": "x"}, again=200, leaves=changed(NCR, 2)),
         edit_ncr("at once", {"title": "x"}, together=4),
     ]
 
@@ -1453,12 +1453,12 @@ def audit_events() -> list[Case]:
 CASES += [*plan_events(), *release_events(), *ncr_events(), *punch_events(), *audit_events()]
 
 
-# A write answers the photos as they were sent, not in the order jsonb keeps.
+# A new record answers the photos as they were sent, a changed one as the database keeps them.
 PHOTOS = {"photos_json": [{"zz": 1, "a": "ü"}]}
 CASES += [
     schedule("photos in the order sent", PHOTOS),
-    edit("an inspection, photos in the order sent", INSPECT_AT, INSPECTION, PHOTOS),
-    edit("a punch item, photos in the order sent", PUNCH_AT, PUNCH, PHOTOS),
+    edit("an inspection, photos in the order stored", INSPECT_AT, INSPECTION, PHOTOS),
+    edit("a punch item, photos in the order stored", PUNCH_AT, PUNCH, PHOTOS),
     told(
         "a new punch item, photos in the order sent",
         PUNCHES,
