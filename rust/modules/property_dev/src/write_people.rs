@@ -4,9 +4,10 @@ use http::Method;
 use oe_core::{
     Access, Change, Ctx, Fields, Input, Module, Principal, Reply, State, Stop, Update, Written, ask,
     body::{id, stripped},
+    contact_book::{address, contact_at, contact_for, split_name},
     json, new_id,
     num::Num,
-    stored::{Id, Record, failed},
+    stored::Record,
     text::py_strip,
 };
 use serde_json::Value;
@@ -85,112 +86,6 @@ pub fn declare(module: Module) -> Module {
             State::On,
             delete_lead,
         )
-}
-
-// The contact of a person.
-
-/// The address as contacts are matched by it. Beyond ASCII the database may fold it otherwise.
-fn address(email: &str) -> Result<String, Stop> {
-    let bare = py_strip(email);
-    if bare.is_ascii() { Ok(bare.to_ascii_lowercase()) } else { Err(Stop::Forward("an address beyond ASCII")) }
-}
-
-/// `_split_full_name`
-fn split_name(full: &str) -> (Option<String>, Option<String>) {
-    let parts: Vec<&str> = full.split_whitespace().collect();
-    match parts.split_last() {
-        None => (None, None),
-        Some((only, [])) => (Some((*only).to_owned()), None),
-        Some((last, rest)) => (Some(rest.join(" ")), Some((*last).to_owned())),
-    }
-}
-
-#[derive(sqlx::FromRow)]
-struct Contact {
-    primary_email: Option<String>,
-    primary_phone: Option<String>,
-    first_name: Option<String>,
-    last_name: Option<String>,
-    module_tags: String,
-}
-
-const CONTACT: &str = "SELECT primary_email, primary_phone, first_name, last_name, \
-     module_tags::text AS module_tags FROM oe_contacts_contact WHERE id = $1 FOR UPDATE";
-
-async fn contact_at(change: &mut Change, id: &str) -> Result<Option<Contact>, Stop> {
-    sqlx::query_as(CONTACT).bind(id).fetch_optional(change.db()).await.map_err(failed)
-}
-
-fn blank(value: Option<&String>) -> bool {
-    value.is_none_or(String::is_empty)
-}
-
-/// `ensure_contact_for_person`: the contact of this address among those of the caller, or a new one.
-pub(crate) async fn contact_for(
-    change: &mut Change,
-    name: &str,
-    email: &str,
-    phone: Option<&str>,
-    caller: &str,
-    (kind, tag): (&'static str, &'static str),
-) -> Result<String, Stop> {
-    let email = address(email)?;
-    let phone = phone.filter(|phone| !phone.is_empty());
-    let found: Option<Id> = if email.is_empty() {
-        None
-    } else {
-        sqlx::query_scalar(
-            "SELECT id FROM oe_contacts_contact WHERE lower(primary_email) = $1 AND is_active \
-             AND (tenant_id = $2 OR created_by = $2) ORDER BY created_at DESC LIMIT 1",
-        )
-        .bind(&email)
-        .bind(caller)
-        .fetch_optional(change.db())
-        .await
-        .map_err(failed)?
-    };
-    let (first, last) = split_name(name);
-    let Some(found) = found else {
-        let id = new_id();
-        let tags = json::dumps(&Value::Array(vec![Value::String(tag.to_owned())]));
-        sqlx::query(
-            "INSERT INTO oe_contacts_contact (id, created_at, updated_at, contact_type, is_platform_user, \
-             first_name, last_name, primary_email, primary_phone, certifications, insurance, is_active, \
-             module_tags, custom_properties, tenant_id, created_by, metadata) \
-             SELECT $1, t, t, $8, FALSE, $2, $3, $4, $5, '[]'::json, '[]'::json, TRUE, $6::text::json, \
-             '{}'::json, $7, $7, '{}'::json FROM clock_timestamp() t",
-        )
-        .bind(&id)
-        .bind(first)
-        .bind(last)
-        .bind((!email.is_empty()).then_some(email))
-        .bind(phone)
-        .bind(tags)
-        .bind(caller)
-        .bind(kind)
-        .execute(change.db())
-        .await?;
-        return Ok(id);
-    };
-    let contact = contact_at(change, &found.0).await?.ok_or(REFUSED)?;
-    let mut update = Update::new("oe_contacts_contact");
-    let tags: Option<Vec<String>> =
-        serde_json::from_str(&contact.module_tags).map_err(|_| Stop::Forward("tags that are no list of texts"))?;
-    let mut tags = tags.unwrap_or_default();
-    if !tags.iter().any(|known| known == tag) {
-        tags.push(tag.to_owned());
-        let tags = Value::Array(tags.into_iter().map(Value::String).collect());
-        update.put("module_tags", json::dumps(&tags), "::text::json");
-    }
-    if blank(contact.first_name.as_ref()) && blank(contact.last_name.as_ref()) && !name.is_empty() {
-        update.set("first_name", &contact.first_name, first);
-        update.set("last_name", &contact.last_name, last);
-    }
-    if let Some(phone) = phone.filter(|_| blank(contact.primary_phone.as_ref())) {
-        update.put("primary_phone", phone.to_owned(), "");
-    }
-    update.run(&found.0, change.db()).await?;
-    Ok(found.0)
 }
 
 /// What a buyer or a lead says about a person.
@@ -281,7 +176,10 @@ async fn create_buyer(ctx: Ctx, user: Principal, new: NewBuyer, mut change: Chan
         allowed(&ctx, &user, of::PLOT, plot).await?;
     }
     let contact = if sync && !(new.email.is_empty() && new.name.is_empty()) {
-        Some(contact_for(&mut change, &new.name, &new.email, new.phone.as_deref(), &user.id, ("customer", TAG)).await?)
+        Some(
+            contact_for(&mut change, &new.name, &new.email, new.phone.as_deref(), &user.id, ("customer", TAG, None))
+                .await?,
+        )
     } else {
         None
     };

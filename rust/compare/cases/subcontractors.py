@@ -431,6 +431,7 @@ async def seed(world: World) -> None:
     await billing(world, today, at)
     await insured(world, today, at)
     await chained(world, today, at)
+    await signed(world, at)
 
 
 async def worked(world: World, at: datetime) -> None:
@@ -1891,6 +1892,8 @@ TERMS = AGREEMENTS + "{ag_wempty}/terms"
 SUBS = ROOT + "subcontractors/"
 LOCATION = SUBS + "{firm_writes}/location"
 PERSON = CONTACTS + "{contact_plain}"
+PERSON_CHANGED = one("UPDATE", "subcontractor_contact")
+BOOKED, FOUND = {"INSERT oe_contacts_contact": 1}, {"UPDATE oe_contacts_contact": 1}
 
 NEW_CERT = {"subcontractor_id": "{firm_writes}", "cert_type": "insurance"}
 FULL_NEW_CERT = FULL_CERTIFICATE | {"subcontractor_id": "{firm_writes}", "coverage_amount": "1000"}
@@ -1989,8 +1992,13 @@ MORE_WRITES = [
     patch("change all of a contact", PERSON, {"name": " N ", "role": "r", "phone": "1", "primary": True}),
     patch("change nothing of a contact", PERSON, {}, leaves={}),
     patch("clear the role of a contact", PERSON, {"role": None}),
-    patch("a new address of a contact", PERSON, {"email": "x@y.example"}, by="python"),
-    patch("a contact not yet in the book", CONTACTS + "{contact_mail}", {"role": "r"}, by="python"),
+    patch("a new address of a contact", PERSON, {"email": " X@y.example "}, leaves=PERSON_CHANGED | BOOKED),
+    patch(
+        "the address of somebody in the book", PERSON, {"email": "Known@Book.example"}, leaves=PERSON_CHANGED | FOUND
+    ),
+    patch("an address of blanks", PERSON, {"email": " "}, leaves=PERSON_CHANGED),
+    patch("an address beyond ASCII", PERSON, {"email": "ü@y.example"}, by="python"),
+    patch("a contact not yet in the book", CONTACTS + "{contact_mail}", {"role": "r"}, leaves=PERSON_CHANGED | BOOKED),
     patch("change an unknown contact", CONTACTS + UNKNOWN, {}, 404, leaves={}),
     patch("change an unknown contact, German", CONTACTS + UNKNOWN, {}, 404, headers=GERMAN, leaves={}),
     patch("a contact without a name", PERSON, {"name": None}, 0, by="python"),
@@ -3418,6 +3426,198 @@ READERS |= dict.fromkeys(
         "GET /api/v1/subcontractors/payment-applications/{payment_id}/statement",
         "POST /api/v1/subcontractors/agreements/{agreement_id}/statement-preview",
         "POST /api/v1/subcontractors/agreements/{agreement_id}/payment-applications/{payment_application_id}/deductions",
+    ),
+    Reader(("lead",), refused=404, by="rust"),
+)
+
+
+# Subcontracts drawn up, changed and signed, and the people of a firm.
+async def signed(world: World, at: datetime) -> None:
+    own = world.projects["own"]
+    for name, blocked in (("signs", False), ("unfit", True)):
+        holder = await firm(world, name, is_blocked=blocked, prequalification_status="approved")
+        for kind in ("insurance", "license"):
+            await paper(world, holder, kind, date(2099, 1, 1), issue_date=date(2026, 1, 1))
+    for name, holder, status in (
+        ("draft", "signs", "draft"),
+        ("live", "signs", "active"),
+        ("over", "signs", "completed"),
+        ("unfit", "unfit", "draft"),
+    ):
+        world.objects[f"ag_s{name}"] = await world.fill(
+            "oe_subcontractors_agreement",
+            subcontractor_id=world.objects[f"firm_{holder}"],
+            project_id=own,
+            title=f"signs {name}",
+            status=status,
+            currency="EUR",
+            total_value=Decimal("700.00"),
+            retention_percent=Decimal("5.00"),
+            created_at=at,
+        )
+    for name, party in (("free", "subcontractor"), ("taken", "subcontractor")):
+        world.objects[f"contract_{name}"] = await world.fill(
+            "oe_contracts_contract",
+            code=f"S-{name}",
+            project_id=own,
+            contract_type="lump_sum",
+            counterparty_type=party,
+        )
+    world.objects["ag_slinked"] = await world.fill(
+        "oe_subcontractors_agreement",
+        subcontractor_id=world.objects["firm_signs"],
+        project_id=own,
+        title="signs linked",
+        status="draft",
+        contract_id=world.objects["contract_taken"],
+        created_at=at,
+    )
+    world.objects["bl_own"] = await world.fill("oe_costmodel_budget_line", project_id=own, category="Subcontractor")
+    world.objects["bl_far"] = await world.fill(
+        "oe_costmodel_budget_line", project_id=world.projects["company"], category="Subcontractor"
+    )
+    manager = world.people["manager"]
+    await world.fill(
+        "oe_contacts_contact",
+        tenant_id=manager,
+        created_by=manager,
+        contact_type="client",
+        primary_email="known@book.example",
+        is_active=True,
+        module_tags='["crm"]',
+    )
+
+
+SIGNED = AGREEMENTS + "{ag_s@}"
+DRAWN = {"subcontractor_id": "{firm_signs}", "project_id": "{own}", "title": " Fassade ", "retention_percent": "7.5"}
+AGREEMENT_MADE, AGREEMENT_CHANGED = one("INSERT", "agreement"), one("UPDATE", "agreement")
+SOMEBODY = {"subcontractor_id": "{firm_signs}", "name": " Ada Maria Muster "}
+PERSON_MADE = one("INSERT", "subcontractor_contact")
+
+
+def draw(name: str, body: Any, expect: int = 201, **how: Any) -> Case:
+    return own("POST", f"draw up {name}", AGREEMENTS, body, expect, **how)
+
+
+def sign(name: str, agreement: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    return own("PATCH", f"agreement: {name}", of(SIGNED, agreement), body, expect, **how)
+
+
+CASES += [
+    draw("an agreement", DRAWN, leaves=AGREEMENT_MADE, check=is_(total_value="0", status="draft", title="Fassade")),
+    draw(
+        "a whole agreement",
+        DRAWN
+        | {
+            "total_value": "1234.565",
+            "currency": "eur",
+            "start_date": "2026-02-01",
+            "end_date": "2026-12-31",
+            "retention_release_event": " taking over ",
+            "requires_lien_waiver": True,
+            "prime_contract_id": "{contract_prime}",
+            "contract_id": "{contract_free}",
+            "budget_line_id": "{bl_own}",
+            "notes": " n ",
+        },
+        leaves=AGREEMENT_MADE,
+        check=is_(currency="EUR", notes="n"),
+    ),
+    draw("one agreement twice", DRAWN, again=201),
+    draw("an agreement at the usual retention", DRAWN | {"retention_percent": None}, by="python"),
+    draw("an agreement for a contract that is taken", DRAWN | {"contract_id": "{contract_taken}"}, 409, leaves={}),
+    draw("an agreement for the contract of the client", DRAWN | {"contract_id": "{contract_prime}"}, 422, leaves={}),
+    draw("an agreement for a contract elsewhere", DRAWN | {"contract_id": "{contract_far}"}, 422, leaves={}),
+    draw("an agreement under a subcontract", DRAWN | {"prime_contract_id": "{contract_sub}"}, 422, leaves={}),
+    draw("an agreement under no contract", DRAWN | {"prime_contract_id": UNKNOWN}, 422, leaves={}),
+    draw("an agreement on a budget elsewhere", DRAWN | {"budget_line_id": "{bl_far}"}, 422, leaves={}),
+    draw("an agreement with no firm", DRAWN | {"subcontractor_id": UNKNOWN}, 404, leaves={}),
+    draw("an agreement in no project", DRAWN | {"project_id": UNKNOWN}, 404, leaves={}),
+    draw("an agreement in a project of others", DRAWN | {"project_id": "{foreign}"}, 404, leaves={}),
+    draw("an agreement below nothing", DRAWN | {"total_value": "-1"}, 422, by="python"),
+    draw("an agreement in no currency", DRAWN | {"currency": "E1"}, 422, by="python"),
+    draw("an agreement that keeps too much", DRAWN | {"retention_percent": "100.01"}, 422, by="python"),
+    draw("an agreement without a title", DRAWN | {"title": "  "}, 422, by="python"),
+    draw("an agreement without the right", DRAWN, 403, who="viewer", leaves={}),
+    sign("other terms", "draft", {"title": " T ", "total_value": "10.005", "currency": "chf", "notes": None}),
+    sign(
+        "all the rest",
+        "draft",
+        {
+            "start_date": "2026-01-01",
+            "end_date": None,
+            "retention_percent": 3,
+            "retention_release_event": "x",
+            "requires_lien_waiver": True,
+            "prime_contract_id": "{contract_prime}",
+            "budget_line_id": "{bl_own}",
+        },
+        leaves=AGREEMENT_CHANGED,
+    ),
+    sign("nothing", "draft", {}, leaves={}),
+    sign("signed", "draft", {"status": "active"}, check=is_(status="active")),
+    sign("signed twice", "draft", {"status": "active"}, 200, again=400),
+    sign("signed and linked", "draft", {"status": "active", "contract_id": "{contract_free}"}),
+    sign("linked", "live", {"contract_id": "{contract_free}"}),
+    sign("the same link again", "linked", {"contract_id": "{contract_taken}"}, leaves=AGREEMENT_CHANGED),
+    sign("no link", "linked", {"contract_id": None}, leaves=AGREEMENT_CHANGED),
+    sign("a link that is taken", "draft", {"contract_id": "{contract_taken}"}, 409, leaves={}),
+    sign("a link to the client", "draft", {"contract_id": "{contract_prime}"}, 422, leaves={}),
+    sign("under a subcontract", "draft", {"prime_contract_id": "{contract_sub}"}, 422, leaves={}),
+    sign("a budget line elsewhere", "draft", {"budget_line_id": "{bl_far}"}, 422, leaves={}),
+    sign("completed", "live", {"status": "completed"}, leaves=AGREEMENT_CHANGED),
+    sign("terminated", "draft", {"status": "terminated"}, leaves=AGREEMENT_CHANGED),
+    sign("a draft completed", "draft", {"status": "completed"}, 400, leaves={}),
+    sign("active again", "live", {"status": "active"}, 400, leaves={}),
+    sign("reopened", "over", {"status": "active"}, 400, leaves={}),
+    sign("signed with a firm that is barred", "unfit", {"status": "active"}, 409, leaves={}),
+    sign(
+        "signed without its documents",
+        "draft",
+        {"status": "active"},
+        409,
+        leaves={},
+        before=policy([{"role": "insurance", "signed": False}, {"role": "contract", "signed": True}]),
+    ),
+    sign("signed, documents only wanted", "draft", {"status": "active"}, before=policy([{"role": "contract"}], "warn")),
+    sign("signed, the usual documents", "draft", {"status": "active"}, before=no_policy),
+    sign("no status", "draft", {"status": "open"}, 422, by="python"),
+    sign("a title of nothing", "draft", {"title": None}, 0, by="python"),
+    sign("without the right", "draft", {}, 403, who="viewer", leaves={}),
+    own("PATCH", "agreement: none", AGREEMENTS + UNKNOWN, {}, 404, by="python"),
+    own("PATCH", "agreement: of somebody else", AGREEMENTS + "{ag_foreign}", {"title": "x"}, 404, leaves={}),
+    post("a new contact", CONTACTS, SOMEBODY, 201, leaves=PERSON_MADE, check=is_(contact_id=None, primary=False)),
+    post(
+        "a new contact with an address",
+        CONTACTS,
+        SOMEBODY | {"email": "Ada@New.example", "phone": "1", "role": "PM", "primary": True},
+        201,
+        leaves=PERSON_MADE | BOOKED,
+    ),
+    post(
+        "a new contact who is in the book",
+        CONTACTS,
+        SOMEBODY | {"email": "KNOWN@book.example", "phone": "+49 1"},
+        201,
+        leaves=PERSON_MADE | FOUND,
+    ),
+    post(
+        "a new contact with a long number", CONTACTS, SOMEBODY | {"email": "a@n", "phone": "1" * 51}, 201, by="python"
+    ),
+    post("a new contact of no firm", CONTACTS, SOMEBODY | {"subcontractor_id": UNKNOWN}, 0, by="python"),
+    post("a new contact without a name", CONTACTS, SOMEBODY | {"name": " "}, 422, by="python"),
+    post("a new contact without the right", CONTACTS, SOMEBODY, 403, who="viewer", leaves={}),
+]
+BODY |= {
+    "POST " + AGREEMENTS: DRAWN,
+    "PATCH " + of(SIGNED, "draft"): {"title": "T"},
+    "POST " + CONTACTS: SOMEBODY,
+}
+BASE["PATCH " + AGREEMENTS + "{agreement_id}"] = of(SIGNED, "draft")
+READERS |= dict.fromkeys(
+    (
+        "POST /api/v1/subcontractors/agreements/",
+        "PATCH /api/v1/subcontractors/agreements/{agreement_id}",
     ),
     Reader(("lead",), refused=404, by="rust"),
 )

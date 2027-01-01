@@ -36,6 +36,7 @@ mod papers;
 mod payables;
 mod ratings;
 mod records;
+mod signing;
 mod statement;
 mod terms;
 mod valuation;
@@ -218,7 +219,7 @@ pub fn module() -> Module {
             State::On,
             terms::get_sov_summary,
         );
-    let read = statement::routes(checks::routes(read));
+    let read = signing::routes(statement::routes(checks::routes(read)));
     let read = deductions::routes(bidders::routes(insurance::routes(read)));
     paid::routes(ratings::routes(payables::routes(claims::routes(chain::routes(write::routes(read))))))
 }

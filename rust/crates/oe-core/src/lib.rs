@@ -14,6 +14,7 @@ pub mod cache;
 pub mod catalogues;
 pub mod commitment;
 pub mod config;
+pub mod contact_book;
 pub mod cpm;
 pub mod csv;
 pub mod db;
