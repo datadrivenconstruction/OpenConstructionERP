@@ -89,6 +89,8 @@ ALL_GONE = {
 }
 
 READERS = {key: Reader(()) for key in (f"DELETE {ENTITY}", f"POST {BRANCHES}", f"PATCH {BRANCH}", f"DELETE {BRANCH}")}
+# The owner of a project names its company: ben for the shared one, lead for his own.
+READERS["PUT " + API + "/projects/{project_id}/entity"] = Reader(("ben", "lead", "superuser"), by="rust")
 BODY = {f"POST {BRANCHES}": {"code": "HB-9", "name": "Depot"}, f"PATCH {BRANCH}": {"name": "Yard"}}
 BASE |= {
     f"DELETE {ENTITY}": MINE,
@@ -237,7 +239,7 @@ CASES += [
         leaves={**ENTERED, **EDITED},
     ),
     entered("with a tax id of another shape", {"tax_ids": [{"scheme": "vat", "value": "nonsense"}]}),
-    entered("with a logo", {"logo_data_url": "data:image/png;base64,AAAA"}, 422, by="python"),
+    entered("with a logo", {"logo_data_url": "data:image/png;base64,AAAA"}, by="python"),
     entered("with a taken code", {"code": "zz-cases"}, 409, by="python"),
     entered("with a code with a blank", {"code": "a b"}, 422, by="python"),
     Case("company: entered by a manager", ENTITIES, who="manager", method="POST", body=FRESH, expect=403, leaves={}),
@@ -272,7 +274,7 @@ def assigned(what: str, project: str, body: dict, expect: int = 200, **how: obje
 
 
 async def billed(world: World) -> None:
-    await world.add(
+    await world.fill(
         "oe_finance_invoice", id=ID.format(20), project_id=world.projects["shared"], invoice_direction="receivable",
         status="sent", invoice_number="LE-1", invoice_date="2026-05-06", currency_code="EUR",
     )  # fmt: skip

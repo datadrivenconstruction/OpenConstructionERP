@@ -449,20 +449,22 @@ pub async fn create_entity(_: Ctx, _: Principal, new: NewEntity, mut change: Cha
     let mut columns = new.columns;
     columns.insert("id".to_owned(), Value::from(id.clone()));
     columns.insert("is_default".to_owned(), Value::from(new.is_default || first));
+    let sent = Value::Object(columns);
+    // An empty address or bank is stored as a JSON null, which is not the NULL of the column.
     sqlx::query(
         "INSERT INTO oe_legal_entities_entity (id, code, name, country_code, subdivision_code, functional_currency, \
                 registration_number, tax_id, legal_name, address, tax_ids, invoice_prefix, default_signatory, bank, \
                 logo_data_url, is_default, is_active, metadata, created_at, updated_at) \
          SELECT id, code, name, country_code, subdivision_code, functional_currency, registration_number, tax_id, \
-                legal_name, address, tax_ids, invoice_prefix, default_signatory, bank, logo_data_url, is_default, \
-                is_active, metadata, now(), now() \
+                legal_name, coalesce(address, 'null'), tax_ids, invoice_prefix, default_signatory, \
+                coalesce(bank, 'null'), logo_data_url, is_default, is_active, metadata, now(), now() \
            FROM json_populate_record(NULL::oe_legal_entities_entity, $1::text::json)",
     )
-    .bind(dumps(&Value::Object(columns)))
+    .bind(dumps(&sent))
     .execute(change.db())
     .await?;
     let body = one(change.db(), &id).await?.ok_or(FINDING)?;
-    Ok(done(change, Reply::json(&body)?.created()))
+    Ok(done(change, Reply::json(&body)?.ordered_as(&sent)?.created()))
 }
 
 pub struct ChangedEntity {
@@ -543,7 +545,10 @@ pub async fn update_entity(ctx: Ctx, _: Principal, new: ChangedEntity, mut chang
                 registration_number, tax_id, legal_name, address, tax_ids, invoice_prefix, default_signatory, bank, \
                 logo_data_url, is_default, is_active, metadata, updated_at) = \
                 (n.code, n.name, n.country_code, n.subdivision_code, n.functional_currency, n.registration_number, \
-                 n.tax_id, n.legal_name, n.address, n.tax_ids, n.invoice_prefix, n.default_signatory, n.bank, \
+                 n.tax_id, n.legal_name, \
+                 coalesce(n.address, CASE WHEN e.address IS NOT NULL THEN 'null' ELSE e.address END), n.tax_ids, \
+                 n.invoice_prefix, n.default_signatory, \
+                 coalesce(n.bank, CASE WHEN e.bank IS NOT NULL THEN 'null' ELSE e.bank END), \
                  n.logo_data_url, n.is_default, n.is_active, n.metadata, now()) \
            FROM (SELECT (json_populate_record(o, $2::text::json)).* FROM oe_legal_entities_entity o \
                   WHERE o.id = $1) n \
@@ -554,5 +559,5 @@ pub async fn update_entity(ctx: Ctx, _: Principal, new: ChangedEntity, mut chang
     .execute(change.db())
     .await?;
     let body = one(change.db(), id).await?.ok_or(FINDING)?;
-    Ok(done(change, Reply::json(&body)?))
+    Ok(done(change, Reply::json(&body)?.ordered_as(&Value::Object(columns))?))
 }
