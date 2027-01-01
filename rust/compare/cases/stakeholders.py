@@ -91,6 +91,7 @@ async def records(world: World, name: str) -> None:
         participation_level="inform",
         channel="letter",
         frequency="once",
+        starts_on=date(2026, 9, 1),
         status="planned",
     )
     world.objects[f"event_id_{name}"] = await world.fill(
@@ -1076,7 +1077,8 @@ CASES += [
         f"{TOLD}commitments?{DAY}&overdue=true",
         check=codes("C-01", "C-04"),
     ),
-    Case("promises that are not late", f"{TOLD}commitments?{DAY}&overdue=no"),
+    Case("promises that are not late", f"{TOLD}commitments?{DAY}&overdue=false"),
+    Case("promises that are not late, in a word", f"{TOLD}commitments?{DAY}&overdue=no", by="python"),
     Case(
         "who may agree",
         f"{TOLD}commitments?{DAY}&stakeholder_id={CLIENT}",
@@ -1389,13 +1391,16 @@ CASES += [
         PARTIES,
         {"category": "neighbour", "contact_id": TOWN},
         ADDED_PARTY,
+        # The contact is ben's, so the manager may not assign it.
+        who="admin",
     ),
     sent("party twice", PARTIES, NEW_PARTY, {f"INSERT {PARTY_ROW}": 2}, again=201),
     sent(
+        # One code for all of them, so that exactly one is stored.
         "parties at once",
         PARTIES,
-        NEW_PARTY,
-        {f"INSERT {PARTY_ROW}": 4},
+        {**NEW_PARTY, "code": "X-2"},
+        ADDED_PARTY,
         together=4,
         statuses=(201, 409),
     ),
@@ -1442,8 +1447,6 @@ CASES += [
         "party without a name",
         f"{PARTIES}/{STRANGE}",
         {"display_name": ""},
-        expect=422,
-        by="python",
     ),
     sent("assessment", f"{PARTIES}/{CLIENT}/assessments", SCORES, ASSESSED),
     sent(
@@ -1491,26 +1494,27 @@ CASES += [
         "plan item, foreign party",
         ITEMS,
         {**BY_FORMAT, "audience_stakeholder_ids": [PARTY]},
-        expect=422,
+        expect=404,
         by="python",
     ),
     changed(
         "plan item",
-        f"{ITEMS}/{MONTHLY}",
+        f"{ITEMS}/{WEEKLY}",
         {"title": "Bericht «Ü»"},
         {f"UPDATE {PLAN}": 1},
     ),
     changed(
         "plan item, moved",
-        f"{ITEMS}/{MONTHLY}",
-        {"starts_on": "2026-10-31"},
+        f"{ITEMS}/{WEEKLY}",
+        {"starts_on": "2026-05-11"},
         {f"UPDATE {PLAN}": 1},
     ),
+    changed("plan item that reaches nobody", f"{ITEMS}/{MONTHLY}", {"title": "x"}, expect=422, by="python"),
     changed("plan item, unknown", f"{ITEMS}/{UNKNOWN}", {"title": "x"}, expect=404),
     changed(
         "plan item, new state",
-        f"{ITEMS}/{MONTHLY}",
-        {"status": "paused"},
+        f"{ITEMS}/{WEEKLY}",
+        {"status": "active"},
         {f"UPDATE {PLAN}": 1},
         by="python",
     ),
@@ -1563,7 +1567,7 @@ CASES += [
         "event, unknown meeting",
         EVENTS,
         {**NEW_EVENT, "meeting_id": UNKNOWN},
-        expect=422,
+        expect=404,
         by="python",
     ),
     sent("event of an unknown item", EVENTS, {"plan_item_id": UNKNOWN}, expect=404),
@@ -1604,6 +1608,7 @@ FULL_PROMISE = NEW_PROMISE | {
     "due_date": "2026-09-01",
     "verification": "Messung",
     "cost_estimate": "1250.50",
+    "currency": "EUR",
 }
 SEATS = {
     "members": [
@@ -1690,13 +1695,15 @@ CASES += [
         by="python",
     ),
     changed("body, unknown", f"{BODIES}/{UNKNOWN}", {"name": "x"}, expect=404),
-    put("members", SEATING, SEATS, SEATED, before=unmandated),
+    put("members", SEATING, SEATS, SEATED, before=unmandated,
+        borrowed=True),
     put(
         "members, none",
         SEATING,
         {"members": []},
         {"DELETE oe_stakeholders_body_member": 4},
         before=unmandated,
+        borrowed=True,
     ),
     put(
         "members, two in one seat",
@@ -1713,6 +1720,7 @@ CASES += [
         {"holders": [{"roster_member_id": ANN, "valid_from": "2026-01-01"}]},
         HELD,
         before=unmandated,
+        borrowed=True,
     ),
     put(
         "holders, none",
@@ -1720,6 +1728,7 @@ CASES += [
         {"holders": []},
         {"DELETE oe_stakeholders_role": 1},
         before=unmandated,
+        borrowed=True,
     ),
     put(
         "holders of an unknown role",
@@ -1782,8 +1791,15 @@ CASES += [
     changed(
         "promise",
         ONE_PROMISE,
-        {"text": "Neu «Ü»", "cost_estimate": "10.00", "due_date": None},
+        {"text": "Neu «Ü»", "cost_estimate": "10.00", "currency": "EUR", "due_date": None},
         REPROMISED,
+    ),
+    changed(
+        "promise, a price without a currency",
+        ONE_PROMISE,
+        {"cost_estimate": "10.00"},
+        expect=422,
+        by="python",
     ),
     changed("promise, no change", ONE_PROMISE, {}),
     changed("promise, unknown", f"{COMMITMENTS}/{UNKNOWN}", {"text": "x"}, expect=404),
@@ -1834,10 +1850,15 @@ LOGGED = dict.fromkeys(
         "PATCH party, nothing new", "PATCH party without a name", "POST assessment", "POST record",
         "POST record, weekly", "POST event", "PATCH event", "PATCH event of a plan item", "POST body",
         "PATCH body", "PATCH body, nothing changed", "PUT members", "PUT members, none", "PUT holders",
-        "PUT holders, none", "POST promise", "PATCH promise, no change",
+        "PUT holders, none", "POST promise", "PATCH promise, no change", "DELETE plan item, twice",
+        "DELETE event, twice", "DELETE party, twice", "POST party of a contact", "POST parties at once",
+        "POST party, code in use", "POST plan item", "POST plan item by its format", "PATCH plan item",
+        "PATCH plan item, moved", "POST event with everything",
+        "POST body with every field", "PUT matrix", "PUT matrix, emptied", "POST promise with every field",
+        "PATCH promise",
     ),
     1,
-) | {"POST party twice": 2, "POST assessment twice": 2, "POST event twice": 2}  # fmt: skip
+) | {"POST party twice": 2, "POST assessment twice": 2, "POST event twice": 2, "POST plan item twice": 2, "PATCH plan item, new state": 2}  # fmt: skip
 CASES = [
     replace(case, leaves={**(case.leaves or {}), "INSERT oe_activity_log": LOGGED[case.name]})
     if case.name in LOGGED
