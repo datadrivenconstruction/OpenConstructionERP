@@ -23,12 +23,18 @@ impl Input for Completion {
 }
 
 /// A checklist answer that counts as a failed check, whatever its case.
-fn contradicts(response: &Value) -> bool {
+pub fn contradicts(response: &Value) -> bool {
     match response {
         Value::String(text) => matches!(text.to_lowercase().as_str(), "fail" | "no" | "false"),
         Value::Bool(answer) => !answer,
         _ => false,
     }
+}
+
+/// The failed checks as the punch list hears of them.
+pub fn failed_items(row: &Inspection) -> Value {
+    let failed = |item: &&Record| matches!(item.get("response").and_then(Value::as_str), Some("fail" | "no" | "false"));
+    row.checklist_data.0.iter().filter(failed).map(|item| json!(item)).collect()
 }
 
 pub async fn complete(ctx: Ctx, user: Principal, new: Completion, mut change: Change) -> Result<Written, Stop> {
@@ -74,14 +80,7 @@ pub async fn complete(ctx: Ctx, user: Principal, new: Completion, mut change: Ch
     let name = if new.result == "pass" {
         "inspection.completed.passed"
     } else {
-        let failed_items: Vec<Value> = row
-            .checklist_data
-            .0
-            .iter()
-            .filter(|item| matches!(item.get("response").and_then(Value::as_str), Some("fail" | "no" | "false")))
-            .map(|item| json!(item))
-            .collect();
-        data["failed_items"] = Value::Array(failed_items);
+        data["failed_items"] = failed_items(&row);
         "inspection.completed.failed"
     };
     let row = named(&ctx, vec![row]).await?;
