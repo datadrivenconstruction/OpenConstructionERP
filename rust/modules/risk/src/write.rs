@@ -1,5 +1,5 @@
-//! Several risks are removed or moved to another status at once. Python keeps no history of this and
-//! publishes no event.
+//! A risk is removed, or several are removed or moved to another status at once. Python keeps no
+//! history of this; only the removal of one risk publishes an event.
 
 use std::collections::HashMap;
 
@@ -8,8 +8,10 @@ use oe_core::{
     Change, Ctx, Events, Fields, History, Input, Principal, Refusal, Reply, Rule, Stop, Written,
     body::{id, list, text},
     projects,
+    write::Event,
 };
 use serde::Serialize;
+use serde_json::json;
 
 const STATUSES: [&str; 8] =
     ["identified", "assessed", "mitigating", "monitoring", "mitigated", "open", "closed", "occurred"];
@@ -104,4 +106,26 @@ pub async fn set_status(ctx: Ctx, user: Principal, new: Move, mut change: Change
     let answer = Updated { requested: new.named.0.len(), updated: moved.rows_affected(), status: new.status };
     let reply = Reply::json(&answer)?;
     Ok(done(change, reply))
+}
+
+pub async fn delete_one(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let risk_id = ctx.id("risk_id")?.to_owned();
+    let project: Option<String> =
+        sqlx::query_scalar("SELECT project_id::text FROM oe_risk_register WHERE id = $1 FOR UPDATE")
+            .bind(&risk_id)
+            .fetch_optional(change.db())
+            .await?;
+    let project = project.ok_or(Stop::Forward("no such risk"))?;
+    projects::check(&ctx.pool, &project, &user, Rule::Shared)
+        .await
+        .map_err(|_| Stop::Forward("Python words this refusal"))?;
+    sqlx::query("DELETE FROM oe_risk_register WHERE id = $1").bind(&risk_id).execute(change.db()).await?;
+    let event = Event {
+        name: "risk.risk.deleted",
+        source_module: "oe_risk",
+        object: format!("risk:{risk_id}"),
+        data: json!({"risk_id": risk_id, "project_id": project}),
+    };
+    let history = History::Silent("Python writes none for this");
+    Ok(change.done(Reply::nothing(), history, Events::Send(vec![event])))
 }

@@ -322,3 +322,18 @@ CASES += [
         headers={"Accept-Language": "de"},
     ),
 ]
+
+
+def remove(name: str, id: str, expect: int = 204, who: str = "manager", **how: Any) -> Case:
+    # leaves=None: the rows of the subscribers
+    return Case(name, LIST + id, method="DELETE", who=who, expect=expect, leaves=None, **how)
+
+
+CASES += [
+    remove("a risk removed", FULL, again=404),
+    remove("a risk removed twice at once", BLANK, together=2, statuses=(204, 404)),
+    remove("a risk removed by an editor", FULL, 403, "ann", by="python"),
+    remove("a risk removed from outside the project", FULL, 404, "stranger", by="python"),
+    remove("a foreign risk removed", FOREIGN, 404, by="python"),
+    remove("an unknown risk removed", UNKNOWN, 404, by="python"),
+]
