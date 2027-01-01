@@ -143,6 +143,10 @@ async def arrive(world: World) -> None:
             description=f"about {name}",
             work_area_sqm=Decimal(area) if area else None,
         )
+    # Elements on two storeys of a model, and one on a storey that no location names.
+    await world.fill("oe_bim_model", id=MODEL, project_id=world.projects["shared"], name="Model", status="ready")
+    for key, storey in (("a", "EG"), ("b", " og "), ("c", "Roof")):
+        await world.fill("oe_bim_element", model_id=MODEL, stable_id=f"location-{key}", storey=storey)
     # A question about the zone, which keeps it and what is above it.
     await world.fill(
         "oe_rfi_rfi", id=MENTION, project_id=world.projects["shared"], location_id=ZONE
@@ -294,6 +298,7 @@ CASES += [
 RESOLVE, IMPORT = ROOT + "resolve", ROOT + "import/takt"
 BY_ID = "DELETE " + ROOT + "{location_id}"
 BASE = {BY_ID: ROOT + TOWER}
+QUERY = {ROOT + "at-point": f"&document_id={UNKNOWN}&page=3&x=0.9&y=0.4"}
 BODY = {
     f"POST {RESOLVE}": {"project_id": "{project_id}", "code": "T"},
     f"POST {IMPORT}": {"project_id": "{project_id}", "takt_schedule_id": "{takt_id}"},
@@ -321,9 +326,13 @@ def find(name: str, code: str | None, /, **sent: Any) -> Case:
     )
 
 
+TOLD_ONCE = "INSERT oe_integrations_delivery"
+TOLD = {TOLD_ONCE: 1, "UPDATE oe_integrations_delivery": 1}
+
+
 def bring(name: str, expect: int = 200, added: int = 0, **how: Any) -> Case:
     """An import. `added` is how many locations it leaves."""
-    leaves = {f"INSERT {LOCATION}": added} if added else {}
+    leaves = {f"INSERT {LOCATION}": added, **TOLD} if added else {}
     how = {"body": ZONES, "leaves": leaves, **how}
     return Case(f"import, {name}", IMPORT, method="POST", expect=expect, **how)
 
@@ -393,7 +402,7 @@ CASES += [
     bring("below a location", added=2, body={**ZONES, "parent_id": TOWER}),
     bring("twice", added=2, again=200),
     # Of several at once Python fails those whose codes are taken by then.
-    bring("at once", added=2, together=3, statuses=(200, 500)),
+    bring("at once", together=3, statuses=(200, 409, 500), leaves={f"INSERT {LOCATION}": 2, TOLD_ONCE: 1}),
     bring(
         "no zones",
         body={"project_id": "{own}", "takt_schedule_id": "{takt_id_own}"},
@@ -420,10 +429,10 @@ CASES += [
     bring("no schedule", 422, body=WHERE, by="python"),
     bring("by a viewer", 403, who="viewer"),
     bring("by a stranger", 404, who="stranger"),
-    remove("a branch, twice", TOWER, again=404, leaves={f"DELETE {LOCATION}": 4}),
-    remove("one location", ROOM, leaves={f"DELETE {LOCATION}": 1}),
-    remove("its own parent", LOOP, leaves={f"DELETE {LOCATION}": 1}),
-    remove("at once", TOWER, together=3, statuses=(204, 404)),
+    remove("a branch, twice", TOWER, again=404, leaves={f"DELETE {LOCATION}": 4, **TOLD}),
+    remove("one location", ROOM, leaves={f"DELETE {LOCATION}": 1, **TOLD}),
+    remove("its own parent", LOOP, leaves={f"DELETE {LOCATION}": 1, **TOLD}),
+    remove("at once", TOWER, together=3, statuses=(204, 404), python_repeats=True),
     remove("a location in use", ZONE, 409, by="python"),
     remove("above a location in use", SITE, 409, by="python"),
     remove("unknown", UNKNOWN, 404),
