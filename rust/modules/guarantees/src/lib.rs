@@ -3,6 +3,7 @@
 //!
 //! One guarantee in detail stays in Python.
 
+mod alerts;
 mod edit;
 mod validation;
 mod write;
@@ -117,6 +118,15 @@ pub fn module() -> Module {
             State::On,
             edit::recover,
         )
+        .write(
+            "run_alerts",
+            Method::POST,
+            "/api/v1/guarantees/alerts/run",
+            Access::NoProject { permission: Some("guarantees.write"), reason: "the daily job looks at every project" },
+            State::On,
+            alerts::run,
+        )
+        .reading(|ctx| ask::day(ctx, "as_of").map(drop))
         .write(
             "delete_facility",
             Method::DELETE,

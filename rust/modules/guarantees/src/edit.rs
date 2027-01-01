@@ -101,7 +101,7 @@ fn columns(fields: &Fields, names: &[(&'static str, Kind)]) -> Result<Vec<(&'sta
     Ok(found)
 }
 
-fn text_of<'a>(row: &'a Record, name: &str) -> &'a str {
+pub(crate) fn text_of<'a>(row: &'a Record, name: &str) -> &'a str {
     row.get(name).and_then(Value::as_str).unwrap_or_default()
 }
 
@@ -149,7 +149,7 @@ fn packed(row: &Record) -> String {
 }
 
 /// The record as the database has it now, with the figures of today.
-async fn read(db: &mut PgConnection, guarantee: &str) -> Result<Record, Stop> {
+pub(crate) async fn read(db: &mut PgConnection, guarantee: &str) -> Result<Record, Stop> {
     let sql = format!("{ROWS}WHERE g.id = $2");
     let row: Guarantee = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(None::<&str>)
@@ -174,7 +174,7 @@ async fn require(ctx: &Ctx, change: &mut Change) -> Result<(String, Record), Sto
 }
 
 /// Write the columns of `names` from the record.
-async fn store(db: &mut PgConnection, guarantee: &str, row: &Record, names: &[&str]) -> Result<(), Stop> {
+pub(crate) async fn store(db: &mut PgConnection, guarantee: &str, row: &Record, names: &[&str]) -> Result<(), Stop> {
     if names.is_empty() {
         return Ok(());
     }
@@ -189,19 +189,24 @@ async fn store(db: &mut PgConnection, guarantee: &str, row: &Record, names: &[&s
 
 /// One line of the history of the register.
 #[derive(Default)]
-struct Entry<'a> {
-    action: &'a str,
-    from: Option<&'a str>,
-    to: Option<&'a str>,
-    before: Option<&'a str>,
-    after: Option<&'a str>,
-    changes: Record,
-    source: Option<&'a str>,
-    source_id: Option<&'a str>,
-    note: Option<&'a str>,
+pub(crate) struct Entry<'a> {
+    pub action: &'a str,
+    pub from: Option<&'a str>,
+    pub to: Option<&'a str>,
+    pub before: Option<&'a str>,
+    pub after: Option<&'a str>,
+    pub changes: Record,
+    pub source: Option<&'a str>,
+    pub source_id: Option<&'a str>,
+    pub note: Option<&'a str>,
 }
 
-async fn audit(db: &mut PgConnection, guarantee: &str, actor: &str, entry: Entry<'_>) -> Result<(), Stop> {
+pub(crate) async fn audit(
+    db: &mut PgConnection,
+    guarantee: &str,
+    actor: Option<&str>,
+    entry: Entry<'_>,
+) -> Result<(), Stop> {
     sqlx::query(
         "INSERT INTO oe_guarantees_event (id, created_at, updated_at, guarantee_id, action, from_status, to_status, \
          amount_before, amount_after, changes, source, source_id, note, actor_id) \
@@ -226,7 +231,7 @@ async fn audit(db: &mut PgConnection, guarantee: &str, actor: &str, entry: Entry
 }
 
 /// `_project_to_contract`: the security of the contract says what the register says.
-async fn project_to_contract(db: &mut PgConnection, guarantee: &str, row: &mut Record) -> Result<(), Stop> {
+pub(crate) async fn project_to_contract(db: &mut PgConnection, guarantee: &str, row: &mut Record) -> Result<(), Stop> {
     let Some(contract) = row.get("contract_id").and_then(Value::as_str).map(str::to_owned) else { return Ok(()) };
     if text_of(row, "direction") != "given" {
         return Ok(());
@@ -285,7 +290,7 @@ async fn project_to_contract(db: &mut PgConnection, guarantee: &str, row: &mut R
 }
 
 /// `_publish`
-fn published(name: &'static str, guarantee: &str, row: &Record, extra: (&str, Value)) -> Events {
+pub(crate) fn published(name: &'static str, guarantee: &str, row: &Record, extra: (&str, Value)) -> Events {
     let mut data = Map::new();
     data.insert("guarantee_id".to_owned(), guarantee.into());
     for field in ["project_id", "contract_id", "guarantee_type", "status", "amount", "currency"] {
@@ -325,11 +330,11 @@ async fn answered(db: &mut PgConnection, guarantee: &str, held: &Record) -> Resu
     Ok(row)
 }
 
-fn history() -> History {
+pub(crate) fn history() -> History {
     History::Silent("the register keeps its own history")
 }
 
-async fn today(db: &mut PgConnection) -> Result<String, Stop> {
+pub(crate) async fn today(db: &mut PgConnection) -> Result<String, Stop> {
     Ok(sqlx::query_scalar("SELECT (now() AT TIME ZONE 'utc')::date::text").fetch_one(db).await?)
 }
 
@@ -522,7 +527,7 @@ pub(crate) async fn create(ctx: Ctx, user: Principal, new: New, mut change: Chan
     sqlx::query(sqlx::AssertSqlSafe(sql)).bind(&guarantee).bind(packed(&row)).execute(change.db()).await?;
     let entry =
         Entry { action: "created", to: Some(&new.status), after: Some(text_of(&row, "amount")), ..Entry::default() };
-    audit(change.db(), &guarantee, &user.id, entry).await?;
+    audit(change.db(), &guarantee, Some(user.id.as_str()), entry).await?;
     project_to_contract(change.db(), &guarantee, &mut row).await?;
     let events = published("guarantees.guarantee.created", &guarantee, &row, ("", Value::Null));
     let reply = answer(change.db(), &guarantee, &row).await?.created();
@@ -652,7 +657,7 @@ pub(crate) async fn update(ctx: Ctx, user: Principal, asked: Changes, mut change
             changes,
             ..Entry::default()
         };
-        audit(change.db(), &guarantee, &user.id, entry).await?;
+        audit(change.db(), &guarantee, Some(user.id.as_str()), entry).await?;
         project_to_contract(change.db(), &guarantee, &mut row).await?;
         events = published("guarantees.guarantee.updated", &guarantee, &row, ("fields", json!(fields)));
     }
@@ -752,7 +757,7 @@ pub(crate) async fn transition(ctx: Ctx, user: Principal, asked: Move, mut chang
         note: asked.note.as_deref(),
         ..Entry::default()
     };
-    audit(change.db(), &guarantee, &user.id, entry).await?;
+    audit(change.db(), &guarantee, Some(user.id.as_str()), entry).await?;
     project_to_contract(change.db(), &guarantee, &mut row).await?;
     if target == "issued" && text_of(&row, "guarantee_type") == "performance_bond" {
         // The bid bond of the winner goes back with this bond, which Python does.
@@ -850,7 +855,7 @@ pub(crate) async fn recover(ctx: Ctx, user: Principal, asked: Recovery, mut chan
         source_id: asked.source_id.as_deref(),
         note: asked.note.as_deref(),
     };
-    audit(change.db(), &guarantee, &user.id, entry).await?;
+    audit(change.db(), &guarantee, Some(user.id.as_str()), entry).await?;
     project_to_contract(change.db(), &guarantee, &mut row).await?;
     let extra = ("advance_recovered", json!(to_date.to_string()));
     let events = published("guarantees.guarantee.reduced", &guarantee, &row, extra);
