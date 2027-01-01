@@ -24,6 +24,8 @@ TABLES = [
 OWN = "ca7a0002-0000-4000-8000-00000000000{}"
 #: The rows that are changed by name.
 RECORD = "ca7a0003-0000-4000-8000-0000000000{}"
+#: The line of the space programme that the changes are made to.
+LINE = "7e020000-0000-4000-8000-000000000001"
 OPEN_ITEM, AGREED_ITEM, BARE_ITEM, FOREIGN_ITEM = (RECORD.format(n) for n in (11, 12, 13, 21))
 EARLY, PROOF = RECORD.format(31), RECORD.format(32)
 PLAIN_STUDY, FILED_STUDY, REPORT = RECORD.format(41), RECORD.format(42), RECORD.format(51)
@@ -121,6 +123,7 @@ async def seed(world: World) -> None:
         ):
             await world.add(
                 "oe_engbrief_programme",
+                id=LINE if (project, code) == ("shared", "PRG-001") else str(uuid.uuid4()),
                 code=code,
                 kind_code="office",
                 label="Büro " + code,
@@ -322,7 +325,12 @@ CASES += [
     Case("specification without requirements", TOLD, before=none_left, check=lambda b: b["requirement_count"] == 0),
     Case("specification, viewer", TOLD, who="viewer"),
     Case("specification, stranger", TOLD, who="stranger", expect=404),
-    Case("nothing specified", SPECIFICATION.format("{mine}"), before=unspecified, check=lambda b: b["detail"] == "not_issued"),
+    Case(
+        "nothing specified",
+        SPECIFICATION.format("{mine}"),
+        before=unspecified,
+        check=lambda b: b["detail"] == "not_issued",
+    ),
 ]
 
 # ── Writes ──
@@ -330,7 +338,9 @@ CASES += [
 OF = ROOT + "/{project_id}/"
 ITEM_PATH, STUDY_PATH = OF + "concept/{concept_id}", OF + "studies/{study_id}"
 MILESTONE_PATH, STATE_PATH = OF + "milestones/{milestone_id}", ITEM_PATH + "/status"
+LINE_PATH = OF + "programme/{line_id}"
 AT = ROOT + "/{shared}/"
+LINE_AT = AT + "programme/" + LINE
 CONCEPT_AT, STUDY_AT, MILESTONE_AT = AT + "concept/", AT + "studies/", AT + "milestones/"
 BASE = {
     "PATCH " + ITEM_PATH: CONCEPT_AT + OPEN_ITEM,
@@ -339,11 +349,14 @@ BASE = {
     "PATCH " + STUDY_PATH: STUDY_AT + PLAIN_STUDY,
     "DELETE " + STUDY_PATH: STUDY_AT + PLAIN_STUDY,
     "DELETE " + MILESTONE_PATH: MILESTONE_AT + EARLY,
+    "PATCH " + LINE_PATH: LINE_AT,
+    "DELETE " + LINE_PATH: LINE_AT,
 }
 BODY = {
     "PATCH " + ITEM_PATH: {"title": "Neu"},
     "POST " + STATE_PATH: {"status": "open"},
     "PATCH " + STUDY_PATH: {"title": "Neu"},
+    "PATCH " + LINE_PATH: {"label": "Neu"},
 }
 LOG = {"INSERT oe_activity_log": 1}
 
@@ -370,6 +383,7 @@ def write(method: str, name: str, path: str, expect: int, rows: dict[str, int], 
 
 
 ITEM_SET = {"UPDATE oe_engbrief_concept": 1, **LOG}
+LINE_SET = {"UPDATE oe_engbrief_programme": 1, **LOG}
 STUDY_SET = {"UPDATE oe_engbrief_study": 1, **LOG}
 OPEN_AT, AGREED_AT = CONCEPT_AT + OPEN_ITEM, CONCEPT_AT + AGREED_ITEM
 FILED_AT, PLAIN_AT = STUDY_AT + FILED_STUDY, STUDY_AT + PLAIN_STUDY
@@ -428,5 +442,35 @@ WRITES = [
     write("PATCH", "study: unknown", STUDY_AT + OPEN_ITEM, 404, {}, {"title": "x"}),
     write("DELETE", "study: removed", PLAIN_AT, 204, {"DELETE oe_engbrief_study": 1, **LOG}),
     write("DELETE", "study: unknown", STUDY_AT + OPEN_ITEM, 404, {}),
+    write(
+        "PATCH",
+        "line: every field but the kind",
+        LINE_AT,
+        200,
+        LINE_SET,
+        {"label": " Labor ", "unit": "m3", "quantity": " 12.50 ", "basis": "neu"},
+        check=lambda body: (body["label"], body["quantity"]) == ("Labor", "12.50"),
+    ),
+    write(
+        "PATCH",
+        "line: the quantity it holds already",
+        LINE_AT,
+        200,
+        LOG,
+        {"quantity": "1250.50"},
+        check=lambda body: body["quantity"] == "1250.50",
+    ),
+    write("PATCH", "line: nothing sent", LINE_AT, 200, LOG, {}, check=lambda body: body["quantity"] == "1250.5000"),
+    write("PATCH", "line: another kind", LINE_AT, 422, {}, {"kind_code": "no-such-kind"}),
+    write("PATCH", "line: no quantity", LINE_AT, 422, {}, {"quantity": "0"}),
+    write("PATCH", "line: a quantity that is a number", LINE_AT, 422, {}, {"quantity": 1.5}),
+    write("PATCH", "line: a label that is null", LINE_AT, 422, {}, {"label": None}),
+    write("PATCH", "line: unknown", AT + "programme/" + OPEN_ITEM, 404, {}, {"label": "x"}),
+    write("PATCH", "line: brief in review", LINE_AT, 409, {}, {"label": "x"}, before=IN_REVIEW),
+    write("PATCH", "line: viewer", LINE_AT, 403, {}, {"label": "x"}, who="viewer", by="rust"),
+    write("DELETE", "line: removed", LINE_AT, 204, {"DELETE oe_engbrief_programme": 1, **LOG}),
+    write("DELETE", "line: unknown", AT + "programme/" + OPEN_ITEM, 404, {}),
+    write("DELETE", "line: brief in review", LINE_AT, 409, {}, before=IN_REVIEW),
+    write("DELETE", "line: stranger", LINE_AT, 404, {}, who="stranger", by="rust"),
 ]
 CASES += WRITES

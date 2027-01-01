@@ -39,7 +39,7 @@ pub fn declare(module: Module) -> Module {
         .write("delete_study", Method::DELETE, study, edit, State::On, delete_study)
 }
 
-fn audit(entity_type: &'static str, entity_id: &str, action: &'static str) -> History {
+pub(crate) fn audit(entity_type: &'static str, entity_id: &str, action: &'static str) -> History {
     History::Rows(vec![Activity {
         entity_type,
         entity_id: entity_id.to_owned(),
@@ -49,12 +49,12 @@ fn audit(entity_type: &'static str, entity_id: &str, action: &'static str) -> Hi
     }])
 }
 
-fn done(change: Change, reply: Reply, history: History) -> Result<Written, Stop> {
+pub(crate) fn done(change: Change, reply: Reply, history: History) -> Result<Written, Stop> {
     Ok(change.done(reply, history, Events::Silent("Python publishes none for this change")))
 }
 
 /// `_open_for_edit` as far as it changes nothing: the brief, locked, and the set of its requirements.
-async fn open(ctx: &Ctx, change: &mut Change) -> Result<Option<String>, Stop> {
+pub(crate) async fn open(ctx: &Ctx, change: &mut Change) -> Result<Option<String>, Stop> {
     let brief: Option<(String, Option<String>)> =
         sqlx::query_as("SELECT status, requirement_set_id FROM oe_engbrief_brief WHERE project_id = $1 FOR UPDATE")
             .bind(ctx.project()?)
@@ -85,7 +85,11 @@ struct ConceptPatch {
 }
 
 /// A field that may be left out and may not be `null`.
-fn kept<'a, T>(fields: &Fields<'a>, name: &str, read: impl FnOnce(&'a Value) -> Option<T>) -> Result<Option<T>, Stop> {
+pub(crate) fn kept<'a, T>(
+    fields: &Fields<'a>,
+    name: &str,
+    read: impl FnOnce(&'a Value) -> Option<T>,
+) -> Result<Option<T>, Stop> {
     match fields.get(name, read)?.sent() {
         Some(None) => Err(Stop::Forward("a null that Python refuses")),
         sent => Ok(sent.flatten()),
@@ -198,7 +202,7 @@ async fn set_status(ctx: Ctx, _: Principal, new: Status, mut change: Change) -> 
 }
 
 /// Remove a row of this project; one of another is told to be none.
-async fn remove(ctx: &Ctx, change: &mut Change, sql: &'static str, id: &str) -> Result<(), Stop> {
+pub(crate) async fn remove(ctx: &Ctx, change: &mut Change, sql: &'static str, id: &str) -> Result<(), Stop> {
     let gone = sqlx::query(sql).bind(ctx.project()?).bind(id).execute(change.db()).await.map_err(failed)?;
     if gone.rows_affected() == 0 {
         return Err(Stop::Forward("no such record"));
