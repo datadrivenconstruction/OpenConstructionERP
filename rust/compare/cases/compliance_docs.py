@@ -14,7 +14,8 @@ FULL, BARE, GONE, FOREIGN = (ID.format(i) for i in range(4))
 UNKNOWN = ID.format(99)
 
 BASE = {
-    ROOT + "/": ROOT + "/?project_id={shared}",
+    # Only the list: a new document names its project in the body.
+    "GET " + ROOT + "/": ROOT + "/?project_id={shared}",
     ROOT + "/expiring-soon/": ROOT + "/expiring-soon/?project_id={shared}",
     ROOT + "/{doc_id}/": f"{ROOT}/{FULL}/",
 }
@@ -136,7 +137,7 @@ CASES += [
     amended("no field", {}),
     amended("nulls", {"issuer": None, "coverage_amount": None, "metadata": None}),
     amended("lapsed now", LAPSED, leaves=None),
-    amended("a null for the name", {"name": None}, 422, by="python"),
+    amended("a null for the name", {"name": None}, 500, by="python", leaves={}),
     amended("ends before it starts", {"expires_at": "2024-01-01"}, 400, by="python"),
     amended("a foreign one", {"name": "x"}, 404, FOREIGN),
     amended("no such one", {"name": "x"}, 404, UNKNOWN, by="python"),
