@@ -587,10 +587,12 @@ pub async fn list(ctx: Ctx, user: Principal) -> Outcome {
     let until = from.saturating_add(usize::try_from(limit).unwrap_or(0)).min(total);
     let page = &found.issues[from..until];
     let files = Files::read(&ctx, page).await?;
-    let parties = page.iter().flat_map(|issue| [issue.assignee.as_deref(), issue.raised_by.as_deref()]).flatten();
-    let names = party::names(&ctx.pool, parties).await?;
-    let name = |id: Option<&str>| names.get(id?).map(String::as_str);
+    // Collected, because a `flat_map` held over the wait is not `Send` for every lifetime.
+    let parties: Vec<&str> =
+        page.iter().flat_map(|issue| [issue.assignee.as_deref(), issue.raised_by.as_deref()]).flatten().collect();
+    let names = party::names(&ctx.pool, parties.into_iter()).await?;
     let answers = answers(&ctx, ctx.project()?, page).await?;
+    let name = |id: Option<&str>| names.get(id?).map(String::as_str);
     let items: Vec<Item> = page
         .iter()
         .map(|issue| Item {
