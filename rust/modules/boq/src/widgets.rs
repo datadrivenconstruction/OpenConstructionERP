@@ -8,7 +8,7 @@ use oe_core::{
     text::{is_id, py_strip},
 };
 use serde::Serialize;
-use serde_json::{Map, Value};
+use serde_json::Value;
 use sqlx::{FromRow, PgPool};
 
 use crate::access;
@@ -66,12 +66,8 @@ pub(crate) async fn client_view(ctx: Ctx, user: Principal) -> Outcome {
     let positions = rows
         .into_iter()
         .map(|row| {
-            let mut metadata = Map::new();
-            for key in ["custom_fields", "alternate", "note"] {
-                if let Some(value) = row.metadata.0.get(key) {
-                    metadata.insert(key.to_owned(), value.clone());
-                }
-            }
+            let mut metadata = row.metadata.0;
+            metadata.retain(|key, _| ["custom_fields", "alternate", "note"].contains(&key.as_str()));
             Row {
                 is_section: row.unit.is_empty() || row.unit == "section",
                 id: row.id,

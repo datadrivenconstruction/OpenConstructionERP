@@ -66,6 +66,13 @@ pub(crate) async fn reread(db: &mut PgConnection, package: &str) -> Outcome {
     Reply::json(&Header::new(row)?)
 }
 
+/// The same right after it was made.
+pub(crate) async fn unlevelled(db: &mut PgConnection, package: &str) -> Outcome {
+    let row: HeaderRow = sqlx::query_as(HEADER).bind(package).fetch_one(db).await?;
+    let none = || Money(Decimal::ZERO);
+    Reply::json(&Header { normalized_low: none(), normalized_high: none(), ..Header::new(row)? })
+}
+
 impl Header {
     pub(crate) fn new(row: HeaderRow) -> Result<Self, Stop> {
         Ok(Self {
