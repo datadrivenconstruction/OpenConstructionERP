@@ -1,6 +1,7 @@
 """Construction control: criteria, inspections, materials, tests, as-built records, gates, handover."""
 
 import json
+import re
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -122,7 +123,9 @@ async def seed_records(world: World) -> None:
                 ),
             )
             for kind, table, owner, values in records:
-                await world.add(table, id=made(kind, at), **common, **values)
+                # The package in the middle is one that can be revoked.
+                state = {"status": "issued"} if kind == 5 and number == 1 else {}
+                await world.add(table, id=made(kind, at), **{**common, **values, **state})
                 for link in range(2 if number == 1 else 0):
                     await world.add(
                         ELEMENT,
@@ -266,6 +269,7 @@ async def seed_states(world: World) -> None:
             f"test_{place}": made(3, first),
             f"ab_{place}": made(4, first),
             f"ho_{place}": made(5, first),
+            f"issued_{place}": made(5, first + 1),
             f"crit_{place}": extra(70) if place == "company" else first_of(CRITERION, place),
             f"gate_{place}": extra(71) if place == "company" else first_of(GATE, place),
         }
@@ -874,6 +878,11 @@ RECORDS |= {
     f"POST {_MATERIAL}/review": "mat",
     f"POST {_TEST}/record-result": "test",
     f"POST {_ASBUILT}/record-survey": "ab",
+    f"POST {_HANDOVER}/revoke": "issued",
+}
+# Most records of the cases are in the own project, which ann may not open.
+BASE = {
+    route: re.sub(r"{\w+}", f"{{{name}_shared}}", route.partition(" ")[2]) for route, name in RECORDS.items()
 }
 BODY = {
     "POST " + CRITERIA: {**NEW_CRITERION, "project_id": "{project_id}"},
@@ -897,8 +906,12 @@ READERS = dict.fromkeys(
     Reader(("lead",), refused=404, by="rust"),
 )
 
+
+REVOKED = {**changed(HANDOVER), "INSERT oe_activity_log": 1}
+
+
 def _revoke(name: str, row: str, expect: int = 200, **how: Any) -> Case:
-    how.setdefault("leaves", changed(HANDOVER) if expect == 200 else {})
+    how.setdefault("leaves", REVOKED if expect == 200 else {})
     return write("POST", name, f"{HANDOVERS}/{row}/revoke", expect, None, **how)
 
 
@@ -909,7 +922,7 @@ CASES += [
     _revoke("revoke an unknown package", extra(999), 404),
     _revoke("revoke a package of an outsider", ISSUED, 404, who="stranger"),
     _revoke("revoke, viewer", ISSUED, 403, who="viewer"),
-    _revoke("revoked twice", ISSUED, again=400, leaves=changed(HANDOVER)),
+    _revoke("revoked twice", ISSUED, again=400, leaves=REVOKED),
 ]
 
 
@@ -983,7 +996,15 @@ for path, (small, table, what) in NEW.items():
         write("POST", f"{what}, the defaults", path, 201, body, leaves=one),
         write("POST", f"{what}, every field", path, 201, full, leaves=one),
         write("POST", f"{what}, nulls", path, 201, {**body, "element": None}, leaves=one),
-        write("POST", f"{what}, a linked element", path, 0, {**body, "element": {"element_name": "W"}}, by="python"),
+        write(
+            "POST",
+            f"{what}, a linked element",
+            path,
+            201,
+            {**body, "element": {"element_name": "W"}},
+            by="python",
+            leaves={**one, f"INSERT {ELEMENT}": 1},
+        ),
         write("POST", f"{what}, no title", path, 422, {"project_id": "{own}"}, by="python"),
         write("POST", f"{what}, a foreign project", path, 404, {**body, "project_id": "{foreign}"}, who="stranger"),
         write("POST", f"{what}, no sign-in", path, 401, body, who=None),
