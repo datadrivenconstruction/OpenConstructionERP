@@ -65,7 +65,7 @@ impl Tally {
         }
     }
 
-    pub fn report(self, target_type: &'static str, target_id: &str) -> Result<Report<'_>, Stop> {
+    pub fn report<'a>(self, target_type: &'static str, target_id: &'a str) -> Result<Report<'a>, Stop> {
         let verdict = Verdict::of(self.results.iter().copied())?;
         Ok(Report {
             target_type,
