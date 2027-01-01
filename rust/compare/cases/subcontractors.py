@@ -45,6 +45,7 @@ TABLES = [
     "oe_contracts_progress_claim",
     "oe_variations_order",
     "oe_changeorders_order",
+    "oe_subcontractors_payment_compliance_override",
 ]
 QUERY = {
     CERTIFICATES: f"?subcontractor_id={FIRM}",
@@ -428,6 +429,7 @@ async def seed(world: World) -> None:
     await twins(world, at)
     await worked(world, at)
     await billing(world, today, at)
+    await insured(world, today, at)
 
 
 async def worked(world: World, at: datetime) -> None:
@@ -2778,4 +2780,247 @@ CASES += [
     rolled("include what is no id", only("x"), 422, by="python"),
     rolled("include without a list", {}, 422, by="python"),
     rolled("include without the right", only("{roll_plain}"), 403, who="viewer"),
+]
+
+
+# Insurance, deductions and the search for bidders. The subcontracts are in the project of the own
+# company, where no other case of this file looks.
+async def insured(world: World, today: date, at: datetime) -> None:
+    day = timedelta(days=1)
+    lapsed = await firm(world, "lapsed", trade_name="Lapsed & Söhne", trade_categories='["facade"]')
+    sound = await firm(world, "sound", trade_categories='["facade", "glazing"]', address='{"city": "Köln"}')
+    sent = await firm(world, "sent", trade_categories='["facade"]', address='{"city": ""}')
+    await firm(world, "shut", trade_categories='["facade"]', is_blocked=True)
+    cover = {"policy_number": "P-1", "coverage_amount": Decimal("2000000.00"), "coverage_currency": "EUR"}
+    await paper(world, lapsed, "public_liability", today - 2 * day, is_mandatory=True, **cover)
+    await paper(world, lapsed, "public_liability", today - 40 * day, is_mandatory=True)
+    await paper(world, lapsed, "motor_vehicle", today + 90 * day, is_mandatory=True, revoked=True)
+    await paper(world, lapsed, "own type", today + 90 * day, is_mandatory=True, issue_date=today + 9 * day, **cover)
+    await paper(world, lapsed, "cyber_liability", today)
+    await paper(world, sound, "insurance", today - 9 * day, is_mandatory=True, **cover)
+    await paper(world, sound, "insurance", today + 200 * day, is_mandatory=True, **cover)
+    await paper(world, sound, "product_liability", today + 14 * day, issued_by="Insurer")
+    await paper(world, sound, "plant_equipment", today + 30 * day)
+    await paper(world, sent, "insurance", today + 200 * day, metadata='{"source": "bid_portal"}')
+    for name, holder in (("lapsed", lapsed), ("sound", sound), ("sent", sent)):
+        world.objects[f"ag_i{name}"] = await world.fill(
+            "oe_subcontractors_agreement",
+            subcontractor_id=holder,
+            project_id=world.projects["company"],
+            title=f"insured {name}",
+            status="active",
+            total_value=Decimal("10000.00"),
+            retention_percent=Decimal("5.00"),
+            currency="EUR",
+            created_at=at,
+        )
+    for i, (holder, status) in enumerate(
+        (("lapsed", "submitted"), ("lapsed", "foreman_approved"), ("lapsed", "draft"), ("sound", "submitted"))
+    ):
+        world.objects[f"pa_i{i}"] = await world.fill(
+            "oe_subcontractors_payment_application",
+            agreement_id=world.objects[f"ag_i{holder}"],
+            application_number=f"I-{i}",
+            status=status,
+            currency="EUR",
+            gross_amount=Decimal("1000.00"),
+            net_amount=Decimal("950.00"),
+            approved_gross_amount=Decimal("900.50") if i == 1 else None,
+            submitted_at=datetime(2026, 3, 1, 23, 30, tzinfo=UTC) if i == 1 else None,
+            paid_at=datetime(2026, 3, 11, 1, 0, tzinfo=UTC) if i == 1 else None,
+            created_at=at,
+        )
+    both = [
+        f"expired_mandatory_certificate:public_liability:{today - 2 * day}",
+        f"expired_mandatory_certificate:public_liability:{today - 40 * day}",
+        "revoked_mandatory_certificate:motor_vehicle",
+    ]
+    for i, (payment, covered) in enumerate((("pa_i0", both[:1]), ("pa_i1", []), ("pa_i1", both))):
+        await world.fill(
+            "oe_subcontractors_payment_compliance_override",
+            payment_application_id=world.objects[payment],
+            subcontractor_id=lapsed,
+            reason="Renewal is with the broker",
+            covered_reasons=json.dumps(covered),
+            overridden_at=at + timedelta(minutes=i),
+        )
+    terms = await world.fill(
+        "oe_subcontractors_subcontract_terms",
+        agreement_id=world.objects["ag_ilapsed"],
+        retention_cap_percent=Decimal("0.700"),
+        payment_discount_percent=Decimal("2.000"),
+        payment_discount_days=10,
+        payment_discount_agreed=True,
+        source="manual",
+    )
+    for i, levy in enumerate(
+        (
+            {"rate_percent": Decimal("1.500")},
+            {"rate_percent": Decimal("0.333"), "levy_base": "net_after_retention"},
+            {"basis": "fixed", "fixed_amount": Decimal("12.50")},
+            {"rate_percent": Decimal("0.250"), "applies_at": "final_account"},
+        )
+    ):
+        neutral = {"basis": "percent", "applies_at": "each_invoice", "levy_base": "gross"}
+        await world.fill(
+            "oe_subcontractors_subcontract_levy",
+            terms_id=terms,
+            code=f"l{i}",
+            name=f"Levy {i}",
+            sort_order=i,
+            **neutral | levy,
+        )
+    await world.fill(
+        "oe_subcontractors_retention_ledger",
+        agreement_id=world.objects["ag_ilapsed"],
+        payment_application_id=world.objects["pa_i0"],
+        accrued_amount=Decimal("50.00"),
+        released_amount=Decimal("10.00"),
+    )
+    await world.db.execute("DELETE FROM oe_geo_hub_anchor WHERE project_id = $1", world.projects["company"])
+    await world.fill(
+        "oe_geo_hub_anchor",
+        project_id=world.projects["company"],
+        lat=Decimal("48.1374300"),
+        lon=Decimal("11.5754900"),
+    )
+    for holder, lat, lon in ((lapsed, "48.2000000", "11.6000000"), (sound, "50.9375300", "6.9602800")):
+        await world.add(
+            "oe_subcontractors_firm_location",
+            subcontractor_id=holder,
+            lat=Decimal(lat),
+            lon=Decimal(lon),
+            source="manual",
+        )
+    await world.add("oe_subcontractors_favourite", subcontractor_id=sent, trade="facade")
+
+
+STATUS = ROOT + "subcontractors/{firm_@}/insurance-status"
+CHECK = PAYMENTS + "{pa_@}/insurance-check"
+BOARD = ROOT + "insurance/project/{company}"
+DEDUCTIONS = AGREEMENTS + "{ag_@}/deductions"
+SEARCH = ROOT + "bidder-search"
+FACADE = SEARCH + "?project_id={company}&trade=facade"
+
+
+def asked(name: str, path: str, expect: int = 200, **how: Any) -> Case:
+    return Case(name, path, **{"who": "lead", "expect": expect, **how})
+
+
+def of(path: str, name: str) -> str:
+    return path.replace("@", name)
+
+
+def ids(*names: str) -> object:
+    return lambda body: [row["legal_name"] for row in body["items"]] == [f"{name} firm" for name in names]
+
+
+async def no_country(world: World) -> None:
+    await world.db.execute(
+        "UPDATE oe_projects_project SET country_code = NULL WHERE id = $1", world.projects["mine"]
+    )
+
+
+CASES += [
+    asked(
+        "insurance of a firm that lacks it",
+        of(STATUS, "lapsed"),
+        check=lambda b: b["status"] == "non_compliant"
+        and b["payment_blocked"]
+        and len(b["reasons"]) == 3
+        and len(b["findings"]) == 6,
+    ),
+    asked("insurance findings, German", of(STATUS, "lapsed"), headers=GERMAN),
+    asked("insurance that ends soon", of(STATUS, "sound"), check=is_(status="expiring", payment_blocked=False)),
+    asked("insurance nobody has verified", of(STATUS, "sent"), check=is_(status="awaiting_review")),
+    asked("insurance of a firm without papers", of(STATUS, "bare"), check=is_(status="compliant", findings=[])),
+    asked("insurance of an unknown firm", of(STATUS, "none"), check=is_(status="compliant", certificates=[])),
+    asked("insurance of what is no firm", ROOT + "subcontractors/x/insurance-status", 422, by="python"),
+    asked("insurance of a firm, no permission", of(STATUS, "lapsed"), 403, who="nobody"),
+    *changed_rules("subcontractor_insurance", of(STATUS, "lapsed"), who="lead"),
+    asked("payment held by insurance", of(CHECK, "i0"), check=is_(blocked=True, overridden=False)),
+    asked("payment released by a manager", of(CHECK, "i1"), check=is_(blocked=False, overridden=True)),
+    asked("payment insurance holds not", of(CHECK, "i3"), check=is_(blocked=False, reasons=[], override=None)),
+    *paid("payment insurance", ROOT + "payment-applications/@/insurance-check", missing=404),
+    asked(
+        "insurance of a project",
+        BOARD,
+        check=lambda b: b["counts"] == {"compliant": 0, "expiring": 1, "awaiting_review": 1, "non_compliant": 1}
+        and [row["blocked"] for row in b["gated_payments"]] == [True, False],
+    ),
+    asked(
+        "deductions of an application",
+        of(DEDUCTIONS, "ilapsed") + "?payment_application_id={pa_i1}",
+        check=is_(work_value="900.50", retention_amount="30.00", retention_capped=True, discount_applies=True),
+    ),
+    asked(
+        "deductions, its own retention left out",
+        of(DEDUCTIONS, "ilapsed") + "?payment_application_id={pa_i0}",
+        check=is_(retention_amount="50.00", retention_capped=False, discount_due_date=None),
+    ),
+    asked(
+        "deductions of a final account",
+        of(DEDUCTIONS, "ilapsed") + "?work_value=1234.565&final_account=true&invoice_date=2026-01-25",
+        check=lambda b: b["work_value"] == "1234.57"
+        and len(b["levies"]) == 4
+        and b["discount_due_date"] == "2026-02-04"
+        and b["discount_applies"] is None,
+    ),
+    asked(
+        "deductions, paid too late",
+        of(DEDUCTIONS, "ilapsed") + "?work_value=100&invoice_date=2026-01-01&paid_on=2026-01-12",
+        check=is_(discount_applies=False),
+    ),
+    asked("deductions of nothing", of(DEDUCTIONS, "ilapsed"), check=is_(work_value="0.00")),
+    asked(
+        "deductions without terms",
+        of(DEDUCTIONS, "isound") + "?work_value=1000",
+        check=is_(levies=[], levies_total="0", payable="950.00"),
+    ),
+    asked("deductions, German", of(DEDUCTIONS, "isound") + "?work_value=1000", headers=GERMAN),
+    asked("deductions below nothing", of(DEDUCTIONS, "isound") + "?work_value=-1", 422, by="python"),
+    asked("deductions of too much", of(DEDUCTIONS, "isound") + "?work_value=1000000000000001", 422, by="python"),
+    asked("deductions, a day that is none", of(DEDUCTIONS, "isound") + "?paid_on=x", 422, by="python"),
+    asked(
+        "deductions of an application of another",
+        of(DEDUCTIONS, "isound") + "?payment_application_id={pa_i0}",
+        404,
+        by="python",
+    ),
+    *guarded("deductions", AGREEMENTS + "@/deductions?work_value=10.005", missing=404),
+    Case(
+        "deductions under the German rules",
+        of(DEDUCTIONS, "mine") + "?work_value=10",
+        before=in_country(" de "),
+        by="python",
+    ),
+    Case("deductions in no country", of(DEDUCTIONS, "mine") + "?work_value=10", before=no_country),
+    *changed_rules("subcontract_terms", of(DEDUCTIONS, "isound"), who="lead"),
+    asked("bidders of every trade", SEARCH, check=lambda b: b["hidden_blocked"] >= 2),
+    asked(
+        "bidders near a site",
+        FACADE,
+        check=lambda b: ids("sent", "lapsed", "sound")(b)
+        and b["site_has_coordinates"]
+        and b["without_coordinates"] == 1
+        and b["items"][2]["city"] == "Köln"
+        and b["items"][0]["city"] is None,
+    ),
+    asked("bidders within a radius", FACADE + "&radius_km=100.50", check=ids("sent", "lapsed")),
+    asked(
+        "bidders beyond a radius",
+        FACADE + "&radius_km=100.5&include_outside=true",
+        check=lambda b: len(b["validation"]) == 1 and b["items"][2]["within_radius"] is False,
+    ),
+    asked("bidders beyond a radius, German", FACADE + "&radius_km=9&include_outside=1", headers=GERMAN),
+    asked("bidders that are preferred", FACADE + "&favourites_only=true", check=ids("sent")),
+    asked("bidders by name", SEARCH + "?search=%20S%C3%96HNE%20", check=ids("lapsed")),
+    asked("bidders by trade", SEARCH + "?search=glaz", check=ids("sound")),
+    asked("bidders nobody has", SEARCH + "?trade=none", check=is_(total=0)),
+    asked("bidders for a project without a site", SEARCH + "?project_id={own}&trade=facade&radius_km=5"),
+    asked("bidders, no radius at all", SEARCH + "?radius_km=0", 422, by="python"),
+    asked("bidders, too wide a radius", SEARCH + "?radius_km=20001", 422, by="python"),
+    asked("bidders for a foreign project", SEARCH + "?project_id={foreign}", 404),
+    asked("bidders, no permission", SEARCH, 403, who="nobody"),
+    *changed_rules("bidder_search", FACADE + "&radius_km=9&include_outside=true", who="lead"),
 ]

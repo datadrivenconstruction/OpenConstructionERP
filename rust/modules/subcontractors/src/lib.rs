@@ -17,13 +17,16 @@ use serde_json::{Value, json};
 use sqlx::{FromRow, postgres::PgRow};
 use time::{Date, Duration, OffsetDateTime};
 
+mod bidders;
 mod chain;
 mod changes;
 mod claims;
+mod deductions;
 mod eligibility;
 mod events;
 mod generated;
 mod grid;
+mod insurance;
 mod office;
 mod owner_chain;
 mod papers;
@@ -211,6 +214,7 @@ pub fn module() -> Module {
             State::On,
             terms::get_sov_summary,
         );
+    let read = deductions::routes(bidders::routes(insurance::routes(read)));
     ratings::routes(payables::routes(claims::routes(chain::routes(write::routes(read)))))
 }
 
