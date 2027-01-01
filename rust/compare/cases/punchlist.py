@@ -241,3 +241,115 @@ CASES += [
 ]
 
 CASES += changed_rules("punchlist", VALIDATE)
+
+
+# -- writes: raise, change, move, delete, bulk close ---------------------------------------------
+
+WRITE_ID = "7c2e0000-0000-4000-8002-0000000001{:02d}"
+W_OPEN, W_DONE, W_VERIFIED, W_CLOSED, W_CONTRACT = (WRITE_ID.format(i) for i in range(1, 6))
+ITEMS_PATH = "/api/v1/punchlist/items/"
+ONE_ITEM = ITEMS_PATH + "{item_id}"
+MOVE = ONE_ITEM + "/transition/"
+BULK = ROOT + "bulk-close/"
+_read_seed = seed
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    await _read_seed(world)
+    rows = (
+        (W_OPEN, {"status": "open", "priority": "low", "metadata": json.dumps({"b": 1, "aa": 2})}),
+        (W_DONE, {"status": "resolved", "metadata": json.dumps({"resolved_by": world.people["ann"]})}),
+        (W_VERIFIED, {"status": "verified", "priority": "critical"}),
+        (W_CLOSED, {"status": "closed"}),
+    )
+    for ident, values in rows:
+        row = {**PLAIN, "project_id": world.projects["mine"], "created_at": START - timedelta(days=200), **values}
+        await world.add(TABLES[0], id=ident, **row)
+
+
+BASE = {
+    **BASE,
+    "PATCH " + ONE_ITEM: ITEMS_PATH + W_OPEN,
+    "DELETE " + ONE_ITEM: ITEMS_PATH + W_OPEN,
+    "POST " + MOVE: f"{ITEMS_PATH}{W_OPEN}/transition/",
+}
+_NEW = {"project_id": "{project_id}", "title": "Crack"}
+BODY = {
+    "POST " + ITEMS_PATH: _NEW,
+    "POST " + ROOT: _NEW,
+    "PATCH " + ONE_ITEM: {"title": "after"},
+    "POST " + MOVE: {"new_status": "in_progress"},
+    "POST " + BULK: {"project_id": "{project_id}", "ids": [W_VERIFIED]},
+}
+
+_MINE = {"project_id": "{mine}", "title": " Riss «Ü» "}
+_EVERY = {
+    **_MINE, "description": "d", "page": 2, "location_x": 0.25, "location_y": 1, "priority": "high",
+    "assigned_to": "Ada", "due_date": "2026-07-01", "category": "finishing", "trade": "paint", "area": "L2",
+    "asset_kind": "tag", "asset_ref": "a-9", "asset_label": "Tag 9", "geo_lat": 52.5, "geo_lon": 13.4,
+    "rework_cost": "12.5000", "rework_cost_currency": "eur", "metadata": {"z": 1, "a": 2},
+}  # fmt: skip
+_CHANGES = {
+    "title": " New ", "description": "x", "page": 4, "location_x": 0.5, "location_y": 0.5, "priority": "critical",
+    "assigned_to": None, "due_date": "2026-08-01", "category": "general", "trade": "t", "area": "", "asset_ref": "",
+    "resolution_notes": "n", "geo_lat": 1.5, "geo_lon": None, "rework_cost": "3", "rework_cost_currency": "chf",
+    "metadata": {"z": 1}, "version": 1,
+}  # fmt: skip
+
+
+def _write(name: str, method: str, path: str, body: Any = None, expect: int = 200, **how: Any) -> Case:
+    if expect not in (200, 201, 204, 0):
+        how.setdefault("leaves", {})
+    return Case(name, path, method=method, body=body, expect=expect, **how)
+
+
+def _move(name: str, item: str, body: dict[str, Any], expect: int = 200, **how: Any) -> Case:
+    return _write(name, "POST", f"{ITEMS_PATH}{item}/transition/", body, expect, **how)
+
+
+_OPEN, _FOREIGN_ITEM = ITEMS_PATH + W_OPEN, ITEMS_PATH + FOREIGN
+# leaves=None: what the subscribers of the events write is Python's.
+CASES += [
+    _write("raise an item", "POST", ITEMS_PATH, _MINE, 201),
+    _write("raise with everything", "POST", ITEMS_PATH, _EVERY, 201),
+    _write("raise at the second address", "POST", ROOT, _MINE, 201),
+    _write("raise with an asset without a reference", "POST", ITEMS_PATH, {**_MINE, "asset_kind": "tag"}, 201),
+    _write("raise without a title", "POST", ITEMS_PATH, {"project_id": "{mine}"}, 422, by="python"),
+    _write("raise with a wrong priority", "POST", ITEMS_PATH, {**_MINE, "priority": "x"}, 422, by="python"),
+    _write("raise on a document", "POST", ITEMS_PATH, {**_MINE, "document_id": "doc"}, 201, by="python"),
+    _write("raise in a foreign project", "POST", ITEMS_PATH, {**_MINE, "project_id": "{foreign}"}, 404, who="stranger"),
+    _write("raise, viewer", "POST", ITEMS_PATH, {**_MINE, "project_id": "{shared}"}, 403, who="viewer"),
+    _write(
+        "raise with no such contract", "POST", ITEMS_PATH, {**_MINE, "contract_id": W_CONTRACT}, 404, by="python"
+    ),
+    _write("change every field", "PATCH", _OPEN, _CHANGES),
+    _write("change metadata only", "PATCH", _OPEN, {"metadata": {"cc": 3}}),
+    _write("change nothing of an item", "PATCH", _OPEN, {}),
+    _write("change an old version", "PATCH", _OPEN, {"title": "x", "version": 7}, 409, by="python"),
+    _write("change a title to null", "PATCH", _OPEN, {"title": None}, 422, by="python"),
+    _write("change a foreign item", "PATCH", _FOREIGN_ITEM, {"title": "x"}, 404, who="stranger"),
+    _write("change no item", "PATCH", ITEMS_PATH + UNKNOWN, {"title": "x"}, 404, by="python"),
+    _write("change, viewer", "PATCH", _OPEN, {"title": "x"}, 403, who="viewer"),
+    _write("delete an item", "DELETE", _OPEN, expect=204, who="manager"),
+    _write("delete, editor", "DELETE", _OPEN, expect=403),
+    _write("delete a foreign item", "DELETE", _FOREIGN_ITEM, expect=404, who="lead"),
+    _write("delete an item twice", "DELETE", _OPEN, expect=204, who="manager", again=404),
+    _move("start an item", W_OPEN, {"new_status": "in_progress"}),
+    _move("assign an item", W_OPEN, {"new_status": "assigned", "notes": " to Ada "}),
+    _move("verify an item", W_DONE, {"new_status": "verified"}, who="manager"),
+    _move("verify, editor", W_DONE, {"new_status": "verified"}, 403, by="python"),
+    _move("close a critical item", W_VERIFIED, {"new_status": "closed"}, who="manager"),
+    _move("reopen with a reason", W_CLOSED, {"new_status": "reopened", "notes": "again"}),
+    _move("reopen without a reason", W_CLOSED, {"new_status": "open"}, 422, by="python"),
+    _move("a step too far", W_OPEN, {"new_status": "closed"}, 400, who="manager", by="python"),
+    _move("move a foreign item", FOREIGN, {"new_status": "in_progress"}, 404, who="stranger"),
+    _write(
+        "close several",
+        "POST",
+        BULK,
+        {"project_id": "{mine}", "ids": [W_VERIFIED, W_OPEN, W_CLOSED, FOREIGN, UNKNOWN], "comment": " done "},
+        who="manager",
+    ),
+    _write("close several, editor", "POST", BULK, {"project_id": "{mine}", "ids": [W_VERIFIED]}, 403, by="python"),
+    _write("close none", "POST", BULK, {"project_id": "{mine}", "ids": []}, 422, who="manager", by="python"),
+]
