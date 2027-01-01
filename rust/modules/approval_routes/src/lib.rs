@@ -290,7 +290,7 @@ async fn with_states(db: impl PgExecutor<'_>, mut rows: Vec<Approval>) -> Result
         moment!("s.created_at"),
         " AS created_at FROM oe_approval_routes_step_state s WHERE instance_id = ANY($1) ORDER BY s.created_at"
     );
-    let states: Vec<StepState> = sqlx::query_as(sql).bind(ids).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let states: Vec<StepState> = sqlx::query_as(sql).bind(ids).fetch_all(db).await.map_err(failed)?;
     for state in states {
         if let Some(row) = rows.iter_mut().find(|row| row.id.0 == state.instance_id.0) {
             row.step_states.push(state);

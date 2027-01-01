@@ -19,10 +19,9 @@ use serde_json::{Value, json};
 use sqlx::{FromRow, PgConnection};
 
 use crate::{
-    Strip, iso,
+    Strip,
     limits::{self, Place, general},
     maturity::{estimate_until, round, written},
-    strip_sql,
     write::{REFRESH_LAST, answer, float, total},
 };
 

@@ -2,10 +2,10 @@
 
 use http::StatusCode;
 use oe_core::{
-    Change, Ctx, Events, Fields, History, Input, Num, Principal, Refusal, Reply, Rule, Stop, Written,
+    Change, Ctx, Events, Fields, History, Input, Principal, Refusal, Reply, Rule, Stop, Written,
     body::{amount, id, one_of, record, stripped, whole},
     json::{dumps, truthy},
-    num::float_of,
+    num::{Num, float_of},
     projects,
     rules::Finding,
     stored::{self, Record, failed, plain},

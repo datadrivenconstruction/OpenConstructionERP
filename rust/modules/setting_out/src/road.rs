@@ -20,6 +20,9 @@ const TOL: f64 = 1e-6;
 /// More than this many points are left to Python.
 pub const MANY: f64 = 200_000.0;
 
+/// Two numbers that belong together, such as where a stretch begins and ends.
+type Stretch = (f64, f64);
+
 /// A change of grade at a station, rounded over a length.
 #[derive(Debug, Clone, Copy)]
 pub struct Pvi {
@@ -70,7 +73,7 @@ pub struct Checked {
     pub uncovered: Vec<(f64, f64)>,
     pub skipped: Vec<usize>,
     /// The name of a curve, its radius, and the least radius with the speed it is for.
-    pub curves: Vec<(String, f64, Option<(f64, f64)>)>,
+    pub curves: Vec<(String, f64, Option<Stretch>)>,
     pub overlaps: Vec<Overlap>,
 }
 
@@ -257,11 +260,7 @@ fn stretches(chainages: &[f64], interval: f64) -> Vec<(f64, f64)> {
     found
 }
 
-fn stakes(
-    alignment: &Alignment,
-    profile: Option<&Profile>,
-    asked: &Asked,
-) -> Result<(Vec<Row>, Vec<(f64, f64)>), Stop> {
+fn stakes(alignment: &Alignment, profile: Option<&Profile>, asked: &Asked) -> Result<(Vec<Row>, Vec<Stretch>), Stop> {
     let key = |chainage: f64, offset: f64| ((chainage + 0.0).to_bits(), (offset + 0.0).to_bits());
     let measured: HashMap<(u64, u64), f64> = asked
         .measured
