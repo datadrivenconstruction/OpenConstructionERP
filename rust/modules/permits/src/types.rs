@@ -1,7 +1,7 @@
 //! The permit types of the catalogue a project has pinned, `catalogue_for`: its own over those of
 //! the catalogues it extends. Only catalogues that ship with the code are read here.
 
-use std::{collections::HashMap, sync::Arc};
+use std::sync::Arc;
 
 use oe_core::{Ctx, Stop, catalogues};
 use serde::Deserialize;

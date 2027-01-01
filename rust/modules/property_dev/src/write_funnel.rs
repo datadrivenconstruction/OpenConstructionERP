@@ -5,6 +5,7 @@ use http::Method;
 use oe_core::{
     Access, Change, Ctx, Fields, Input, Module, Principal, Reply, State, Stop, Written, ask,
     body::{id, stripped},
+    contact_book::contact_for,
     new_id,
     num::Num,
     stored::{Record, Stored},
