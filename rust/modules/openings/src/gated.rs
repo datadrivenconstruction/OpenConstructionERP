@@ -10,6 +10,7 @@ use oe_core::{
     text,
 };
 use serde_json::{Map, Value, json};
+use sqlx::{Postgres, QueryBuilder};
 use time::OffsetDateTime;
 
 use crate::{
@@ -230,6 +231,7 @@ pub async fn update_opening(ctx: Ctx, user: Principal, new: Edits, mut change: C
         return Err(Stop::Forward("an opening that can no longer be edited"));
     }
     let mut opening = found(id, &mut change).await?;
+    let mut written = Value::Null;
     let Value::Object(old) = serde_json::to_value(&opening).map_err(unreadable)? else {
         return Err(Stop::Forward("an opening that is no record"));
     };
@@ -268,8 +270,9 @@ pub async fn update_opening(ctx: Ctx, user: Principal, new: Edits, mut change: C
         opening = found(id, &mut change).await?;
         opening.validation_warnings =
             warnings.iter().map(serde_json::to_value).collect::<Result<_, _>>().map_err(unreadable)?;
+        written = history;
     }
-    let reply = Reply::json(&opening)?;
+    let reply = Reply::json(&opening)?.ordered_as(&written)?;
     Ok(change.done(reply, History::Silent("the request keeps its own"), Events::Silent("Python publishes none")))
 }
 
@@ -335,28 +338,24 @@ pub async fn create_opening(ctx: Ctx, user: Principal, new: NewOpening, mut chan
     let number = format!("{}-{seq:04}", prefix.unwrap_or_else(|| "OPN".to_owned()));
     let opening_id = new_id();
     // The columns left out keep the defaults of the table. A number taken meanwhile goes to Python.
-    sqlx::query(
-        "INSERT INTO oe_openings_request (id, created_at, updated_at, project_id, seq, number, title, status, \
-         history, created_by, metadata) SELECT $1, t, t, $2, $3, $4, $5, 'draft', $6::text::json, $7, \
-         $8::text::json FROM clock_timestamp() t",
-    )
-    .bind(&opening_id)
-    .bind(&new.project)
-    .bind(seq)
-    .bind(&number)
-    .bind(&new.title)
-    .bind(json::dumps(&history))
-    .bind(&user.id)
-    .bind(json::dumps(&Value::Object(new.metadata)))
-    .execute(change.db())
-    .await?;
-    if !new.fields.is_empty() {
-        let mut update = Update::new("oe_openings_request");
-        for edit in new.fields {
-            update.put(edit.name, stored(edit.new.json), edit.kind.cast());
-        }
-        update.run(&opening_id, change.db()).await?;
+    let mut insert = QueryBuilder::<Postgres>::new(
+        "INSERT INTO oe_openings_request (created_at, updated_at, status, id, project_id, seq, number, title, \
+         created_by, history, metadata",
+    );
+    for edit in &new.fields {
+        insert.push(", ").push(edit.name);
     }
+    insert.push(") SELECT t, t, 'draft', ").push_bind(opening_id.clone());
+    insert.push(", ").push_bind(new.project.clone()).push(", ").push_bind(seq);
+    insert.push(", ").push_bind(number.clone()).push(", ").push_bind(new.title.clone());
+    insert.push(", ").push_bind(user.id.clone());
+    insert.push(", ").push_bind(json::dumps(&history)).push("::text::json");
+    insert.push(", ").push_bind(json::dumps(&Value::Object(new.metadata))).push("::text::json");
+    for edit in new.fields {
+        insert.push(", ").push_bind(stored(edit.new.json)).push(edit.kind.cast());
+    }
+    insert.push(" FROM clock_timestamp() t");
+    insert.build().execute(change.db()).await?;
     let mut opening = found(&opening_id, &mut change).await?;
     opening.validation_warnings =
         warnings.iter().map(serde_json::to_value).collect::<Result<_, _>>().map_err(unreadable)?;
@@ -373,7 +372,7 @@ pub async fn create_opening(ctx: Ctx, user: Principal, new: NewOpening, mut chan
         "level": text("level")?,
         "created_by": user.id,
     });
-    let reply = Reply::json(&opening)?.created();
+    let reply = Reply::json(&opening)?.ordered_as(&history)?.created();
     let event = Event {
         name: "openings.request.created",
         source_module: "openings",

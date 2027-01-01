@@ -4,7 +4,7 @@ import json
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 ROOT = "/api/v1/openings/"
 MINE, BY_ID = "?project_id={shared}", ROOT + "{opening_full}"
@@ -99,7 +99,7 @@ EMPTY = [
 ]
 
 CASES = [
-    Case("list", LIST, check=lambda b: b["total"] == 40),
+    Case("list", LIST, check=lambda b: b["total"] == 42),
     Case("list, a page", LIST + "&limit=3&offset=5", check=lambda b: len(b["items"]) == 3),
     Case("list, past the end", LIST + "&offset=999", check=lambda b: b["items"] == []),
     Case("list, one status", LIST + "&status=approved"),
@@ -117,8 +117,8 @@ CASES = [
     Case("list, no project", ROOT, expect=422, by="python"),
     Case("list, foreign project", ROOT + "?project_id={foreign}", expect=404),
     Case("list, unknown project", ROOT + "?project_id={none}", expect=404),
-    Case("counts", STATS, check=lambda b: b["total"] == 40 and b["overdue"] > 0),
-    Case("counts, no openings in it", ROOT + "stats/?project_id={mine}", check=lambda b: b["total"] == 0),
+    Case("counts", STATS, check=lambda b: b["total"] == 42 and b["overdue"] > 0),
+    Case("counts, no openings in it", ROOT + "stats/?project_id={company}", who="lead", check=lambda b: b["total"] == 0),
     Case("counts, foreign project", ROOT + "stats/?project_id={foreign}", expect=404),
     Case("register", REGISTER, check=lambda b: b["total"] == 16),
     Case("register, a page", REGISTER + "&limit=5&offset=3", check=lambda b: len(b["items"]) == 5),
@@ -157,13 +157,14 @@ async def seed(world: World) -> None:  # noqa: F811
     await _read_seed(world)
     for seq, (id, project, status) in enumerate(
         (
-            (DRAFT, "mine", "draft"),
-            (ASKED, "mine", "requested"),
+            (DRAFT, "shared", "draft"),
+            (ASKED, "shared", "requested"),
             (THEIRS, "foreign", "draft"),
             (SENT, "mine", "submitted"),
             (BUILT, "mine", "built"),
             (REFUSED, "mine", "rejected"),
-        )
+        ),
+        100,
     ):
         await world.fill(
             OPENINGS, id=id, project_id=world.projects[project], seq=seq, number=f"W-{id[-2:]}", status=status,
@@ -177,7 +178,7 @@ async def seed(world: World) -> None:  # noqa: F811
             (PASSED, "own", "approved", {}),
             (SEALED, "own", "approved", {"firestop_required": True}),
         ),
-        10,
+        110,
     ):
         await world.fill(
             OPENINGS, id=id, project_id=world.projects[project], seq=seq, number=f"W-{id[-2:]}", status=status,
@@ -192,8 +193,12 @@ BASE = {
     "PATCH " + ONE_OPENING: ROOT + DRAFT,
     MOVE: f"{ROOT}{DRAFT}/transition/",
 }
+#: Reading is enough for the route and not for the move: a viewer may not withdraw a request.
+READERS = {
+    MOVE: Reader(("ann", "ben", "moved_on", "shut_out", "estimator", "manager", "superuser")),
+}
 BODY = {
-    "POST " + ROOT: {"project_id": "{project_id}", "title": "New"},
+    "POST " + ROOT: {"project_id": "{shared}", "title": "New"},
     "PATCH " + ONE_OPENING: {"title": "New"},
     MOVE: {"to_status": "withdrawn"},
 }
@@ -296,13 +301,23 @@ def move(
     name: str, to: str, id: str = OWN, expect: int = 200, who: str = "lead", note: str | None = None, **how: object
 ) -> Case:
     if expect:
-        how.setdefault("leaves", {f"UPDATE {OPENINGS}": 1} if expect == 200 else {})
+        told = {f"{kind} oe_integrations_delivery": 1 for kind in ("INSERT", "UPDATE")}
+        how.setdefault("leaves", {f"UPDATE {OPENINGS}": 1, **told} if expect == 200 else {})
     body = {"to_status": to, "note": note}
     return Case(f"move: {name}", f"{ROOT}{id}/transition/", method="POST", expect=expect, who=who, body=body, **how)
 
 
 CASES += [
-    move("submitted by the owner", "submitted", check=lambda body: body["due_date"] and body["submitted_at"]),
+    move(
+        "submitted by the owner",
+        "submitted",
+        check=lambda body: body["due_date"] and body["submitted_at"],
+        leaves={
+            f"UPDATE {OPENINGS}": 2,
+            "INSERT oe_integrations_delivery": 1,
+            "UPDATE oe_integrations_delivery": 1,
+        },
+    ),
     move("withdrawn", "withdrawn", note="Not \u00fc", check=lambda body: body["history"][-1]["note"] == "Not \u00fc"),
     move("submitted without a size", "submitted", DRAFT, 0, "ann"),
     move("back to draft", "draft", SENT, who="ann", check=lambda body: body["revision"] == 2),
@@ -363,7 +378,7 @@ CASES += [
     opened("", EVERY_FIELD),
     opened(": least", NEW_OPENING),
     opened(": nulls", NEW_OPENING | {"description": None, "shape": None, "width_mm": None}),
-    opened(": at once", NEW_OPENING, together=2, by="python"),
+    opened(": at once", NEW_OPENING, together=2),
     opened(": pinned on a sheet", NEW_OPENING | {"document_id": "d-1"}, by="python"),
     opened(": no title", {"project_id": "{shared}"}, 422, by="python"),
     opened(": a title too long", NEW_OPENING | {"title": "x" * 501}, 422, by="python"),
