@@ -75,13 +75,24 @@ struct Category {
 /// `as_decimal`: nothing for what is no finite number.
 fn number(value: &Value) -> Result<Option<Num>, Stop> {
     match value {
-        Value::String(text) => Num::read(text),
+        Value::String(text) => Num::read(whole(text).as_deref().unwrap_or(text)),
         Value::Number(number) => match number.as_f64().filter(|_| number.is_f64()) {
             Some(fraction) => Num::of_float(fraction).map(Some),
             None => Num::read(&number.to_string()),
         },
         _ => Ok(None),
     }
+}
+
+/// "1.5e3" as "1500", which is how the sum is written. Any other text is none of this one's.
+fn whole(text: &str) -> Option<String> {
+    let (number, exponent) = text.trim().split_once(['e', 'E'])?;
+    let exponent = exponent.parse::<usize>().ok().filter(|exponent| *exponent <= 20)?;
+    let (digits, decimals) = number.split_once('.').unwrap_or((number, ""));
+    let bare = digits.strip_prefix(['-', '+']).unwrap_or(digits);
+    let are = |part: &str| part.bytes().all(|b| b.is_ascii_digit());
+    (!bare.is_empty() && are(bare) && are(decimals) && decimals.len() <= exponent)
+        .then(|| format!("{digits}{decimals}{}", "0".repeat(exponent - decimals.len())))
 }
 
 fn add(found: &mut BTreeMap<String, Category>, element: Element) -> Result<(), Stop> {

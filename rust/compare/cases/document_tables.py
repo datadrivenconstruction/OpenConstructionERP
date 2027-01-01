@@ -13,17 +13,17 @@ TABLES = ["oe_document_tables_mapping", "oe_document_tables_set", "oe_bim_elemen
 API = "/api/v1/document-tables/mappings/"
 ID = "7c2e0000-0000-4000-8022-{:012d}"
 WRITTEN = "d0c70000-0000-4000-8000-0000000000{:02}"
-MINE, THEIRS, UNKNOWN = (WRITTEN.format(i) for i in (1, 2, 99))
+MINE, THEIRS, SHARED, UNKNOWN = (WRITTEN.format(i) for i in (1, 2, 3, 99))
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 ROOT = "/api/v1/document-tables/"
 SET = ID.format(20)
 #: The model and the document that the sets below name.
-MODEL, THEIR_MODEL, PLAN = ID.format(40), ID.format(41), ID.format(50)
+MODEL, THEIR_MODEL, SHARED_MODEL, PLAN = ID.format(40), ID.format(41), ID.format(42), ID.format(50)
 BASE = {
     ROOT + "sets/{set_id}": ROOT + "sets/{table_set}",
     ROOT + "sets/{set_id}/validation/": ROOT + "sets/{table_set}/validation/",
 }
-BODY = {ROOT + "bim-schedules/": {"project_id": "{mine}", "model_id": MODEL}}
+BODY = {ROOT + "bim-schedules/": {"project_id": "{shared}", "model_id": SHARED_MODEL}}
 
 
 def table(index: int, title: str = "", rows: tuple = (), **more: object) -> dict:
@@ -69,6 +69,10 @@ async def seed(world: World) -> None:
             MAPPING, id=id, project_id=world.projects[project], name="Usual", target="boq",
             column_map='{"ordinal": "Pos", "description": "Text"}', created_by=world.people["ann"],
         )  # fmt: skip
+    await world.add(
+        MAPPING, id=SHARED, created_at=START + timedelta(days=1), updated_at=START, project_id=world.projects["shared"],
+        name="Usual", target="requirements", column_map='{"entity": "Pos"}', created_by=world.people["ann"],
+    )  # fmt: skip
     for n, project, tables, current, more in (
         (20, "shared", [GOOD, POOR, BARE, LONG], [], {"source_id": "plan-1", "info": '{"pages": 3, "a": null}'}),
         (21, "shared", [GOOD], [], {"source_id": "plan-1", "decimal_hint": ","}),
@@ -122,6 +126,20 @@ async def seed(world: World) -> None:
         )
 
 
+async def arrive(world: World) -> None:
+    """A model of the shared project, whose models other modules list as well."""
+    await world.fill("oe_bim_model", id=SHARED_MODEL, project_id=world.projects["shared"], name="Modell Ü shared")
+    await world.fill(
+        "oe_bim_element", model_id=SHARED_MODEL, stable_id="tables-shared", element_type="Slabs", name="S 2",
+        quantities='{"Area": 8}',
+    )  # fmt: skip
+
+
+async def leave(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_bim_element WHERE model_id = $1", SHARED_MODEL)
+    await world.db.execute("DELETE FROM oe_bim_model WHERE id = $1", SHARED_MODEL)
+
+
 def of(project: str, rest: str = "") -> str:
     return f"{API}?project_id={{{project}}}{rest}"
 
@@ -153,7 +171,7 @@ def whole_model(body: dict) -> bool:
 
 
 CASES = [
-    Case("mappings", of("shared"), check=lambda body: body["total"] == 3),
+    Case("mappings", of("shared"), check=lambda body: body["total"] == 4),
     Case("mappings of one target", of("shared", "&target=boq"), check=lambda body: body["total"] == 2),
     Case("mappings page", of("shared", "&offset=1&limit=1")),
     Case("mappings past the end", of("shared", "&offset=9"), who="viewer"),
@@ -236,7 +254,7 @@ LARGE = [of("mine")]
 
 ONE = API + "{template_id}"
 NEW = {"project_id": "{project_id}", "name": "New", "target": "boq", "column_map": {"quantity": "Menge"}}
-BASE |= {"DELETE " + ONE: API + MINE}
+BASE |= {"DELETE " + ONE: API + SHARED}
 BODY |= {"POST " + API: NEW}
 
 
@@ -246,7 +264,7 @@ def save(name: str, body: dict[str, Any], expect: int = 201, **how: Any) -> Case
     return Case(name, API, method="POST", body={**NEW, "project_id": "{mine}", **body}, expect=expect, **how)
 
 
-def delete(name: str, id: str = MINE, expect: int = 204, who: str = "manager", **how: Any) -> Case:
+def delete(name: str, id: str = SHARED, expect: int = 204, who: str = "manager", **how: Any) -> Case:
     if expect not in (204, 0):
         how.setdefault("leaves", {})
     return Case(name, API + id, method="DELETE", expect=expect, who=who, **how)
