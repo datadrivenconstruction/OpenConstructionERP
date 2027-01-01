@@ -225,7 +225,7 @@ def program_writes() -> list[Case]:
     return [
         new("", least),
         new(": every field", every),
-        new(": twice", least, again=201),
+        new(": twice", least, again=409),
         new(": no sign-in", least, 401, who=None),
         new(": a viewer", least, 403, by="python", who="viewer"),
         new(": no name", {"currency": "EUR"}, 422, by="python"),
@@ -329,7 +329,8 @@ def record_writes() -> list[Case]:
     item = REQUIREMENTS + ITEM_LOOSE + "/"
 
     def document(name: str, path: str, body: dict, expect: int = 201, **how) -> Case:  # noqa: ANN003
-        return write("POST", "new document" + name, path, body, expect, made if expect == 201 else None, **how)
+        leaves = how.pop("leaves", made if expect == 201 else None)
+        return write("POST", "new document" + name, path, body, expect, leaves, **how)
 
     def drop(name: str, row: str, expect: int = 204, **how) -> Case:  # noqa: ANN003
         how.setdefault("who", "manager")
@@ -339,8 +340,8 @@ def record_writes() -> list[Case]:
     return [
         document("", loose, least),
         document(": every field", loose, every),
-        document(": twice", loose, least, again=201),
-        document(": at once", loose, least, together=2, statuses=(201,)),
+        document(": twice", loose, least, again=201, leaves={"INSERT " + DOCUMENT: 2}),
+        document(": at once", loose, least, together=2, statuses=(201,), leaves={"INSERT " + DOCUMENT: 2}),
         document(": no kind", loose, {}, 422, by="python"),
         document(": an offer of another pursuit", loose, {**least, "offer_id": OFFER_FOREIGN}, 404, by="python"),
         document(": a viewer", loose, least, 403, by="python", who="viewer"),
@@ -609,6 +610,12 @@ def write(method: str, name: str, path: str, body: object = None, expect: int = 
     return Case(name, path, method=method, body=body, expect=expect, **how)
 
 
+async def not_approved(world: World) -> None:
+    await world.db.execute(
+        f"UPDATE {PURSUIT} SET estimating_approved_at = NULL, estimating_approved_by = NULL WHERE id = $1", LOOSE
+    )
+
+
 def refused(method: str, name: str, path: str, body: object, expect: int, **how: Any) -> Case:
     return write(method, name, path, body, expect, **({"by": "python"} | how))
 
@@ -635,11 +642,20 @@ CASES += [
         422,
     ),
     refused("POST", "new pursuit as viewer", ROOT, {"title": "N"}, 403, who="viewer"),
-    write("POST", "approve the estimate work", APPROVE, leaves={f"INSERT {EVENT}": 1} | TOUCHED),
-    write("POST", "approve twice", APPROVE, again=200, leaves={f"INSERT {EVENT}": 1} | TOUCHED),
-    write("POST", "approve at once", APPROVE, together=3, leaves={f"INSERT {EVENT}": 1} | TOUCHED),
+    write("POST", "approve what is approved", APPROVE, leaves=TOUCHED),
+    write("POST", "approve the estimate work", APPROVE, before=not_approved, leaves={f"INSERT {EVENT}": 1} | TOUCHED),
+    write("POST", "approve twice", APPROVE, before=not_approved, again=200, leaves={f"INSERT {EVENT}": 1} | TOUCHED),
+    write("POST", "approve at once", APPROVE, before=not_approved, together=3, leaves={f"INSERT {EVENT}": 1} | TOUCHED),
     refused("POST", "approve as viewer", APPROVE, None, 403, who="viewer"),
-    refused("POST", "approve a foreign pursuit", f"{ROOT}{FOREIGN}/approve-estimating/", None, 404, who="stranger"),
+    refused(
+        "POST",
+        "approve a foreign pursuit",
+        f"{ROOT}{FOREIGN}/approve-estimating/",
+        None,
+        404,
+        who="stranger",
+        by="rust",
+    ),
     refused("POST", "approve no pursuit", f"{ROOT}{UNKNOWN}/approve-estimating/", None, 404),
     write(
         "PUT",
@@ -700,6 +716,7 @@ CASES += [
         {"status": "ready"},
         404,
         who="stranger",
+        by="rust",
     ),
     refused("PATCH", "change no item", f"{ROOT}requirements/{UNKNOWN}/", {"status": "ready"}, 404),
     write(
@@ -728,7 +745,7 @@ _BENCH = ROOT + "rate-benchmarks/?currency=eur&unit=m2"
 CASES += [
     Case("estimate with its lines", ESTIMATES + EST_OPEN + "/"),
     Case("estimate without lines", ESTIMATES + EST_FOREIGN + "/", who="admin"),
-    Case("estimate of somebody else's", ESTIMATES + EST_FOREIGN + "/", who="stranger", expect=404, by="python"),
+    Case("estimate of somebody else's", ESTIMATES + EST_FOREIGN + "/", who="stranger", expect=404),
     Case("no estimate", ESTIMATES + UNKNOWN + "/", expect=404, by="python"),
     Case("estimates of a pursuit", f"{ROOT}{LOOSE}/estimates/", check=lambda body: body["total"] == 2),
     Case("estimates, the second page", f"{ROOT}{LOOSE}/estimates/?limit=1&offset=1"),
@@ -749,7 +766,7 @@ CASES += [
 
 # A create answers its objects as they were written, not in the order jsonb keeps.
 CASES += [
-    as_sent(CASES, "new pursuit", "sources"),
+    as_sent(CASES, "new pursuit with a bond share", "sources"),
 ]
 
 

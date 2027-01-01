@@ -161,8 +161,9 @@ fn currency(value: &Value) -> Option<String> {
 
 /// Money of a `NUMERIC(18, 4)` column: not negative and never rounded.
 fn money(value: &Value) -> Option<Num> {
-    amount(value).filter(|number| !number.is_negative() && number.places() <= 4)?;
-    decimal(18, 4)(value)
+    let number = amount(value).filter(|number| !number.is_negative())?;
+    // Zeros after the fourth place are no digits too many.
+    (decimal(18, 4)(value)?.compare(number).ok()? == Ordering::Equal).then_some(number)
 }
 
 /// `date.today()` in UTC and whether `on` lies after the day it is in the furthest time zone.
