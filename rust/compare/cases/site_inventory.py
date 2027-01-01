@@ -128,7 +128,7 @@ def of(tail: str) -> str:
 EMPTY = [Case("no items yet", ROOT + "{shared}/items", check=lambda body: body == [])]
 CASES = [
     Case("items", of("items"), check=lambda body: len(body) == 3),
-    Case("locations", of("locations"), check=lambda body: len(body) == 2),
+    Case("locations", of("locations"), check=lambda body: len(body) == 3),
     Case("movements", of("movements"), check=lambda body: len(body) == 4),
     Case("movements of an item", of("movements?item_id={stock_item}"), check=lambda body: len(body) == 2),
     Case("movements of a place", of("movements?location_id={stock_bay}"), check=lambda body: len(body) == 2),
@@ -173,8 +173,8 @@ ONE_THING = ROOT + "{}/items/{}"
 FREE, FAR_PLACE, FREE_THING, FAR_THING = (f"51000000-0000-4000-8000-{n:012d}" for n in range(1, 5))
 BODY = {"POST " + PLACES.format("{project_id}"): {"name": "Lager"}}
 BASE = {
-    "DELETE " + ONE_PLACE.format("{project_id}", "{location_id}"): ONE_PLACE.format("{own}", FREE),
-    "DELETE " + ONE_THING.format("{project_id}", "{item_id}"): ONE_THING.format("{own}", FREE_THING),
+    "DELETE " + ONE_PLACE.format("{project_id}", "{location_id}"): ONE_PLACE.format("{shared}", "{location_id_shared}"),
+    "DELETE " + ONE_THING.format("{project_id}", "{item_id}"): ONE_THING.format("{shared}", "{item_id_shared}"),
 }
 
 rows_first = seed
@@ -188,6 +188,11 @@ async def seed(world: World) -> None:  # noqa: F811
         await world.add(
             THING, id=thing, project_id=owner, name="frei", unit="kg", currency="EUR", is_active=True, metadata="{}"
         )
+    spare = await world.add(
+        PLACE, project_id=world.projects["shared"], name="frei", is_active=True, created_at=at(3), metadata="{}"
+    )
+    await world.spread(PLACE, "location_id", spare)
+    await world.spread(THING, "item_id", world.objects["stock_free"])
 
 
 def make(name: str, body: dict, expect: int = 201, project: str = "shared", **how: Any) -> Case:
@@ -294,7 +299,7 @@ CASES += [
 LEDGER = ROOT + "{}/movements"
 BODY |= {
     "POST /api/v1/site-inventory/projects/{project_id}/movements": {
-        "item_id": "{stock_free}",
+        "item_id": "{item_id}",
         "movement_type": "INBOUND",
         "quantity": "1",
     },
