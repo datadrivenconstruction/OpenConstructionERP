@@ -341,10 +341,9 @@ async fn template(ctx: Ctx, _: Principal) -> Outcome {
 async fn versions(ctx: Ctx, _: Principal) -> Outcome {
     let code = ctx.word("template_code")?;
     let rows: Vec<Row> = all(&ctx, VERSIONS, code).await?;
-    if rows.is_empty()
-        && let Some(form) = builtins(&ctx)?.iter().find(|form| form.code == code)
-    {
-        return Reply::json(&[Template::shipped(form, None)?]);
+    // Python asks the form for a clause count it does not carry and answers 500.
+    if rows.is_empty() && builtins(&ctx)?.iter().any(|form| form.code == code) {
+        return Err(Stop::Forward("the versions of a shipped form"));
     }
     Reply::json(&rows.into_iter().map(|row| Template::stored(row, None)).collect::<Result<Vec<_>, _>>()?)
 }

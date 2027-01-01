@@ -202,6 +202,12 @@ fn held(text: &str) -> Result<Num, Stop> {
     Num::read(text)?.ok_or(Stop::Forward("a stored amount that is no number"))
 }
 
+/// `Decimal(str(value or 0))`: a zero of any scale is written as "0".
+fn bare(text: &str) -> Result<Num, Stop> {
+    let value = held(text)?;
+    Ok(if value.is_zero() { Num::ZERO } else { value })
+}
+
 fn sum_up(sum: &mut Option<Num>, value: Num) -> Result<(), Stop> {
     *sum = Some(sum.unwrap_or(Num::ZERO).plus(value)?);
     Ok(())
@@ -258,7 +264,7 @@ async fn status(ctx: Ctx, user: Principal) -> Outcome {
     let mut sums: HashMap<&str, Sums> = lines.iter().map(|line| (line.0.as_str(), Sums::default())).collect();
     for row in &billed {
         let Some(sum) = sums.get_mut(row.line.as_str()) else { continue };
-        let value = held(&row.value)?;
+        let value = bare(&row.value)?;
         let status = row.status.as_str();
         let certified = matches!(status, "approved" | "certified" | "paid");
         if certified || status == "submitted" {
@@ -289,7 +295,7 @@ async fn status(ctx: Ctx, user: Principal) -> Outcome {
     };
     for (line, quantity, unit_rate) in &lines {
         let sum = sums.get(line.as_str()).cloned().unwrap_or_default();
-        let scheduled = held(quantity)?.times(held(unit_rate)?)?;
+        let scheduled = bare(quantity)?.times(bare(unit_rate)?)?;
         let billed = sum.billed.unwrap_or(Num::ZERO);
         let earned = sum.earned.unwrap_or(Num::ZERO);
         let paid = sum.paid.unwrap_or(Num::ZERO);

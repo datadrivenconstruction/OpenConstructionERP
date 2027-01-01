@@ -315,11 +315,14 @@ fn whole_of(position: &str, total: Num) -> Source {
     }
 }
 
-const CONTRACT: &str = "SELECT project_id, status, total_value, currency FROM oe_contracts_contract WHERE id = $1";
-const LINES: &str = "SELECT id, parent_line_id, code, description, scope_section, total_value, \
-    metadata::text AS metadata FROM oe_contracts_contract_line WHERE contract_id = $1 ORDER BY order_index, code";
-const STORED: &str = "SELECT contract_line_id, boq_position_id, basis, share_percent, amount, source_total, \
-    source_ordinal FROM oe_contracts_sov_allocation WHERE contract_id = $1 ORDER BY source_ordinal, boq_position_id";
+const CONTRACT: &str = "SELECT project_id, status, total_value::text AS total_value, currency \
+    FROM oe_contracts_contract WHERE id = $1";
+const LINES: &str = "SELECT id, parent_line_id, code, description, scope_section, \
+    total_value::text AS total_value, metadata::text AS metadata \
+    FROM oe_contracts_contract_line WHERE contract_id = $1 ORDER BY order_index, code";
+const STORED: &str = "SELECT contract_line_id, boq_position_id, basis, share_percent::text AS share_percent, \
+    amount::text AS amount, source_total::text AS source_total, source_ordinal \
+    FROM oe_contracts_sov_allocation WHERE contract_id = $1 ORDER BY source_ordinal, boq_position_id";
 const BILLED: &str = "SELECT DISTINCT l.contract_line_id, c.claim_number FROM oe_contracts_progress_claim_line l \
     JOIN oe_contracts_progress_claim c ON c.id = l.progress_claim_id WHERE l.contract_line_id = ANY($1)";
 const BILLS_OF: &str = "SELECT boq_id FROM oe_boq_position WHERE id = ANY($1)";

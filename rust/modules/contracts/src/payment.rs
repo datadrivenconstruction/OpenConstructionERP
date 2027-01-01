@@ -149,6 +149,10 @@ async fn contract_terms(change: &mut Change, milestone: &str) -> Result<i64, Sto
     let terms: Value = terms.and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default();
     match terms.get("payment_terms").and_then(|block| block.get("payment_period_days")) {
         None | Some(Value::Null) => Ok(0),
+        Some(Value::String(text)) if text.is_empty() => Ok(0),
+        Some(Value::String(text)) if crate::plan::digits(text) => {
+            text.parse().map_err(|_| Stop::Forward("payment days that are no plain number"))
+        }
         Some(days) => days
             .as_i64()
             .filter(|days| days.abs() <= 100_000)
