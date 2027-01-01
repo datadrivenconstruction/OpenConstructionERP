@@ -1,6 +1,7 @@
 """Subcontractors: the generated rows and cases, and what hangs on the agreements of three projects."""
 
 import json
+import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -2896,12 +2897,15 @@ async def insured(world: World, today: date, at: datetime) -> None:
         accrued_amount=Decimal("50.00"),
         released_amount=Decimal("10.00"),
     )
-    await world.db.execute("DELETE FROM oe_geo_hub_anchor WHERE project_id = $1", world.projects["company"])
-    await world.fill(
-        "oe_geo_hub_anchor",
-        project_id=world.projects["company"],
-        lat=Decimal("48.1374300"),
-        lon=Decimal("11.5754900"),
+    # A project has one place. One of the geo_hub cases keeps its id, which those cases ask for.
+    await world.db.execute(
+        "INSERT INTO oe_geo_hub_anchor (id, created_at, updated_at, project_id, lat, lon, alt, epsg_code, metadata) "
+        "VALUES ($1, now(), now(), $2, $3, $4, 0, 4326, '{}') "
+        "ON CONFLICT (project_id) DO UPDATE SET lat = excluded.lat, lon = excluded.lon",
+        str(uuid.uuid4()),
+        world.projects["company"],
+        Decimal("48.1374300"),
+        Decimal("11.5754900"),
     )
     for holder, lat, lon in ((lapsed, "48.2000000", "11.6000000"), (sound, "50.9375300", "6.9602800")):
         await world.add(
