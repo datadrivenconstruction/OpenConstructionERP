@@ -131,7 +131,7 @@ async fn shipped_catalogue(ctx: Ctx, _: Principal) -> Outcome {
     if ctx.state.active_pack()?.is_some() {
         return Err(Stop::Forward("the active pack may bring catalogues of its own"));
     }
-    let first = catalogues::body(&ctx, KIND, ctx.id("catalogue_id")?, None)?.ok_or(UNSURE)?;
+    let first = catalogues::body(&ctx, KIND, ctx.word("catalogue_id")?, None)?.ok_or(UNSURE)?;
     let mut chain = vec![first.clone()];
     while let Some(parent) = chain.last().and_then(|body| body.get("extends")?.as_str()) {
         if chain.iter().any(|body| body.get("id").and_then(Value::as_str) == Some(parent)) {

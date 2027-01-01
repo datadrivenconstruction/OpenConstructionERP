@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import Any
 
 import catalogues
-from kit import Case, World
+from kit import Case, Reader, World
 
 TABLES = [
     "oe_permits_condition_discharge",
@@ -24,6 +24,11 @@ TABLES = [
 CHANGES = "/api/v1/permits/catalogues/{}/diff"
 OWN = "9e4a0000-0000-4000-8099-00000000000{}"
 BASE = {"/api/v1/permits/catalogues/{catalogue_id}/diff": CHANGES.format(OWN.format(1)) + "?from=1&to=2"}
+#: A catalogue belongs to its author.
+READERS = dict.fromkeys(
+    ("/api/v1/permits/catalogues/{catalogue_id}", "/api/v1/permits/catalogues/{catalogue_id}/diff"),
+    Reader(("ann",), refused=404, admin=False, by="rust"),
+)
 API = "/api/v1/permits/projects/"
 SHARED = API + "{shared}/"
 MINE = API + "{mine}/"
