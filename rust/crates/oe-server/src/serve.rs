@@ -687,7 +687,8 @@ fn in_memory(reply: Reply, gzip: bool) -> (StatusCode, bool, Out) {
     for (name, value) in reply.headers {
         own.append(name, value);
     }
-    let (body, packed) = respond::pack(reply.body, gzip);
+    let worth = reply.typed || own.get(header::CONTENT_TYPE).is_some_and(|kind| files::compressible(kind.as_bytes()));
+    let (body, packed) = respond::pack(reply.body, gzip && worth);
     (reply.status, reply.typed, Out { own, body, packed, stream: None })
 }
 
@@ -705,6 +706,20 @@ fn download(sent: files::Sent, gzip: bool) -> (StatusCode, bool, Out) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn compresses_the_content_types_python_compresses() {
+        let packed = |kind: Option<&'static str>| {
+            let headers = kind.map(|kind| (header::CONTENT_TYPE, HeaderValue::from_static(kind)));
+            let typed = headers.is_none();
+            let reply =
+                Reply { status: StatusCode::OK, body: vec![b' '; 2000], typed, headers: Vec::from_iter(headers) };
+            in_memory(reply, true).2.packed
+        };
+        assert!(packed(None));
+        assert!(packed(Some("text/csv; charset=utf-8")));
+        assert!(!packed(Some("application/sarif+json")));
+    }
 
     #[test]
     fn leaves_unusual_requests_to_python() {

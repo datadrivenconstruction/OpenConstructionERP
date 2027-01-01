@@ -273,9 +273,12 @@ pub struct Sent {
     pub compresses: bool,
 }
 
-const fn compressible(kind: &[u8]) -> bool {
+/// Whether Python compresses an answer of this content type.
+#[must_use]
+pub fn compressible(content_type: &[u8]) -> bool {
+    let kind = content_type.split(|byte| *byte == b';').next().unwrap_or_default().trim_ascii().to_ascii_lowercase();
     matches!(
-        kind,
+        kind.as_slice(),
         [b't', b'e', b'x', b't', b'/', ..]
             | b"application/json"
             | b"application/javascript"
@@ -330,8 +333,7 @@ impl Download {
         if kind.starts_with("text/") && !kind.to_ascii_lowercase().contains("charset=") {
             kind.push_str("; charset=utf-8");
         }
-        let compresses =
-            compressible(kind.split(';').next().unwrap_or_default().trim().to_ascii_lowercase().as_bytes());
+        let compresses = compressible(kind.as_bytes());
         let mut headers = HeaderMap::new();
         headers.insert(header::CONTENT_TYPE, value(&kind)?);
         headers.extend(own);
