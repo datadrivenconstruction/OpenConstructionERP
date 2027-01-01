@@ -131,6 +131,9 @@ pub struct Stated {
     pub row_level_security: bool,
     pub demo_read_only: bool,
     pub trusted_proxies: String,
+    /// `demo_heavy_disabled()`: the public demo converts no models. Absent when it is not told.
+    #[serde(default)]
+    pub heavy_disabled: Option<bool>,
     /// Where files are, see [`crate::files`].
     #[serde(default)]
     pub storage: Option<Storage>,
@@ -202,6 +205,7 @@ impl Export {
                 row_level_security: false,
                 demo_read_only: false,
                 trusted_proxies: String::new(),
+                heavy_disabled: None,
                 storage: None,
             },
             registries: Some(registries),

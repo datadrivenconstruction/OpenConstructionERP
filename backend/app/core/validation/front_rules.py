@@ -61,6 +61,7 @@ SETS: dict[str, tuple[str, str] | list[tuple[str, str]]] = {
     "cutting": ("app.modules.cutting.validators", "RULES"),
     "bid_no_bid": ("app.modules.bid_no_bid.validators", "RULE_CLASSES"),
     "bar_bending_schedule": ("app.modules.rebar_schedule.bbs_validators", "RULE_CLASSES"),
+    "geo_hub_survey": ("app.modules.geo_hub.validators", "SURVEY_RULES"),
     "risk": ("app.modules.risk.validators", "RISK_RULES"),
     "rebar_member": ("app.modules.rebar_schedule.member_validators", "RULE_CLASSES"),
     "guarantees": ("app.modules.guarantees.validators", "RULE_CLASSES"),
