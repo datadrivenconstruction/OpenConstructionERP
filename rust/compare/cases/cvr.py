@@ -488,8 +488,8 @@ CASES += [
     patch_report("report change: at once", {"title": "y"}, together=3),
     finalize("finalize", "{cvr_draft}"),
     finalize("finalize: twice", "{cvr_draft}", again=400, leaves=_ANNOUNCED),
-    finalize("finalize: at once", "{cvr_draft}", together=3, statuses=(200, 400)),
-    finalize("finalize: a final one, German", "{cvr_full}", 400, headers=GERMAN),
+    finalize("finalize: at once", "{cvr_draft}", together=3, statuses=(200, 400), python_repeats=True),
+    finalize("finalize: a final one, German", "{cvr_full}", 400, who="manager", headers=GERMAN),
     finalize("finalize: unknown", UNKNOWN, 404, by="python"),
     finalize("finalize: by someone outside", "{cvr_draft}", 404, who="stranger"),
 ]

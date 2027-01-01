@@ -1671,7 +1671,7 @@ AROUND = [
     Case("plan against actual, before anything", f"{V2}schedules/{PLAN}/plan-actual?as_of_date=2026-01-01", who="lead"),
     Case("plan against actual, after all", f"{V2}schedules/{PLAN}/plan-actual?as_of_date=2027-01-01", who="lead"),
     Case("plan against actual today", f"{V2}schedules/{PLAN}/plan-actual", who="lead", by="python"),
-    Case("plan against actual on no day", f"{V2}schedules/{PLAN}/plan-actual?as_of_date=soon", expect=422, by="python"),
+    Case("plan against actual on no day", f"{V2}schedules/{PLAN}/plan-actual?as_of_date=soon", "lead", 422, by="python"),
     Case(
         "plan against actual with model links",
         f"{V2}schedules/{PLAN_LINKED}/plan-actual?as_of_date=2026-03-07",
@@ -1823,7 +1823,7 @@ CASES += [
 # The record of the first case is in a project only the lead may open.
 READERS |= dict.fromkeys(
     ("GET /api/v2/schedules/{schedule_id}/plan-actual",),
-    Reader(("lead",), refused=404, by="rust"),
+    Reader(("lead", "ben"), refused=404, by="rust"),
 )
 
 # Without a day the answer is that of today, which Python words.

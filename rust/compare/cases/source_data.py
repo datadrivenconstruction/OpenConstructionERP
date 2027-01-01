@@ -62,7 +62,9 @@ async def seed(world: World) -> None:
     world.objects["document_id_shared"] = await document(
         world, shared, 5, "Grundbuch", "verified", doc_type="title_deed"
     )
-    world.objects["source_doc_old"] = await document(world, shared, 6, "Alt", "superseded", superseded_by_id=first, valid_until=today)
+    world.objects["source_doc_old"] = await document(
+        world, shared, 6, "Alt", "superseded", superseded_by_id=first, valid_until=today
+    )
     for order, (label, required, status, kind) in enumerate(
         [
             ("Permit", True, "satisfied", "permit"),
@@ -241,7 +243,10 @@ CASES = [
 PAPER_LIST = ROOT + "/documents"
 VERIFY = PAPER + "/verify"
 NEW_PAPER = {"project_id": "{shared}", "name": "Baugrund 2", "doc_type": "geotech"}
-BODY |= {f"POST {PAPER_LIST}": {"project_id": "{project_id}", "name": "Plan", "doc_type": "survey"}, f"PATCH {PAPER}": {}}
+BODY |= {
+    f"POST {PAPER_LIST}": {"project_id": "{project_id}", "name": "Plan", "doc_type": "survey"},
+    f"PATCH {PAPER}": {},
+}
 RECORDS |= {f"PATCH {PAPER}": True, VERIFY: True}
 _PAPER_NEW = {f"INSERT {PAPERS}": 1}
 _PAPER_CHANGED = {f"UPDATE {PAPERS}": 1}
@@ -300,13 +305,13 @@ CASES += [
     amend("days that end before they begin", {"valid_until": "2000-01-01"}, 400, of="{source_doc}"),
     amend("a superseded one revived", {"status": "received"}, 400, of="{source_doc_old}"),
     amend("a document changed by a viewer", {}, 403, who="viewer", by="python"),
-    amend("an unknown document changed", {}, 404, of=NOBODY, by="python"),
+    amend("an unknown document changed", {}, 404, of=NOBODY),
     amend("a document of someone else changed", {}, 404, of="{document_id_foreign}", who="stranger"),
     amend("a document changed at once", {"name": "y"}, together=3),
     verify("a document verified"),
     verify("a run out document verified", of="{source_doc}"),
     verify("a superseded document verified", 400, of="{source_doc_old}"),
     verify("a superseded document verified, German", 400, of="{source_doc_old}", headers={"Accept-Language": "de"}),
-    verify("an unknown document verified", 404, of=NOBODY, by="python"),
+    verify("an unknown document verified", 404, of=NOBODY),
     verify("a document verified twice", again=200, leaves=_PAPER_CHANGED),
 ]

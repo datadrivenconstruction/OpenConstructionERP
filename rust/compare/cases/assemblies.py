@@ -21,7 +21,10 @@ UNKNOWN = ID.format(999)
 
 ONE = ROOT + "{}"
 #: The record of the general cases is ann's; anyone else but an administrator is told it is not there.
-READERS = {"/api/v1/assemblies/{assembly_id}": Reader(("ann",), refused=404)}
+READERS = {
+    "/api/v1/assemblies/{assembly_id}": Reader(("ann",), refused=404),
+    "POST /api/v1/assemblies/{assembly_id}/reorder-components/": Reader(("ann", "viewer"), refused=404),
+}
 
 
 async def seed(world: World) -> None:
@@ -348,7 +351,7 @@ CASES += [
     add("a tax rate that is none", {"tax_rate": "101"}, 422),
     add("a cost item that is none", {"cost_item_id": UNKNOWN}, 0, by="python", leaves=None),
     add("by an outsider", {}, 404, who="ben"),
-    add("four at once", {"unit_cost": 1}, together=4, leaves=None),
+    add("four at once", {"unit_cost": 1}, alone=(201,) * 4, leaves={f"INSERT {PARTS}": 4, f"UPDATE {ASSEMBLY}": 1}),
     part("the quantity", {"quantity": 4}, check=lambda body: body["total"] == "42.00000"),
     part("all of it", {**PART, "unit_cost": "7.50", "sort_order": 1, "cost_item_id": None}),
     part("nulls", dict.fromkeys(["resource_type", "quantity_formula", "tax_code", "tax_rate", "cost_item_id"])),

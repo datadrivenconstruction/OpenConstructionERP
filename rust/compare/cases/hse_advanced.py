@@ -967,7 +967,7 @@ WRITES_OF_PROJECTS = [
     edit("an analysis, a null state", ANALYSIS_AT, JSA, {"status": None}, 0, by="python"),
     *refusals("an analysis", ANALYSES, "draft", JSA, {"location": "x"}),
     dropped("an analysis", ANALYSIS_AT, JSA, changed(PTW)),
-    dropped("an analysis, twice", ANALYSIS_AT, JSA, again=404),
+    dropped("an analysis, twice", ANALYSIS_AT, JSA, changed(PTW), again=404),
     delete("an approved analysis", ANALYSES + "{jsa_shared}", JSA, 409),
     delete("an archived analysis", ANALYSES + "{kept_shared}", JSA, 409),
     noted(

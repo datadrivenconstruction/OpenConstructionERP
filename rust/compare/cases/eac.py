@@ -526,7 +526,9 @@ CASES += [
         check=lambda body: body["version"] == 2,
     ),
     write("PUT", "rule, nothing sent", ONE_RULE, {}, 200, RENAMED),
-    write("PUT", "rule, the same values", ONE_RULE, {"name": "Regel 1", "formula": None, "is_active": True}, 200),
+    write(
+        "PUT", "rule, the same values", ONE_RULE, {"name": "Regel 1", "formula": None, "is_active": True}, 200, RENAMED
+    ),
     write("PUT", "rule renamed twice", ONE_RULE, {"name": "Neu"}, 200, RENAMED, again=200),
     write("PUT", "rule renamed at once", ONE_RULE, {"name": "Neu"}, 200, RENAMED, together=3),
     write("PUT", "rule of someone else", ONE_RULE, {"name": "Neu"}, 404, who="stranger"),

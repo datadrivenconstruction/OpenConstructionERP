@@ -225,7 +225,7 @@ def agreed(body: Any) -> bool:
 def newest(body: Any) -> bool:
     return (
         list(body["by_status"].items()) == [("open", 1), ("exported", 2)]
-        and list(body["latest"]["flags"]) == ["b", "a"]
+        and body["latest"]["flags"] == {"b": True, "a": 1}
         and body["latest_totals_by_type"] == {"regular": "7.50"}
     )
 
@@ -375,6 +375,7 @@ def add(name: str, path: str, body: dict[str, Any], expect: int = 201, **how: An
 
 
 LINE = {"label": " Pension ", "value": "10"}
+FOUR = {"INSERT oe_payroll_deduction": 4, "UPDATE oe_payroll_entry": 1, "UPDATE oe_payroll_batch": 1}
 CASES += [
     add("on, fixed", on(DRAFT, PAID), LINE),
     add("on, a percentage of the gross", on(DRAFT, PAID), LINE | {"mode": "percentage", "value": "2.5"}),
@@ -391,7 +392,7 @@ CASES += [
     add("put on without the right", on(DRAFT, PAID), LINE, 403, who="ann"),
     add("put on from outside the project", on(DRAFT, PAID), LINE, 404, who="stranger"),
     add("put on twice", on(DRAFT, PAID), LINE, again=201),
-    add("put on four times at once", on(DRAFT, PAID), LINE, together=4),
+    add("put on four times at once", on(DRAFT, PAID), LINE, alone=(201,) * 4, leaves=FOUR),
 ]
 CASES += shipped.cases("/api/v1/payroll/rule-profiles/", who="manager")
 

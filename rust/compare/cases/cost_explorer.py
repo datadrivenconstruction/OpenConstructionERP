@@ -50,7 +50,8 @@ EMPTY = [
     Case("a region without an index", STATUS, before=with_item("COMPARE_B", indexed=False), by="python"),
     Case("nothing on file again", STATUS, before=clear, check=counts(0, 0)),
 ]
-CASES = [Case("no index", STATUS, check=lambda body: body["indexed_edges"] == 0)]
+#: The items of other modules are in the sum too, all of them without a region the index lacks.
+CASES = [Case("beside other modules", STATUS, check=lambda body: body["unindexed_regions"] == [])]
 
 
 PRICES = "/api/v1/cost-explorer/price-intelligence/"
@@ -231,7 +232,14 @@ def rate(new: str):  # noqa: ANN201
 
 
 CASES += [
-    ask("works that use two resources", USES, uses("W50-CEM", " W50-ST "), before=works, unordered=True, check=answers(5)),
+    ask(
+        "works that use two resources",
+        USES,
+        uses("W50-CEM", " W50-ST "),
+        before=works,
+        unordered=True,
+        check=answers(5),
+    ),
     ask("works of one region", USES, uses("W50-CEM", region="USA_USD"), check=answers(1)),
     ask("works of a source without any", USES, uses("W50-CEM", sources=["none"]), check=answers(0)),
     ask("works of a resource nobody uses", USES, uses("W50-NONE", region="x", sources=["cwicr"]), check=answers(0)),
@@ -242,7 +250,13 @@ CASES += [
     ask("works, a role without the permission", USES, uses("W50-CEM"), 403, who="nobody"),
     ask("one code across regions", COMPARE, {"code": "W50-A"}, check=lambda body: body["region_count"] == 3),
     ask("the code of a work", COMPARE, {"cost_item_id": WORK.format(0)}, check=lambda body: body["code"] == "W50-A"),
-    ask("a code twice in one region", COMPARE, {"code": "W50-B"}, unordered=True, check=lambda body: len(body["rows"]) == 2),
+    ask(
+        "a code twice in one region",
+        COMPARE,
+        {"code": "W50-B"},
+        unordered=True,
+        check=lambda body: len(body["rows"]) == 2,
+    ),
     ask("an unknown code", COMPARE, {"code": "W50-NONE"}, check=lambda body: body["rows"] == []),
     ask("an unknown work", COMPARE, {"cost_item_id": WORK.format(77)}, check=lambda body: body["code"] == ""),
     ask("a code of another's catalogue", COMPARE, {"code": "W50-C"}, check=lambda body: body["rows"] == []),

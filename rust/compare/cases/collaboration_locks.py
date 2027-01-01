@@ -87,7 +87,7 @@ def release(name: str, path: str, expect: int = 204, **how) -> Case:  # noqa: AN
 CASES += [
     release("released", ONE, leaves=None),
     release("released twice", ONE, again=204, leaves=None),
-    release("released at once", ONE, together=3, leaves=None),
+    release("released at once", ONE, together=3, python_repeats=True, leaves={"DELETE oe_collab_lock": 1}),
     release("an ended lock released", "/api/v1/collaboration-locks/{lock_ann_task}/", leaves=None),
     release("a lock of somebody else", "/api/v1/collaboration-locks/{lock_ben_document}/", 403),
     release(
@@ -97,5 +97,5 @@ CASES += [
         headers={"Accept-Language": "de"},
     ),
     release("an unknown lock", f"/api/v1/collaboration-locks/{NOBODY}/"),
-    release("released without a token", ONE, 401, who=None, by="python"),
+    release("released without a token", ONE, 401, who=None),
 ]

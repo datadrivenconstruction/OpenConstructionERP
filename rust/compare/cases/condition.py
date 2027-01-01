@@ -17,8 +17,12 @@ ACTION = "/api/v1/condition/actions/{action_id}"
 NEW = "/api/v1/condition/actions"
 RECORDS = {RATING: True, ACTION: True}
 MISSING = {f"PATCH {RATING}": "python"}
-BASE = {"DELETE /api/v1/condition/scales/{key}": "/api/v1/condition/scales/a_roof?project_id={shared}"}
+BASE = {
+    "DELETE /api/v1/condition/scales/{key}": "/api/v1/condition/scales/a_roof?project_id={shared}",
+    f"PATCH {RATING}": "/api/v1/condition/assessments/{assessment_id_shared}",
+}
 BODY = {
+    f"PATCH {RATING}": {"notes": "n"},
     f"POST {NEW}": {
         "project_id": "{project_id}",
         "element_name": "Dach",

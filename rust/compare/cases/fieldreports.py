@@ -490,6 +490,8 @@ async def arrive(world: World) -> None:
 
 
 async def leave(world: World) -> None:
+    number = "jsonb_set(workforce::jsonb, '{1,hours}', '3')::json"
+    await world.db.execute(f"UPDATE oe_fieldreports_report SET workforce = {number} WHERE id = $1", PLAIN_CREW)
     await world.db.execute("DELETE FROM oe_documents_document WHERE id = ANY($1)", [PLAN, PHOTO, ELSEWHERE])
 
 

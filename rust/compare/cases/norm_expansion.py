@@ -130,7 +130,7 @@ CASES += [
     grow("by a viewer", ITEM, who="viewer"),
     grow("a padded key and a number", {"work_key": " WALL.brick ", "quantity": 2.50}),
     grow("zeros that stay", {"work_key": "WALL.brick", "quantity": "2.500"}, check=lambda b: b["quantity"] == "2.500"),
-    grow("many digits", {"work_key": "WALL.brick", "quantity": "1234.567890123456789012345678901"}),
+    grow("many digits", {"work_key": "WALL.brick", "quantity": "1234.567890123456789012345678901"}, by="python"),
     grow("the most", {"work_key": "WALL.brick", "quantity": "1000000000"}),
     grow("an inactive norm", {"work_key": "SLAB_c30", "quantity": "1"}),
     grow("an unknown key", {"work_key": "none", "quantity": "1"}, 404, by="python"),

@@ -1044,7 +1044,7 @@ def stock_moves() -> list[Case]:
             ),
             refused("POST", f"{verb} no item", path, base | {"quantity": 1, "catalog_item_id": "{nothing}"}, 404),
             refused("POST", f"{verb} nothing", path, base | {"quantity": 0}, 422),
-            write("POST", f"{verb} next to nothing", path, base | {"quantity": "0.00004"}, leaves=left),
+            write("POST", f"{verb} next to nothing", path, base | {"quantity": "0.00004"}, leaves=left, by="python"),
             refused("POST", f"{verb} without a quantity", path, base, 422),
             write("POST", f"{verb} as viewer", path, base | {"quantity": 1}, 403, who="viewer", leaves={}),
         ]

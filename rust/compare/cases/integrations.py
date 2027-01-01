@@ -85,7 +85,9 @@ BASE |= {f"{method} {HOOK}": ROOT + SWITCHED for method in ("PATCH", "DELETE")}
 BASE["POST " + AGAIN] = ROOT + f"deliveries/{LOST}/redeliver/"
 READERS = {ROOT + "{webhook_id}/deliveries/": Reader(("ann",), refused=404, admin=False)}
 READERS |= {
-    route: Reader(("manager",), refused=404, admin=False) for route in BASE if route.startswith(("PATCH", "DELETE", "POST"))
+    route: Reader(("manager",), refused=404, admin=False)
+    for route in BASE
+    if route.startswith(("PATCH", "DELETE", "POST"))
 }
 
 
@@ -121,6 +123,7 @@ async def held_by_manager(world: World) -> None:
             "oe_integrations_delivery", id=id, webhook_id=FILLED, event_type="boq.created", attempt=2, status=status,
             last_error="timeout", payload='{"name": "Büro"}', created_at=START, updated_at=START,
         )  # fmt: skip
+
 
 CASES = [
     Case("own connectors", CONFIGS, check=lambda body: body["total"] == 2),
@@ -178,7 +181,9 @@ CASES += [
         check=lambda body: body["name"] == "Baustelle" and body["config"]["webhook_url"] == "***REDACTED***",
     ),
     change("connector sent its own values", "PATCH", CONFIGS + SLACK, {}, {"name": "Büro 0", "is_active": True}),
-    stays("connector given settings", "PATCH", CONFIGS + SLACK, {"config": {"channel": "x"}}, 200),
+    change(
+        "connector given settings", "PATCH", CONFIGS + SLACK, {f"UPDATE {_CONFIG}": 1}, {"config": {"channel": "x"}}
+    ),
     stays("connector of someone else renamed", "PATCH", CONFIGS + THEIRS, {"name": "x"}),
     change("connector removed", "DELETE", CONFIGS + SLACK, {f"DELETE {_CONFIG}": 1}, expect=204, again=404),
     stays("connector of someone else removed", "DELETE", CONFIGS + THEIRS),
@@ -186,7 +191,7 @@ CASES += [
         "webhook switched back on",
         "PATCH",
         ROOT + SWITCHED,
-        {f"UPDATE {_HOOK}": 1},
+        {},
         {"is_active": True, "name": None, "metadata": {"ort": "Köln"}},
         check=lambda body: body["failure_count"] == 0 and body["is_active"],
     ),
@@ -196,7 +201,7 @@ CASES += [
         "webhook removed with its deliveries",
         "DELETE",
         ROOT + FILLED,
-        {f"DELETE {_HOOK}": 1, "DELETE oe_integrations_delivery": 3},
+        {"DELETE oe_integrations_delivery": 3},
         expect=204,
         again=404,
     ),

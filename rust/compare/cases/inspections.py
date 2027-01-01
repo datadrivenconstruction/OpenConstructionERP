@@ -13,9 +13,7 @@ ID = "7c2e0000-0000-4000-8001-00000000000{}"
 FULL, NULLS, FOREIGN, ODD, PERSON, FIRM = (ID.format(i) for i in range(6))
 UNKNOWN = ID.format(9)
 BASE = {"DELETE /api/v1/inspections/{inspection_id}": LIST + NULLS}
-PENDING, STARTED, CALLED_OFF = (
-    f"7c2e0000-0000-4000-8001-{number:012d}" for number in (71, 72, 73)
-)
+PENDING, STARTED, CALLED_OFF = (f"7c2e0000-0000-4000-8001-{number:012d}" for number in (71, 72, 73))
 #: Older than the rest, so that they come last in the lists of the project.
 LONG_AGO = START - timedelta(days=90)
 PLACE = "7c2e1111-0000-4000-8000-000000000001"
@@ -96,9 +94,7 @@ async def seed(world: World) -> None:
         inspection_date="2026-06-01",
         status="completed",
         result="partial",
-        checklist_data=json.dumps(
-            [{"question": "Ü?", "passed": None, "value": 2.5}, {}]
-        ),
+        checklist_data=json.dumps([{"question": "Ü?", "passed": None, "value": 2.5}, {}]),
         created_by=world.people["ben"],
         location_anchor=json.dumps({"kind": "sheet", "x": 0.25, "page": 2}),
         metadata=json.dumps({"b": 1, "a": {"z": None, "share": 0.5}}),
@@ -118,9 +114,7 @@ async def seed(world: World) -> None:
     await inspection(4, inspector_id=UNKNOWN)
     await inspection(5, inspector_id="")
     await inspection(6, "foreign", id=FOREIGN)
-    failed = json.dumps(
-        [{"question": "Ü?", "response": "fail"}, {"question": "ok", "response": "yes"}]
-    )
+    failed = json.dumps([{"question": "Ü?", "response": "fail"}, {"question": "ok", "response": "yes"}])
     await inspection(7, id=PENDING, created_at=LONG_AGO, checklist_data=failed, version=3)
     await inspection(8, id=STARTED, created_at=LONG_AGO, status="in_progress", inspector_id=PERSON)
     await inspection(9, id=CALLED_OFF, created_at=LONG_AGO, status="cancelled")
@@ -146,10 +140,7 @@ async def seed(world: World) -> None:
 
 
 def titles(*wanted: str):  # noqa: ANN201
-    return lambda body: (
-        [item["title"] for item in body["items"]] == list(wanted)
-        and body["total"] == len(wanted)
-    )
+    return lambda body: [item["title"] for item in body["items"]] == list(wanted) and body["total"] == len(wanted)
 
 
 FIRST = "Bewehrung \u2013 Decke"
@@ -208,9 +199,7 @@ CASES = [
     Case(
         "one inspection",
         LIST + FULL,
-        check=lambda body: (
-            body["version"] == 7 and body["location_anchor"]["x"] == 0.25
-        ),
+        check=lambda body: body["version"] == 7 and body["location_anchor"]["x"] == 0.25,
     ),
     Case(
         "an inspection of nulls",
@@ -266,13 +255,17 @@ def told(times: int) -> dict[str, int]:
 
 
 #: A failed check also becomes an item of the punch list and a suggestion of one.
-TOLD = {"pass": told(1), "fail": {**told(2), "INSERT oe_punchlist_item": 1}}
+TOLD = {
+    "pass": {**told(1), "INSERT oe_activity_log": 1},
+    "fail": {**told(2), "INSERT oe_activity_log": 2, "INSERT oe_punchlist_item": 1},
+}
 
 
-def complete(
-    name: str, one: str, result: str | None = None, expect: int = 200, **how: Any
-) -> Case:
-    how.setdefault("leaves", {f"UPDATE {TABLES[0]}": 2, **TOLD["pass" if result in (None, "pass") else "fail"]} if expect == 200 else {})
+def complete(name: str, one: str, result: str | None = None, expect: int = 200, **how: Any) -> Case:
+    how.setdefault(
+        "leaves",
+        {f"UPDATE {TABLES[0]}": 2, **TOLD["pass" if result in (None, "pass") else "fail"]} if expect == 200 else {},
+    )
     body = {} if result is None else {"result": result}
     return Case(
         f"complete: {name}",
@@ -308,9 +301,7 @@ CASES += [
         LIST + FULL + "/merge-audit/",
         check=lambda body: body["total"] == 2,
     ),
-    Case(
-        "a page of what merges changed", LIST + FULL + "/merge-audit/?offset=1&limit=1"
-    ),
+    Case("a page of what merges changed", LIST + FULL + "/merge-audit/?offset=1&limit=1"),
     Case(
         "nothing was merged",
         LIST + NULLS + "/merge-audit/",

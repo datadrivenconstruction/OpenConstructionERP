@@ -30,7 +30,7 @@ PLACE = ROOT + "{document_id}/pages/{page}/pins"
 ONE = ROOT + "pins/{pin_id}"
 BASE = {"POST " + PLACE: f"{ROOT}{SHEET}/pages/2/pins", "DELETE " + ONE: f"{ROOT}pins/{MINE}"}
 # The sheet is in a project only ann may open. A viewer is refused before it is read.
-READERS = {"POST " + PLACE: Reader(("ann", "viewer"), refused=404, by="rust")}
+READERS = dict.fromkeys(("POST " + PLACE, "DELETE " + ONE), Reader(("ann", "viewer"), refused=404, by="rust"))
 BODY = {"POST " + PLACE: {"page": 2, "x": 0.25, "y": 1}}
 
 

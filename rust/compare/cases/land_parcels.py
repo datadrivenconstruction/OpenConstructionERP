@@ -181,7 +181,9 @@ CASES += [
     refused("POST", "new party without a name", of("parties"), {"kind": "person"}, 422),
     refused("POST", "new party of no kind", of("parties"), {"name": "x", "kind": "trust"}, 422),
     refused("POST", "new party as viewer", of("parties"), NEW_PARTY, 403, who="viewer"),
-    refused("POST", "new party from outside", of("parties", project="foreign"), NEW_PARTY, 404, who="stranger", by="rust"),
+    refused(
+        "POST", "new party from outside", of("parties", project="foreign"), NEW_PARTY, 404, who="stranger", by="rust"
+    ),
     write("PATCH", "change a party", party(1), {"name": "Berta", "note": "ß"}, leaves=logged(f"UPDATE {PARTY}")),
     write("PATCH", "a party left as it is", party(0), {"name": "Weiß"}, leaves=logged()),
     refused("PATCH", "change a party without a name", party(1), {"note": "x"}, 422),
@@ -225,11 +227,13 @@ CASES += [
         "tolerances at once",
         SETTINGS_OF,
         TOLERANCE,
-        together=3,
+        alone=(200, 200, 200),
         leaves={f"UPDATE {SETTINGS}": 1, f"INSERT {AUDIT}": 3, f"INSERT {ACTIVITY}": 3},
     ),
     refused("PUT", "too wide a gap", SETTINGS_OF, {"area_tolerance_pct": 1, "gap_tolerance_m": 11}, 422),
     refused("PUT", "half the tolerances", SETTINGS_OF, {"area_tolerance_pct": 1}, 422),
     refused("PUT", "tolerances as viewer", SETTINGS_OF, TOLERANCE, 403, who="viewer"),
-    refused("PUT", "tolerances from outside", of("settings", project="foreign"), TOLERANCE, 404, who="stranger", by="rust"),
+    refused(
+        "PUT", "tolerances from outside", of("settings", project="foreign"), TOLERANCE, 404, who="stranger", by="rust"
+    ),
 ]

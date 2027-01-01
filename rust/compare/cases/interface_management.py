@@ -98,7 +98,11 @@ async def seed(world: World) -> None:
     for key, project in (("other", "foreign"),):
         schedule = await world.fill("oe_schedule_schedule", project_id=world.projects[project], name=f"IF {key}")
         world.objects[f"activity_{key}"] = await world.fill(
-            "oe_schedule_activity", schedule_id=schedule, name=f"IF {key}", start_date="2026-05-01", end_date="2026-06-01"
+            "oe_schedule_activity",
+            schedule_id=schedule,
+            name=f"IF {key}",
+            start_date="2026-05-01",
+            end_date="2026-06-01",
         )
         world.objects[f"rfi_{key}"] = await world.fill(
             "oe_rfi_rfi",
@@ -206,9 +210,9 @@ CASES += [
 NEW_PATH = BASE_PATH.rstrip("/")
 AGREEABLE = BASE_PATH + OURS
 FRESH = {"reference": " IF-90 ", "title": " Neue Schnittstelle "}
-ROW = {f"INSERT {INTERFACE}": 1, f"INSERT {HISTORY}": 1}
+ROW = {f"INSERT {INTERFACE}": 1, f"INSERT {HISTORY}": 1, "INSERT oe_activity_log": 1}
 EDITED = {f"UPDATE {INTERFACE}": 1}
-MOVED = {f"UPDATE {INTERFACE}": 1, f"INSERT {HISTORY}": 1}
+MOVED = {f"UPDATE {INTERFACE}": 1, f"INSERT {HISTORY}": 1, "INSERT oe_activity_log": 1}
 EVERY = {
     "description": "d",
     "owner_party": " Rohbau ",
@@ -233,7 +237,9 @@ CASES += [
     write("POST", "interface, the least", NEW_PATH, 201, FRESH, leaves=ROW),
     write("POST", "interface, closed at once", NEW_PATH, 201, {**FRESH, "status": "closed"}, leaves=ROW),
     write("POST", "interface, a reference in use", NEW_PATH, 409, {**FRESH, "reference": "IF-1"}, by="python"),
-    write("POST", "interface, a foreign activity", NEW_PATH, 422, {**FRESH, "schedule_activity_id": "{activity_other}"}),
+    write(
+        "POST", "interface, a foreign activity", NEW_PATH, 422, {**FRESH, "schedule_activity_id": "{activity_other}"}
+    ),
     write("POST", "interface, a foreign request", NEW_PATH, 422, {**FRESH, "rfi_id": "{rfi_other}"}),
     write("POST", "interface, a pin", NEW_PATH, 0, {**FRESH, "location_anchor": {"z": 1, "a": 2}}, by="python"),
     write("POST", "interface, no title", NEW_PATH, 422, {"reference": "x"}, by="python"),
@@ -244,7 +250,9 @@ CASES += [
     write("PATCH", "interface, emptied", ONE, 200, {"description": None, "need_by_date": None}, leaves=EDITED),
     write("PATCH", "interface, unpinned", ONE, 200, {"location_anchor": None}, leaves=EDITED),
     write("PATCH", "interface, nothing", ONE, 200, {}),
-    write("PATCH", "interface, the same", ONE, 200, {"status": "identified", "reference": "IF-1", "status_comment": "x"}),
+    write(
+        "PATCH", "interface, the same", ONE, 200, {"status": "identified", "reference": "IF-1", "status_comment": "x"}
+    ),
     write("PATCH", "interface, agreed", ONE, 200, {"status": "agreed", "status_comment": " ok "}, leaves=MOVED),
     write("PATCH", "interface, on hold", ONE, 200, {"status": "on_hold", "title": "t"}, leaves=MOVED),
     write("PATCH", "interface, closed too early", ONE, 422, {"status": "closed"}),
@@ -258,7 +266,16 @@ CASES += [
     write("PATCH", "interface, unknown", BASE_PATH + UNKNOWN, 404, {"title": "t"}, by="python"),
     write("PATCH", "interface, a viewer", ONE, 403, {"title": "t"}, who="viewer"),
     write("PATCH", "interface, moved twice", ONE, 200, {"status": "open"}, again=200, leaves=MOVED),
-    write("PATCH", "interface, moved four at once", ONE, 200, {"status": "open"}, together=4, leaves=MOVED),
+    write(
+        "PATCH",
+        "interface, moved four at once",
+        ONE,
+        200,
+        {"status": "open"},
+        together=4,
+        python_repeats=True,
+        leaves=MOVED,
+    ),
 ]
 EMPTY = []
 LARGE = []

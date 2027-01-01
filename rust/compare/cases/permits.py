@@ -28,7 +28,7 @@ BASE = {"/api/v1/permits/catalogues/{catalogue_id}/diff": CHANGES.format(OWN.for
 READERS = dict.fromkeys(
     ("/api/v1/permits/catalogues/{catalogue_id}", "/api/v1/permits/catalogues/{catalogue_id}/diff"),
     Reader(("ann",), refused=404, admin=False, by="rust"),
-)
+) | {"PATCH /api/v1/permits/catalogues/{catalogue_id}": Reader((), refused=404, by="rust")}
 API = "/api/v1/permits/projects/"
 SHARED = API + "{shared}/"
 MINE = API + "{mine}/"
@@ -71,9 +71,7 @@ async def seed(world: World) -> None:
     ann, ben, manager = world.people["ann"], world.people["ben"], world.people["manager"]
     await catalogues.seed(world, "permit_type", OWN)
     sound = {"id": "d_sound", "version": 1, "labels": {"en": "Own"}}
-    await catalogues.add(
-        world, OWN.format(6), "ann", "permit_type", "d_sound", draft=sound, versions=(catalogues.OLD,)
-    )
+    await catalogues.add(world, OWN.format(6), "ann", "permit_type", "d_sound", draft=sound, versions=(catalogues.OLD,))
     written = {"id": "e_admin", "version": 1, "labels": {"en": "Admin"}}
     await catalogues.add(world, OWN.format(7), "admin", "permit_type", "e_admin", draft=written)
     await catalogues.add(world, OWN.format(8), "admin", "permit_type", "f_retired", draft=written, state="retired")

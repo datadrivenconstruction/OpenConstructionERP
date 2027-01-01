@@ -238,6 +238,10 @@ CASES += [
 ]
 
 
+async def leave(world: World) -> None:
+    await world.db.execute("UPDATE oe_project_catalogue_item SET unit = 'h' WHERE id = $1", MANUAL)
+
+
 async def without_a_unit(world: World) -> None:
     await world.db.execute("UPDATE oe_project_catalogue_item SET unit = '' WHERE id = $1", MANUAL)
 

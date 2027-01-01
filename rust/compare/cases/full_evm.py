@@ -98,8 +98,8 @@ READERS = dict.fromkeys(
     Reader(("ben",), refused=404),
 )
 
-#: The general cases snooze for the default, a day.
-SET_LATER = {"POST " + ROOT + "forecasts/{forecast_id}/snooze/": timedelta(days=1)}
+#: The first case snoozes for two days, and the general cases send its body.
+SET_LATER = {"POST " + ROOT + "forecasts/{forecast_id}/snooze/": timedelta(days=2)}
 
 EMPTY: list[Case] = []
 
@@ -109,7 +109,15 @@ CASES = [
     *alerts("acknowledge", None),
     write("POST", "acknowledged before", "forecasts/{seen_shared}/acknowledge/", 200),
     *alerts("snooze", {"hours": 48}),
-    write("POST", "snooze, the default", "forecasts/{seen_shared}/snooze/", 200, {}, leaves=CHANGED),
+    write(
+        "POST",
+        "snooze, the default",
+        "forecasts/{seen_shared}/snooze/",
+        200,
+        {},
+        leaves=CHANGED,
+        later=timedelta(days=1),
+    ),
     write("POST", "snooze, too long", "forecasts/{alert_shared}/snooze/", 422, {"hours": 8761}, by="python"),
     write("DELETE", "measure", "measures/{measure_shared}/", 204, leaves=GONE),
     write("DELETE", "measure by the owner", "measures/{measure_own}/", 204, who="lead", leaves=GONE),

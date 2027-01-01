@@ -772,7 +772,7 @@ CASES += [*account_writes(), *lead_writes(), *deal_writes(), *touch_writes(), *l
 FORECAST = VIEW + "forecasts/"
 SAMPLES = VIEW + "accounts/samples/"
 TOLD = "oe_integrations_delivery"
-WON = {"UPDATE oe_crm_opportunity": 1, f"INSERT {TOLD}": 1, f"UPDATE {TOLD}": 1}
+WON = {"UPDATE oe_crm_opportunity": 1, f"INSERT {TOLD}": 2, f"UPDATE {TOLD}": 2}
 
 
 def win(name: str, deal: str = "{crm_deal}", body: Any = None, **more: Any) -> Case:
@@ -799,7 +799,7 @@ CASES += [
         together=3,
         statuses=(200, 400),
         python_repeats=True,
-        leaves={"UPDATE oe_crm_opportunity": 1, f"INSERT {TOLD}": 1},
+        leaves={"UPDATE oe_crm_opportunity": 1, f"INSERT {TOLD}": 2},
     ),
     win("a won deal", "{deal_3}", expect=400),
     win("a lost deal", "{deal_7}", expect=400),

@@ -174,6 +174,7 @@ CASES = [
 # ── Writes, with the rules of the module ──
 
 ONE = ROOT + "{project_id}/back-charges/{back_charge_id}"
+BASE = {"PATCH " + ONE: ONE.format(project_id="{shared}", back_charge_id="{back_charge_id_shared}")}
 BODY = {
     "PATCH " + ONE: {"description": "Geändert"},
     "PUT " + ONE + "/apportionment": {"shares": [{"party": "Nord", "share_pct": "1"}]},

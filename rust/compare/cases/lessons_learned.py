@@ -40,7 +40,7 @@ async def seed(world: World) -> None:
         world.objects[f"draft_{project}"] = ID.format(at)
         await world.add(
             "oe_lessons_learned_lesson", id=ID.format(at), project_id=world.projects[project], title="Kran",
-            description="d", recommendation="r", trade="", cost_code="", risk_category="", impact="low",
+            description="d", recommendation="r", trade="Kranbau", cost_code="310", risk_category="", impact="low",
             status="draft", confirmed_by=None, confirmed_at=None, created_at=START - timedelta(hours=at),
         )  # fmt: skip
 
@@ -54,7 +54,7 @@ LISTS = [API, f"{API}?status=confirmed", SEEN, f"{SEEN}?trade=ROOFING", f"{SEEN}
 
 CASES = [
     *[Case(f"{path} as {who}", path, who=who) for path in LISTS for who in ("ann", "stranger", "lead", "admin")],
-    Case("one project", f"{API}?project_id={{shared}}", check=lambda body: body["total"] == 4),
+    Case("one project", f"{API}?project_id={{shared}}", check=lambda body: body["total"] == 5),
     Case(
         "a draft lists what it lacks", f"{API}?status=draft", check=lambda body: len(body["items"][0]["findings"]) == 3
     ),
@@ -69,10 +69,10 @@ CASES = [
 
 
 async def arrive(world: World) -> None:
-    """A row that only the delete removes, in a project and at a time that no list above looks for."""
+    """A row that only the delete removes, older than all others."""
     world.objects["gone"] = await world.fill(
         "oe_lessons_learned_lesson",
-        project_id=world.projects["mine"],
+        project_id=world.projects["shared"],
         title="gone",
         created_at=START - timedelta(days=9),
     )

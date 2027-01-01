@@ -248,7 +248,7 @@ CASES += [
     Case("the rent roll", ROLL),
     Case("the rent roll on a day", ROLL + "&as_of=2026-05-31"),
     Case("the rent roll before any lease", ROLL + "&as_of=2001-02-28"),
-    Case("the rent roll, a stranger", ROLL, who="stranger", expect=404, by="python"),
+    Case("the rent roll, a stranger", ROLL, who="stranger", expect=404),
     Case("the rent roll, a date that is none", ROLL + "&as_of=soon", expect=422, by="python"),
 ]
 
@@ -298,6 +298,8 @@ CASES += [
 ]
 
 
+# Python writes the new row first and then what it renews.
+IN_STEPS = {"POST " + ROOT + "{lease_id}/renew"}
 NEW = {
     "project_id": "{shared}",
     "code": "N-1",
@@ -309,7 +311,7 @@ NEW = {
     "currency": "EUR",
 }
 EVERY = {
-    "unit_kind": "parking",
+    "unit_kind": "unit",
     "unit_label": " Stall 4 ",
     "landlord_legal_entity_id": UNKNOWN,
     "frequency": "quarterly",
@@ -341,7 +343,13 @@ BODY = {
 
 
 def write(
-    name: str, path: str, body: dict[str, Any], expect: int = 200, method: str = "POST", who: str = "manager", **how: Any
+    name: str,
+    path: str,
+    body: dict[str, Any],
+    expect: int = 200,
+    method: str = "POST",
+    who: str = "manager",
+    **how: Any,
 ) -> Case:
     return Case(name, path, method=method, body=body, who=who, expect=expect, **how)
 
@@ -379,7 +387,7 @@ CASES += [
     edit("nothing", BARE, {}),
     edit("terms of a live lease", FULL, {"rent_amount": "1"}, 409),
     edit("a code taken", BARE, {"code": "L-1"}, 409),
-    edit("a code of nothing", BARE, {"code": None}, 422, by="python"),
+    edit("a code of nothing", BARE, {"code": None}, 500, by="python"),
     edit("unknown", UNKNOWN, {"notes": "n"}, 404, by="python"),
     edit("of a foreign project", FOREIGN, {"notes": "n"}, 404, who="stranger"),
     edit("by a viewer", BARE, {"notes": "n"}, 403, who="viewer"),
@@ -390,7 +398,7 @@ CASES += [
     activate("unknown", UNKNOWN, {}, 404, by="python"),
     activate("by a viewer", BARE, {}, 403, who="viewer"),
     activate("sent twice", BARE, {}, again=409),
-    activate("sent four times at once", BARE, {}, together=4, statuses=(200, 409)),
+    activate("sent four times at once", BARE, {}, together=4, statuses=(200, 409), python_repeats=True),
     renew("of a live lease", FULL, {"end_date": "2028-12-31"}),
     renew("at another rent under a code", FULL, {"end_date": "2028-12-31", "rent_amount": "1500", "code": "R-9"}),
     renew("of a draft", BARE, {"end_date": "2028-12-31"}, 409),

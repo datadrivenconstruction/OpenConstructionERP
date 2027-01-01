@@ -55,7 +55,7 @@ async def scorecard(world: World, project: str, number: int, **values: Any) -> N
     row |= {name: json.dumps(row[name]) for name in ("weights", "scores", "notes")}
     await world.add(
         "oe_bid_no_bid_scorecard", id=card_of(number), project_id=project, tender_id=tender_of(number),
-        threshold=60, version=3, created_at=START, **row,
+        threshold=60, version=3, created_at=START + timedelta(seconds=number), **row,
     )  # fmt: skip
 
 
@@ -69,7 +69,9 @@ async def writable(world: World) -> None:
         await scorecard(world, world.projects[place], 30 + number, **bid)
         world.objects[f"bid_card_id_{place}"] = card_of(30 + number)
     shared = world.projects["shared"]
-    await scorecard(world, shared, 10, scores={**FULL, "risk": 1, "client": None}, notes={"margin": "dünn", "risk": " "})
+    await scorecard(
+        world, shared, 10, scores={**FULL, "risk": 1, "client": None}, notes={"margin": "dünn", "risk": " "}
+    )
     await scorecard(world, shared, 11, **bid)
     await scorecard(world, shared, 12, **bid)
     await world.fill(ENTRY, project_id=shared, tender_id=tender_of(12), title="bid card", outcome="won", version=2)
@@ -173,10 +175,17 @@ CASES += [
     Case("a card with its outcome", f"{ROOT}/tenders/{tender_of(12)}/scorecard", headers={"Accept-Language": "de"}),
     # Python is asked first and makes the card, so Rust finds it.
     Case("the first opening of a card", f"{ROOT}/tenders/{tender_of(20)}/scorecard"),
-    change("everything", 1, {
-        "weights": {"margin": 30, "client": 15}, "scores": {"risk": 1, "client": None},
-        "notes": {"risk": " knapp ", "client": "neu"}, "threshold": 75, "version": 3,
-    }),  # fmt: skip
+    change(
+        "everything",
+        1,
+        {
+            "weights": {"margin": 30, "client": 15},
+            "scores": {"risk": 1, "client": None},
+            "notes": {"risk": " knapp ", "client": "neu"},
+            "threshold": 75,
+            "version": 3,
+        },
+    ),  # fmt: skip
     change("notes over stored ones", 10, {"notes": {"competition": "viele", "risk": "x"}}),
     change("nothing", 1, {}, leaves={}),
     change("the same threshold", 1, {"threshold": 60, "opportunity_id": None}, leaves={}),
@@ -187,16 +196,24 @@ CASES += [
     change("an unknown criterion", 1, {"notes": {"weather": "x"}}, expect=422, by="python"),
     decide("to bid", 1, {"decision": "bid", "version": 3}),
     decide("against the score with a reason", 1, {"decision": "no_bid", "reason": " keine Leute "}, leaves=TAKEN_BACK),
-    decide("that drops an outcome", 12, {"decision": "no_bid", "reason": "zurück"},
-           leaves=TAKEN_BACK | {"UPDATE oe_win_loss_entry": 1}),  # fmt: skip
+    decide(
+        "that drops an outcome",
+        12,
+        {"decision": "no_bid", "reason": "zurück"},
+        leaves=TAKEN_BACK | {"UPDATE oe_win_loss_entry": 1},
+    ),  # fmt: skip
     decide("changed with no entry", 11, {"decision": "bid"}),
     decide("against the score without a reason", 1, {"decision": "no_bid"}, expect=409, by="python"),
     decide("with a gap", 10, {"decision": "bid"}, expect=409, by="python"),
     decide("that is neither", 1, {"decision": "maybe"}, expect=422, by="python"),
     ending("lost, a new entry", 11, {"outcome": "lost", "note": " Preis "}, leaves=ENTERED),
     ending("cleared, a new entry", 11, {"outcome": ""}, leaves=ENTERED),
-    ending("over a stored one", 12, {"outcome": "withdrawn", "version": 3},
-           leaves=NOTHING_NEW | {"UPDATE oe_win_loss_entry": 1}),  # fmt: skip
+    ending(
+        "over a stored one",
+        12,
+        {"outcome": "withdrawn", "version": 3},
+        leaves=NOTHING_NEW | {"UPDATE oe_win_loss_entry": 1},
+    ),  # fmt: skip
     ending("of a tender not bid for", 1, {"outcome": "won"}, expect=409, by="python"),
     ending("that is none", 11, {"outcome": "maybe"}, expect=422, by="python"),
 ]

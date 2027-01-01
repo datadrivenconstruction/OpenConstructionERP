@@ -118,7 +118,9 @@ CASES = [
     Case("list, foreign project", ROOT + "?project_id={foreign}", expect=404),
     Case("list, unknown project", ROOT + "?project_id={none}", expect=404),
     Case("counts", STATS, check=lambda b: b["total"] == 42 and b["overdue"] > 0),
-    Case("counts, no openings in it", ROOT + "stats/?project_id={company}", who="lead", check=lambda b: b["total"] == 0),
+    Case(
+        "counts, no openings in it", ROOT + "stats/?project_id={company}", who="lead", check=lambda b: b["total"] == 0
+    ),
     Case("counts, foreign project", ROOT + "stats/?project_id={foreign}", expect=404),
     Case("register", REGISTER, check=lambda b: b["total"] == 16),
     Case("register, a page", REGISTER + "&limit=5&offset=3", check=lambda b: len(b["items"]) == 5),
@@ -319,7 +321,7 @@ CASES += [
         },
     ),
     move("withdrawn", "withdrawn", note="Not \u00fc", check=lambda body: body["history"][-1]["note"] == "Not \u00fc"),
-    move("submitted without a size", "submitted", DRAFT, 0, "ann"),
+    move("submitted without a size", "submitted", DRAFT, 0, "ann", by="python"),
     move("back to draft", "draft", SENT, who="ann", check=lambda body: body["revision"] == 2),
     move("approved by who asked", "approved", REVIEWED),
     move("rejected without a reason", "rejected", REVIEWED, 422),
