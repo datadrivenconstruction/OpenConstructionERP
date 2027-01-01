@@ -1,5 +1,7 @@
-//! Soft locks on what somebody is editing. Taking and renewing one and the sockets stay with Python,
-//! which tells them of a release through the event.
+//! Soft locks on what somebody is editing. The sockets stay with Python, which tells them of
+//! every change through the event.
+
+mod held;
 
 use http::{Method, StatusCode};
 use oe_core::{
@@ -14,6 +16,23 @@ use serde_json::json;
 pub fn module() -> Module {
     Module::new("collaboration_locks")
         .get("list_my_locks", "/api/v1/collaboration-locks/my/", Access::SignedIn, State::On, mine)
+        .get("get_entity_lock", "/api/v1/collaboration-locks/entity/", Access::SignedIn, State::On, held::of_entity)
+        .write_body(
+            "acquire_lock",
+            Method::POST,
+            "/api/v1/collaboration-locks/",
+            Access::NoProject { permission: None, reason: "the handler checks the project of the entity" },
+            State::On,
+            held::acquire,
+        )
+        .write_body(
+            "heartbeat_lock",
+            Method::POST,
+            "/api/v1/collaboration-locks/{lock_id}/heartbeat/",
+            Access::NoProject { permission: None, reason: "the handler checks the project of the entity" },
+            State::On,
+            held::heartbeat,
+        )
         .write(
             "release_lock",
             Method::DELETE,
@@ -38,7 +57,8 @@ struct Lock {
     remaining_seconds: i64,
 }
 
-const MINE: &str = concat!(
+/// For a `WHERE` on `t`.
+const LOCK: &str = concat!(
     "SELECT t.id, t.entity_type, t.entity_id, t.user_id, ",
     oe_core::moment!("t.locked_at"),
     " AS locked_at, ",
@@ -46,24 +66,26 @@ const MINE: &str = concat!(
     " AS heartbeat_at, ",
     oe_core::moment!("t.expires_at"),
     " AS expires_at, floor(extract(epoch FROM t.expires_at - now()))::int8 AS remaining_seconds \
-     FROM oe_collab_lock t WHERE t.user_id = $1 AND t.expires_at > now()"
+     FROM oe_collab_lock t"
 );
 
 /// The full name of a user, else the address, else the id.
-async fn name(ctx: &Ctx, user: &Principal) -> Result<String, Stop> {
+async fn name_of(ctx: &Ctx, user: &str) -> Result<String, Stop> {
     let known: Option<(Option<String>, Option<String>)> =
         sqlx::query_as("SELECT full_name, email FROM oe_users_user WHERE id = $1")
-            .bind(&user.id)
+            .bind(user)
             .fetch_optional(&ctx.pool)
             .await?;
     let (full, email) = known.unwrap_or_default();
     let full = full.as_deref().map(py_strip).filter(|name| !name.is_empty()).map(str::to_owned);
-    Ok(full.or(email.filter(|email| !email.is_empty())).unwrap_or_else(|| user.id.clone()))
+    Ok(full.or(email.filter(|email| !email.is_empty())).unwrap_or_else(|| user.to_owned()))
 }
 
 async fn mine(ctx: Ctx, user: Principal) -> Outcome {
-    let mut locks: Vec<Lock> = sqlx::query_as(MINE).bind(&user.id).fetch_all(&ctx.pool).await.map_err(failed)?;
-    let name = name(&ctx, &user).await?;
+    let sql = format!("{LOCK} WHERE t.user_id = $1 AND t.expires_at > now()");
+    let mut locks: Vec<Lock> =
+        sqlx::query_as(sqlx::AssertSqlSafe(sql)).bind(&user.id).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let name = name_of(&ctx, &user.id).await?;
     for lock in &mut locks {
         lock.user_name.clone_from(&name);
     }
@@ -89,7 +111,7 @@ async fn release(ctx: Ctx, user: Principal, mut change: Change) -> Result<Writte
     sqlx::query("DELETE FROM oe_collab_lock WHERE id = $1").bind(id).execute(change.db()).await?;
     let data = json!({
         "lock_id": id, "entity_type": kind, "entity_id": entity, "user_id": holder,
-        "user_name": name(&ctx, &user).await?,
+        "user_name": name_of(&ctx, &user.id).await?,
     });
     let released = Event {
         name: "collab.lock.released",
