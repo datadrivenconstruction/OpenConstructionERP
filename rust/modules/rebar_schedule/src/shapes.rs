@@ -145,9 +145,11 @@ mod tests {
 
     #[test]
     fn cut_lengths() {
-        // 2500 kept, A + B - 0.5r - dia = 500 + 300 - 12 - 12 = 776, up to 25.
+        // 2500 kept, A + B - 0.5r - dia = 500 + 300 - 12 - 12 = 776, up to the next 1 mm.
         assert_eq!(cut("BS8666", "00", "12", ["2500", "", "", "", ""]).as_deref(), Some("2500"));
-        assert_eq!(cut("BS8666", "11", "12", ["500", "300", "", "", ""]).as_deref(), Some("800"));
+        assert_eq!(cut("BS8666", "11", "12", ["500", "300", "", "", ""]).as_deref(), Some("776"));
+        // This standard rounds up to 25.
+        assert_eq!(cut("IS2502", "V-A", "16", ["500", "900", "64", "", ""]).as_deref(), Some("1375"));
         assert_eq!(cut("BS8666", "99", "12", ["123.4", "", "", "", ""]).as_deref(), Some("123.4"));
         assert_eq!(cut("BS8666", "11", "12", ["500", "", "", "", ""]), None);
     }

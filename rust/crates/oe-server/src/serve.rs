@@ -670,13 +670,16 @@ async fn answer(
     Ok(response)
 }
 
+/// A file, piece by piece.
+type Pieces = Pin<Box<dyn Stream<Item = io::Result<Vec<u8>>> + Send>>;
+
 /// What is left to put together after a handler.
 struct Out {
     own: HeaderMap,
     body: Vec<u8>,
     packed: bool,
     /// In place of `body`, for a file.
-    stream: Option<Pin<Box<dyn Stream<Item = io::Result<Vec<u8>>> + Send>>>,
+    stream: Option<Pieces>,
 }
 
 fn in_memory(reply: Reply, gzip: bool) -> (StatusCode, bool, Out) {

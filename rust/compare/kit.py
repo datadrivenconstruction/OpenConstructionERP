@@ -391,7 +391,9 @@ def for_route(route: dict[str, Any], cases: list[Case]) -> list[Case]:
         if case.method != "GET":
             return case
         body = example(route, "{shared}") if case.body is None else case.body
-        return replace(case, method=route["method"], body=body, expect=SUCCESS if case.expect == 200 else case.expect)
+        expect = SUCCESS if case.expect == 200 else case.expect
+        before = case.before or route.get("before")
+        return replace(case, method=route["method"], body=body, expect=expect, before=before)
 
     return [fit(case) for case in cases]
 

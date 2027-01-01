@@ -514,22 +514,27 @@ def matching(route: dict[str, Any], requests: Iterable[tuple[str, str]]) -> list
     return [path for path in paths if re.fullmatch(pattern, path)]
 
 
-def good_cases(route: dict[str, Any], cases: Iterable[Case]) -> list[Case]:
-    """The cases of a route that have to succeed in Rust, on the rows as they were seeded."""
+def good_cases(route: dict[str, Any], cases: Iterable[Case], prepared: bool = False) -> list[Case]:
+    """The cases of a route that have to succeed in Rust, on the rows as they were seeded.
+
+    `prepared`: those that change the rows first.
+    """
     return [
         case
         for case in cases
-        if (case.expect == SUCCESS or 200 <= case.expect < 300)
+        if case.expect is not None
+        and (case.expect == SUCCESS or 200 <= case.expect < 300)
         and case.by == "rust"
-        and not (case.before or case.alone or case.together > 1)
+        and bool(case.before) == prepared
+        and not (case.alone or case.together > 1)
         and matching(route, [(case.method, case.path)])
     ]
 
 
 def example_of(route: dict[str, Any], cases: Iterable[Case]) -> Any:
-    """The body of the first good case, in the form of `BODY`, for a route without an entry there."""
+    """The body of the first of these cases that has one, in the form of `BODY`, for a route without an entry."""
     by_project = route.get("project_in_body") or route.get("record")
-    for case in good_cases(route, cases):
+    for case in cases:
         if not isinstance(case.body, dict | list):
             continue
         if not by_project:
@@ -755,7 +760,10 @@ async def matrix_check(run: Run, routes: list[dict[str, Any]], paths: dict[str, 
 
     for permission in sorted({route["permission"] for route in routes if route["permission"]}):
         # A route everybody with the permission may read proves the most, so it goes first.
-        route = min((r for r in routes if r["permission"] == permission), key=lambda r: r["reader"] is not None)
+        route = min(
+            (r for r in routes if r["permission"] == permission),
+            key=lambda r: (r["upload"], r["reader"] is not None),
+        )
         path = paths[key_of(route)]
         await run.enter(route["module"])
         who = holder(permission)
@@ -861,8 +869,10 @@ async def start(server: str, python: str, on: str, changes: str, off: str = "") 
     unknown = "00000000-0000-0000-0000-000000000000"
     routes = every_route(server)
     requests = [(route["method"], re.sub(r"\{\w+\}", unknown, route["path"])) for route in routes]
-    # This asks without a token, so a route that also answers without sign-in stays with Python.
-    expected = ["python" if off or route["anonymous"] else "rust" for route in routes]
+    # This asks without a token, so a route that also answers without sign-in stays with Python. So does an
+    # upload, which is refused only once its body is read.
+    expected = ["python" if off or route["anonymous"] or route["upload"] else "rust" for route in routes]
+    wrong: list[str] = []
     async with httpx.AsyncClient(base_url=base, timeout=60) as client:
         for _ in range(60):
             await asyncio.sleep(1)
@@ -878,8 +888,14 @@ async def start(server: str, python: str, on: str, changes: str, off: str = "") 
                 continue
             if answers == expected:
                 return process, base
+            wrong = [
+                f"{key_of(route)}: {answer}, not {by}"
+                for route, answer, by in zip(routes, answers, expected, strict=True)
+                if answer != by
+            ]
     process.kill()
-    raise Setup("oe-server did not take over its routes within a minute")
+    named = "".join(f"\n  {text}" for text in wrong[:20])
+    raise Setup(f"oe-server did not take over its routes within a minute, {len(wrong)} of {len(routes)} differ{named}")
 
 
 def every_route(server: str) -> list[dict[str, Any]]:
@@ -1029,12 +1045,20 @@ async def compare(args: argparse.Namespace) -> int:
             route |= {"record": record, "project": "shared"}
             route["missing_by_python"] = getattr(file, "FORWARDS_MISSING", False)
         if route["body"] and route["example"] is None:
-            route["example"] = example_of(route, file.CASES)
+            route["example"] = example_of(route, good_cases(route, file.CASES))
+        # Where every good case prepares its rows, the general cases do as the first of them does.
+        ready_first: list[Case] = []
+        if route["body"] and route["example"] is None:
+            for case in good_cases(route, file.CASES, prepared=True):
+                if (body := example_of(route, [case])) is not None:
+                    route |= {"example": body, "before": case.before}
+                    ready_first = [case]
+                    break
         if route["body"] and route["example"] is None:
             extra.append(f"{key_of(route)}: no BODY in rust/compare/cases/{route['module']}.py")
         if not (route["query"] or route["base"] or route["project"]):
             route["query"] = needed_query(route, file.CASES)
-        ordered = [*good_cases(route, file.CASES), *file.CASES]
+        ordered = [*ready_first, *good_cases(route, file.CASES), *file.CASES]
         if mine := matching(route, dict.fromkeys((case.method, case.path) for case in ordered)):
             paths[key_of(route)] = base_path(route, mine)
         else:
@@ -1323,7 +1347,9 @@ def general_cases(route: dict[str, Any], path: str, permissions: set[str | None]
         cases = [replace(c, who=who) if c.who == "ann" and "session" not in c.name else c for c in cases]
     roles += project_cases(route) if route["project"] else []
     reader = route["reader"]
-    return for_route(route, for_readers(cases, reader, stand_in=True) + for_readers(roles, reader))
+    fitting = for_route(route, for_readers(cases, reader, stand_in=True) + for_readers(roles, reader))
+    # Without a form in the body Python answers an upload. The form is up to the cases of the module.
+    return [replace(case, expect=0, by="python") for case in fitting] if route["upload"] else fitting
 
 
 def names(text: str) -> list[str]:

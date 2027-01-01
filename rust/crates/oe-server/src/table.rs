@@ -2,7 +2,11 @@
 
 use std::collections::HashSet;
 
-use oe_core::{Access, Module, Route, Rule, State, config::Switches, module::segment};
+use oe_core::{
+    Access, Module, Route, Rule, State,
+    config::Switches,
+    module::{Handler, segment},
+};
 use serde_json::json;
 
 pub struct Entry {
@@ -103,6 +107,7 @@ impl Table {
                     "body": entry.route.body,
                     "no_project_because": exempt,
                     "anonymous": entry.route.anonymous,
+                    "upload": matches!(entry.route.handler, Handler::Upload(..)),
                 })
             })
             .collect();
