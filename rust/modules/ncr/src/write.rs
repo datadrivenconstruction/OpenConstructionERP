@@ -331,7 +331,6 @@ pub async fn update(ctx: Ctx, user: Principal, new: Edit, mut change: Change) ->
     let mut set = Update::new("oe_ncr_ncr");
     for &(name, ref value) in &new.texts {
         set.put(name, value.clone(), "");
-        set.put(column, value.clone(), "");
     }
     for &(name, value) in &new.places {
         set.put(name, value.map(|number| number.to_string()), "::text::numeric");
