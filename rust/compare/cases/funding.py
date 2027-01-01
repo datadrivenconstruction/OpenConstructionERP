@@ -22,6 +22,7 @@ UNKNOWN = ID.format(999)
 GRANT, LOAN, PLAIN = (ID.format(i) for i in range(1, 4))
 OPEN, BARE, DROPPED, FOREIGN, MIXED = (ID.format(i) for i in range(11, 16))
 SPARE, DRAFT = ID.format(4), ID.format(16)
+FAULTY, EARLY = ID.format(31), ID.format(32)
 START = datetime(2026, 4, 2, 6, 5, 4, 30201, tzinfo=UTC)
 
 
@@ -307,6 +308,89 @@ async def to_write(world: World, add: Any, programme: Any, application: Any) -> 
         invoice_ids="[]",
         notes="",
     )
+    await to_judge(add, application)
+
+
+async def to_judge(add: Any, application: Any) -> None:
+    """Applications on which the rules find something, in the project of the lead."""
+    await application(
+        FAULTY,
+        "R-1",
+        GRANT,
+        project="own",
+        status="approved",
+        eligible_cost_base=Decimal("1000000"),
+        approved_amount=Decimal("700000.50"),
+        own_share_amount=Decimal("1234.5"),
+        submitted_on="2026-03-01T09:00:00+01:00",
+        measure_start_on="2026-02-01",
+        award_period_start="2026-04-01",
+        award_period_end="2026-09-30",
+    )
+    await application(
+        EARLY,
+        "R-2",
+        PLAIN,
+        project="own",
+        status="approved",
+        currency="JPY",
+        eligible_cost_base=Decimal("80000000"),
+        requested_amount=Decimal("400"),
+        submitted_on="2026-03-01",
+        measure_start_on="2026-02-01",
+        early_start_approved=True,
+        award_period_end="2026-09-30",
+    )
+    draws = (
+        ("R-A", "requested", "2026-03-01", "2026-10-31"),
+        ("", "received", "2026-03-31", "2026-05-31"),
+        ("R-C", "received", "2026-05-01", "2026-10-01"),
+        ("R-D", "received", "2026-04-01", "2026-09-30"),
+        ("R-E", "draft", "2020-01-01", "2020-02-01"),
+        ("R-F", "requested", "", "soon"),
+    )
+    for n, (code, status, start, end) in enumerate(draws):
+        await add(
+            "oe_funding_disbursement",
+            application_id=FAULTY,
+            sequence=n + 1,
+            code=code,
+            period_from=start,
+            period_to=end,
+            requested_on="",
+            approved_on="",
+            received_on="",
+            spend_deadline_on="",
+            amount_requested=Decimal("10"),
+            amount_approved=Decimal("0"),
+            amount_received=Decimal("0"),
+            status=status,
+            invoice_ids="[]",
+            notes="",
+        )
+    proofs = (
+        ("final", "2026-10-01", "", "pending"),
+        ("final", "2026-10-02", "2026-10-05", "submitted"),
+        ("final", "2026-10-03", "2026-10-05", "accepted"),
+        ("interim", "2026-05-01", "", "pending"),
+    )
+    for kind, due, submitted, status in proofs:
+        await add(
+            "oe_funding_proof_of_use",
+            application_id=FAULTY,
+            kind=kind,
+            due_on=due,
+            submitted_on=submitted,
+            accepted_on="",
+            status=status,
+            narrative_report="",
+            total_eligible_spent=Decimal("0"),
+            total_funding_used=Decimal("0"),
+            total_own_share=Decimal("0"),
+            voucher_count=0,
+            findings="",
+            retention_until="",
+        )
 
 
 def of_application(name: str, tail: str) -> list[Case]:
@@ -320,6 +404,34 @@ def of_application(name: str, tail: str) -> list[Case]:
         Case(f"{name} by a viewer", path + OPEN + tail, who="viewer"),
         Case(f"{name} without the permission", path + OPEN + tail, who="field_worker", expect=403),
         Case(f"{name} without sign-in", path + OPEN + tail, who=None, expect=401),
+    ]
+
+
+def failed(body: Any) -> list[str]:
+    return [row["rule_id"].removeprefix("funding.") for row in body["findings"] if not row["passed"]]
+
+
+def details() -> list[Case]:
+    faulty, early = API + "applications/" + FAULTY + DAY, API + "applications/" + EARLY + DAY
+    period, share = "costs_fall_in_the_award_period", "own_share_is_covered"
+    cumulation, proof = "cumulation_within_aid_intensity", "proof_of_use_is_on_time"
+    every = [period] * 3 + [cumulation, "measure_starts_after_application", share, proof, proof]
+    return [
+        Case("detail with every finding", faulty, who="lead", check=lambda body: failed(body) == every),
+        Case("detail, findings in German", faulty + "&locale=de", who="lead", check=lambda b: failed(b) == every),
+        Case("detail, findings in Chinese", faulty + "&locale=zh", who="lead", check=lambda b: failed(b) == every),
+        Case("detail for a German browser", faulty, who="lead", headers={"Accept-Language": "de"}),
+        Case("detail, no such language", faulty + "&locale=xx", who="lead", by="python"),
+        Case("detail, a language too long", faulty + "&locale=abcdefghijk", who="lead", expect=422, by="python"),
+        Case("detail on no day", API + "applications/" + FAULTY, who="lead", check=lambda b: proof not in failed(b)),
+        Case(
+            "detail of an early start that names no permission",
+            early,
+            who="lead",
+            check=lambda body: failed(body) == [share, proof],
+        ),
+        Case("detail, no such day", f"{API}applications/{OPEN}?today=2026-02-30"),
+        Case("detail, a day too long", f"{API}applications/{OPEN}?today={'1' * 41}", expect=422, by="python"),
     ]
 
 
@@ -781,6 +893,8 @@ CASES = [
     Case("sums on a day", API + "projects/{shared}/summary" + DAY, check=lambda b: b["received_amount"] == "25000.07"),
     Case("sums on no day", API + "projects/{shared}/summary?today=tomorrow"),
     *of_application("sums", "/summary"),
+    *of_application("detail", ""),
+    *details(),
     *of_application("disbursements", "/disbursements/"),
     *of_application("proofs", "/proofs/"),
     *of_application("obligations", "/obligations/"),

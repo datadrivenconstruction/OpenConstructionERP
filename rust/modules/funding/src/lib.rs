@@ -1,8 +1,7 @@
 //! Public funding: the programme catalogue, the applications of a project and what hangs on them.
 //!
-//! Amounts travel as the text the database writes and are added as decimals, never as floats. The
-//! detail of one application stays in Python, because it runs the validation engine.
-//! The writes are in `write.rs`.
+//! Amounts travel as the text the database writes and are added as decimals, never as floats. One
+//! application with the findings of the rules is in `detail.rs`, the writes are in `write.rs`.
 
 use std::cmp::Ordering;
 
@@ -32,6 +31,8 @@ pub fn module() -> Module {
             .reading(|ctx| Catalogue::read(ctx).map(drop))
             .get("programme", "/api/v1/funding/programmes/{programme_id}", one, State::On, programme)
             .get("applications", "/api/v1/funding/applications/", of_project, State::On, applications)
+            .get("application", "/api/v1/funding/applications/{application_id}", by_id, State::On, detail::detail)
+            .reading(|ctx| today(ctx).and_then(|_| detail::locale(ctx)).map(drop))
             .get("summary", "/api/v1/funding/applications/{application_id}/summary", by_id, State::On, summary)
             .reading(|ctx| today(ctx).map(drop))
             .get(
@@ -193,6 +194,7 @@ macro_rules! allocations_of {
     };
 }
 
+mod detail;
 mod write;
 
 /// The stored row with every text stripped, as the answer models of Python read it.
@@ -612,7 +614,11 @@ struct Summary {
 
 async fn summary(ctx: Ctx, user: Principal) -> Outcome {
     let id = application(&ctx, &user).await?;
-    let today = today(&ctx)?;
+    Reply::json(&sums(&ctx, id, &today(&ctx)?).await?)
+}
+
+/// Where one application stands, all of it worked out from its rows.
+async fn sums(ctx: &Ctx, id: &str, today: &str) -> Result<Summary, Stop> {
     let head: Head = sqlx::query_as(heads!("id = $1")).bind(id).fetch_one(&ctx.pool).await?;
     let draws: (String, String) = sqlx::query_as(
         "SELECT coalesce(sum(amount_requested), 0)::text, coalesce(sum(amount_received), 0)::text \
@@ -633,8 +639,8 @@ async fn summary(ctx: Ctx, user: Principal) -> Outcome {
             .bind(&head.programme_id)
             .fetch_optional(&ctx.pool)
             .await?;
-    let duties = duties(&ctx, DUTIES_OF_APPLICATION, id).await?;
-    let (open, late, next) = open_and_late(&duties, &today)?;
+    let duties = duties(ctx, DUTIES_OF_APPLICATION, id).await?;
+    let (open, late, next) = open_and_late(&duties, today)?;
     let (approved, received, base) = (stored(&head.approved)?, amount(&draws.1)?, stored(&head.base)?);
     let own_rate = stored(own_rate.as_deref().unwrap_or("0"))?;
     let hundred = Num::new(100, 0);
@@ -647,7 +653,7 @@ async fn summary(ctx: Ctx, user: Principal) -> Outcome {
     {
         params.insert("sequence".to_owned(), sequence);
     }
-    Reply::json(&Summary {
+    Ok(Summary {
         application_id: id.to_owned(),
         currency: head.currency,
         approved_amount: approved,
