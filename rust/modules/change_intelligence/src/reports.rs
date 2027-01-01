@@ -139,7 +139,7 @@ struct Letter {
 
 /// The instant `parse_dt` reads, in microseconds. A text in another of the forms `fromisoformat`
 /// takes, or one it may refuse, is Python's.
-fn instant(written: &str) -> Result<i128, Stop> {
+pub(crate) fn instant(written: &str) -> Result<i128, Stop> {
     const ODD: Stop = Stop::Forward("a date of a letter in another form");
     let text = py_strip(written);
     if !text.is_ascii() || text.len() < 10 {
