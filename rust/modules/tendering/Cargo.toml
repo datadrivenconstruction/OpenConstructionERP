@@ -11,6 +11,8 @@ reads = [
     "backend/app/core/country_data/tender_clarification.json",
     "backend/app/core/tender_rules.py",
     "backend/app/modules/bid_management/legacy_adapter.py",
+    "backend/app/modules/bid_management/legacy_copy.py",
+    "backend/app/modules/bid_management/legacy_mirror.py",
     "backend/app/modules/bid_management/models.py",
     "backend/app/modules/bid_management/tender_routes.py",
     "backend/app/modules/notifications/models.py",
@@ -26,5 +28,6 @@ oe-core.workspace = true
 rust_decimal.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha1.workspace = true
 sqlx.workspace = true
 time.workspace = true

@@ -5,6 +5,7 @@
 
 mod addenda;
 mod analysis;
+mod mirror;
 mod package_reads;
 mod packages;
 mod write;

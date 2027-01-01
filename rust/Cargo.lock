@@ -3469,6 +3469,7 @@ dependencies = [
  "rust_decimal",
  "serde",
  "serde_json",
+ "sha1",
  "sqlx",
  "time",
 ]

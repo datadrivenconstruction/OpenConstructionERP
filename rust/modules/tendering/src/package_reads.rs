@@ -51,7 +51,25 @@ struct Bid {
     contact_match_confidence: Option<Fraction>,
 }
 
-async fn bids_of(ctx: &Ctx) -> Result<Vec<Bid>, Stop> {
+macro_rules! select_bids {
+    ($order:literal) => {
+        concat!(
+            "SELECT id, package_id, company_name, contact_email, total_amount, currency, submitted_at, status, notes, \
+             line_items::text AS line_items, metadata::text AS metadata, ",
+            moment!("created_at"),
+            " AS created_at, ",
+            moment!("updated_at"),
+            " AS updated_at, contact_id, contact_match_method, contact_match_confidence FROM oe_tendering_bid \
+              WHERE package_id = $1",
+            $order
+        )
+    };
+}
+const LIST: &str = select_bids!(" ORDER BY oe_tendering_bid.created_at DESC, company_name, id");
+/// With their package Python loads the bids in no order of its own.
+const WITH_PACKAGE: &str = select_bids!("");
+
+async fn bids_of(ctx: &Ctx, select: &'static str) -> Result<Vec<Bid>, Stop> {
     let id = ctx.id("package_id")?;
     let sealed: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM oe_tendering_sealing WHERE package_id = $1)")
         .bind(id)
@@ -60,18 +78,7 @@ async fn bids_of(ctx: &Ctx) -> Result<Vec<Bid>, Stop> {
     if sealed {
         return Err(SEALED);
     }
-    let rows: Vec<StoredBid> = sqlx::query_as(concat!(
-        "SELECT id, package_id, company_name, contact_email, total_amount, currency, submitted_at, status, notes, ",
-        "line_items::text AS line_items, metadata::text AS metadata, ",
-        moment!("created_at"),
-        " AS created_at, ",
-        moment!("updated_at"),
-        " AS updated_at, contact_id, contact_match_method, contact_match_confidence FROM oe_tendering_bid ",
-        "WHERE package_id = $1 ORDER BY oe_tendering_bid.created_at DESC, company_name, id"
-    ))
-    .bind(id)
-    .fetch_all(&ctx.pool)
-    .await?;
+    let rows: Vec<StoredBid> = sqlx::query_as(select).bind(id).fetch_all(&ctx.pool).await?;
     rows.into_iter().map(bid).collect()
 }
 
@@ -110,7 +117,7 @@ struct WithBids {
 
 pub(crate) async fn get_package(ctx: Ctx, user: Principal) -> Outcome {
     opened(&ctx, &user).await?;
-    let bids = bids_of(&ctx).await?;
+    let bids = bids_of(&ctx, WITH_PACKAGE).await?;
     let row: Row = sqlx::query_as(concat!(select_packages!(), "WHERE p.id = $1"))
         .bind(ctx.id("package_id")?)
         .fetch_one(&ctx.pool)
@@ -120,7 +127,7 @@ pub(crate) async fn get_package(ctx: Ctx, user: Principal) -> Outcome {
 
 pub(crate) async fn bids(ctx: Ctx, user: Principal) -> Outcome {
     opened(&ctx, &user).await?;
-    Reply::json(&bids_of(&ctx).await?)
+    Reply::json(&bids_of(&ctx, LIST).await?)
 }
 
 /// `PackageDocumentListResponse` and `BidFileListResponse`: everything in one page.
