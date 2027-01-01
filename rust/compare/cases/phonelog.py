@@ -30,10 +30,11 @@ async def seed(world: World) -> None:
 EMPTY = [Case("no calls", LIST, check=lambda body: body == [])]
 
 CASES = [
-    Case("calls", LIST, check=lambda body: len(body) == 2),
+    # The row of `arrive` is a call by phone as well.
+    Case("calls", LIST, check=lambda body: len(body) == 3),
     Case("by direction", f"{LIST}&direction=outgoing", check=lambda body: len(body) == 1),
-    Case("by channel", f"{LIST}&channel=phone", check=lambda body: len(body) == 1),
-    Case("empty filters", f"{LIST}&channel=&direction=", check=lambda body: len(body) == 2),
+    Case("by channel", f"{LIST}&channel=phone", check=lambda body: len(body) == 2),
+    Case("empty filters", f"{LIST}&channel=&direction=", check=lambda body: len(body) == 3),
     Case("a page", f"{LIST}&offset=1&limit=1"),
     Case("too many", f"{LIST}&limit=101", expect=422, by="python"),
     Case("someone else's", f"{API}?project_id={{foreign}}", expect=404),
@@ -65,7 +66,6 @@ CASES += [
         who="stranger",
         method="DELETE",
         expect=404,
-        by="python",
         leaves={},
     ),
     Case(
