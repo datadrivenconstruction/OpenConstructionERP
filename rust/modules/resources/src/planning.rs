@@ -8,7 +8,7 @@ use oe_core::{
 };
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
-use sqlx::FromRow;
+use sqlx::{FromRow, PgConnection};
 
 use crate::reads::moment_asked;
 
@@ -364,27 +364,37 @@ pub(crate) fn named(project: Option<&Value>) -> Result<Option<&str>, Stop> {
     }
 }
 
-async fn scenario(ctx: Ctx, user: Principal) -> Outcome {
-    let saved: Option<Saved> = sqlx::query_as(concat!(
-        "SELECT s.id, s.name, s.status, s.params::text AS params, s.base_hash, s.created_by, s.applied_by, \
+const SAVED: &str = concat!(
+    "SELECT s.id, s.name, s.status, s.params::text AS params, s.base_hash, s.created_by, s.applied_by, \
          s.undone_by, s.result::text AS result, s.changes::text AS changes, ",
-        moment!("s.created_at"),
-        " AS created_at, ",
-        moment!("s.applied_at"),
-        " AS applied_at, ",
-        moment!("s.undone_at"),
-        " AS undone_at FROM oe_resources_levelling_scenario s WHERE s.id = $1"
-    ))
-    .bind(ctx.id("scenario_id")?)
-    .fetch_optional(&ctx.pool)
-    .await
-    .map_err(failed)?;
+    moment!("s.created_at"),
+    " AS created_at, ",
+    moment!("s.applied_at"),
+    " AS applied_at, ",
+    moment!("s.undone_at"),
+    " AS undone_at FROM oe_resources_levelling_scenario s WHERE s.id = $1"
+);
+
+async fn scenario(ctx: Ctx, user: Principal) -> Outcome {
+    let saved: Option<Saved> =
+        sqlx::query_as(SAVED).bind(ctx.id("scenario_id")?).fetch_optional(&ctx.pool).await.map_err(failed)?;
     let saved = saved.ok_or(Stop::Forward("no such levelling scenario"))?;
     if let Some(project) = named(saved.params.0.get("project_id"))?
         && projects::check(&ctx.pool, project, &user, Rule::Shared).await.is_err()
     {
         return Err(Stop::Forward("a scenario of a project the user may not open"));
     }
+    detail(&ctx, &user, saved).await
+}
+
+/// The scenario as the change being made sees it.
+pub(crate) async fn scenario_after(ctx: &Ctx, user: &Principal, db: &mut PgConnection, id: &str) -> Outcome {
+    let saved: Saved = sqlx::query_as(SAVED).bind(id).fetch_one(db).await.map_err(failed)?;
+    detail(ctx, user, saved).await
+}
+
+/// `_detail` of a scenario that is no preview.
+async fn detail(ctx: &Ctx, user: &Principal, saved: Saved) -> Outcome {
     if saved.status == "preview" {
         return Err(Stop::Forward("whether the plan changed since needs the whole plan"));
     }
@@ -401,7 +411,7 @@ async fn scenario(ctx: Ctx, user: Principal) -> Outcome {
         }
         affected.push(id);
     }
-    let mut can_apply = saved.status == "applied" && ctx.holds(&user, "schedule.update")?;
+    let mut can_apply = saved.status == "applied" && ctx.holds(user, "schedule.update")?;
     if !user.is_admin() {
         let mut asked = affected.clone();
         asked.extend(preview.unresolved.iter().filter_map(|row| row.project_id.as_deref()));

@@ -272,6 +272,7 @@ async def planning(world: World) -> None:
     await scenario("previewed", "preview", window, levelled(world))
     await scenario("levelled_foreign", "applied", of("foreign"), levelled(world))
     await scenario("levelled_empty", "undone", "{}", "{}")
+    await scenario("undoable", "applied", "{}", levelled(world, **only))
     for hour, share, state in ((0, 60, "confirmed"), (1, 30, "proposed"), (2, 20, "confirmed"), (3, 90, "cancelled")):
         await world.add(
             "oe_resources_assignment",
@@ -605,6 +606,7 @@ BASE |= {
     "PATCH " + ONE_REQUEST: REQUEST,
     "DELETE " + ONE_REQUEST: REQUEST,
     "DELETE " + SCENARIO: SCENARIOS + "{levelled_empty}",
+    "POST " + SCENARIO + "/undo": SCENARIOS + "{undoable}/undo",
 }
 NEW_WINDOW = {"resource_id": "{spare}", "start_at": "2045-06-01T08:00:00Z", "end_at": "2045-06-02T08:00:00Z"}
 NEW_BOOKING = {**NEW_WINDOW, "project_id": "{shared}"}
@@ -936,4 +938,69 @@ CASES += [
     ),
     Case("board, no end", DISPATCH + "?start=2026-05-01T00:00:00Z", expect=422, by="python"),
     Case("no sign-in board", BOARD_MAY, who=None, expect=401),
+]
+
+# ── A levelling taken back ───────────────────────────────────────────────────
+
+
+def applied(drifted: bool = False) -> Any:
+    """The levelling of my own window moved one activity and one booking of the shared project."""
+
+    async def make(world: World) -> None:
+        shared = world.projects["shared"]
+        booking = await world.add(
+            "oe_resources_assignment",
+            resource_id=world.objects["pool"],
+            project_id=shared,
+            start_at=datetime(2040, 5, 8, tzinfo=UTC),
+            end_at=datetime(2040, 5, 12, 0, 0, 0, 250, tzinfo=UTC),
+            status="confirmed",
+            allocation_percent=50,
+            priority=1,
+        )
+        activity = {
+            "id": world.objects["activity_shared"],
+            "project_id": shared,
+            "old_start": "2026-04-01",
+            "old_end": "2026-04-30",
+            "new_start": "2026-05-01",
+            "new_end": "2026-05-29" if drifted else "2026-05-30",
+        }
+        moved = {
+            "id": booking,
+            "project_id": shared,
+            "old_start": "2040-05-01T00:00:00+00:00",
+            "old_end": "2040-05-05T00:00:00+00:00",
+            "new_start": "2040-05-08T00:00:00+00:00",
+            "new_end": "2040-05-12T00:00:00.000250+00:00",
+        }
+        await world.db.execute(
+            "UPDATE oe_resources_levelling_scenario SET changes = $1::text::json WHERE id = $2",
+            json.dumps({"activities": [activity], "assignments": [moved]}),
+            world.objects["applied_mine"],
+        )
+
+    return make
+
+
+def take_back(label: str, record: str = "{applied_mine}", expect: int = 200, **how: Any) -> Case:
+    path = SCENARIOS + record + "/undo"
+    return Case(f"undo a levelling, {label}", path, method="POST", expect=expect, **how)
+
+
+UNDONE = {
+    "UPDATE oe_schedule_activity": 1,
+    "UPDATE oe_resources_assignment": 1,
+    "UPDATE oe_resources_levelling_scenario": 1,
+}
+
+CASES += [
+    take_back("administrator", who="admin", before=applied(), leaves=UNDONE),
+    take_back("of my own", who="ann", before=applied(), leaves=UNDONE),
+    take_back("a date edited since", expect=409, who="admin", before=applied(drifted=True), by="python", leaves={}),
+    take_back("never applied", "{previewed}", 409, who="admin", by="python", leaves={}),
+    take_back("already taken back", "{undone}", 409, who="admin", by="python", leaves={}),
+    take_back("a foreign one", "{levelled_foreign}", 404, who="stranger", by="python", leaves={}),
+    take_back("unknown", "{nowhere}", 404, who="admin", by="python", leaves={}),
+    take_back("a viewer", expect=403, who="viewer", leaves={}),
 ]

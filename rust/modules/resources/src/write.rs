@@ -121,6 +121,14 @@ pub(crate) fn declare(module: Module) -> Module {
         .write_body("update_request", Method::PATCH, request, of(UPDATE), State::On, update_request)
         .write("delete_request", Method::DELETE, request, of(DELETE), State::On, delete_request)
         .write("levelling_scenario_delete", Method::DELETE, scenario, of(UPDATE), State::On, delete_scenario)
+        .write(
+            "levelling_scenario_undo",
+            Method::POST,
+            "/api/v1/resources/portfolio/leveling/scenarios/{scenario_id}/undo",
+            of("schedule.update"),
+            State::On,
+            undo_scenario,
+        )
 }
 
 /// What a write is about, as far as access goes.
@@ -1430,6 +1438,96 @@ fn stored_record(text: &str) -> Result<Map<String, Value>, Stop> {
         Ok(Value::Null) => Ok(Map::new()),
         _ => Err(Stop::Forward("stored planning data of another shape")),
     }
+}
+
+/// `datetime.isoformat()` of a stored instant, as a levelling keeps it.
+macro_rules! instant {
+    ($column:literal) => {
+        concat!(
+            "replace(to_char(",
+            $column,
+            " AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"+00:00\"'), '.000000+', '+')"
+        )
+    };
+}
+
+const ACTIVITY_DATES: &str = "SELECT start_date, end_date FROM oe_schedule_activity WHERE id = $1 FOR UPDATE";
+const BOOKING_DATES: &str = concat!(
+    "SELECT ",
+    instant!("start_at"),
+    ", ",
+    instant!("end_at"),
+    " FROM oe_resources_assignment WHERE id = $1 FOR UPDATE"
+);
+const ACTIVITY_BACK: &str = "UPDATE oe_schedule_activity SET start_date = $2, end_date = $3, \
+     updated_at = clock_timestamp() WHERE id = $1 AND (start_date, end_date) IS DISTINCT FROM ($2, $3)";
+const BOOKING_BACK: &str = "UPDATE oe_resources_assignment SET start_at = $2::text::timestamptz, \
+     end_at = $3::text::timestamptz, updated_at = clock_timestamp() \
+     WHERE id = $1 AND (start_at, end_at) IS DISTINCT FROM ($2::text::timestamptz, $3::text::timestamptz)";
+
+/// A text of one moved row. Python fails on a row that lacks it.
+fn of_row<'a>(row: &'a Value, key: &str) -> Result<&'a str, Stop> {
+    row.get(key).and_then(Value::as_str).ok_or(Stop::Forward("a moved row of another shape"))
+}
+
+/// The dates an applied levelling replaced, unless one of them was edited since.
+async fn undo_scenario(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let id = ctx.id("scenario_id")?;
+    let saved: Option<(String, String, String, String)> = sqlx::query_as(
+        "SELECT status, COALESCE(params::text, 'null'), COALESCE(result::text, 'null'), \
+         COALESCE(changes::text, 'null') FROM oe_resources_levelling_scenario WHERE id = $1 FOR UPDATE",
+    )
+    .bind(id)
+    .fetch_optional(change.db())
+    .await?;
+    let (status, params, result, changes) = saved.ok_or(Stop::Forward("no such levelling scenario"))?;
+    let (params, result, changes) = (stored_record(&params)?, stored_record(&result)?, stored_record(&changes)?);
+    let (activities, bookings) =
+        (planning::changed(&changes, "activities")?, planning::changed(&changes, "assignments")?);
+    let mut affected: Vec<&str> = Vec::new();
+    for moved in activities.iter().chain(bookings).chain(planning::changed(&result, "moves")?) {
+        affected.extend(planning::named(moved.get("project_id"))?);
+    }
+    may_change(&ctx, &user, Of::Plan(planning::named(params.get("project_id"))?, &affected)).await?;
+    if status != "applied" {
+        return Err(Stop::Forward("only an applied scenario can be undone"));
+    }
+    let kinds = [(activities, ACTIVITY_DATES, ACTIVITY_BACK), (bookings, BOOKING_DATES, BOOKING_BACK)];
+    // Every row is compared before the first one is put back.
+    for (rows, dates, _) in kinds {
+        for moved in rows {
+            let row = of_row(moved, "id")?;
+            if !oe_core::text::is_id(row) {
+                return Err(Stop::Forward("a row id in another form"));
+            }
+            let now: Option<(String, String)> =
+                sqlx::query_as(dates).bind(row).fetch_optional(change.db()).await.map_err(failed)?;
+            let (start, end) = (of_row(moved, "new_start")?, of_row(moved, "new_end")?);
+            if now.is_none_or(|now| now.0 != start || now.1 != end) {
+                return Err(Stop::Forward("moved rows were changed after apply"));
+            }
+        }
+    }
+    for (rows, _, back) in kinds {
+        for moved in rows {
+            sqlx::query(back)
+                .bind(of_row(moved, "id")?)
+                .bind(of_row(moved, "old_start")?)
+                .bind(of_row(moved, "old_end")?)
+                .execute(change.db())
+                .await?;
+        }
+    }
+    sqlx::query(
+        "UPDATE oe_resources_levelling_scenario SET status = 'undone', undone_by = $2, \
+         undone_at = clock_timestamp(), updated_at = clock_timestamp() WHERE id = $1",
+    )
+    .bind(id)
+    .bind(&user.id)
+    .execute(change.db())
+    .await?;
+    let reply = planning::scenario_after(&ctx, &user, change.db(), id).await?;
+    done(change, reply)
 }
 
 async fn delete_scenario(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
