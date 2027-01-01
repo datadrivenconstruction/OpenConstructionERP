@@ -259,9 +259,8 @@ async fn tender_name(db: &mut PgConnection, tender: &str) -> Result<(String, Str
     found.ok_or_else(|| Refusal::new(StatusCode::NOT_FOUND, "Tender not found").into())
 }
 
-/// `view`. `added` is the event of this request: Python still holds it as written, its params in the
-/// order they were given.
-async fn view(ctx: &Ctx, db: &mut PgConnection, card: Card, added: Option<(String, Value)>) -> Result<Shown, Stop> {
+/// `view`. Python reads the events anew, so their params stand in the order of the column.
+async fn view(ctx: &Ctx, db: &mut PgConnection, card: Card) -> Result<Shown, Stop> {
     let (weights, scores) = cleaned(&card)?;
     let (points, recommendation) = computed(&weights, &scores, card.threshold)?;
     let (_, tender_name) = tender_name(db, &card.tender_id.0).await?;
@@ -284,12 +283,7 @@ async fn view(ctx: &Ctx, db: &mut PgConnection, card: Card, added: Option<(Strin
             reason: &card.decision_reason,
         },
     )?;
-    let mut events: Vec<Logged> = sqlx::query_as(LOG).bind(&card.id.0).fetch_all(&mut *db).await.map_err(failed)?;
-    if let Some((added, params)) = added
-        && let Some(event) = events.iter_mut().find(|event| event.id.0 == added)
-    {
-        event.params = Stored::sent(params)?;
-    }
+    let events: Vec<Logged> = sqlx::query_as(LOG).bind(&card.id.0).fetch_all(&mut *db).await.map_err(failed)?;
     let entry: Option<Entry> = sqlx::query_as(ENTRY).bind(&card.tender_id.0).fetch_optional(&mut *db).await?;
     let (outcome, outcome_note) = match entry {
         Some(entry) => {
@@ -331,7 +325,7 @@ async fn open(ctx: Ctx, user: Principal) -> Outcome {
     let card: Option<Card> =
         sqlx::query_as(card!("tender_id = $1")).bind(tender).fetch_optional(&mut *db).await.map_err(failed)?;
     let card = card.ok_or(Stop::Forward("the first opening makes the card"))?;
-    Reply::json(&view(&ctx, &mut db, card, None).await?)
+    Reply::json(&view(&ctx, &mut db, card).await?)
 }
 
 /// The card of the path, locked, for a user of its project.
@@ -358,14 +352,13 @@ async fn log(
     kind: &'static str,
     message: &str,
     params: Value,
-) -> Result<(String, Value), Stop> {
-    let id = new_id();
+) -> Result<(), Stop> {
     let name = user_name(change.db(), Some(&user.id)).await?;
     sqlx::query(
         "INSERT INTO oe_bid_no_bid_event (id, created_at, updated_at, scorecard_id, user_id, user_name, kind, \
          message, params) SELECT $1, now, now, $2, $3, $4, $5, $6, $7::text::json FROM clock_timestamp() now",
     )
-    .bind(&id)
+    .bind(new_id())
     .bind(card)
     .bind(&user.id)
     .bind(name)
@@ -374,22 +367,14 @@ async fn log(
     .bind(json::dumps(&params))
     .execute(change.db())
     .await?;
-    Ok((id, params))
+    Ok(())
 }
 
 /// Write the card, read it again and answer with it.
-async fn answer(
-    ctx: &Ctx,
-    mut change: Change,
-    update: Option<Update>,
-    id: &str,
-    added: Option<(String, Value)>,
-) -> Result<Written, Stop> {
-    if let Some(update) = update {
-        update.run(id, change.db()).await?;
-    }
+async fn answer(ctx: &Ctx, mut change: Change, update: Update, id: &str) -> Result<Written, Stop> {
+    update.run(id, change.db()).await?;
     let card: Card = sqlx::query_as(card!("id = $1")).bind(id).fetch_one(change.db()).await.map_err(failed)?;
-    let shown = view(ctx, change.db(), card, added).await?;
+    let shown = view(ctx, change.db(), card).await?;
     Ok(change.done(Reply::json(&shown)?, OWN_TRAIL, SILENT_EVENTS))
 }
 
@@ -481,7 +466,7 @@ async fn update(ctx: Ctx, user: Principal, sent: Ratings, mut change: Change) ->
         changes.push("CRM link");
     }
     if changes.is_empty() {
-        let shown = view(&ctx, change.db(), card, None).await?;
+        let shown = view(&ctx, change.db(), card).await?;
         return Ok(change.done(Reply::json(&shown)?, History::Silent("nothing changed"), SILENT_EVENTS));
     }
     update.put("version", card.version + 1, "");
@@ -492,10 +477,10 @@ async fn update(ctx: Ctx, user: Principal, sent: Ratings, mut change: Change) ->
         params.insert("score".into(), points.into());
     }
     params.insert("threshold".into(), threshold.into());
-    let added = log(&mut change, &user, &id, "updated", &message, Value::Object(params)).await?;
+    log(&mut change, &user, &id, "updated", &message, Value::Object(params)).await?;
     update.run(&id, change.db()).await?;
     let again: Card = sqlx::query_as(card!("id = $1")).bind(&id).fetch_one(change.db()).await.map_err(failed)?;
-    let mut shown = view(&ctx, change.db(), again, Some(added)).await?;
+    let mut shown = view(&ctx, change.db(), again).await?;
     if let Some(notes) = held_notes {
         shown.notes = notes;
     }
@@ -539,7 +524,15 @@ async fn decision(ctx: Ctx, user: Principal, sent: Decided, mut change: Change) 
     if found.iter().any(|finding| finding.severity == "error") {
         return Err(WORDED);
     }
+    let now: String = sqlx::query_scalar("SELECT clock_timestamp()::text").fetch_one(change.db()).await?;
+    let mut update = Update::new("oe_bid_no_bid_scorecard");
+    update.put("decision", sent.decision.clone(), "");
+    update.put("decision_reason", reason.clone(), "");
+    update.put("decided_by", user.id.clone(), "");
+    update.put("decided_at", now, "::text::timestamptz");
     if sent.decision != "bid" {
+        // Python looks for the entry in between, which writes the decision before the version.
+        std::mem::replace(&mut update, Update::new("oe_bid_no_bid_scorecard")).run(&id, change.db()).await?;
         sqlx::query(
             "UPDATE oe_win_loss_entry SET outcome = 'pending', version = version + 1, updated_at = clock_timestamp() \
              WHERE tender_id = $1 AND outcome <> 'pending' AND solicitation_id IS NULL",
@@ -552,25 +545,17 @@ async fn decision(ctx: Ctx, user: Principal, sent: Decided, mut change: Change) 
     let message =
         format!("{verb}: {} at score {}", sent.decision.replace('_', "-"), points.as_deref().unwrap_or("None"));
     let mut params = Map::new();
-    params.insert("decision".into(), sent.decision.clone().into());
+    params.insert("decision".into(), sent.decision.into());
     params.insert("previous".into(), card.decision.clone().into());
     if let Some(points) = points {
         params.insert("score".into(), points.into());
     }
     params.insert("recommendation".into(), recommendation.into());
     params.insert("threshold".into(), card.threshold.into());
-    params.insert("reason".into(), reason.clone().into());
-    sqlx::query("UPDATE oe_bid_no_bid_scorecard SET decided_at = clock_timestamp() WHERE id = $1")
-        .bind(&id)
-        .execute(change.db())
-        .await?;
-    let mut update = Update::new("oe_bid_no_bid_scorecard");
-    update.put("decision", sent.decision, "");
-    update.put("decision_reason", reason, "");
-    update.put("decided_by", user.id.clone(), "");
+    params.insert("reason".into(), reason.into());
     update.put("version", card.version + 1, "");
-    let added = log(&mut change, &user, &id, "decided", &message, Value::Object(params)).await?;
-    answer(&ctx, change, Some(update), &id, Some(added)).await
+    log(&mut change, &user, &id, "decided", &message, Value::Object(params)).await?;
+    answer(&ctx, change, update, &id).await
 }
 
 struct Ended {
@@ -644,6 +629,6 @@ async fn outcome(ctx: Ctx, user: Principal, sent: Ended, mut change: Change) -> 
     params.insert("note".into(), note.into());
     let mut update = Update::new("oe_bid_no_bid_scorecard");
     update.put("version", card.version + 1, "");
-    let added = log(&mut change, &user, &id, "outcome", &message, Value::Object(params)).await?;
-    answer(&ctx, change, Some(update), &id, Some(added)).await
+    log(&mut change, &user, &id, "outcome", &message, Value::Object(params)).await?;
+    answer(&ctx, change, update, &id).await
 }
