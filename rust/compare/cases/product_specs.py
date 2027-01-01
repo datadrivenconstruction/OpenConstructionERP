@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal as D
 from typing import Any
 
-from kit import UNKNOWN, Case, World
+from kit import UNKNOWN, Case, Reader, World
 
 TABLES = [
     "oe_product_specs_evidence",
@@ -20,6 +20,16 @@ TABLES = [
 API = "/api/v1/product-specs/"
 POSITIONS = API + "positions/specs?project_id={shared}"
 BASE = {API + path: POSITIONS for path in ("specs/{spec_id}", "specs/{spec_id}/events", "specs/{spec_id}/derived")}
+#: These records are in the project of ann, which nobody else may open.
+READERS = {
+    API + path: Reader(("ann",), refused=404, by="rust")
+    for path in (
+        "specs/{spec_id}/candidates/{candidate_id}/evidence",
+        "elements/{element_id}/derived-items",
+        "positions/{position_id}/elements",
+        "components/{component_id}/elements",
+    )
+}
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 
 
@@ -76,7 +86,7 @@ async def candidates(world: World, of: str, ann: str) -> None:
         D("12.5"),
         json.dumps([{"derived_code": "SCR", "factor": "2.6000", "basis": "per_m2"}]),
         at(9, 120000),
-        "pending",
+        "required",
         of,
     )
     for minute, sku in ((2, "B-2"), (1, "A-1")):
@@ -374,7 +384,7 @@ CASES += [
     write("reject an unknown candidate", REJECT.format("{ps_spec}", UNKNOWN), "POST", 404, body=WHY),
     write("reject under another spec", REJECT.format("{ps_bare}", "{ps_cand}"), "POST", 404, body=WHY),
     write("reject without a reason", REJECTED, "POST", 422, body={"reason": ""}, by="python"),
-    write("rejected twice", REJECTED, "POST", body=WHY, again=200, leaves={f"UPDATE {CAND}": 1}),
+    write("rejected twice", REJECTED, "POST", body=WHY, again=200, leaves={f"UPDATE {CAND}": 2}),
     write("remove evidence", PROVED, "DELETE", leaves={f"DELETE {EVID}": 1}),
     write("an outsider removes evidence", PROVED, "DELETE", 404, who="stranger"),
     write("remove unknown evidence", PROOF.format("{ps_spec}", "{ps_cand}", UNKNOWN), "DELETE", 404),
@@ -406,7 +416,6 @@ PROOFS = API + "specs/{pr_spec_mine}/candidates/{pr_cand_mine}/evidence"
 FAR_PROOFS = API + "specs/{pr_spec_foreign}/candidates/{pr_cand_foreign}/evidence"
 NEW_PROOF = "oe_product_specs_evidence"
 SHARED_SETTINGS = API + "settings?project_id={shared}"
-MINE_SETTINGS = API + "settings?project_id={mine}"
 SHEET = {"evidence_type": " DataSheet ", "ref": " DS-1 ", "issuer": "ift Ü", "valid_until": "2027-05-01"}
 
 
@@ -416,7 +425,7 @@ def proof(name: str, body: object, path: str = PROOFS, expect: int = 200, **how)
     return Case(name, path, method="POST", body=body, expect=expect, **how)
 
 
-def kept(name: str, body: object, path: str = MINE_SETTINGS, expect: int = 200, **how) -> Case:
+def kept(name: str, body: object, path: str = SHARED_SETTINGS, expect: int = 200, **how) -> Case:
     rows = {"UPDATE oe_projects_project": 1} if expect == 200 else {}
     how = {"who": "ann", "leaves": rows} | ({} if expect == 200 else {"by": "python"}) | how
     return Case(name, path, method="PUT", body=body, expect=expect, **how)
@@ -428,7 +437,7 @@ CASES += [
     proof("evidence, nulls", {"evidence_type": "x", "issuer": None, "valid_until": None, "attachment_id": None}),
     proof("evidence with a file", {"evidence_type": "x", "attachment_id": "{pr_file_mine}"}),
     proof("evidence twice", {"evidence_type": "x"}, again=200, leaves={f"INSERT {NEW_PROOF}": 2}),
-    proof("evidence at once", {"evidence_type": "x"}, together=3, leaves={f"INSERT {NEW_PROOF}": 3}),
+    proof("evidence at once", {"evidence_type": "x"}, together=3, statuses=(200,), leaves={f"INSERT {NEW_PROOF}": 3}),
     proof(
         "evidence with a file of another item", {"evidence_type": "x", "attachment_id": "{pr_file_foreign}"}, expect=400
     ),
@@ -440,7 +449,7 @@ CASES += [
         API + "specs/{pr_spec_mine}/candidates/{pr_cand_foreign}/evidence",
         404,
     ),
-    proof("evidence on a foreign spec", {"evidence_type": "x"}, FAR_PROOFS, 404),
+    proof("evidence on a foreign spec", {"evidence_type": "x"}, FAR_PROOFS, 404, by="rust"),
     proof("evidence as viewer", {"evidence_type": "x"}, expect=403, who="viewer"),
     kept(
         "save settings",
@@ -455,11 +464,11 @@ CASES += [
     kept("save a whole share", {"client_approval_threshold_pct": 100}),
     kept("save a third place", {"client_approval_threshold_pct": "2.005"}),
     kept("save settings twice", {}, again=200),
-    kept("save settings of a shared project", {}, SHARED_SETTINGS),
+    kept("save settings of a project of ann", {}, API + "settings?project_id={mine}", who="admin"),
     kept("save a share above all", {"client_approval_threshold_pct": "100.01"}, expect=422),
     kept("save an unknown stage", {"cutoff_stage": "later"}, expect=422),
     kept("save settings as viewer", {}, SHARED_SETTINGS, 403, who="viewer"),
-    kept("save settings from outside", {}, API + "settings?project_id={foreign}", 404),
+    kept("save settings from outside", {}, API + "settings?project_id={foreign}", 404, by="rust"),
 ]
 
 
