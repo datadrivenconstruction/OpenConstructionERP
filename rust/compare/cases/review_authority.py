@@ -19,7 +19,7 @@ ID = "7c2e0000-0000-4000-8010-0000000000{:02}"
 LATE, AHEAD, DONE, DRAFT, FOREIGN = (ID.format(i) for i in range(5))
 UNKNOWN = ID.format(99)
 #: Cycles the writes are asked with: a draft that can be submitted and a review with remarks in two states.
-READY, WORK = ID.format(5), ID.format(6)
+READY, WORK, UNDATED = ID.format(5), ID.format(6), ID.format(7)
 OPEN, ANSWERED, SETTLED = ID.format(20), ID.format(21), ID.format(22)
 SHARED = ROOT + "?project_id={shared}"
 
@@ -70,7 +70,9 @@ async def seed(world: World) -> None:
             created_at=START + timedelta(minutes=at, microseconds=3400),
         )
     await world.add(REMARK, cycle_id=DONE, project_id=world.projects["shared"], text="closed", metadata="{}")
-    await cycle(READY, 0, current_document_version="Rev 1", metadata=json.dumps({"keep": "x", "b": 1}))
+    draft = {"current_document_version": "Rev 1", "metadata": json.dumps({"keep": "x", "b": 1})}
+    await cycle(READY, 0, due_at=START + timedelta(days=900), **draft)
+    await cycle(UNDATED, -2, **draft)
     await cycle(
         WORK,
         -1,
@@ -91,6 +93,10 @@ async def seed(world: World) -> None:
             metadata=json.dumps({"keep": "x"}),
             created_at=START,
         )
+
+
+def moment(body: dict[str, Any], name: str) -> datetime:
+    return datetime.fromisoformat(body[name])
 
 
 def size(wanted: int):  # noqa: ANN201
@@ -262,6 +268,15 @@ CASES += [
     post("submit: the current version", _SUBMIT, {}, {CHANGED: 1}),
     post(
         "submit: a version and a reference", _SUBMIT, {"document_version": " C ", "submission_ref": "S-9"}, {CHANGED: 1}
+    ),
+    # The day it is due is counted from now, so the two answers agree on the day and not on the time.
+    post(
+        "submit: without a day it is due",
+        f"{ROOT}{UNDATED}/submit",
+        {},
+        {CHANGED: 1},
+        random=r"(?<=\d{4}-\d\d-\d\d[T ])\d\d:\d\d:\d\d\.\d+",
+        check=lambda body: moment(body, "due_at") - moment(body, "opened_at") == timedelta(days=body["sla_days"]),
     ),
     post("submit: an empty version", _SUBMIT, {"document_version": ""}, {CHANGED: 1}),
     post("submit: twice", _SUBMIT, {}, {CHANGED: 1}, again=400),
