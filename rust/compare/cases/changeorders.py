@@ -321,7 +321,7 @@ CASES = [
     ),
     Case("an order with odd values", f"{ROOT}/{ODD}", who="lead", expect=0, by="python", before=add_odd),
     Case("a register with odd values", LIST + "{company}", who="lead", expect=0, by="python"),
-    Case("totals with an odd rate", TOTALS + "{company}", who="lead", expect=0, by="python"),
+    Case("totals with an odd rate", TOTALS + "{company}", who="lead", expect=0, by="python", unordered=True),
 ]
 
 
@@ -476,15 +476,15 @@ def chain(name: str, id: str, approvers: Any, expect: int = 201, **how: Any) -> 
 CASES += [
     step("a draft", "submit/", DRAFT, who="ann", check=lambda b: b["status"] == "submitted" and b["submitted_by_name"]),
     step("a bare one", "submit/", BARE),
-    step("a submitted one", "submit/", SUBMITTED, 400, headers=GERMAN),
-    step("one that never added up", "submit/", UNEVEN, 422),
-    step("a split that does not add up, German", "submit/", SPLIT, 422, headers=GERMAN),
+    step("a submitted one", "submit/", SUBMITTED, 400, who="ann", headers=GERMAN),
+    step("one that never added up", "submit/", UNEVEN, 422, who="ann"),
+    step("a split that does not add up, German", "submit/", SPLIT, 422, who="ann", headers=GERMAN),
     step("too many days", "submit/", OVER, 422),
-    step("a mirrored one", "submit/", MIRROR, 0, by="python", leaves=None),
+    step("a mirrored one", "submit/", MIRROR, 0, who="ann", by="python", leaves=None),
     step("an unknown one", "submit/", UNKNOWN, 404),
     step("from outside", "submit/", FOREIGN, 404, who="stranger"),
     step("a role without the permission", "submit/", DRAFT, 403, who="viewer"),
-    step("sent again", "submit/", DRAFT, again=400),
+    step("sent again", "submit/", DRAFT, again=400, who="ann"),
     step("a waiting one", "reject/", WAITING, check=lambda b: b["status"] == "rejected" and b["rejected_by_name"]),
     step("one with a chain", "reject/", STARTED, 409, headers=GERMAN),
     step("one's own", "reject/", OWN_WAITING, 403),
@@ -506,7 +506,8 @@ CASES += [
 ]
 for way in ("submit/", "reject/", "approval-chain"):
     BASE["POST " + ROOT + "/{order_id}/" + way] = f"{ONE.format(WAITING)}/{way}"
-BODY["POST " + ROOT + "/{order_id}/approval-chain"] = {"approver_user_ids": [UNKNOWN]}
+BASE["POST " + ROOT + "/{order_id}/submit/"] = f"{ONE.format(BARE)}/submit/"
+BODY["POST " + ROOT + "/{order_id}/approval-chain"] = {"approver_user_ids": ["{ann}"]}
 # What an order would do, and a copy of it kept with the order. In a project of its own with a budget and bills.
 APART = "c0de0000-0000-4000-8000-000000000100"
 LATER = "c0de0000-0000-4000-8000-0000000001{:02}"
@@ -602,11 +603,13 @@ CASES += [
 # -- creating one -----------------------------------------------------------------------------------------------------
 
 _MADE = {"INSERT " + ORDER: 1, "INSERT oe_activity_log": 1}
+#: The warning about variations of the project is written after the order.
+_WARNED = {**_MADE, "UPDATE " + ORDER: 1}
 BODY["POST " + ROOT + "/"] = {"project_id": "{project_id}", "title": "New order"}
 
 
 def create(name: str, body: dict[str, Any], expect: int = 201, project: str = "{shared}", **how: Any) -> Case:
-    how.setdefault("leaves", _MADE if expect == 201 else {})
+    how.setdefault("leaves", _WARNED if expect == 201 else {})
     body = {"project_id": project, "title": "New order", **body}
     return Case(f"create an order: {name}", ROOT + "/", method="POST", body=body, expect=expect, **how)
 
@@ -627,7 +630,7 @@ CASES += [
         check=lambda b: b["cost_impact"] == "1250.5" and b["title"] == "Zusatz Dämmung",
     ),
     create("only a title", {}, check=lambda b: b["cost_impact"] == "0" and b["status"] == "draft"),
-    create("in a project without variations", {}, project="{own}", check=lambda b: b["metadata"] == {}),
+    create("in a project without variations", {}, project="{own}", who="lead", leaves=_MADE, check=lambda b: b["metadata"] == {}),
     create("nulls that are allowed", {"variation_type": None, "cost_impact": None}),
     create("a credit with more places than the column", {"cost_impact": "-10.005", "currency": "EUR"}),
     create("an amount with an exponent", {"cost_impact": "1e3"}, by="python"),
@@ -639,7 +642,7 @@ CASES += [
     create("an empty title", {"title": " "}, 422, by="python"),
     create("an unknown reason", {"reason_category": "weather"}, 422, by="python"),
     create("an approval of the client", {"metadata": {"external_approval": {}}}, by="python"),
-    create("an overlap the author saw", {"metadata": {"standalone_overlap_acknowledged": True}}, by="python"),
+    create("an overlap the author saw", {"metadata": {"standalone_overlap_acknowledged": True}}, by="python", leaves=_MADE),
     create("by a viewer", {}, 403, who="viewer"),
     create("from outside", {}, 404, who="stranger"),
     create("in an unknown project", {}, 404, project="00000000-0000-4000-8000-00000000dead"),
