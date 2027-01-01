@@ -736,3 +736,6 @@ CASES += [
     from_line("nowhere", expect=404),
     from_line("priced", expect=403, who="viewer"),
 ]  # fmt: skip
+
+# Python takes these without a body.
+OPTIONAL_BODY = ["POST /api/v1/costs/from-boq-position/{position_id}/"]

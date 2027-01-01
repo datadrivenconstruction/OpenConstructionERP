@@ -635,7 +635,7 @@ BASE = {
 }
 READERS = {
     # An admin permission, and a layout only its owner writes.
-    "DELETE " + ONE_BASELINE: Reader((), by="rust"),
+    "DELETE " + ONE_BASELINE: Reader(("superuser",), by="rust"),
     "DELETE " + ONE_LAYOUT: Reader(("ann",), refused=404, by="rust", admin=False),
 }
 

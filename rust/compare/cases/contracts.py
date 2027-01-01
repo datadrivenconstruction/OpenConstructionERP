@@ -2323,3 +2323,6 @@ MOVES = [
     paper("archived twice", "POST", f"{_DRAFT}/archive", None, {"UPDATE oe_contracts_template": 2}, again=200),
 ]
 CASES += MOVES
+
+# Python takes these without a body.
+OPTIONAL_BODY = ["POST /api/v1/contracts/progress-claims/{claim_id}/certify"]

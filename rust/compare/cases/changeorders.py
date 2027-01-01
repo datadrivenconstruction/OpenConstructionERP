@@ -598,3 +598,9 @@ CASES += [
     *scenario("the effect of a sum beyond reason", OPEN, {"cost_impact": "1e15"}, 422, by="python"),
     *scenario("the effect of days below zero", OPEN, {"schedule_impact_days": -1}, 422, by="python"),
 ]
+
+# Python takes these without a body.
+OPTIONAL_BODY = [
+    "POST /api/v1/changeorders/{order_id}/simulate-impact/",
+    "POST /api/v1/changeorders/{order_id}/publish-scenario/",
+]

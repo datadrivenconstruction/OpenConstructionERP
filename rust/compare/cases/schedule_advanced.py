@@ -1772,3 +1772,9 @@ CASES = [
     *QUALITIES,
     *SIGNALS,
 ]
+
+# Python takes these without a body.
+OPTIONAL_BODY = [
+    "POST /api/v1/schedule-advanced/commitments/{cid}/complete",
+    "POST /api/v1/schedule-advanced/baselines/{bid}/delta",
+]

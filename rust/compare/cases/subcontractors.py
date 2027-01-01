@@ -2504,3 +2504,6 @@ READERS = dict.fromkeys(
     ),
     Reader(("lead",), refused=404, by="rust"),
 )
+
+# Python takes these without a body.
+OPTIONAL_BODY = ["POST /api/v1/subcontractors/changes/{change_id}/reject/"]

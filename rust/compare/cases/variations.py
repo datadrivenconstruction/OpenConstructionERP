@@ -833,6 +833,7 @@ BODY = {
     f"PATCH {DAYLINES}/{{line_id}}": {"quantity": "3"},
     f"PATCH {MEASUREMENTS}{{sm_id}}": {"notes": "neu"},
 }
+MISSING = {f"POST {ACCOUNTS}": "rust"}
 RECORDS = dict.fromkeys(BODY, True) | {f"DELETE {path}{{{name}}}": True for path, name, _ in REMOVED}
 
 

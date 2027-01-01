@@ -314,3 +314,6 @@ CASES += [
     ),
     Case("merges of none", LIST + UNKNOWN + "/merge-audit/", expect=404),
 ]
+
+# Python takes these without a body.
+OPTIONAL_BODY = ["POST /api/v1/inspections/{inspection_id}/complete/"]

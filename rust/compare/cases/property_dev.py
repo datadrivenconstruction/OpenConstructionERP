@@ -2928,3 +2928,9 @@ CASES += [
     as_sent(CASES, "POST pricing_rule, every field", "condition"),
     as_sent(CASES, "a buyer with a new contact", "metadata"),
 ]
+
+# Python takes these without a body.
+OPTIONAL_BODY = [
+    "POST /api/v1/property-dev/snags/{s_id}/fix",
+    "POST /api/v1/property-dev/snags/{s_id}/wont-fix",
+]
