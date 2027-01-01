@@ -594,7 +594,8 @@ async def to_write(world: World) -> None:
 async def per_project(world: World) -> None:
     """The records the project cases of a route name: "schedule_id_own" and its like, one of each per project."""
     shared = {
-        "schedule_id": RING, "activity_id": CODED, "linked_id": WIDE.format(20), "pred_id": WIDE.format(23),
+        "schedule_id": RING, "activity_id": CODED, "from_id": WIDE.format(20), "to_id": WIDE.format(21),
+        "draft_id": DRAFTED, "bound_id": NODE["paused"], "pred_id": WIDE.format(23),
         "succ_id": WIDE.format(24), "relationship_id": WIDE.format(40), "work_order_id": ORDER,
         "paused_id": NODE["paused"], "imported_id": IMPORTED, "profile_id": PROFILE, "boq_position_id": POSITION,
     }  # fmt: skip
@@ -606,6 +607,10 @@ async def per_project(world: World) -> None:
             "oe_schedule_schedule", project_id=under, name="per project", schedule_type="master", status="active",
             metadata=imported,
         )  # fmt: skip
+        draft = await world.fill(
+            "oe_schedule_schedule", project_id=under, name="per project, a draft", schedule_type="what_if",
+            status="draft", metadata="{}",
+        )  # fmt: skip
         activities = {}
         for name, status in (("activity_id", "not_started"), ("pred_id", "not_started"), ("succ_id", "suspended")):
             activities[name] = await world.fill(
@@ -614,8 +619,15 @@ async def per_project(world: World) -> None:
             )  # fmt: skip
         first, second = activities["activity_id"], activities["pred_id"]
         bill = await world.fill("oe_boq_boq", project_id=under, name="per project", status="draft")
+        position = await world.fill("oe_boq_position", boq_id=bill, ordinal="1")
+        bound = await world.fill(
+            "oe_schedule_activity", schedule_id=draft, name="with a position", start_date="2026-03-02",
+            end_date="2026-03-13", duration_days=10, progress_pct="0", status="not_started", activity_type="task",
+            boq_position_ids=json.dumps([position]),
+        )  # fmt: skip
         named = activities | {
-            "schedule_id": schedule, "imported_id": schedule, "linked_id": second, "paused_id": activities["succ_id"],
+            "schedule_id": schedule, "imported_id": schedule, "paused_id": activities["succ_id"],
+            "from_id": first, "to_id": second, "draft_id": draft, "bound_id": bound,
             "relationship_id": await world.fill(
                 "oe_schedule_relationship", schedule_id=schedule, predecessor_id=first, successor_id=second,
                 relationship_type="FS",
@@ -626,7 +638,7 @@ async def per_project(world: World) -> None:
                 progress_mode="progress_override", lag_calendar="predecessor", open_ends="own_finish",
                 critical_rule="total_float",
             ),
-            "boq_position_id": await world.fill("oe_boq_position", boq_id=bill, ordinal="1"),
+            "boq_position_id": position,
         }  # fmt: skip
         world.objects |= {f"{name}_{project}": id for name, id in named.items()}
 
@@ -673,11 +685,11 @@ RECORDS = dict.fromkeys(
 )
 BASE = {
     "DELETE " + ONE_BASELINE: ONE_BASELINE.replace("{baseline_id}", "{baseline_id_shared}"),
+    "DELETE " + ONE_UPDATE: ONE_UPDATE.replace("{update_id}", "{update_id_shared}"),
     "DELETE " + ONE_LAYOUT: ONE_LAYOUT.replace("{layout_id}", "{layout_id_shared}"),
 }
 READERS = {
-    # An admin permission, and a layout only its owner writes.
-    "DELETE " + ONE_BASELINE: Reader(("superuser",), by="rust"),
+    # A layout only its owner writes.
     "DELETE " + ONE_LAYOUT: Reader(("ann",), refused=404, by="rust", admin=False),
 }
 
@@ -728,6 +740,7 @@ def dictionaries() -> list[Case]:
         patch("someone else's", {"name": "x"}, 404, FOREIGN_DICTIONARY),
         patch("twice", {"sort_order": 9}, again=200),
         patch("at once", {"description": "d"}, together=4),
+        copy("a tree into a project of one's own", project="{mine}"),
         copy("a whole tree"),
         copy("not a library", DICTIONARY, 404),
         copy("unknown", UNKNOWN, 404),
@@ -1364,10 +1377,37 @@ RECORDS |= dict.fromkeys(
 
 # A route whose success needs the record in one state, or a query, names it here.
 RECORDS |= {
-    "DELETE " + NEW_LINK: NEW_LINK + "?predecessor_id={activity_id}&successor_id={linked_id}",
+    "DELETE " + NEW_LINK: NEW_LINK + "?predecessor_id={from_id}&successor_id={to_id}",
+    "DELETE " + API + "/schedules/{schedule_id}/activities/": "draft_id",
+    "DELETE " + OF_ACTIVITY + "/link-position/{boq_position_id}/": API
+    + "/activities/{bound_id}/link-position/{boq_position_id}/",
     "POST " + OF_ACTIVITY + "/resume/": "paused_id",
     "POST " + API + "/schedules/{schedule_id}/import-source/restore": "imported_id",
 }
+# The position in the body has to be one of the project that is asked.
+BASE["POST " + OF_ACTIVITY + "/link-position/"] = f"{API}/activities/{NODE['walls']}/link-position/"
+# Python words these in the language of the user.
+MISSING = dict.fromkeys(
+    (
+        "PATCH " + ONE_BASELINE,
+        "DELETE " + OF_ACTIVITY,
+        "PATCH " + API + "/work-orders/{work_order_id}",
+        *(
+            f"{method} {OF_ACTIVITY}/{path}"
+            for method, path in (
+                ("POST", "move/"),
+                ("PATCH", "progress/"),
+                ("POST", "link-position/"),
+                ("DELETE", "link-position/{boq_position_id}/"),
+                ("PATCH", "bim-links/"),
+                ("POST", "suspend/"),
+                ("POST", "resume/"),
+                ("POST", "work-orders/"),
+            )
+        ),
+    ),
+    "python",
+)
 
 
 def programmes() -> list[Case]:

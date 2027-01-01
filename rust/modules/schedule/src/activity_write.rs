@@ -538,7 +538,11 @@ async fn shown(change: &mut Change, id: &str, new: &NewActivity) -> Result<Reply
             .fetch_one(change.db())
             .await?;
     (row.cost_planned, row.cost_actual, row.budgeted_units, row.installed_units) = sent;
-    Ok(Reply::json(&activity(row)?)?.ordered_as(&linked(new))?.created())
+    // Of two links to one activity the last is kept, so the list is not always the one that was sent.
+    for link in row.dependencies.0.iter_mut().flatten() {
+        *link = json!({"activity_id": link["activity_id"], "type": link["type"], "lag_days": link["lag_days"]});
+    }
+    Ok(Reply::json(&activity(row)?)?.created())
 }
 
 // ── Links ──
