@@ -340,6 +340,7 @@ pub(crate) async fn create_entry(
 ) -> Result<Written, Stop> {
     let project = visit(&ctx, &user, &mut change, &new.visit).await?.project_id;
     let entry = new_id();
+    let structured = Value::Object(new.structured);
     sqlx::query(
         "INSERT INTO oe_site_supervision_entry (id, created_at, updated_at, visit_id, project_id, ordinal, \
          observation, category, structured_fields, links_to_change_ref, status, created_by) \
@@ -351,13 +352,13 @@ pub(crate) async fn create_entry(
     .bind(&new.ordinal)
     .bind(&new.observation)
     .bind(&new.category)
-    .bind(json::dumps(&Value::Object(new.structured)))
+    .bind(json::dumps(&structured))
     .bind(&new.change_ref)
     .bind(&new.status)
     .bind(&user.id)
     .execute(change.db())
     .await?;
-    let reply = Reply::json(&entry_as_left(&mut change, &entry).await?)?.created();
+    let reply = Reply::json(&entry_as_left(&mut change, &entry).await?)?.ordered_as(&structured)?.created();
     Ok(done(change, reply))
 }
 
