@@ -167,7 +167,7 @@ pub async fn delete_profile(ctx: Ctx, user: Principal, mut change: Change) -> Re
     let mut before = Map::from_iter([("name".to_owned(), json!(row.name))]);
     before.extend(row.settings());
     let history = row.logged("deleted").between(Some(Value::Object(before)), None);
-    Ok(change.done(Reply::nothing(), history, Events::Silent(QUIET)))
+    Ok(change.done(Reply::empty(), history, Events::Silent(QUIET)))
 }
 
 pub struct Assigned(Option<String>);

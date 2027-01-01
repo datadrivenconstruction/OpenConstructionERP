@@ -38,7 +38,7 @@ pub struct ActivityRow {
     progress_pct: String,
     status: String,
     activity_type: String,
-    dependencies: Stored<Option<Vec<Value>>>,
+    pub dependencies: Stored<Option<Vec<Value>>>,
     resources: Stored<Option<Vec<Record>>>,
     boq_position_ids: Stored<Option<Vec<String>>>,
     color: String,
