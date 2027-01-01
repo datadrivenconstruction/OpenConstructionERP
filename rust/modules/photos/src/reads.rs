@@ -26,6 +26,7 @@ pub(crate) fn declare(module: Module) -> Module {
     module
         .get("list_albums", "/api/v1/photos/albums/", listed, State::On, list_albums)
         .get("photos_by_target", "/api/v1/photos/by-target/", listed, State::On, photos_by_target)
+        .reading(|ctx| target_asked(ctx).map(drop))
         .get("list_compares", "/api/v1/photos/compare/", listed, State::On, list_compares)
         .get("get_compare", "/api/v1/photos/compare/{compare_id}/", record(READ), State::On, get_compare)
         .get("get_photo", "/api/v1/photos/{photo_id}/", record(READ), State::On, get_photo)
@@ -252,10 +253,16 @@ async fn get_photo(ctx: Ctx, user: Principal) -> Outcome {
     Reply::json(out.first().ok_or(ABSENT)?)
 }
 
+/// Kind and id of the record, offset and limit.
+fn target_asked(ctx: &Ctx) -> Result<(&str, &str, i64, i64), Stop> {
+    let kind = ask::required(ask::text(ctx, "kind", 1, usize::MAX)?)?;
+    let target = ask::required(ask::text(ctx, "id", 1, 64)?)?;
+    let (offset, limit) = page(ctx, 200)?;
+    Ok((kind, target, offset, limit))
+}
+
 async fn photos_by_target(ctx: Ctx, _: Principal) -> Outcome {
-    let kind = ask::required(ask::text(&ctx, "kind", 1, usize::MAX)?)?;
-    let target = ask::required(ask::text(&ctx, "id", 1, 64)?)?;
-    let (offset, limit) = page(&ctx, 200)?;
+    let (kind, target, offset, limit) = target_asked(&ctx)?;
     let project = ctx.project()?;
     let ids: Vec<String> = sqlx::query_scalar(
         "SELECT p.id::text FROM oe_documents_photo p WHERE p.project_id = $1 AND p.is_archived IS FALSE \
