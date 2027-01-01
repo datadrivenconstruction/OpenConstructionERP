@@ -223,11 +223,16 @@ SETUP_BARE = ROOT + "settings"
 FOLDER = "cde00000-0000-4000-8000-000000000999"
 MASK = ROOT + "naming/folders/" + FOLDER
 BODY = {SETUP: {"setup_step": 2}, SETUP_BARE: {"setup_step": 2}}
+QUERY = {"DELETE " + ROOT + "naming/folders/{folder_id}": SHARED}
+
+
+async def no_mask(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_cde_naming_rule WHERE scope_key = $1", FOLDER)
 
 
 async def folder_mask(world: World) -> None:
     """A mask of one folder of the shared project. One that a refused removal has left goes first."""
-    await world.db.execute("DELETE FROM oe_cde_naming_rule WHERE scope_key = $1", FOLDER)
+    await no_mask(world)
     await world.add(
         "oe_cde_naming_rule",
         project_id=world.projects["shared"],
@@ -247,7 +252,17 @@ def unmask(what: str, expect: int = 204, **how: Any) -> Case:
     return Case(what, MASK + SHARED, method="DELETE", expect=expect, **how)
 
 
-DROPPED = {"DELETE oe_cde_naming_rule": 1}
+
+
+def unmasked(times: int = 1, removed: int = 1, updates: int = 1) -> dict[str, int]:
+    """What removals leave. Each is noted and told, also when there was no mask."""
+    rows = {"DELETE oe_cde_naming_rule": removed, "UPDATE oe_integrations_delivery": updates}
+    return {kind: count for kind, count in rows.items() if count} | {
+        "INSERT oe_activity_log": times,
+        "INSERT oe_integrations_delivery": times,
+    }
+
+
 WRITES = [
     save("a step saved", {"setup_step": 3}, check=lambda body: body["setup_step"] == 3),
     save("a step saved without the slash", {"setup_step": 3}, path=SETUP_BARE),
@@ -273,11 +288,11 @@ WRITES = [
     save("the setup of someone else", {}, 404, project="?project_id={foreign}", who="stranger"),
     save("the setup saved twice", {"setup_step": 4}, again=200),
     save("the setup saved four times at once", {"setup_step": 4}, together=4),
-    unmask("a folder mask removed", before=folder_mask, leaves=DROPPED),
-    unmask("a folder without a mask", leaves={}),
+    unmask("a folder mask removed", before=folder_mask, leaves=unmasked()),
+    unmask("a folder without a mask", before=no_mask, leaves=unmasked(removed=0)),
     unmask("a folder mask removed by who may not", 403, who="ann", before=folder_mask, leaves={}),
-    unmask("a folder mask removed twice", before=folder_mask, again=204, leaves=DROPPED),
-    unmask("a folder mask removed four times at once", before=folder_mask, together=4, leaves=DROPPED),
+    unmask("a folder mask removed twice", before=folder_mask, again=204, leaves=unmasked(2, updates=2)),
+    unmask("a folder mask removed four times at once", before=folder_mask, together=4, leaves=unmasked(4, updates=0)),
 ]
 
 PAGE = LIST + SHARED + "&limit=10"
