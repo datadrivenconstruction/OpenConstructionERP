@@ -120,6 +120,7 @@ on:
       - "backend/app/modules/bid_management/analytics.py"
       - "backend/app/modules/bid_management/legacy_adapter.py"
       - "backend/app/modules/bid_management/legacy_copy.py"
+      - "backend/app/modules/bid_management/legacy_mirror.py"
       - "backend/app/modules/bid_management/models.py"
       - "backend/app/modules/bid_management/plugs.py"
       - "backend/app/modules/bid_management/router.py"
