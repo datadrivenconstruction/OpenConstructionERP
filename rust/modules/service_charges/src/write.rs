@@ -29,6 +29,10 @@ fn gone() -> Stop {
     Stop::Forward("Python translates this refusal")
 }
 
+fn no_line() -> Stop {
+    refusal(StatusCode::NOT_FOUND, "Budget line not found")
+}
+
 /// A field that may be left out but that takes no `null`.
 fn kept<T>(field: Field<T>) -> Result<Option<T>, Stop> {
     match field {
@@ -340,7 +344,7 @@ async fn stored_line(
             .bind(line)
             .fetch_optional(change.db())
             .await?;
-    let budget = stored_budget(ctx, user, change, &budget.ok_or_else(gone)?).await?;
+    let budget = stored_budget(ctx, user, change, &budget.ok_or_else(no_line)?).await?;
     let row: Option<StoredLine> = sqlx::query_as(
         "SELECT budget_id, category, description, amount::text AS amount, key_id \
          FROM oe_service_charges_budget_line WHERE id = $1 FOR UPDATE",
@@ -348,7 +352,7 @@ async fn stored_line(
     .bind(line)
     .fetch_optional(change.db())
     .await?;
-    Ok((row.ok_or_else(gone)?, budget))
+    Ok((row.ok_or_else(no_line)?, budget))
 }
 
 pub(crate) struct LineChange {
