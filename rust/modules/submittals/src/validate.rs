@@ -1,5 +1,5 @@
 //! The `submittal` rule set run on one submittal, `_validate_submittal` in Python: the checks of
-//! `submittals/validators.py`, in the order the rules are registered in.
+//! `submittals/validators.py`, in the order the rules are registered in: those of the module come first.
 
 use std::collections::BTreeSet;
 
@@ -201,13 +201,6 @@ macro_rules! rule {
 
 #[rustfmt::skip]
 const RULES: [About; 16] = [
-    rule!("reviewer_assigned", "Submittal Reviewer Assigned", Error, "completeness", CORE, reviewer_assigned),
-    rule!("required_date_present", "Submittal Required Date Present", Error, "completeness", CORE, required_date_present),
-    rule!("required_date_after_submitted", "Submittal Required Date After Submitted", Error, "consistency", CORE, required_date_after_submitted),
-    rule!("review_window_sufficient", "Submittal Review Window Sufficient", Warning, "quality", CORE, review_window_sufficient),
-    rule!("spec_section_present", "Submittal Spec Section Present", Warning, "completeness", CORE, spec_section_present),
-    rule!("approver_distinct_from_reviewer", "Submittal Approver Distinct From Reviewer", Warning, "compliance", CORE, approver_distinct),
-    rule!("linked_scope_present", "Submittal Linked Scope Present", Warning, "completeness", CORE, linked_scope_present),
     rule!("resubmission_linked", "Submittal Resubmission Linked", Warning, "consistency", OWN, resubmission_linked),
     rule!("outcome_matches_status", "Submittal Outcome Matches Status", Error, "consistency", OWN, outcome_matches_status),
     rule!("required_on_site_after_submitted", "Submittal Required On Site After Submitted", Error, "consistency", OWN, on_site_after_submitted),
@@ -217,6 +210,13 @@ const RULES: [About; 16] = [
     rule!("ball_in_court_assigned", "Submittal Ball In Court Assigned", Warning, "completeness", OWN, ball_in_court_assigned),
     rule!("distribution_present", "Submittal Distribution Present", Warning, "completeness", OWN, distribution_present),
     rule!("people_have_project_access", "Submittal People Have Project Access", Error, "consistency", OWN, people_have_project_access),
+    rule!("reviewer_assigned", "Submittal Reviewer Assigned", Error, "completeness", CORE, reviewer_assigned),
+    rule!("required_date_present", "Submittal Required Date Present", Error, "completeness", CORE, required_date_present),
+    rule!("required_date_after_submitted", "Submittal Required Date After Submitted", Error, "consistency", CORE, required_date_after_submitted),
+    rule!("review_window_sufficient", "Submittal Review Window Sufficient", Warning, "quality", CORE, review_window_sufficient),
+    rule!("spec_section_present", "Submittal Spec Section Present", Warning, "completeness", CORE, spec_section_present),
+    rule!("approver_distinct_from_reviewer", "Submittal Approver Distinct From Reviewer", Warning, "compliance", CORE, approver_distinct),
+    rule!("linked_scope_present", "Submittal Linked Scope Present", Warning, "completeness", CORE, linked_scope_present),
 ];
 
 /// `_ref`: what a finding points at.

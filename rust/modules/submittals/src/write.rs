@@ -55,13 +55,8 @@ fn done(change: Change, reply: Reply) -> Written {
     change.done(reply, history, Events::Silent("and publishes no event"))
 }
 
-fn is_document(entry: &Value, document: &str) -> Result<bool, Stop> {
-    let entry = entry.as_object().ok_or(UNSURE)?;
-    match entry.get("document_id") {
-        None => Ok(false),
-        Some(Value::String(text)) => Ok(text == document),
-        Some(_) => Err(UNSURE),
-    }
+fn is_document(entry: &Value, document: &str) -> bool {
+    entry.get("document_id").and_then(Value::as_str) == Some(document)
 }
 
 struct Link {
@@ -99,12 +94,9 @@ async fn add_attachment(ctx: Ctx, user: Principal, sent: Link, mut change: Chang
     if of_project != project {
         return Err(Stop::Forward("a document of another project"));
     }
-    // Entries that are no object are passed over here, as Python passes over them.
-    for entry in entries.iter().filter(|entry| entry.is_object()) {
-        if is_document(entry, &sent.document)? {
-            let detail = "Document already attached to this submittal";
-            return Err(Refusal::new(StatusCode::CONFLICT, detail).into());
-        }
+    if entries.iter().any(|entry| is_document(entry, &sent.document)) {
+        let detail = "Document already attached to this submittal";
+        return Err(Refusal::new(StatusCode::CONFLICT, detail).into());
     }
     let label = if sent.label.is_empty() { name } else { sent.label };
     // As `datetime.isoformat` writes a moment in UTC.
@@ -128,14 +120,10 @@ async fn add_attachment(ctx: Ctx, user: Principal, sent: Link, mut change: Chang
 
 async fn remove_attachment(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let document = ctx.id("document_id")?;
-    let (_, stored, entries) = linked(&ctx, &user, &mut change).await?;
-    let before = entries.len();
-    let mut kept = Vec::with_capacity(before);
-    for entry in entries {
-        if !is_document(&entry, document)? {
-            kept.push(entry);
-        }
-    }
+    let (_, stored, mut kept) = linked(&ctx, &user, &mut change).await?;
+    let before = kept.len();
+    // Entries that are no object go as well, and count as found.
+    kept.retain(|entry| entry.is_object() && !is_document(entry, document));
     if kept.len() == before {
         return Err(Refusal::new(StatusCode::NOT_FOUND, "Attachment not found").into());
     }

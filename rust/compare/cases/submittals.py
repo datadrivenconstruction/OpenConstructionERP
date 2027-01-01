@@ -4,7 +4,7 @@ import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 SUBMITTAL, CONTACT = TABLES = ["oe_submittals_submittal", "oe_contacts_contact"]
 LIST = "/api/v1/submittals/"
@@ -19,12 +19,22 @@ BASE = {
     "POST /api/v1/submittals/{submittal_id}/submit/": LIST + DRAFT + "/submit/",
     "POST /api/v1/submittals/{submittal_id}/review/": LIST + SENT + "/review/",
     "POST /api/v1/submittals/{submittal_id}/route/": LIST + SENT + "/route/",
+    "POST /api/v1/submittals/{submittal_id}/close/": LIST + DONE + "/close/",
+    "POST /api/v1/submittals/{submittal_id}/attachments/": LIST + DRAFT + "/attachments/",
 }
+#: Python asks for the role before the permission and the project.
+READERS = {
+    f"POST /api/v1/submittals/{{submittal_id}}/{step}/": Reader(("manager", "superuser"), by="rust")
+    for step in ("review", "close")
+}
+#: A document of the shared project.
+PAPER = "7c2e3333-0000-4000-8007-000000000000"
 BODY = {
     "POST /api/v1/submittals/": {"project_id": "{project_id}", "title": "x", "submittal_type": "sample"},
     "PATCH /api/v1/submittals/{submittal_id}": {"title": "x"},
     "POST /api/v1/submittals/{submittal_id}/review/": {"status": "approved"},
     "POST /api/v1/submittals/{submittal_id}/route/": {"route_id": ROUTE},
+    "POST /api/v1/submittals/{submittal_id}/attachments/": {"document_id": PAPER},
 }
 
 _MANY = """
@@ -164,11 +174,13 @@ async def seed(world: World) -> None:
     returned = {"review_outcome": "revise_and_resubmit", "review_code": "C", "review_history": json.dumps(noted[:1])}
     await submittal(13, id=BACK, status="revise_and_resubmit", date_returned="2026-05-01", **returned, **old)
     await submittal(14, id=DONE, status="approved", **old)
-    await submittal(15, id=LISTED, distribution_list=json.dumps([UNKNOWN, "typed"]), **old)
+    papers = json.dumps({"attachments": [{"document_id": FULL, "label": "a"}, {"label": "b"}, {"document_id": 5}]})
+    await submittal(15, id=LISTED, distribution_list=json.dumps([UNKNOWN, "typed"]), metadata=papers, **old)
 
 
 async def arrive(world: World) -> None:
-    """Routes for an approval, which other modules list as well."""
+    """Routes for an approval and a document, which other modules list as well."""
+    await world.fill(DOCUMENT, id=PAPER, project_id=world.projects["shared"], name="Blatt Ü.pdf")
     for key, kind, active in (
         (ROUTE, "submittal", True), (RETIRED, "submittal", False), (OTHER, "rfi", True), (STEPLESS, "submittal", True)
     ):  # fmt: skip
@@ -180,6 +192,7 @@ async def arrive(world: World) -> None:
 async def leave(world: World) -> None:
     routes = [ROUTE, RETIRED, OTHER, STEPLESS]
     await world.db.execute("DELETE FROM oe_approval_routes_route WHERE id = ANY($1)", routes)
+    await world.db.execute(f"DELETE FROM {DOCUMENT} WHERE id = $1", PAPER)
 
 
 def titles(*wanted: str):  # noqa: ANN201
@@ -334,8 +347,10 @@ CASES += [
     link("by a stranger", 404, PLAN, of=FULL, who="stranger"),
     unlink("one", 204),
     unlink("twice", 204, again=404, leaves=LINKED),
-    unlink("one that is not there", 404, UNKNOWN[:-1] + "8"),
-    unlink("one that is not there, German", 404, UNKNOWN[:-1] + "8", headers={"Accept-Language": "de"}),
+    unlink("one that is not there", 404, of=LISTED),
+    unlink("one that is not there, German", 404, of=LISTED, headers={"Accept-Language": "de"}),
+    unlink("one that is not there, beside an entry that is none", 204, UNKNOWN[:-1] + "8"),
+    unlink("one beside entries of another shape", 204, FULL, LISTED),
     unlink("from a submittal of nulls", 404, of=NULLS),
     unlink("from an unknown submittal", 404, of=UNKNOWN),
     unlink("by a viewer", 403, who="viewer"),
@@ -349,7 +364,7 @@ async def to_close(world: World) -> None:
         return
     of, ben = world.projects["company"], world.people["ben"]
     for status in ("approved", "rejected", "closed", "draft"):
-        row = {**PLAIN, "project_id": of, "status": status, "ball_in_court": ben}
+        row = {**PLAIN, "project_id": of, "status": status, "ball_in_court": ben, "submittal_number": f"C-{status}"}
         world.objects[f"close_{status}"] = await world.fill(SUBMITTAL, **row)
 
 
@@ -505,8 +520,8 @@ CASES += [
     review("a draft", {"status": "approved"}, DRAFT, 400, by="python"),
     review("a decision that is none", {"status": "closed"}, expect=422, by="python"),
     review("twice", {"status": "approved"}, again=400),
-    review("by an editor", {"status": "approved"}, expect=403, who="ann", by="python"),
-    review("by a viewer", {"status": "approved"}, expect=403, who="viewer", by="python"),
+    review("by an editor", {"status": "approved"}, expect=403, who="ann"),
+    review("by a viewer", {"status": "approved"}, expect=403, who="viewer"),
     review("foreign", {"status": "approved"}, FOREIGN, 404),
     review("unknown", {"status": "approved"}, UNKNOWN, 404),
     route("one that waits", SENT, {"route_id": ROUTE},
