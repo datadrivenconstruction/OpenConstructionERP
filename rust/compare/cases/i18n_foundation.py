@@ -10,7 +10,13 @@ from kit import (
     as_sent,
 )
 
-TABLES = ["oe_i18n_exchange_rate", "oe_i18n_country", "oe_i18n_work_calendar", "oe_i18n_tax_config"]
+TABLES = [
+    "oe_i18n_exchange_rate",
+    "oe_i18n_country",
+    "oe_i18n_work_calendar",
+    "oe_i18n_tax_config",
+    "oe_core_audit_log",
+]
 ROOT = "/api/v1/i18n-foundation/"
 RATES, COUNTRIES = ROOT + "exchange-rates/", ROOT + "countries/"
 CALENDARS, TAXES = ROOT + "work-calendars/", ROOT + "tax-configs/"
@@ -109,6 +115,7 @@ async def seed(world: World) -> None:
             exceptions=days,
             metadata="{}",
         )
+    confirmed = '{"z": 1, "local_confirmation": {"required": true, "status": "confirmed"}, "a": "ü"}'
     waiting = '{"local_confirmation": {"required": true, "status": "pending"}}'
     for code, name, rate, how, sub, starts, ends, standard, meta in (
         ("CA", "HST", "13.0", "replaces_federal", "CA-ON", "2010-07-01", None, False, "{}"),
@@ -120,10 +127,11 @@ async def seed(world: World) -> None:
         ("PL", "One", "8", "national", None, None, None, False, "{}"),
         ("PL", "Two", "5", "national", None, None, None, False, "{}"),
         ("GR", "Main", "24", "national", None, None, None, True, waiting),
+        ("LV", "Done", "13", "national", None, None, None, False, confirmed),
         ("US", "Federal", "0", "federal", None, None, None, True, "{}"),
         ("US", "California", "7.25", "stacks_on_federal", "US-CA", None, None, False, "{}"),
     ):
-        await world.add(
+        world.objects[f"tax_{name}"] = await world.add(
             "oe_i18n_tax_config",
             country_code=code,
             tax_name=name,
@@ -239,7 +247,10 @@ NOWHERE = "7d1c0000-0000-4000-8000-000000000009"
 GERMAN = {"Accept-Language": "de"}
 RATE = {"from_currency": "gbp", "to_currency": "EUR", "rate": "1.17", "rate_date": "2026-05-06"}
 CALENDAR = {"country_code": "fr", "name": "France", "year": "2026", "work_days": [1, 2, 3, 4, 5]}
+WHO = {"accountant_name": " Büro Süd ", "source_reference": " ΦΕΚ 1/2026 "}
+BASE = {f"POST {TAXES}{{config_id}}/confirm": TAXES + "{tax_Main}/confirm"}
 BODY = {
+    f"POST {TAXES}{{config_id}}/confirm": WHO,
     f"POST {RATES}": RATE,
     f"PATCH {RATES}{{rate_id}}": {"rate": "1.0900"},
     f"POST {CALENDARS}": CALENDAR,
@@ -380,4 +391,30 @@ CASES += [
 CASES += [
     as_sent(CASES, "POST exchange_rate, defaults", "metadata"),
     as_sent(CASES, "POST work_calendar, every field", "exceptions", "metadata"),
+]
+
+
+# A local specialist confirms a tax rate.
+
+NOTED = {"UPDATE oe_i18n_tax_config": 1, "INSERT oe_core_audit_log": 1, "INSERT oe_activity_log": 1}
+
+
+def confirm(name: str, tax: str, sent: Any = WHO, expect: int = 200, **how: Any) -> Case:
+    how = {"who": "admin", "leaves": NOTED if expect == 200 else {}, **how}
+    return Case(f"confirmation, {name}", f"{TAXES}{tax}/confirm", method="POST", body=sent, expect=expect, **how)
+
+
+def confirmed_by(name: str) -> Any:
+    return lambda body: body["metadata_"]["local_confirmation"]["accountant_name"] == name
+
+
+CASES += [
+    confirm("the first", "{tax_Main}", check=confirmed_by("Büro Süd")),
+    confirm("once more, other keys stay", "{tax_Done}", check=lambda b: list(b["metadata_"])[::2] == ["z", "a"]),
+    confirm("blank names", "{tax_Main}", {"accountant_name": " ", "source_reference": " "}, check=confirmed_by("")),
+    confirm("not asked for", "{tax_Federal}", expect=409, by="python"),
+    confirm("unknown", NOWHERE, expect=404, by="python"),
+    confirm("no name", "{tax_Main}", {"source_reference": "x"}, 422, by="python"),
+    confirm("an empty source", "{tax_Main}", {**WHO, "source_reference": ""}, 422, by="python"),
+    confirm("by a manager", "{tax_Main}", expect=403, who="manager"),
 ]

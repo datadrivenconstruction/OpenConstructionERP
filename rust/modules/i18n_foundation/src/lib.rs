@@ -104,6 +104,14 @@ pub fn module() -> Module {
             State::On,
             write::update_work_calendar,
         )
+        .write_body(
+            "confirm_tax_config",
+            Method::POST,
+            "/api/v1/i18n-foundation/tax-configs/{config_id}/confirm",
+            one("i18n_foundation.tax_configs.confirm"),
+            State::On,
+            confirm::tax_config,
+        )
 }
 
 #[derive(Serialize)]
@@ -246,8 +254,10 @@ macro_rules! taxes {
 
 const RATE: &str = rates!("WHERE t.id = $1");
 const CALENDAR: &str = calendars!("WHERE t.id = $1");
+const TAX: &str = taxes!("WHERE t.id = $1");
 
 // After the macros, which they use.
+mod confirm;
 mod figures;
 mod resolve;
 
@@ -369,10 +379,7 @@ async fn active_taxes(ctx: Ctx, _: Principal) -> Outcome {
 }
 
 async fn tax(ctx: Ctx, _: Principal) -> Outcome {
-    let row: Option<Tax> = sqlx::query_as(taxes!("WHERE t.id = $1"))
-        .bind(ctx.id("config_id")?)
-        .fetch_optional(&ctx.pool)
-        .await
-        .map_err(failed)?;
+    let row: Option<Tax> =
+        sqlx::query_as(TAX).bind(ctx.id("config_id")?).fetch_optional(&ctx.pool).await.map_err(failed)?;
     Reply::json(&row.ok_or(Stop::Forward("no such tax configuration"))?)
 }
