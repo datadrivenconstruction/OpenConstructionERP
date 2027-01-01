@@ -46,7 +46,7 @@ CASES += [
     scored("a dearer bid", "125.50", "100", "&preference_points=30&system=90/10"),
     scored("by the estimate", "1000", "800", "&estimated_value=60000000"),
     scored("a bid beyond twice", "300", "100"),
-    scored("a quotient without end", "4", "3", by="python"),
+    scored("a quotient without end", "4", "3"),
     scored("a bid below the lowest", "90", "100", expect=422, by="python"),
     scored("of nothing", "0", "0", expect=422, by="python"),
     scored("without a sign-in", "100", "100", who=None, expect=401),
