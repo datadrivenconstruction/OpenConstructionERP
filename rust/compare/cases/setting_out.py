@@ -166,7 +166,7 @@ CASES += [
     refused("POST", "a profile without tolerances", PROFILES, {"name": "x", "items": {}}, 422),
     refused("POST", "a tolerance of nothing", PROFILES, {"name": "x", "items": {"wall": {"h_mm": 0}}}, 422),
     refused("POST", "new profile as viewer", PROFILES, NEW_PROFILE, 403, who="viewer"),
-    refused("POST", "new profile from outside", ROOT + "projects/{foreign}/profiles", NEW_PROFILE, 404, who="stranger"),
+    write("POST", "new profile from outside", ROOT + "projects/{foreign}/profiles", NEW_PROFILE, 404, who="stranger"),
     write("PUT", "switch a setting", SETTINGS, {"auto_ncr": False}, leaves=logged() | {f"UPDATE {KEPT}": 1}),
     write("PUT", "clear the profile", SETTINGS, {"default_tolerance_key": ""}, leaves=logged() | {f"UPDATE {KEPT}": 1}),
     write("PUT", "the settings as they are", SETTINGS, {"auto_ncr": True}, leaves=logged()),
@@ -185,7 +185,7 @@ CASES += [
     ),
     refused("PUT", "a profile nobody made", SETTINGS, {"default_tolerance_key": "project:" + NOBODY}, 422),
     refused("PUT", "settings as viewer", SETTINGS, {"auto_ncr": False}, 403, who="viewer"),
-    refused(
+    write(
         "PUT", "settings from outside", ROOT + "projects/{foreign}/settings", {"auto_ncr": True}, 404, who="stranger"
     ),
     write("DELETE", "delete a request", ONE, expect=204, again=404, leaves=None),
@@ -221,7 +221,7 @@ FULL_REQUEST = {
 FULL_STAKE = {
     "point_id": " A1 ",
     "e": 500000.12345,
-    "n": -0.00005,
+    "n": -0.00055,
     "z": 12.5,
     "chainage": 7,
     "offset_m": -0.25,
@@ -267,7 +267,7 @@ CASES += [
     left("POST", "new request, no tolerance", REQUESTS, {"name": "x", "tol_h_mm": 0}, 422),
     left("POST", "new request, bad reference", REQUESTS, {"name": "x", "element_ref_type": "ifc"}, 422),
     left("POST", "new request as viewer", REQUESTS, {"name": "x"}, 403, who="viewer"),
-    left("POST", "new request from outside", ROOT + "projects/{foreign}/requests", {"name": "x"}, 404),
+    sent("POST", "new request from outside", ROOT + "projects/{foreign}/requests", {"name": "x"}, 404),
     edited("edit a request", {"name": " Neu ", "tol_h_mm": 7.25, "tol_v_mm": 1, "note": "n", "instrument": "i"}),
     edited("edit the references", {"element_ref_id": "e", "element_ref_label": "l", "control_ref": "c"}),
     edited("clear the tolerances", {"tol_h_mm": None, "tol_v_mm": None}),
@@ -275,13 +275,15 @@ CASES += [
     edited("edit with nothing", {}, changed=False),
     edited("edit with a null name", {"name": None}, changed=False),
     edited("edit a request at once", {"name": "z"}, together=3, leaves=None),
-    edited("edit the kind", {"item_type": "wall"}, by="python", leaves=None),
+    edited("edit the kind", {"item_type": "wall", "tolerance_key": "demo"}, by="python", leaves=None),
+    left("PATCH", "edit the kind, the profile is gone", ONE, {"item_type": "wall"}, 422),
     left("PATCH", "edit to no name", ONE, {"name": ""}, 422),
     left("PATCH", "edit to too wide", ONE, {"tol_h_mm": 10001}, 422),
     left("PATCH", "edit as viewer", ONE, {"name": "y"}, 403, who="viewer"),
-    left("PATCH", "edit a foreign request", ROOT + "requests/{stakeout_foreign}", {"name": "y"}, 404),
+    sent("PATCH", "edit a foreign request", ROOT + "requests/{stakeout_foreign}", {"name": "y"}, 404),
     left("PATCH", "edit an unknown request", ROOT + "requests/{none}", {"name": "y"}, 404),
     staked("new stake", FULL_STAKE),
+    staked("new stake, next to nothing", FULL_STAKE | {"n": -0.00005}, by="python"),
     staked("new stake, only a place", {"point_id": "A1", "e": 1, "n": 2}),
     sent("POST", "new stake after others", BARE_STAKES, {"point_id": "A1", "e": 1, "n": 2}, 201, leaves=None),
     left("POST", "a stake id taken", BARE_STAKES, {"point_id": "P01", "e": 1, "n": 2}, 409),
@@ -289,7 +291,7 @@ CASES += [
     left("POST", "a stake with no place", STAKES, {"point_id": "A1", "e": 1}, 422),
     left("POST", "a stake with no id", STAKES, {"e": 1, "n": 2}, 422),
     left("POST", "a stake as viewer", STAKES, {"point_id": "A1", "e": 1, "n": 2}, 403, who="viewer"),
-    left(
+    sent(
         "POST",
         "a stake on a foreign request",
         ROOT + "requests/{stakeout_foreign}/stakes",
