@@ -76,11 +76,17 @@ fn state(status: &str, due: Option<Date>, today: Date, invoiced: bool) -> &'stat
     }
 }
 
+/// A short text of digits, which `int()` reads as the number it shows.
+pub(crate) fn digits(text: &str) -> bool {
+    (1..=5).contains(&text.len()) && text.bytes().all(|byte| byte.is_ascii_digit())
+}
+
 /// `int(value)` of the days a contract gives to pay. Anything but a whole number is Python's to read.
 fn days(value: Option<&Value>) -> Result<Option<i32>, Stop> {
     match value {
         None | Some(Value::Null) => Ok(None),
         Some(Value::String(text)) if text.is_empty() => Ok(None),
+        Some(Value::String(text)) if digits(text) => text.parse().map(Some).map_err(|_| SPELLING),
         Some(Value::Number(number)) => {
             number.as_i64().and_then(|number| i32::try_from(number).ok()).map(Some).ok_or(SPELLING)
         }

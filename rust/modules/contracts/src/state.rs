@@ -258,6 +258,8 @@ async fn ledger(change: &mut Change, contract: &str, sent: [Option<Num>; 5]) -> 
     .fetch_one(change.db())
     .await
     .map_err(failed)?;
+    // `total_value or 0`: a zero of any scale is written as "0".
+    let worth = if worth.is_zero() { Num::ZERO } else { worth };
     let (value, paid) = (value.unwrap_or(worth), paid.unwrap_or(settled));
     let balance = match balance {
         Some(balance) => balance,
@@ -390,13 +392,14 @@ struct Source {
     title: String,
     counterparty_type: String,
     project_id: Id,
+    terms: Stored<Value>,
     metadata: Stored<Record>,
 }
 
 async fn source(change: &mut Change, id: &str) -> Result<Source, Stop> {
     sqlx::query_as(
-        "SELECT title, counterparty_type, project_id, metadata::text AS metadata FROM oe_contracts_contract \
-         WHERE id = $1",
+        "SELECT title, counterparty_type, project_id, coalesce(terms::text, 'null') AS terms, \
+         metadata::text AS metadata FROM oe_contracts_contract WHERE id = $1",
     )
     .bind(id)
     .fetch_one(change.db())
@@ -607,6 +610,11 @@ async fn clone_contract(ctx: Ctx, user: Principal, sent: Copy, mut change: Chang
         projects::check(&ctx.pool, &project, &user, Rule::Shared).await?;
     }
     free(&mut change, &sent.code).await?;
+    let terms = match source.terms.0 {
+        Value::Object(terms) => terms,
+        Value::Null => Record::new(),
+        _ => return Err(Stop::Forward("terms that are no record")),
+    };
     let mut metadata = source.metadata.0;
     for log in ["retention_releases", "lien_waivers"] {
         metadata.shift_remove(log);
@@ -620,8 +628,8 @@ async fn clone_contract(ctx: Ctx, user: Principal, sent: Copy, mut change: Chang
          cost_line_id, tax_components, created_by, metadata) \
          SELECT $1, t, t, $2, $3, s.contract_type, s.counterparty_type, s.counterparty_id, $4, s.start_date, \
          s.end_date, s.total_value, s.currency, s.retention_percent, s.retention_release_event, false, 'draft', \
-         s.terms, s.template_code, s.template_version, CASE WHEN $5 THEN s.cost_line_id END, s.tax_components, $6, \
-         $7::text::json FROM oe_contracts_contract s, clock_timestamp() t WHERE s.id = $8",
+         $9::text::json, s.template_code, s.template_version, CASE WHEN $5 THEN s.cost_line_id END, \
+         s.tax_components, $6, $7::text::json FROM oe_contracts_contract s, clock_timestamp() t WHERE s.id = $8",
     )
     .bind(&id)
     .bind(&sent.code)
@@ -631,6 +639,7 @@ async fn clone_contract(ctx: Ctx, user: Principal, sent: Copy, mut change: Chang
     .bind(&user.id)
     .bind(json::dumps(&Value::Object(metadata)))
     .bind(&from)
+    .bind(json::dumps(&Value::Object(terms)))
     .execute(change.db())
     .await?;
     if sent.lines {
