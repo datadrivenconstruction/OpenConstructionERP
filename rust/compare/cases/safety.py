@@ -400,7 +400,7 @@ CASES += [
 
 
 def choose_mode(name: str, body: Any, expect: int = 200, path: str = SETTING + SHARED, **how: Any) -> Case:
-    how.setdefault("who", "lead")
+    how.setdefault("who", "lead" if path == COMPANY else "manager")
     how.setdefault("leaves", {"UPDATE oe_projects_project": 1} if expect == 200 else {})
     return Case(name, path, method="PUT", body=body, expect=expect, **how)
 
@@ -431,7 +431,7 @@ CASES += [
 
 def amend(name: str, body: Any, expect: int = 200, path: str = INCIDENTS + NULLS, **how: Any) -> Case:
     how.setdefault("leaves", {f"UPDATE {INCIDENT}": 1} if expect == 200 else {})
-    how.setdefault("who", "lead")
+    how.setdefault("who", "manager")
     return Case(f"change incident: {name}", path, method="PATCH", expect=expect, body=body, **how)
 
 
