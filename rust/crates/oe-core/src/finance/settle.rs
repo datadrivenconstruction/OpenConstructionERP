@@ -198,7 +198,7 @@ async fn post(db: &mut PgConnection, base: &Base, sent: Posting<'_>) -> Result<O
     };
     Ok(Some(Event {
         name: POSTED,
-        source_module: "",
+        source_module: "oe_costmodel",
         object: format!("budget_line:{line}"),
         data: json!({
             "project_id": sent.project,
