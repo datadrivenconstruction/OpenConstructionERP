@@ -27,9 +27,7 @@ TABLES: list[str] = []
 
 
 async def seed(world: World) -> None:
-    for at, (key, project) in enumerate(
-        ((MINE, "shared"), (FOREIGN, "foreign"), (BARE, "shared"))
-    ):
+    for at, (key, project) in enumerate(((MINE, "shared"), (FOREIGN, "foreign"), (BARE, "shared"))):
         await world.add(
             "oe_estimate_archive_seal", id=key, project_id=world.projects[project], label="Award",
             schema_version="oe.estimate_seal/1", payload="{}", content_hash="0" * 64,
@@ -37,9 +35,7 @@ async def seed(world: World) -> None:
             award_total=Decimal("0"), currency="EUR", basis_kind="award", status="sealed", deposit_mode="platform",
             supersede_reason="", profile="neutral", metadata="{}",
         )  # fmt: skip
-    for at, (kind, actor) in enumerate(
-        (("sealed", "ann"), ("read", None), ("export", "lead"))
-    ):
+    for at, (kind, actor) in enumerate((("sealed", "ann"), ("read", None), ("export", "lead"))):
         await world.add(
             "oe_estimate_archive_event", seal_id=MINE, event_type=kind,
             actor_id=world.people[actor] if actor else None, actor_name="Ärztin «A»" if actor else "",
@@ -128,9 +124,7 @@ CASES = [
     Case(
         "log",
         EVENTS,
-        check=lambda body: (
-            body["total"] == 3 and body["items"][0]["event_type"] == "export"
-        ),
+        check=lambda body: body["total"] == 3 and body["items"][0]["event_type"] == "export",
     ),
     Case(
         "an empty log",
@@ -178,9 +172,7 @@ CASES += [
     ),
     Case("register, of the owner", f"{ROOT}/seals", who="lead"),
     Case("register, of an admin", f"{ROOT}/seals", who="admin"),
-    Case(
-        "register by status", f"{ROOT}/seals?status=superseded", check=shows("Stand 1")
-    ),
+    Case("register by status", f"{ROOT}/seals?status=superseded", check=shows("Stand 1")),
     Case(
         "register by contract",
         f"{ROOT}/seals?contract_id={CONTRACT}",
@@ -246,6 +238,8 @@ CASES += [
 ]
 
 BASE = {API + "/{seal_id}/events": EVENTS}
+#: A seal cannot be changed, which everybody is told.
+ALWAYS = {f"{method} {API}/{{seal_id}}": 409 for method in ("PATCH", "PUT", "DELETE")}
 
 CASES += [
     Case("openings", OPENINGS, check=lambda body: "not for ann" not in str(body) and body["total"] == 5),
@@ -272,10 +266,7 @@ def post(name: str, path: str, body=None, expect: int = 200, **how) -> Case:  # 
 
 # Last, for what they add stays.
 CASES += [
-    *[
-        Case(f"{method} a seal", SEAL, method=method, expect=409, leaves={})
-        for method in ("PATCH", "PUT", "DELETE")
-    ],
+    *[Case(f"{method} a seal", SEAL, method=method, expect=409, leaves={}) for method in ("PATCH", "PUT", "DELETE")],
     Case(
         "change a seal, in German",
         SEAL,

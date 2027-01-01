@@ -630,6 +630,7 @@ async def per_project(world: World) -> None:
         }  # fmt: skip
         world.objects |= {f"{name}_{project}": id for name, id in named.items()}
 
+
 IN_PROJECT = f"{API}/projects/{{project_id}}"
 NEW_DICTIONARY = f"{IN_PROJECT}/code-dictionaries/"
 IMPORT = f"{IN_PROJECT}/code-dictionaries/import-library"
@@ -676,7 +677,7 @@ BASE = {
 }
 READERS = {
     # An admin permission, and a layout only its owner writes.
-    "DELETE " + ONE_BASELINE: Reader((), by="rust"),
+    "DELETE " + ONE_BASELINE: Reader(("superuser",), by="rust"),
     "DELETE " + ONE_LAYOUT: Reader(("ann",), refused=404, by="rust", admin=False),
 }
 
@@ -1366,6 +1367,8 @@ RECORDS |= {
     "POST " + OF_ACTIVITY + "/resume/": "paused_id",
     "POST " + API + "/schedules/{schedule_id}/import-source/restore": "imported_id",
 }
+
+
 def programmes() -> list[Case]:
     def new(what: str, expect: int = 201, project: str = "{shared}", **how: Any) -> Case:
         body = {"project_id": project, "name": what, **how.pop("body", {})}

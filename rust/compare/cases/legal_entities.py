@@ -90,7 +90,7 @@ ALL_GONE = {
 
 READERS = {key: Reader(()) for key in (f"DELETE {ENTITY}", f"POST {BRANCHES}", f"PATCH {BRANCH}", f"DELETE {BRANCH}")}
 # The owner of a project names its company: ben for the shared one, lead for his own.
-READERS["PUT " + API + "/projects/{project_id}/entity"] = Reader(("ben", "lead", "superuser"), by="rust")
+READERS["PUT " + API + "/projects/{project_id}/entity"] = Reader(("superuser",), by="rust", owner=True)
 BODY = {f"POST {BRANCHES}": {"code": "HB-9", "name": "Depot"}, f"PATCH {BRANCH}": {"name": "Yard"}}
 BASE |= {
     f"DELETE {ENTITY}": MINE,
@@ -293,7 +293,9 @@ CASES += [
     assigned("an unknown company", "shared", {"legal_entity_id": NOBODY}, 404),
     assigned("an unknown site", "shared", {"legal_entity_branch_id": NOBODY}, 404),
     assigned("a closed company", "shared", {"legal_entity_id": CLOSED}, 422, by="python"),
-    assigned("a site of another", "shared", {"legal_entity_id": MORE, "legal_entity_branch_id": HOME}, 422, by="python"),
+    assigned(
+        "a site of another", "shared", {"legal_entity_id": MORE, "legal_entity_branch_id": HOME}, 422, by="python"
+    ),
     assigned("by a member who does not own it", "shared", {}, 403, who="ann"),
     assigned("by a stranger", "shared", {}, 404, who="stranger"),
 ]

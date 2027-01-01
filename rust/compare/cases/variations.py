@@ -7,7 +7,7 @@ from decimal import Decimal
 from itertools import count
 from typing import Any
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 NOTICE, REQUEST, ORDER, MEASUREMENT, DAYWORK, DISRUPTION, EXTENSION, ACCOUNT = TABLES = [
     "oe_variations_notice",
@@ -1683,9 +1683,7 @@ CASES += [*changes(), *accounts()]
 # -- new records and changes of state, each with its event -------------------
 
 
-def moved(
-    name: str, path: str, body: dict[str, Any] | None = None, **how: Any
-) -> list[Case]:
+def moved(name: str, path: str, body: dict[str, Any] | None = None, **how: Any) -> list[Case]:
     """One change of state: done, asked again, at once, and refused three ways."""
     who = how.pop("who", "manager")
     good = {"method": "POST", "body": body, "who": who} | how
@@ -1694,12 +1692,8 @@ def moved(
         Case(name, path, **good),
         Case(f"{name}, twice", path, again=409, **good),
         Case(f"{name}, at once", path, together=3, statuses=(200, 409), **good),
-        *refused(
-            f"{name}, without the right", "POST", path, 403, body, who="viewer"
-        ),
-        *refused(
-            f"{name}, unknown", "POST", path.replace(record, UNKNOWN), 404, body
-        ),
+        *refused(f"{name}, without the right", "POST", path, 403, body, who="viewer"),
+        *refused(f"{name}, unknown", "POST", path.replace(record, UNKNOWN), 404, body),
     ]
 
 
@@ -1707,9 +1701,7 @@ def foreign(name: str, path: str, body: dict[str, Any] | None = None) -> list[Ca
     return refused(f"{name}, of a foreign project", "POST", path, 404, body)
 
 
-def raised(
-    name: str, path: str, full: dict[str, Any], bad: dict[str, Any]
-) -> list[Case]:
+def raised(name: str, path: str, full: dict[str, Any], bad: dict[str, Any]) -> list[Case]:
     """One new record: every field, only the project, and the refusals."""
     mine = {"project_id": "{shared}"}
     return [
@@ -1886,9 +1878,7 @@ def states() -> list[Case]:
             {"decision_notes": "nein", "granted_days": 3},
             **admin,
         ),
-        *refused(
-            "granting a draft", "POST", f"{eot}/grant", 409, {"granted_days": 1}
-        ),
+        *refused("granting a draft", "POST", f"{eot}/grant", 409, {"granted_days": 1}),
         Case(
             "an analysis of the delay",
             f"{eot}/tia",
@@ -1945,13 +1935,9 @@ def states() -> list[Case]:
             f"{MEASUREMENTS}{UNKNOWN}/agree",
             404,
         ),
-        *foreign(
-            "agreeing a measurement", MEASUREMENTS + "{sm_id_foreign}/agree"
-        ),
+        *foreign("agreeing a measurement", MEASUREMENTS + "{sm_id_foreign}/agree"),
         *moved("an account closed", ACCOUNTS + "{fa_id_company}/close", **admin),
-        *refused(
-            "closing a draft account", "POST", ACCOUNTS + "{fa_id_shared}/close", 409
-        ),
+        *refused("closing a draft account", "POST", ACCOUNTS + "{fa_id_shared}/close", 409),
     ]
     return cases
 
@@ -2098,6 +2084,15 @@ WRITTEN: dict[str, dict[str, int]] = {
 }
 CASES = [replace(case, leaves=WRITTEN[case.name]) if case.name in WRITTEN else case for case in CASES]
 
-# The general cases run as a person outside the project the acknowledged notice is in.
-READERS = {f"POST {NOTICES}{{notice_id}}/respond": "admin"}
-
+# The records that have moved on are in the company's project, which the person of the general cases may not open.
+READERS = dict.fromkeys(
+    (
+        f"POST {NOTICES}{{notice_id}}/respond",
+        f"POST {DISRUPTIONS}{{claim_id}}/decide",
+        f"POST {EXTENSIONS}{{claim_id}}/grant",
+        f"POST {EXTENSIONS}{{claim_id}}/reject",
+    ),
+    Reader(("lead",), refused=404),
+)
+# Rust words the refusal of a project that is not on file itself.
+MISSING = {f"POST {ACCOUNTS}": "rust"}

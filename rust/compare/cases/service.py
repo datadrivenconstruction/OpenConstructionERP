@@ -282,7 +282,9 @@ CASES = [
         for what, path in (ONE | LISTS).items()
     ),
     *(Case(f"{what}: unknown", path % "nothing", expect=404, by="python") for what, path in ONE.items()),
-    Case("contracts of everything open", CONTRACTS, check=numbers("contract_number", "SC-shared", "SC-late", "SC-none")),
+    Case(
+        "contracts of everything open", CONTRACTS, check=numbers("contract_number", "SC-shared", "SC-late", "SC-none")
+    ),
     Case(
         "contracts, administrator, nothing archived",
         CONTRACTS,
@@ -1050,7 +1052,7 @@ CASES += [
     new_recurring("a foreign contract", {"contract_id": "{contract_foreign}"}, 404, who="stranger"),
     new_recurring("a foreign project", {"project_id": "{foreign}"}, 404, who="stranger"),
     new_recurring("a viewer", {}, 403, who="viewer"),
-    new_recurring("no first run", {"next_run_at": None}, by="python"),
+    new_recurring("no first run", {"next_run_at": None}, by="python", later=timedelta(days=1)),
     new_recurring("no rule", {"rrule": "daily"}, 422, by="python"),
     new_recurring("no name", {"name": " "}, 422, by="python"),
 ]
