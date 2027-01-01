@@ -672,7 +672,7 @@ CASES += [
     keep("an account set as it is", {"is_cash": True}),
     keep("an account set to nothing", {}, leaves={}),
     keep("an account of the company", {"name": "Firma"}, COMPANY_ACCOUNT),
-    keep("an account changed twice", {"name": "x"}, leaves={key: 2 for key in CHANGED}, again=200),
+    keep("an account changed twice", {"name": "x"}, leaves=dict.fromkeys(CHANGED, 2), again=200),
     keep("an account changed at once", {"name": "y"}, together=2),
     keep("an account code is not changed", {"account_code": "1"}, leaves={}),
     keep(

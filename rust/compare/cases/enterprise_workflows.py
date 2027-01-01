@@ -269,7 +269,7 @@ CASES += [
 async def seed_decisions(world: World) -> None:
     steps = {
         "stepped": ('[{"name": "a"}, {"name": "b"}]', 1),
-        "named": ('[{"assignee_id": "%s"}]' % world.people["manager"], 1),
+        "named": ('[{{"assignee_id": "{}"}}]'.format(world.people["manager"]), 1),
         "ranked": ('[{"role": "admin"}]', 1),
         "beyond": ('[{"name": "a"}]', 33),
     }
