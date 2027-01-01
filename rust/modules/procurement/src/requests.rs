@@ -42,7 +42,7 @@ pub(crate) struct Request {
     pub po_id: Option<Id>,
     notes: Option<String>,
     pub order_owner: Option<String>,
-    approval_chain: Option<String>,
+    pub approval_chain: Option<String>,
     approval_step: Option<i32>,
     pub row_version: Option<i32>,
     client_request_id: Option<String>,

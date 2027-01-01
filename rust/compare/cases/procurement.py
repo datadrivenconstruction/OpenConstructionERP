@@ -46,8 +46,11 @@ UNKNOWN = ID.format(99)
 DRAFT, EMPTY_ORDER, APPROVED, ISSUED, RECEIVED, CANCELLED, COMPLETE = (ID.format(i) for i in range(70, 77))
 #: Requisitions: a draft, one that waits, one that is approved, one that is ordered, one without lines.
 REQ, WAITING, READY, ORDERED, NO_LINES, FOREIGN_REQ = (ID.format(i) for i in range(80, 86))
+#: One that waits for the role of a manager, and one whose order is placed in another system.
+FOR_ROLE, ELSEWHERE = ID.format(86), ID.format(87)
 #: The line of an order `X` is LINE[X], that of a requisition likewise.
-LINE = {id: id[:-3] + "9" + id[-2:] for id in (DRAFT, APPROVED, ISSUED, RECEIVED, REQ, WAITING, READY, ORDERED)}
+WITH_A_LINE = (DRAFT, APPROVED, ISSUED, RECEIVED, REQ, WAITING, READY, ORDERED, FOR_ROLE, ELSEWHERE)
+LINE = {id: id[:-3] + "9" + id[-2:] for id in WITH_A_LINE}
 
 BASE = {
     ROOT + "/{po_id}": f"{ROOT}/{FULL}",
@@ -65,14 +68,14 @@ BASE = {
             ("submit", REQ),
             ("withdraw", WAITING),
             ("cancel", REQ),
-            ("approve", WAITING),
-            ("reject", WAITING),
-            ("external-orders", READY),
+            ("approve", FOR_ROLE),
+            ("reject", FOR_ROLE),
+            ("external-orders", ELSEWHERE),
         )
     },
 }
 REPORT = {"external_system": "SAP", "external_order_number": "4500", "lines": [
-    {"requisition_item_id": LINE[READY], "status": "confirmed", "quantity_ordered": "4"},
+    {"requisition_item_id": LINE[ELSEWHERE], "status": "confirmed", "quantity_ordered": "4"},
 ]}  # fmt: skip
 BODY = {
     f"POST {ROOT}/": {"project_id": "{project_id}"},
@@ -549,7 +552,10 @@ async def changing(world: World) -> None:
     await requisition(world, REQ, "draft")
     waiting = {"submitted_by": world.people["ben"], "approval_chain": json.dumps([world.people["ann"], "role:manager"])}
     await requisition(world, WAITING, "submitted", approval_step=0, **waiting)
+    for_role = {**waiting, "approval_chain": json.dumps(["role:manager"])}
+    await requisition(world, FOR_ROLE, "submitted", approval_step=0, **for_role)
     await requisition(world, READY, "approved")
+    await requisition(world, ELSEWHERE, "approved", order_owner="external")
     await requisition(world, ORDERED, "ordered", po_id=APPROVED)
     await requisition(world, NO_LINES, "draft")
     await requisition(world, FOREIGN_REQ, "draft", "foreign")
@@ -617,7 +623,10 @@ CASES = [
     Case(
         "activities",
         ROOT + "/requisitions/schedule-activities?project_id={mine}",
-        check=lambda body: [r["name"] for r in body["items"]] == ["Aushub", "Rohbau", "Dach"],
+        check=lambda body: (
+            [r["name"] for r in body["items"] if r["schedule_name"] == "Bauzeitenplan Süd"]
+            == ["Aushub", "Rohbau", "Dach"]
+        ),
     ),
     Case(
         "activities, a page",
@@ -678,9 +687,9 @@ CASES = [
     Case("releases with a bad page", f"{ROOT}/{FULL}/retainage-releases/?limit=501", expect=422, by="python"),
     Case("releases of an unknown order", f"{ROOT}/{UNKNOWN}/retainage-releases/", expect=404),
     Case("releases of a foreign order", f"{ROOT}/{FOREIGN}/retainage-releases/", who="stranger", expect=404),
-    Case("receipts of a project", GOODS + "?project_id={shared}", check=items(2)),
+    Case("receipts of a project", GOODS + "?project_id={shared}", check=items(3)),
     Case("receipts of an order", GOODS + "?po_id=" + FULL, check=items(1)),
-    Case("receipts, the project wins", GOODS + "?project_id={shared}&po_id=" + FOREIGN, check=items(2)),
+    Case("receipts, the project wins", GOODS + "?project_id={shared}&po_id=" + FOREIGN, check=items(3)),
     Case("receipts by status", GOODS + "?project_id={shared}&status=confirmed", check=items(1)),
     Case("receipts, a page", GOODS + "?project_id={shared}&limit=1&offset=1", check=items(1)),
     Case("receipts of nothing", GOODS, expect=0, by="python"),
@@ -703,7 +712,7 @@ CASES += [
     Case("figures of the shared project", STATS + "{shared}", check=lambda body: body["total_pos"] > 0),
     Case("figures of a project without", STATS + "{own}", who="lead"),
     Case("figures with an amount in another notation", STATS + "{company}", who="lead", by="python"),
-    Case("figures of a foreign project", STATS + "{foreign}", who="stranger", expect=404, by="python"),
+    Case("figures of a foreign project", STATS + "{foreign}", who="stranger", expect=404),
     Case("figures of no project", ROOT + "/stats/", expect=422, by="python"),
 ]
 
@@ -732,7 +741,11 @@ CASES += [
     take_off("certificate of a confirmed receipt", f"{GOODS}{RECEIPT}/certificates/{DRAFT_CERT}/", 409),
     take_off("certificate of no receipt", f"{GOODS}{UNKNOWN}/certificates/{DRAFT_CERT}/", 404),
     take_off(
-        "certificate of a foreign receipt", f"{GOODS}{FOREIGN_RECEIPT}/certificates/{DRAFT_CERT}/", 404, who="stranger"
+        "certificate of a foreign receipt",
+        f"{GOODS}{FOREIGN_RECEIPT}/certificates/{DRAFT_CERT}/",
+        404,
+        who="stranger",
+        by="rust",
     ),
     take_off("certificate taken off by a viewer", OF_DRAFT + DRAFT_CERT + "/", 403, who="viewer"),
 ]
@@ -754,7 +767,7 @@ def cursor(moment: datetime, row: str) -> str:
 CASES += [
     Case("requisition settings", SETTINGS + "{shared}", check=lambda body: len(body["default_approvers"]) == 3),
     Case("requisition settings never set", SETTINGS + "{own}", who="lead", check=lambda b: b["order_owner"] == "ocerp"),
-    Case("settings of a foreign project", SETTINGS + "{foreign}", who="stranger", expect=404, by="python"),
+    Case("settings of a foreign project", SETTINGS + "{foreign}", who="stranger", expect=404),
     Case("settings without the permission", SETTINGS + "{shared}", who="nobody", expect=403),
     Case(
         "coverage",
@@ -762,7 +775,7 @@ CASES += [
         check=lambda body: [row["covered_quantity"] for row in body["sources"]] == ["100", "3.7500", "0"],
     ),
     Case("coverage of a project without", COVERAGE + "{own}", who="lead", check=lambda body: body["sources"] == []),
-    Case("coverage of a foreign project", COVERAGE + "{foreign}", who="stranger", expect=404, by="python"),
+    Case("coverage of a foreign project", COVERAGE + "{foreign}", who="stranger", expect=404),
     Case("coverage without the permission", COVERAGE + "{shared}", who="nobody", expect=403),
     Case("the feed", OF_SHARED, check=lambda body: len(body["items"]) == 3 and not body["has_more"]),
     Case("the feed, a page", OF_SHARED + "&limit=1", check=lambda body: body["has_more"]),
@@ -775,7 +788,7 @@ CASES += [
     Case("a cursor nobody issued", OF_SHARED + "&after=abc", expect=422, by="python"),
     Case("the feed with a page too large", OF_SHARED + "&limit=501", expect=422, by="python"),
     Case("the feed settled for too long", OF_SHARED + "&settle_seconds=601", expect=422, by="python"),
-    Case("the feed of a foreign project", FEED + "?project_id={foreign}", who="stranger", expect=404, by="python"),
+    Case("the feed of a foreign project", FEED + "?project_id={foreign}", who="stranger", expect=404),
     Case("the feed without the permission", OF_SHARED, who="nobody", expect=403),
     Case("what a position became", AT_POSITION + REQUIRED + "?project_id={shared}", check=items(5)),
     Case("a position nothing was asked for", AT_POSITION + UNKNOWN + "?project_id={shared}", check=items(0)),
@@ -785,7 +798,6 @@ CASES += [
         AT_POSITION + REQUIRED + "?project_id={foreign}",
         who="stranger",
         expect=404,
-        by="python",
     ),
     Case(
         "where an order came from",
@@ -805,9 +817,17 @@ def heard(events: int) -> dict[str, int]:
 
 
 ORDER, ORDER_LINE = "oe_procurement_po", "oe_procurement_po_item"
-LOGGED = {f"UPDATE {ORDER}": 1, "INSERT oe_activity_log": 1, **heard(1)}
-STEPPED = {"UPDATE oe_procurement_requisition": 1, "INSERT oe_procurement_req_change": 1, **heard(1)}
-DECIDED = {**STEPPED, "INSERT oe_activity_log": 1}
+EVENT_LOG = {"INSERT oe_activity_log": 1}
+#: A decision on an order has a line of history of its own, beside the one of its event.
+LOGGED = {f"UPDATE {ORDER}": 1, "INSERT oe_activity_log": 2, **heard(1)}
+STEPPED = {
+    "UPDATE oe_procurement_requisition": 1,
+    "INSERT oe_procurement_req_change": 1,
+    **EVENT_LOG,
+    **heard(1),
+}
+#: What the validation report of a refusal draws: its id and the time it took.
+DRAWN = r'(?<="id":")[0-9a-f-]{36}(?=","status")|(?<="duration_ms":)[0-9.e-]+'
 GERMAN = {"Accept-Language": "de"}
 
 
@@ -828,14 +848,15 @@ def raised(name: str, body: dict[str, Any] | None = None, expect: int = 201, **h
     if expect == 201:
         lines = len(body.get("items", []))
         how.setdefault(
-            "leaves", {f"INSERT {ORDER}": 1, **({f"INSERT {ORDER_LINE}": lines} if lines else {}), **heard(1)}
+            "leaves",
+            {f"INSERT {ORDER}": 1, **({f"INSERT {ORDER_LINE}": lines} if lines else {}), **EVENT_LOG, **heard(1)},
         )
     return one(f"raised: {name}", "POST", "", expect, body, **how)
 
 
 def edit(name: str, body: Any, of: str = DRAFT, expect: int = 200, **how: Any) -> Case:
     if expect == 200:
-        how.setdefault("leaves", {f"UPDATE {ORDER}": 1, **heard(1)})
+        how.setdefault("leaves", {f"UPDATE {ORDER}": 1, **EVENT_LOG, **heard(1)})
     return one(f"edit: {name}", "PATCH", of, expect, body, **how)
 
 
@@ -861,7 +882,7 @@ EVERYTHING = {
     "amount_total": "9", "tax_rate_pct": "10", "payment_terms": " 30 Tage ", "delivery_address": "Süd 1",
     "notes": "", "metadata": {"b": 1, "a": {"z": None}}, "invoice_tolerance_pct": "", "invoice_tolerance_abs": "5",
 }  # fmt: skip
-REPLACED = {f"UPDATE {ORDER}": 1, f"DELETE {ORDER_LINE}": 1, f"INSERT {ORDER_LINE}": 2, **heard(1)}
+REPLACED = {f"UPDATE {ORDER}": 1, f"DELETE {ORDER_LINE}": 1, f"INSERT {ORDER_LINE}": 2, **EVENT_LOG, **heard(1)}
 
 
 def due(line: dict[str, Any], **more: Any) -> dict[str, Any]:
@@ -885,19 +906,19 @@ CASES += [
     raised("in a foreign project", {"project_id": "{foreign}"}, 404, who="stranger"),
     raised("by a viewer", expect=403, who="viewer"),
     edit("notes", {"notes": " neu ", "metadata": {"c": 1}}, check=lambda b: b["metadata"] == {"n": 1.5, "c": 1}),
-    edit("nothing", {}, leaves=heard(1)),
+    edit("nothing", {}, leaves={**EVENT_LOG, **heard(1)}),
     edit("everything", {**EVERYTHING, "po_type": "standard"}),
     edit("a new subtotal under the rate", {"amount_subtotal": "200"}, check=lambda b: b["amount_total"] == "238.00"),
     edit("a tax of its own", {"tax_amount": "7"}, check=lambda b: b["tax_rate_pct"] is None),
     edit("no rate", {"tax_rate_pct": None}),
-    edit("other lines", {"items": [KIES, SAND]}, leaves={**REPLACED, f"UPDATE {ORDER}": 2},
+    edit("other lines", {"items": [KIES, SAND]}, leaves=REPLACED,
          check=lambda b: b["amount_subtotal"] == "30.27"),
     edit("no lines", {"items": []}, leaves=None),
     edit("lines of an approved order, back to draft", {"items": [KIES], "status": "draft"}, APPROVED, leaves=None),
-    edit("back to draft", {"status": "draft"}, APPROVED, leaves={f"UPDATE {ORDER}": 1, **heard(2)}),
-    edit("approved", {"status": "approved"}, leaves={**LOGGED, **heard(2)}),
-    edit("approved without lines", {"status": "approved"}, EMPTY_ORDER, 422, by="python"),
-    edit("cancelled", {"status": "cancelled"}, ISSUED, leaves={f"UPDATE {ORDER}": 1, **heard(2)}),
+    edit("back to draft", {"status": "draft"}, APPROVED, leaves={**LOGGED, **heard(2)}),
+    edit("approved", {"status": "approved"}, leaves={**LOGGED, "INSERT oe_activity_log": 3, **heard(2)}),
+    edit("approved without lines", {"status": "approved"}, EMPTY_ORDER, 422, by="python", random=DRAWN),
+    edit("cancelled", {"status": "cancelled"}, ISSUED, leaves={**LOGGED, **heard(2)}),
     edit("cancelled with receipts", {"status": "cancelled"}, RECEIVED, 409),
     edit("issued", {"status": "issued"}, APPROVED, 409),
     edit("issued at once", {"status": "issued"}, DRAFT, 400),
@@ -912,7 +933,7 @@ CASES += [
     edit("a line of another requisition", {"items": [{**KIES, "requisition_item_id": LINE[READY]}]}, expect=422),
     edit("the number of an issued order", {"po_number": "N"}, ISSUED, 409, by="python"),
     edit("a number that is taken", {"po_number": "W-1"}, expect=409, by="python", leaves=None),
-    edit("the number it has", {"po_number": "W-0"}, leaves=heard(1)),
+    edit("the number it has", {"po_number": "W-0"}, leaves={**EVENT_LOG, **heard(1)}),
     edit("a taken number and no status", {"po_number": "W-1", "status": "gone"}, expect=409, by="python", leaves=None),
     edit("a null currency", {"currency_code": None}, expect=0, by="python", leaves=None),
     edit("a bad date", {"issue_date": "2026/01/01"}, expect=422, by="python"),
@@ -923,7 +944,7 @@ CASES += [
     act("approve", "a draft", DRAFT, check=lambda b: b["status"] == "approved"),
     act("approve", "again", APPROVED, leaves={}),
     act("approve", "one that is out", ISSUED, 409),
-    act("approve", "without lines", EMPTY_ORDER, 422, by="python"),
+    act("approve", "without lines", EMPTY_ORDER, 422, by="python", random=DRAWN),
     act("approve", "foreign", FOREIGN, 404),
     act("approve", "by an editor", DRAFT, 403, who="ann"),
     act("issue", "an approved order", APPROVED, check=lambda b: b["vendor_warnings"] == []),
@@ -955,12 +976,12 @@ CASES += [
     receive("no lines"),
     receive("a part, with papers", due(
         {"quantity_received": "4", "quantity_rejected": "0.5", "rejection_reason": "nass", "batch_lot": "B1",
-         "serial_numbers": ["1", "2"], "certificates": [{"certificate_type": "3.1", "certificate_number": "Z"}]},
+         "serial_numbers": ["1", "2"], "certificates": [{"certificate_type": "en10204_3_1", "certificate_number": "Z"}]},
         delivery_note_number="LS-1", notes="Tor 3", metadata={"a": 1})),
     receive("more than ordered", due({"quantity_received": "10.01"}), 400),
     receive("just within the tolerance", due({"quantity_received": "10.001"})),
     receive("a line of another order", {"items": [{"po_item_id": LINE[DRAFT]}]}, 400),
-    receive("a paper that is none", due({"certificates": [{"certificate_type": "3.1", "document_id": UNKNOWN}]}), 422),
+    receive("a paper that is none", due({"certificates": [{"certificate_type": "en10204_3_1", "document_id": UNKNOWN}]}), 422),
     receive("more rejected than received", due({"quantity_rejected": "1"}), 422, by="python"),
     receive("the same serial number twice", due({"quantity_received": "4", "serial_numbers": ["1", "1"]}), 422,
             by="python"),
@@ -979,11 +1000,13 @@ CASES += [
     need("cancel", "a draft", REQ, body={"reason": " nicht nötig "}),
     need("cancel", "by an unknown id", UNKNOWN, 404, {}),
     need("approve", "out of turn", WAITING, 0, {}, leaves=None),
+    need("approve", "by the role it waits for", FOR_ROLE, body={}, leaves=None),
     need("approve", "a draft", REQ, 409, {}),
     need("approve", "by a viewer", WAITING, 403, {}, who="viewer"),
     need("reject", "without a reason", WAITING, 422, {}, by="python"),
     need("reject", "out of turn", WAITING, 0, {"comment": "nein"}, leaves=None),
-    need("external-orders", "an order elsewhere", READY, body=REPORT, leaves=None),
+    need("external-orders", "an order elsewhere", ELSEWHERE, body=REPORT, leaves=None),
+    need("external-orders", "ordered here", READY, 409, REPORT),
     need("external-orders", "for a draft", REQ, 0, REPORT, leaves=None),
     need("external-orders", "foreign", FOREIGN_REQ, 404, REPORT),
 ]  # fmt: skip

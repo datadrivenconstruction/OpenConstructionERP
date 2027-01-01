@@ -417,8 +417,12 @@ async fn passed(ctx: &Ctx, change: &mut Change, loaded: Loaded) -> Result<Checke
     Ok(checked)
 }
 
-fn approvers(chain: &[String]) -> String {
-    dumps(&if chain.is_empty() { Value::Null } else { json!(chain) })
+/// Python stores an empty chain as the JSON value null, and nothing at all when the chain stays as it is.
+fn redirect(update: &mut Update, request: &Request, chain: &[String]) {
+    let chain = dumps(&if chain.is_empty() { Value::Null } else { json!(chain) });
+    if request.approval_chain.as_deref().unwrap_or("null") != chain {
+        update.put("approval_chain", chain, "::text::json");
+    }
 }
 
 async fn submit(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
@@ -453,7 +457,7 @@ async fn submit(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written
         let (routed, kept) = routed(&chain, &bands, value, &[user.id.as_str(), requester])?;
         meta.insert(BASE_CHAIN.into(), json!(chain));
         meta.insert(BY_VALUE.into(), kept);
-        update.put("approval_chain", approvers(&routed), "::text::json");
+        redirect(&mut update, request, &routed);
     }
     update.put("submitted_by", user.id.clone(), "");
     for column in ["approver_id", "decided_at", "decision_comment"] {
@@ -486,7 +490,7 @@ async fn withdraw(ctx: Ctx, user: Principal, mut change: Change) -> Result<Writt
             Value::Array(_) => oe_core::json::texts(&dumps(&base))?,
             _ => return Err(Stop::Forward("a chain of another shape")),
         };
-        update.put("approval_chain", approvers(&base), "::text::json");
+        redirect(&mut update, request, &base);
         meta.shift_remove(BY_VALUE);
     }
     let step = Step { to: "draft", action: "withdrawn", event: "procurement.requisition.withdrawn", reason: None };

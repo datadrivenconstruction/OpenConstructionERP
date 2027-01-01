@@ -255,7 +255,8 @@ pub(crate) async fn delete_certificate(ctx: Ctx, user: Principal, mut change: Ch
         return Err(Stop::Forward("no such certificate"));
     }
     let rows: Vec<Receipt> = sqlx::query_as(receipts!("t.id = $1")).bind(receipt).fetch_all(change.db()).await?;
-    let shown = finished(change.db(), rows).await?.pop().ok_or(Stop::Forward("no such receipt"))?;
+    let mut shown = finished(change.db(), rows).await?.pop().ok_or(Stop::Forward("no such receipt"))?;
+    shown.receipt.po_number = None;
     let reply = Reply::json(&shown)?;
     let history = History::Silent("Python writes no history for a certificate");
     Ok(change.done(reply, history, Events::Silent("nor does it publish an event")))
