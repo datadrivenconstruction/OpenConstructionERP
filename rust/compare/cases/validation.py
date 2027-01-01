@@ -141,7 +141,11 @@ CASES += [
         "/api/v1/validation/reports/{gone}",
         method="DELETE",
         expect=204,
-        leaves={"DELETE oe_validation_report": 1},
+        leaves={
+            "DELETE oe_validation_report": 1,
+            "INSERT oe_integrations_delivery": 1,
+            "UPDATE oe_integrations_delivery": 1,
+        },
     ),
     Case("delete twice", "/api/v1/validation/reports/{gone}", method="DELETE", expect=204, again=404),
     Case(
@@ -150,7 +154,6 @@ CASES += [
         who="stranger",
         method="DELETE",
         expect=404,
-        by="python",
         leaves={},
     ),
     Case(
