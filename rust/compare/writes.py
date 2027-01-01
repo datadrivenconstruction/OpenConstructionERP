@@ -211,6 +211,11 @@ class Watch:
         await self.undo(changes)
         return [change for change in changes if not self.is_background(change)]
 
+    async def taken(self) -> list[Change]:
+        """What has changed since `start`, left as it is. `undo` takes it back."""
+        rows = await self.db.fetch("SELECT tab, op, old, new FROM oe_compare.change ORDER BY n")
+        return [Change(*row) for row in rows if row["tab"] not in self.restless]
+
     def is_background(self, change: Change) -> bool:
         if change.table in BY_JOBS and change.kind == "UPDATE":
             pairs = zip(
@@ -384,3 +389,18 @@ def not_delivered(changes: list[Change], succeeded: bool) -> list[str]:
 def left(changes: list[Change]) -> dict[str, int]:
     """How many changes of each kind there are, for `Case.leaves`."""
     return dict(Counter(f"{change.kind} {change.table}" for change in changes if change.table not in TOOLS))
+
+
+def as_named(found: dict[str, int], named: dict[str, int] | None, accepted_again: bool = False) -> dict[str, int]:
+    """What was left, as the case counts it. The rows of both servers are compared with each other in any case.
+
+    A case may leave out the deliveries of its events, and may count a change that is accepted twice once.
+    """
+    if not named:
+        return found
+    if accepted_again:
+        twice = {what for what, count in found.items() if what[:6] == "UPDATE" and count == 2 * named.get(what, 0)}
+        found = {what: named[what] if what in twice else count for what, count in found.items()}
+    if any(what.endswith(" oe_integrations_delivery") for what in named):
+        return found
+    return {what: count for what, count in found.items() if not what.endswith(" oe_integrations_delivery")}

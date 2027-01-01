@@ -68,7 +68,8 @@ from kit import (  # noqa: E402
     write_cases,
 )
 from shared import Shared  # noqa: E402
-from writes import QUIET, SOON, TOOLS, WEBHOOK, Watch, left, not_delivered  # noqa: E402
+from standin import StandIns  # noqa: E402
+from writes import QUIET, SOON, TOOLS, WEBHOOK, Watch, as_named, left, not_delivered  # noqa: E402
 
 from app.core.jwt_keys import key_id_for_secret  # noqa: E402
 from app.core.permission_export import export_path  # noqa: E402
@@ -377,13 +378,20 @@ class Run:
 
     async def case(self, group: str, case: Case) -> None:
         """Compare one case. One that cannot be run is a failure of its own and does not end the run."""
+        prepared = []
         try:
+            if case.before and case.borrowed:
+                await self.watch.start()
+                await case.before(self.world)
+                prepared = await self.watch.taken()
             await self.compare(group, case)
         except Exception as exc:
             if writes(case):
                 with contextlib.suppress(Exception):
                     await self.watch.finish()
             self.record(case, [f"the case could not be run: {type(exc).__name__}: {exc}"])
+        if prepared:
+            await self.watch.undo(prepared)
 
     def record(self, case: Case, lines: list[str]) -> None:
         if not lines:
@@ -428,7 +436,7 @@ class Run:
     async def compare(self, group: str, case: Case, again: bool = False) -> None:
         if case.intended and not case.check:
             raise Setup(f"{group} / {case.name}: an intended difference needs a check of the answer")
-        if case.before and not again:
+        if case.before and not case.borrowed and not again:
             await case.before(self.world)
         headers = request_headers(case, self.world)
         path = self.world.path(case.path, case.who)
@@ -488,7 +496,7 @@ class Run:
         wrong = [f"answered by {by}" for one in answers if (by := one.headers.get(MARK)) != "rust"]
         if (statuses := sorted(one.status_code for one in answers)) != sorted(case.alone):
             wrong.append(f"expected the answers {sorted(case.alone)}, got {statuses}")
-        if left(changes) != case.leaves:
+        if as_named(left(changes), case.leaves) != case.leaves:
             wrong.append(f"rust left {left(changes)}, expected {case.leaves}")
         if case.body is None:
             if not wrong and case.check and not case.check([one.json() for one in answers]):
@@ -570,7 +578,8 @@ class Run:
             told_of = any(one.is_success and one.headers.get(MARK) == "rust" for one in several)
             wrong += [f"{name}: {text}" for text in not_delivered(changes, told_of)]
             wrong += [f"{name}: {text}" for text in self.watch.not_heard(changes)]
-            if case.leaves is not None and left(changes) != case.leaves and not repeated:
+            twice = case.again == SUCCESS or 200 <= case.again < 300
+            if case.leaves is not None and as_named(left(changes), case.leaves, twice) != case.leaves and not repeated:
                 wrong.append(f"{name} left {left(changes)}, expected {case.leaves}")
         # Who comes first decides, so only the rows tell.
         pairs = [] if case.statuses else list(zip(*answers, strict=True))
@@ -1285,6 +1294,7 @@ async def compare(args: argparse.Namespace) -> int:
             seeded = {name: file for name, file in files.items() if name in run.projects}
             ready = [route for route in routes if route["module"] in seeded and key_of(route) in paths]
             await refresh()
+            references: dict[str, dict[str, str]] = {}
             for name, file in seeded.items() if args.cases else []:
                 try:
                     await run.enter(name)
@@ -1297,8 +1307,20 @@ async def compare(args: argparse.Namespace) -> int:
                 piece = pieces.get(name, "all")
                 halves = {"first": mine[::2], "second": mine[1::2]}
                 for route in halves.get(piece, mine):
-                    for case in general_cases(route, paths[key_of(route)], permissions):
+                    copies = StandIns(world, tuple(file.TABLES), references)
+                    path = await copies.settle(route, paths[key_of(route)], good_cases(route, file.CASES))
+                    general = general_cases(route, path, permissions)
+                    try:
+                        general = await copies.cases(route, path, general)
+                    except Exception as exc:
+                        # Its project cases stay as they were and tell for themselves whether that is enough.
+                        print(f"NOTE  {key_of(route)}: no stand-ins: {type(exc).__name__}: {exc}", flush=True)
+                    for case in general:
                         await run.case(name, case)
+                    try:
+                        await copies.leave()
+                    except Exception as exc:
+                        fault(name, f"stand-ins of {key_of(route)}", exc)
                 for case in file.CASES if piece != "first" else []:
                     await run.case(name, as_held(case, mine))
                 clock.lap(f"{name}: cases")
