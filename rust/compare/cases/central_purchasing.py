@@ -28,7 +28,6 @@ LINE, SHARE, SPLIT = "oe_central_purchasing_line", "oe_central_purchasing_share"
 DRAFT, AWARDED, MINE, THEIRS = ID.format(30), ID.format(31), ID.format(40), ID.format(41)
 TILES, STEEL, SAND = ID.format(50), ID.format(51), ID.format(52)
 
-QUERY = {ROOT: "?project_id={shared}"}
 # The project that is added is one of ann, so of those who manage bundles only an administrator may add it.
 READERS = {"POST /api/v1/central-purchasing/{bundle_id}/projects": Reader((), refused=404, by="rust")}
 # Python writes the cost line of a share after the share itself.
@@ -107,10 +106,6 @@ def standards(body: list[dict[str, object]]) -> bool:
 
 
 EMPTY = [Case("cost lines, none", LINES, who="manager", check=lambda b: b["total"] == 0)]
-
-QUERY = {ROOT: "?project_id={shared}"}
-#: Python adds the share first and its cost line after.
-IN_STEPS = {"POST /api/v1/central-purchasing/{bundle_id}/lines"}
 
 CASES = [
     Case("cost lines", LINES, who="manager", check=lambda b: b["total"] == 12),
