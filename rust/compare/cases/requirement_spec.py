@@ -18,6 +18,7 @@ TABLES = [
 API = "/api/v1/requirement-spec/projects/{shared}/"
 VERIFICATIONS = API + "articles/{rs_article}/verifications"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
+EVERYWHERE = ("shared", "own", "mine", "foreign", "company", "archived")
 
 
 def at(minutes: int, microsecond: int = 0) -> datetime:
@@ -47,8 +48,8 @@ async def targets(world: World, requirement: str) -> None:
 
 
 async def linkable(world: World) -> None:
-    """A requirement of "mine" and one of "foreign" that the writes link."""
-    for name in ("mine", "foreign"):
+    """A requirement of every project that the writes link."""
+    for name in EVERYWHERE:
         of = await world.add(
             "oe_requirements_set",
             project_id=world.projects[name],
@@ -119,6 +120,12 @@ async def seed(world: World) -> None:
         await world.add(
             "oe_reqspec_source", project_id=project, profile_id=profile, source_ref=ref, **{**row, **values}
         )
+    # The source that the standard cases check, once in every project they open.
+    for name in ("own", "company", "foreign", "archived"):
+        there = {"project_id": world.projects[name]}
+        kind = {"source_kind": "document", "element_scheme": "any"}
+        of = await world.fill("oe_reqspec_profile", code="A-MODEL", is_active=True, **kind, **there)
+        await world.fill("oe_reqspec_source", profile_id=of, source_ref="a.pdf", status="reviewed", **there)
     article = ""
     for code, title in (("T-02", "Brandschutztür T30"), ("T-01", "")):
         article = await world.add(
@@ -201,11 +208,10 @@ async def seed(world: World) -> None:
             verified_at=at(minute, minute * 1000),
         )
     world.objects["requirement_id"] = requirement
-    # The project cases name the requirement by their project: linked in the shared one, free elsewhere.
-    world.objects["requirement_id_shared"] = requirement
-    for name in ("own", "mine", "foreign", "company", "archived"):
+    # The project cases name the requirement by their project.
+    for name in EVERYWHERE:
         world.objects[f"requirement_id_{name}"] = world.objects[f"linkable_{name}"]
-    for name in ("shared", "own", "mine", "foreign", "company", "archived"):
+    for name in EVERYWHERE:
         world.objects[f"release_id_{name}"] = await world.add(
             "oe_reqspec_release",
             project_id=world.projects[name],
@@ -309,7 +315,7 @@ CASES += [
     refused("POST", "review as viewer", REVIEW, None, 403, who="viewer"),
     refused("POST", "review from outside", foreign(REVIEW), None, 404, who="stranger"),
     write("POST", "confirm a target", CONFIRM, leaves=logged(TARGET)),
-    write("POST", "confirm a target at once", CONFIRM, together=3, leaves=logged(TARGET)),
+    write("POST", "confirm a target at once", CONFIRM, together=3, python_repeats=True, leaves=logged(TARGET)),
     write("POST", "confirm a confirmed target", API + "targets/{target_done}/confirm"),
     refused("POST", "confirm no target", API + f"targets/{UNKNOWN}/confirm", None, 404),
     refused("POST", "confirm as viewer", CONFIRM, None, 403, who="viewer"),
@@ -327,6 +333,11 @@ LINKS = API.replace("{shared}", "{mine}") + "articles/{article_id_mine}/targets"
 NEW_PROFILE, NEW_LINK = "oe_reqspec_profile", "oe_reqspec_target"
 TRAIL = "oe_activity_log"
 LINK = {"requirement_id": "{linkable_mine}"}
+# Both the article and the requirement are those of the project that is asked for.
+LINK_PATH = "POST /api/v1/requirement-spec/projects/{project_id}/articles/{article_id}/targets"
+BASE = {LINK_PATH: API + "articles/{article_id_shared}/targets"}
+BODY = {LINK_PATH: {"requirement_id": "{linkable}"}}
+RECORDS = {LINK_PATH: True}
 
 
 def added(name: str, path: str, table: str, body: object, expect: int = 201, **how) -> Case:

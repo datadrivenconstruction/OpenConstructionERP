@@ -34,6 +34,7 @@ project_governance oe_governance_area 5
 project_governance oe_governance_document 6
 project_governance oe_governance_gate 6
 quality_concept oe_requirements_set 1
+requirement_spec oe_requirements_set 1
 requirements oe_boq_boq 1
 resources oe_schedule_schedule 1
 schedule_advanced oe_procurement_po 1
