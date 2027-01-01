@@ -66,7 +66,7 @@ async def seed(world: World) -> None:
     await pin("ann", "shared", "never used, older", 2, None)
     await pin("ann", "mine", "elsewhere", 2, None)
     await pin("ben", "shared", "of ben", 2, 1)
-    await pin("manager", "shared", "odd", 2, 1, validation_findings=json.dumps([{"rule_id": 5}]))
+    await pin("admin", "own", "odd", 2, 1, validation_findings=json.dumps([{"rule_id": 5}]))
     await pin("lead", "own", "of lead", 2, 1)
     for minute in range(33):
         await pin("viewer", "shared", f"many {minute:02}", minute, None if minute % 2 else minute)
@@ -86,7 +86,7 @@ CASES = [
     Case("searches of another person", OF.format("{shared}"), who="ben", check=labels("of ben")),
     Case("searches of a person with none", OF.format("{shared}"), who="estimator", check=labels()),
     Case("more searches than are shown", OF.format("{shared}"), who="viewer", check=lambda body: body["count"] == 30),
-    Case("a finding of another shape", OF.format("{shared}"), who="manager", expect=0, by="python"),
+    Case("a finding of another shape", OF.format("{own}"), who="admin", expect=0, by="python"),
     Case("searches in another project", OF.format("{mine}"), check=labels("elsewhere")),
     Case("searches in a project of somebody else", OF.format("{own}"), expect=404),
     Case("searches, stranger", OF.format("{shared}"), who="stranger", expect=404),
@@ -102,7 +102,7 @@ USE, GONE = {"UPDATE oe_retrieval_saved_search": 1}, {"DELETE oe_retrieval_saved
 BASE = {"POST " + ROOT + "{saved_id}/use": use(MINE), "DELETE " + ROOT + "{saved_id}": ROOT + DROP}
 CASES += [
     Case("a use", use(MINE), method="POST", leaves=USE, check=lambda body: body["use_count"] == 1),
-    Case("a use twice", use(TWICE), method="POST", leaves=USE, again=200),
+    Case("a use twice", use(TWICE), method="POST", leaves={"UPDATE oe_retrieval_saved_search": 2}, again=200),
     Case("uses at once", use(TWICE), method="POST", together=4, statuses=(200,)),
     Case("a use of someone else's search", use(BENS), method="POST", expect=404, leaves={}),
     Case("a use of no search", use(ID.format(99)), method="POST", expect=404, leaves={}),
