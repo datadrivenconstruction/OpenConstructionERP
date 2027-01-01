@@ -16,6 +16,8 @@ RATING = "/api/v1/condition/assessments/{assessment_id}"
 ACTION = "/api/v1/condition/actions/{action_id}"
 NEW = "/api/v1/condition/actions"
 RECORDS = {RATING: True, ACTION: True}
+MISSING = {f"PATCH {RATING}": "python"}
+BASE = {"DELETE /api/v1/condition/scales/{key}": "/api/v1/condition/scales/a_roof?project_id={shared}"}
 BODY = {
     f"POST {NEW}": {
         "project_id": "{project_id}",
@@ -152,7 +154,7 @@ WRITES = [
     change("done", {"status": "done"}),
     change("decided by who may not", {"status": "approved"}, 403, by="python"),
     change("decided by a manager", {"status": "rejected"}, who="manager"),
-    change("decided as it is", {"status": "approved"}, of="approved_action", leaves={}),
+    change("decided as it is", {"status": "approved"}, of="approved_action"),
     change("a priority that is null", {"priority": None}, 0, by="python"),
     change("an unknown action", {}, 404, of="none"),
     change("an action of someone else", {}, 404, of="action_id_foreign", who="stranger"),
@@ -240,8 +242,9 @@ async def planned(world: World) -> None:
 PLAN = "/api/v1/condition/plan?project_id={mine}&start_year=2026"
 
 
-#: Nothing here can be asked before there are rows to name.
-EMPTY: list[Case] = []
+EMPTY: list[Case] = [
+    Case("no assessments", ASSESSMENTS, check=lambda body: body["items"] == [] and body["total"] == 0),
+]
 
 
 def own(*keys: str) -> object:
@@ -269,12 +272,6 @@ CASES = [
     Case("empty filters", ASSESSMENTS + "&area=&asset_ref=&inspection_id=", check=lambda body: body["total"] == 3),
     Case("of an unknown inspection", ASSESSMENTS + "&inspection_id=nothing", check=lambda body: body["total"] == 0),
     Case("too long an area", ASSESSMENTS + "&area=" + "x" * 256, expect=422, by="python"),
-    Case(
-        "no assessments",
-        "/api/v1/condition/assessments?project_id={own}",
-        who="lead",
-        check=lambda body: body["items"] == [],
-    ),
     Case("actions by year", ACTIONS, check=lambda body: body["total"] == 3),
     Case("approved actions", ACTIONS + "&status=approved", check=lambda body: body["total"] == 1),
     Case("plan", PLAN, check=lambda body: len(body["years"]) == 10 and body["totals"]["unpriced_actions"] == 1),
@@ -315,7 +312,8 @@ RATED, SCALE = "oe_condition_assessment", "oe_condition_scale"
 
 
 def removal(name: str, path: str, expect: int = 204, **how) -> Case:
-    how = {"who": "ann", "leaves": {}} | ({} if expect == 204 else {"by": "python"}) | how
+    # An administrator, for no holder of the permission is in the team of "mine".
+    how = {"who": "admin", "leaves": {}} | ({} if expect == 204 else {"by": "python"}) | how
     return Case(name, path, method="DELETE", expect=expect, **how)
 
 
@@ -335,8 +333,8 @@ CASES += [
     removal("remove a scale in use", SCALE_ROOT + "own_used" + MINE_QUERY, 409),
     removal("remove a shipped scale", SCALE_ROOT + "default_6" + MINE_QUERY, 404),
     removal("remove a scale of another project", SCALE_ROOT + "own_far" + MINE_QUERY, 404),
-    removal("remove a scale from outside", SCALE_ROOT + "own_far?project_id={foreign}", 404),
-    removal("remove a scale as viewer", SCALE_ROOT + "own_free" + MINE_QUERY, 403, who="viewer"),
+    removal("remove a scale from outside", SCALE_ROOT + "own_far?project_id={foreign}", 404, who="manager", by="rust"),
+    removal("remove a scale as viewer", SCALE_ROOT + "own_free" + MINE_QUERY, 403, who="viewer", by="rust"),
     rated(
         "edit a rating",
         {
@@ -370,6 +368,6 @@ CASES += [
     unrated("edit to no element", {"element_name": ""}, 422),
     unrated("edit to no kind of asset", {"asset_kind": "house"}, 422),
     unrated("edit a rating as viewer", {"notes": "y"}, 403, who="viewer"),
-    unrated("edit a foreign rating", {"notes": "y"}, 404, "/api/v1/condition/assessments/{rating_foreign}"),
+    unrated("edit a foreign rating", {"notes": "y"}, 404, "/api/v1/condition/assessments/{rating_foreign}", by="rust"),
     unrated("edit an unknown rating", {"notes": "y"}, 404, "/api/v1/condition/assessments/{none}"),
 ]
