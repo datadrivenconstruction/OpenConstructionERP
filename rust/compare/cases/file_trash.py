@@ -14,7 +14,7 @@ MINE, THEIRS, UNKNOWN = (ID.format(i) for i in (1, 2, 99))
 
 
 async def seed(world: World) -> None:
-    for id, project in ((MINE, "mine"), (THEIRS, "foreign")):
+    for id, project in ((MINE, "shared"), (THEIRS, "foreign")):
         await world.fill(
             TRASH, id=id, project_id=world.projects[project], original_id=id, restore_token="token",
             payload_json="{}",
