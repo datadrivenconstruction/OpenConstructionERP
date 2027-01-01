@@ -357,7 +357,7 @@ pub async fn delete_job(ctx: Ctx, user: Principal, mut change: Change) -> Result
     let (id, _) = held(&ctx, &user, &mut change).await?;
     // Pieces, stock and plans go with the job by their foreign keys.
     sqlx::query("DELETE FROM oe_cutting_job WHERE id = $1").bind(&id).execute(change.db()).await?;
-    Ok(done(change, Reply::nothing()))
+    Ok(done(change, Reply::empty()))
 }
 
 // Cut list and stock.
