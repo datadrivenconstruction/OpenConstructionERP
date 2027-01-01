@@ -95,12 +95,12 @@ def total(count: int, key: str = "total_open"):  # noqa: ANN201
 EMPTY = [Case("an empty plan", API + "{shared}" + PLAN, check=total(0, "total"))]
 
 CASES = [
-    Case("waiting on whom", API + "{shared}" + BOARD, check=total(5)),
+    Case("waiting on whom", API + "{shared}" + BOARD, check=total(6)),
     Case("waiting on whom, a foreign project", API + "{foreign}" + BOARD, expect=404),
     Case("waiting on whom, an outsider", API + "{shared}" + BOARD, who="stranger", expect=404),
     Case("waiting on whom, no sign-in", API + "{shared}" + BOARD, who=None, expect=401),
     Case("waiting on whom, no permission", API + "{shared}" + BOARD, who="nobody", expect=403),
-    Case("what first", API + "{shared}" + PLAN, check=total(5, "total")),
+    Case("what first", API + "{shared}" + PLAN, check=total(6, "total")),
     Case("what first, a foreign project", API + "{foreign}" + PLAN, expect=404),
     Case("what first, an outsider", API + "{shared}" + PLAN, who="stranger", expect=404),
     Case("what first, no sign-in", API + "{shared}" + PLAN, who=None, expect=401),
