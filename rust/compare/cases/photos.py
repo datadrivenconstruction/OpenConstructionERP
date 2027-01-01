@@ -191,6 +191,8 @@ async def arrive(world: World) -> None:
             created_at=AT,
         )
     await walked(world)
+    # The cases every route gets ask for these files as well.
+    await pictures(world)
 
 
 async def leave(world: World) -> None:
