@@ -1,6 +1,7 @@
 """Stakeholders: the register, the plan, what was promised, who decides, and the frameworks behind them."""
 
 import json
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -78,6 +79,42 @@ async def commitment(
     )
 
 
+async def records(world: World, name: str) -> None:
+    """One record of each other kind, which the project cases read by these names."""
+    project = world.projects[name]
+    world.objects[f"item_id_{name}"] = await world.fill(
+        "oe_stakeholders_plan_item",
+        project_id=project,
+        title="Aushang",
+        audience_stakeholder_ids="[]",
+        audience_categories='["neighbour"]',
+        participation_level="inform",
+        channel="letter",
+        frequency="once",
+        status="planned",
+    )
+    world.objects[f"event_id_{name}"] = await world.fill(
+        "oe_stakeholders_event",
+        project_id=project,
+        title="Termin",
+        participation_level="consult",
+        stakeholder_ids="[]",
+        correspondence_ids="[]",
+        cde_container_ids="[]",
+        status="planned",
+    )
+    world.objects[f"body_id_{name}"] = await world.fill(
+        "oe_stakeholders_body",
+        project_id=project,
+        code="B-1",
+        body_type="steering_committee",
+        name="Runde",
+        quorum_kind="majority",
+        decision_level=1,
+    )
+    world.objects[f"role_code_{name}"] = "client_pm"
+
+
 async def seed(world: World) -> None:
     await catalogues.seed(world, "stakeholder_framework", OWN)
     others = [
@@ -91,6 +128,7 @@ async def seed(world: World) -> None:
         world.objects[f"commitment_id_{name}"] = await commitment(
             world, world.projects[name], ID.format(20 + at), "C-1"
         )
+        await records(world, name)
     # The project cases read the party of each project by this name.
     for key, name in ((PARTY, "shared"), (ELSEWHERE, "own"), *others):
         world.objects[f"stakeholder_id_{name}"] = key
@@ -1781,6 +1819,29 @@ BODY = {
     "PUT " + _ONE + BODIES + "/{body_id}/members": {"members": []},
     "PUT " + _ONE + "organisation/roles/{role_code}": {"holders": []},
     "PUT " + _ONE + MANDATES: {"rows": []},
-    "POST " + _ONE + COMMITMENTS: NEW_PROMISE,
+    # The parties of NEW_PROMISE are of the project apart.
+    "POST " + _ONE + COMMITMENTS: {"stakeholder_ids": ["{stakeholder_id}"], "text": "Ruhe"},
     "PATCH " + _ONE + COMMITMENTS + "/{commitment_id}": {"text": "x"},
 }
+
+# Python adds an item and then writes its next date, so only the end counts.
+IN_STEPS = {"POST " + _ONE + ITEMS}
+
+# Each of these writes is also told to the history: case name and the number of entries.
+LOGGED = dict.fromkeys(
+    (
+        "DELETE plan item", "DELETE event", "DELETE body", "DELETE party", "POST party", "PATCH party",
+        "PATCH party, nothing new", "PATCH party without a name", "POST assessment", "POST record",
+        "POST record, weekly", "POST event", "PATCH event", "PATCH event of a plan item", "POST body",
+        "PATCH body", "PATCH body, nothing changed", "PUT members", "PUT members, none", "PUT holders",
+        "PUT holders, none", "POST promise", "PATCH promise, no change",
+    ),
+    1,
+) | {"POST party twice": 2, "POST assessment twice": 2, "POST event twice": 2}  # fmt: skip
+CASES = [
+    replace(case, leaves={**(case.leaves or {}), "INSERT oe_activity_log": LOGGED[case.name]})
+    if case.name in LOGGED
+    else case
+    for case in CASES
+]
+
