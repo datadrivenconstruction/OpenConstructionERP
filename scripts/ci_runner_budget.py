@@ -35,6 +35,8 @@ POOL = f"erp-${{{{ {ON_TAG} && 'tag' || github.event_name }}}}"
 # from the slot of the run its legs are, so that the jobs of one run do not wait for each other.
 OWN_POOL = "erp-rust"
 OWN_SLOTS = 5
+# Runs of these branches take slots of their own, so that two base branches compare beside each other.
+SECOND_BASE = "wip/rust-base-13b-"
 OWN_POOLS: dict[str, tuple[int, ...]] = {
     "rust:quick": (0,),
     "rust:build": (0,),
@@ -210,7 +212,8 @@ def own_group(offsets: tuple[int, ...], slots: int = OWN_SLOTS) -> str:
     for turn in range(slots):
         digits = " || ".join(f"endsWith(github.run_number, '{digit}')" for digit in range(turn, 10, slots))
         options.append(f"({digits}) && {_pick([(turn + offset) % slots + 1 for offset in offsets])}")
-    return f"{OWN_POOL}-${{{{ {' || '.join(options)} }}}}"
+    second = f"${{{{ startsWith(github.ref_name, '{SECOND_BASE}') && 'second-' || '' }}}}"
+    return f"{OWN_POOL}-{second}${{{{ {' || '.join(options)} }}}}"
 
 
 def render(name: str, text: str, cap: int = CAP) -> str:
