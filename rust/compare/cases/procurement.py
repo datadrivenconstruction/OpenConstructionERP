@@ -1010,9 +1010,3 @@ CASES += [
     need("external-orders", "for a draft", REQ, 0, REPORT, leaves=None),
     need("external-orders", "foreign", FOREIGN_REQ, 404, REPORT),
 ]  # fmt: skip
-
-# Python takes these without a body.
-OPTIONAL_BODY = [
-    "POST /api/v1/procurement/requisitions/{requisition_id}/cancel",
-    "POST /api/v1/procurement/requisitions/{requisition_id}/approve",
-]

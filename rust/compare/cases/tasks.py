@@ -399,6 +399,3 @@ CASES += [
     one("deleted, foreign", "DELETE", FOREIGN, 404, who="manager"),
     one("deleted, unknown", "DELETE", UNKNOWN, 404, who="manager"),
 ]  # fmt: skip
-
-# Python takes these without a body.
-OPTIONAL_BODY = ["POST /api/v1/tasks/{task_id}/complete/"]
