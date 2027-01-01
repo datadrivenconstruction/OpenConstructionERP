@@ -20,4 +20,6 @@ workspace = true
 [dependencies]
 http.workspace = true
 oe-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 sqlx.workspace = true

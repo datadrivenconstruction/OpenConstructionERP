@@ -1,4 +1,6 @@
-//! Comments: deleting one. Python keeps the row, takes its text away and records nothing.
+//! Comments: deleting one (Python keeps the row and takes its text away) and marking a viewpoint.
+
+mod viewpoint;
 
 use http::{Method, StatusCode};
 use oe_core::{Access, Change, Ctx, Events, History, Module, Principal, Refusal, Reply, State, Stop, Written};
@@ -7,14 +9,25 @@ use oe_core::{Access, Change, Ctx, Events, History, Module, Principal, Refusal, 
 pub fn module() -> Module {
     let remove =
         Access::NoProject { permission: Some("collaboration.delete"), reason: "only its author may delete a comment" };
-    Module::new("collaboration").write(
-        "delete_comment",
-        Method::DELETE,
-        "/api/v1/collaboration/comments/{comment_id}",
-        remove,
-        State::On,
-        delete_comment,
-    )
+    let mark =
+        Access::NoProject { permission: Some("collaboration.read"), reason: "the handler checks the record marked" };
+    Module::new("collaboration")
+        .write_body(
+            "create_viewpoint",
+            Method::POST,
+            "/api/v1/collaboration/viewpoints/",
+            mark,
+            State::On,
+            viewpoint::create,
+        )
+        .write(
+            "delete_comment",
+            Method::DELETE,
+            "/api/v1/collaboration/comments/{comment_id}",
+            remove,
+            State::On,
+            delete_comment,
+        )
 }
 
 async fn delete_comment(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
