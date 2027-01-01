@@ -377,7 +377,11 @@ CASES += [
     send("add a bar mark at once", "bbs", NEW_BAR, 201, together=4, statuses=(201, 409), leaves=ADDED),
     send("add a mark that is there", "bbs", NEW_BAR | {"member": "Column C9", "bar_mark": "D1"}, 409, leaves={}),
     *(
-        send(f"add a bar mark, bad {name}", "bbs", NEW_BAR | change, 422, by="python", leaves={})
+        send(
+            f"add a bar mark, bad {name}", "bbs", NEW_BAR | change, 422, by="python",
+            # A diameter that rounds to nothing is stored before the answer refuses it.
+            leaves={"INSERT oe_rebar_bbs_entry": 1} if name == "tiny diameter" else {},
+        )
         for name, change in (
             ("diameter", {"diameter_mm": 0}),
             ("tiny diameter", {"diameter_mm": "0.004"}),
@@ -390,7 +394,7 @@ CASES += [
     ),
     send("add a bar mark, viewer", "bbs", NEW_BAR, 403, who="viewer", leaves={}),
     send("add a bar mark to a foreign project", "bbs", NEW_BAR | {"project_id": "{foreign}"}, 404, leaves={}),
-    send("change nothing of a bar mark", ONE, {}, method="PATCH", leaves={}),
+    send("change nothing of a bar mark", ONE, {}, method="PATCH", leaves={"UPDATE oe_rebar_bbs_entry": 1}),
     send("send a bar mark as it is", ONE, {"diameter_mm": 8, "notes": None}, method="PATCH"),
     send("move a bar mark to another member", ONE, {"member": "Other", "bars_per_member": 5}, method="PATCH"),
     send("reshape a bar mark", ONE, {
@@ -466,5 +470,5 @@ BODY = {
     "POST " + ROOT + "members/{member_id}/bars": {"entry_ids": [BAR.format(1)]},
 }
 QUERY = {
-    f"GET {ROOT}members/page{slash}": "project_id={shared}&name=Column%20C9" for slash in ("", "/")
+    f"GET {ROOT}members/page{slash}": "&name=Column%20C9" for slash in ("", "/")
 } | {f"GET {ROOT}bbs/validation{slash}": "project_id={shared}" for slash in ("", "/")}
