@@ -52,7 +52,7 @@ GERMAN = {"Accept-Language": "de"}
 BODY = {f"POST {API}": {"name": "Neu", "project_id": "{shared}"}, f"PATCH {VIEW}": {"sort_order": 5}}
 ON_ONE = (("PATCH", ""), ("DELETE", ""), ("POST", "use/"), ("POST", "duplicate/"))
 BASE = {f"{method} {VIEW}{tail}": PLANS + tail for method, tail in ON_ONE}
-READERS = dict.fromkeys(BASE, Reader(("ann",), refused=404, admin=False))
+READERS = dict.fromkeys(BASE, Reader(("ann",), refused=404, admin=False, by="rust"))
 NEW = BODY[f"POST {API}"]
 FILTER = {
     "zoom": {"b": 1.5, "a": None},
