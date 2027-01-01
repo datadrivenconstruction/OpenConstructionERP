@@ -237,6 +237,8 @@ QUERY = {"/api/v1/progress/zones/entries": ZONES}
 UPSERT = "/api/v1/progress/zones/plan"
 ZONE_PLAN = {"project_id": "{company}", "location_id": PLACE.format(1), "period_label": " 2027-W09 ", "planned_pct": 40}
 
+BODY = {"POST " + UPSERT: ZONE_PLAN | {"project_id": "{project_id}"}}
+
 
 def plan(name: str, sent: dict, expect: int = 200, who: str | None = "lead", **how) -> Case:  # noqa: ANN003
     return Case(name, UPSERT, method="POST", body={**ZONE_PLAN, **sent}, expect=expect, who=who, **how)

@@ -820,6 +820,7 @@ REMOVED = [
     (DAYLINES + "/", "line_id", LINE),
 ]
 BODY = {
+    f"POST {ACCOUNTS}": {"project_id": "{project_id}"},
     f"POST {COSTS}/": {
         "variation_order_id": "{vo_id}",
         "quantity": "2",

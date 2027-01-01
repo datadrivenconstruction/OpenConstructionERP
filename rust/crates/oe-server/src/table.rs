@@ -103,6 +103,8 @@ impl Table {
                     "body": entry.route.body,
                     "no_project_because": exempt,
                     "anonymous": entry.route.anonymous,
+                    // No handler takes a form yet.
+                    "upload": false,
                 })
             })
             .collect();
