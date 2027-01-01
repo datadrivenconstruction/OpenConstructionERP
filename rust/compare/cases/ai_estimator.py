@@ -142,7 +142,7 @@ async def seed(world: World) -> None:
                 "metadata": json.dumps({"assumptions": "no list", "mapping_trace": {}}),
             },
         ),
-        (GROUP_C, RUN, {"sort_order": 0, "status": "unmatched"}),
+        (GROUP_C, RUN, {"sort_order": 0, "status": "unmatched", "candidates": json.dumps(CANDIDATES[:2])}),
         (FOREIGN_GROUP, FOREIGN, {"status": "unmatched"}),
     )
     for row_id, of, values in groups:
@@ -231,7 +231,7 @@ CASES += [
     regroup("nulls only", {"description": None, "status": None, "candidate_id": None}, leaves={}),
     regroup("another candidate", {"candidate_id": "c1"}, check=lambda b: b["status"] == "overridden"),
     regroup("a candidate and a status", {"candidate_id": "c1", "status": "tbd"}),
-    regroup("a candidate that is none of the group", {"candidate_id": "zz"}, expect=400, by="python"),
+    regroup("a candidate that is none of the group", {"candidate_id": "zz"}, row=GROUP_C, expect=400, by="python"),
     regroup("a group skipped", {"status": "skipped"}),
     regroup("a decision set by hand", {"status": "confirmed"}, expect=400, by="python"),
     regroup("no such status", {"status": "done"}, expect=422, by="python"),
