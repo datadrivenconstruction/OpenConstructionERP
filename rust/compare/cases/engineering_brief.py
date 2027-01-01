@@ -92,6 +92,9 @@ async def seed(world: World) -> None:
     await brief(world, "own", catalogue_id="de")
     for project in ("company", "archived", "mine"):
         await brief(world, project)
+    world.objects |= {"concept_id_shared": AGREED_ITEM, "milestone_id_shared": EARLY, "study_id_shared": PLAIN_STUDY}
+    for project in ("own", "company", "archived", "foreign"):
+        await one_of_each(world, project)
     for project in ("shared", "foreign"):
         brief_id = await brief(world, project, of_set if project == "shared" else None)
         of = {"project_id": world.projects[project], "brief_id": brief_id}
@@ -128,6 +131,20 @@ async def seed(world: World) -> None:
                 created_at=START,
                 **of,
             )
+
+
+async def one_of_each(world: World, project: str) -> None:
+    """A concept item, a milestone and a study in a project that only the general cases change."""
+    sql = "SELECT id FROM oe_engbrief_brief WHERE project_id = $1"
+
+    async def add(what: str, **values: Any) -> None:
+        of = {"project_id": world.projects[project], "brief_id": await world.db.fetchval(sql, world.projects[project])}
+        world.objects[f"{what}_id_{project}"] = await world.fill(f"oe_engbrief_{what}", **of, **values)
+
+    agreed = {"title": "Dach", "decision": "x", "status": "agreed", "requirement_ids": "[]"}
+    await add("concept", code="CON-009", topic_code="structure", **agreed)
+    await add("milestone", code="M-01", kind_code="gate", name="Dach")
+    await add("study", code="ST-1", kind="suitability", title="Dach", conclusion="open")
 
 
 async def registers(world: World, of: dict[str, str]) -> None:
@@ -280,6 +297,12 @@ async def none_left(world: World) -> None:
     await world.db.execute("UPDATE oe_engbrief_brief SET requirement_set_id = NULL WHERE project_id = $1", APART)
 
 
+async def unspecified(world: World) -> None:
+    """A brief without an issue. The cases of the pinned catalogue have removed the first one."""
+    await world.db.execute("DELETE FROM oe_engbrief_brief WHERE project_id = $1", world.projects["mine"])
+    await brief(world, "mine")
+
+
 GATES, TOLD = ROOT + "/{written}/gates", SPECIFICATION.format("{written}")
 CASES += [
     Case("gates", GATES, check=lambda b: [g["code"] for g in b["items"]] == [*LABELLED, "own_gate"]),
@@ -299,7 +322,7 @@ CASES += [
     Case("specification without requirements", TOLD, before=none_left, check=lambda b: b["requirement_count"] == 0),
     Case("specification, viewer", TOLD, who="viewer"),
     Case("specification, stranger", TOLD, who="stranger", expect=404),
-    Case("nothing specified", SPECIFICATION.format("{mine}"), check=lambda b: b["detail"] == "not_issued"),
+    Case("nothing specified", SPECIFICATION.format("{mine}"), before=unspecified, check=lambda b: b["detail"] == "not_issued"),
 ]
 
 # ── Writes ──
@@ -325,20 +348,25 @@ BODY = {
 LOG = {"INSERT oe_activity_log": 1}
 
 
-def write(method: str, name: str, path: str, expect: int, rows: dict[str, int], body: Any = None, **how: Any) -> Case:
-    """A write that leaves `rows`, and nothing when it is refused."""
-    how.setdefault("leaves", rows if expect < 300 else {})
-    if expect >= 400:
-        how.setdefault("by", "python")
-    return Case(name, path, method=method, expect=expect, body=body, **how)
-
-
 def brief_is(status: str):
     async def change(world: World) -> None:
         sql = "UPDATE oe_engbrief_brief SET status = $2 WHERE project_id = $1"
         await world.db.execute(sql, world.projects["shared"], status)
 
     return change
+
+
+#: The review that one case has begun stays until the next one ends it.
+DRAFT = brief_is("draft")
+
+
+def write(method: str, name: str, path: str, expect: int, rows: dict[str, int], body: Any = None, **how: Any) -> Case:
+    """A write that leaves `rows`, and nothing when it is refused."""
+    how.setdefault("leaves", rows if expect < 300 else {})
+    if expect >= 400:
+        how.setdefault("by", "python")
+    how.setdefault("before", DRAFT)
+    return Case(name, path, method=method, expect=expect, body=body, **how)
 
 
 ITEM_SET = {"UPDATE oe_engbrief_concept": 1, **LOG}
