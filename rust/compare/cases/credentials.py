@@ -255,15 +255,18 @@ CASES += [
     write("POST", "new credential twice", ROOT, NEW, 201, again=201, leaves={f"INSERT {CREDENTIAL}": 2}),
     refused("POST", "new credential for a personnel document", ROOT, NEW | {"credential_type": "visa"}, 400),
     refused("POST", "new credential of no status", ROOT, NEW | {"status": "expired"}, 422),
-    refused("POST", "new credential that ends before it starts", ROOT, NEW | RUN_OUT | {"issued_at": "2021-01-01"}, 422),
+    refused(
+        "POST", "new credential that ends before it starts", ROOT, NEW | RUN_OUT | {"issued_at": "2021-01-01"}, 422
+    ),
     refused("POST", "new credential as viewer", ROOT, NEW, 403, who="viewer"),
     refused("POST", "new credential from outside", ROOT, NEW | {"project_id": "{foreign}"}, 404, who="stranger",
             by="rust"),  # fmt: skip
     write("PATCH", "amend a credential", ONE.format(CREDENTIALS[0]), {"holder_name": "N", "metadata": {"b": 1}},
           leaves=EDITED),  # fmt: skip
     write("PATCH", "amend no field", ONE.format(CREDENTIALS[0]), {}, leaves=EDITED),
-    write("PATCH", "a credential that runs out", ONE.format(CREDENTIALS[0]), RUN_OUT | {"issued_at": None},
-          leaves=None),  # fmt: skip
+    write(
+        "PATCH", "a credential that runs out", ONE.format(CREDENTIALS[0]), RUN_OUT | {"issued_at": None}, leaves=None
+    ),  # fmt: skip
     refused("PATCH", "a revoked one reinstated", ONE.format(CREDENTIALS[7]), {"status": "active"}, 400),
     refused("PATCH", "an end before the start", ONE.format(CREDENTIALS[0]), RUN_OUT, 400),
     refused("PATCH", "a personnel document amended", ONE.format(CREDENTIALS[8]), {"holder_name": "N"}, 404),
@@ -275,3 +278,51 @@ CASES += [
     refused("POST", "statuses of a foreign project", BRING_UP + "?project_id={foreign}", None, 404, who="stranger",
             by="rust"),  # fmt: skip
 ]
+
+
+# -- The rules over the register --
+
+RULES_OF = ROOT + "validate/?project_id={}"
+_registered = seed
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    """Also a small register with two doubles, a notice that is late and one that was sent."""
+    await _registered(world)
+    rows = (
+        ("Ida", "certification", {"identifier": " N-7 ", "authority": "TÜV"}),
+        ("Jon", "certification", {"identifier": "n-7", "authority": "tüv ", "valid_until": TODAY}),
+        ("Kim", "training", {"identifier": "o'5", "notification_obligation_days": 5}),
+        ("Lea", "training", {"identifier": "O'5", "notification_obligation_days": 5, "metadata": SENT}),
+        ("Max", "training", {"notification_obligation_days": 20, "notification_trigger": "issue"}),
+    )
+    for at, (name, held, more) in enumerate(rows):
+        row = {"valid_until": TODAY + timedelta(days=500 + at), "issued_at": TODAY - timedelta(days=20)}
+        row |= {"valid_until": None} if at == 0 else {}
+        await world.add(
+            CREDENTIAL,
+            project_id=world.projects["mine"],
+            holder_name=name,
+            credential_type=held,
+            created_at=START,
+            **row | more,
+        )
+
+
+SENT = '{"notification_sent_at": "2026-05-01"}'
+
+
+def found(*rules: str):
+    return lambda body: sorted({one["rule_id"].split(".")[1] for one in body["findings"]}) == sorted(rules)
+
+
+SHORT = ("blocking_gap", "expiring_window", "no_expiry_recorded", "unverified_blocking", "unmatched_requirement")
+CASES += [
+    Case("rules", RULES_OF.format("{shared}"), check=found(*SHORT)),
+    Case("rules, doubles and a late notice", RULES_OF.format("{mine}"),
+         check=found("duplicate_identifier", "expiring_window", "no_expiry_recorded", "notification_overdue")),
+    Case("rules, German", RULES_OF.format("{shared}"), headers={"Accept-Language": "de"}),
+    Case("rules, a viewer", RULES_OF.format("{shared}"), who="viewer"),
+    Case("rules of a foreign project", RULES_OF.format("{foreign}"), who="stranger", expect=404),
+    Case("rules, a role that is none", RULES_OF.format("{shared}"), who="nobody", expect=403),
+]  # fmt: skip

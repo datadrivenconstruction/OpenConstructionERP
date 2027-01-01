@@ -14,6 +14,7 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 use sqlx::FromRow;
 
+mod checks;
 mod generated;
 mod write;
 
@@ -106,6 +107,7 @@ pub fn module() -> Module {
         .get("list_expiring_soon", "/api/v1/credentials/expiring-soon/", of_project, State::On, list_expiring_soon)
         .reading(|ctx| ask::whole(ctx, "limit", 1, 200).map(drop))
         .get("get_compliance", "/api/v1/credentials/compliance/", of_project, State::On, get_compliance)
+        .get("validate_register", "/api/v1/credentials/validate/", of_project, State::On, checks::validate_register)
         .get("get_summary", "/api/v1/credentials/summary/", of_project, State::On, get_summary)
         .get("get_credential", "/api/v1/credentials/{credential_id}/", of_record, State::On, get_credential)
 }
@@ -458,6 +460,14 @@ struct Held {
     valid_until: Option<String>,
     days: Option<i32>,
     verified: bool,
+    notify_days_before: i32,
+    /// The last day to notify the authority, and how long ago that was.
+    due: Option<String>,
+    overdue: Option<i32>,
+    notification_trigger: Option<String>,
+    metadata: Stored<Option<Record>>,
+    authority: Option<String>,
+    identifier: Option<String>,
 }
 
 #[derive(Debug, FromRow)]
@@ -520,9 +530,15 @@ fn rank(held: &Held) -> (u8, i64) {
     (status, -held.days.map_or(1_000_000, i64::from))
 }
 
-async fn get_compliance(ctx: Ctx, _user: Principal) -> Outcome {
-    let project = ctx.project()?;
-    let demands: Vec<Demand> = sqlx::query_as(
+/// What a project demands and what its people and firms hold, with the day it is asked on.
+struct Register {
+    demands: Vec<Demand>,
+    credentials: Vec<Held>,
+    today: String,
+}
+
+async fn register(ctx: &Ctx, project: &str) -> Result<Register, Stop> {
+    let demands = sqlx::query_as(
         "SELECT t.id, t.credential_type, t.applies_to, t.holder_kind, t.is_blocking, t.grace_days \
          FROM oe_credentials_requirement t WHERE t.project_id = $1 AND t.is_active \
          ORDER BY t.is_blocking DESC, t.credential_type, t.applies_to",
@@ -530,12 +546,16 @@ async fn get_compliance(ctx: Ctx, _user: Principal) -> Outcome {
     .bind(project)
     .fetch_all(&ctx.pool)
     .await?;
-    let credentials: Vec<Held> = sqlx::query_as(concat!(
+    let credentials = sqlx::query_as(concat!(
         "SELECT t.id, t.holder_name, t.holder_kind, t.holder_user_id, t.credential_type, t.discipline, ",
         derived!(),
         " AS status, t.valid_until::text AS valid_until, t.valid_until - ",
         today!(),
-        " AS days, t.verified_at IS NOT NULL AS verified FROM oe_credentials_credential t ",
+        " AS days, t.verified_at IS NOT NULL AS verified, t.notify_days_before, ",
+        "(t.issued_at + t.notification_obligation_days)::text AS due, ",
+        today!(),
+        " - (t.issued_at + t.notification_obligation_days) AS overdue, t.notification_trigger, ",
+        "t.metadata::text AS metadata, t.authority, t.identifier FROM oe_credentials_credential t ",
         "WHERE t.project_id = $1 AND ",
         in_register!(),
         " ORDER BY t.valid_until IS NULL, t.valid_until ASC"
@@ -543,12 +563,22 @@ async fn get_compliance(ctx: Ctx, _user: Principal) -> Outcome {
     .bind(project)
     .fetch_all(&ctx.pool)
     .await?;
-    let today: String = sqlx::query_scalar(concat!("SELECT ", today!(), "::text")).fetch_one(&ctx.pool).await?;
+    let today = sqlx::query_scalar(concat!("SELECT ", today!(), "::text")).fetch_one(&ctx.pool).await?;
+    Ok(Register { demands, credentials, today })
+}
 
+async fn get_compliance(ctx: Ctx, _user: Principal) -> Outcome {
+    let project = ctx.project()?;
+    Reply::json(&compliance(project, &register(&ctx, project).await?)?)
+}
+
+/// Who falls short of what the project demands.
+fn compliance<'a>(project: &str, register: &'a Register) -> Result<Compliance<'a>, Stop> {
+    let Register { demands, credentials, today } = register;
     // Holders in the order their first credential appears, with the first discipline that is known.
     let mut holders: Vec<(&Held, Option<&str>, Vec<&Held>)> = Vec::new();
     let mut places: HashMap<String, usize> = HashMap::new();
-    for held in &credentials {
+    for held in credentials {
         let key = match &held.holder_user_id {
             Some(user) => format!("user\n{}", user.0),
             None => format!("name\n{}:{}", held.holder_kind, folded(held.holder_name.trim())?),
@@ -624,9 +654,9 @@ async fn get_compliance(ctx: Ctx, _user: Principal) -> Outcome {
         rows.push(((!blocked, folded(&first.holder_name)?), row));
     }
     rows.sort_by(|a, b| a.0.cmp(&b.0));
-    Reply::json(&Compliance {
+    Ok(Compliance {
         project_id: project.to_lowercase(),
-        as_of: today,
+        as_of: today.clone(),
         requirement_count: demands.len(),
         holder_count: rows.len(),
         blocked_holder_count: rows.iter().filter(|(_, row)| row.is_blocked).count(),

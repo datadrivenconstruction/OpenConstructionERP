@@ -26,10 +26,12 @@ SETS: dict[str, tuple[str, str] | list[tuple[str, str]]] = {
     "commercial_control": ("app.core.validation.rules.commercial_control", "COMMERCIAL_CONTROL_RULE_CLASSES"),
     "payment_plan": ("app.modules.contracts.validators", "PAYMENT_PLAN_RULES"),
     "changeorders": ("app.modules.changeorders.validators", "CHANGEORDERS_RULES"),
+    "condition": ("app.modules.condition.validators", "_RULES"),
     "contracts.sov_breakdown": ("app.modules.contracts.sov_breakdown_rules", "SOV_BREAKDOWN_RULES"),
     "commissioning": ("app.modules.commissioning.validators", "COMMISSIONING_RULES"),
     "correspondence": ("app.modules.correspondence.validators", "CORRESPONDENCE_RULES"),
     "cost_recovery": ("app.modules.cost_recovery.validators", "COST_RECOVERY_RULES"),
+    "credentials": ("app.modules.credentials.validators", "CREDENTIALS_RULES"),
     "framework_agreement": ("app.modules.framework_agreements.validators", "RULES"),
     "document_tables": ("app.modules.document_tables.validators", "DOCUMENT_TABLES_RULES"),
     "fieldreports": ("app.modules.fieldreports.validators", "FIELDREPORTS_RULES"),
@@ -97,7 +99,8 @@ def shipped(rule_set: str) -> tuple[ValidationRule, ...]:
     sources = SETS[rule_set]
     if isinstance(sources, tuple):
         sources = [sources]
-    return tuple(rule() for module, name in sources for rule in getattr(importlib.import_module(module), name))
+    rules = (rule for module, name in sources for rule in getattr(importlib.import_module(module), name))
+    return tuple(rule() if isinstance(rule, type) else rule for rule in rules)
 
 
 def _about(rule: Any) -> dict[str, Any]:
