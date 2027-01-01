@@ -9,7 +9,7 @@ TABLES = ["oe_bcf_viewpoint", "oe_bcf_comment", "oe_bcf_topic"]
 API = "/api/v1/bcf/"
 ID = "7c2e0000-0000-4000-8012-{:012d}"
 UNKNOWN = ID.format(999)
-FULL, BARE, SEEN, FOREIGN, OWN, COMPANY, ARCHIVED = (ID.format(i) for i in range(1, 8))
+FULL, BARE, SEEN, FOREIGN, OWN, COMPANY, ARCHIVED, PICTURED = (ID.format(i) for i in range(1, 9))
 GUID = "7c2e0000-0000-4000-8013-{:012d}"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 
@@ -52,6 +52,7 @@ async def seed(world: World) -> None:
     )
     await topic(BARE, 2, metadata='{"federation_context": "none"}')
     await topic(SEEN, 3, project="mine")
+    await topic(PICTURED, 8, project="mine")
     await topic(FOREIGN, 4, project="foreign")
     for ident, at, name in ((OWN, 5, "own"), (COMPANY, 6, "company"), (ARCHIVED, 7, "archived")):
         await topic(ident, at, project=name)
@@ -64,6 +65,7 @@ async def seed(world: World) -> None:
         (2, FULL, START + timedelta(hours=1), "{}"),
         (3, FULL, None, '{"reply_to_comment_guid": ""}'),
         (4, FOREIGN, START, "{}"),
+        (5, BARE, START, "{}"),
     ]
     for n, parent, date, metadata in comments:
         await add(
@@ -78,13 +80,13 @@ async def seed(world: World) -> None:
             viewpoint_guid=GUID.format(50) if n == 1 else None,
             metadata=metadata,
         )
-    await world.spread("oe_bcf_comment", "comment_id", ID.format(102), topic_id="topic_id")
+    await world.spread("oe_bcf_comment", "comment_id", ID.format(105), topic_id="topic_id")
     await add(
         "oe_bcf_viewpoint",
         ID.format(201),
         2,
         guid=GUID.format(61),
-        topic_id=OWN,
+        topic_id=PICTURED,
         vp_index=0,
         camera_type="",
         camera="{}",
@@ -175,7 +177,7 @@ WRITES = [
             leaves={"DELETE oe_bcf_topic": 1, "DELETE oe_bcf_comment": 3}),
     removed("a topic with a viewpoint", SEEN, project="mine", who="admin",
             leaves={"DELETE oe_bcf_topic": 1, "DELETE oe_bcf_viewpoint": 1}),
-    removed("a topic with a snapshot", OWN, project="own", who="lead", by="python",
+    removed("a topic with a snapshot", PICTURED, project="mine", who="admin", by="python",
             leaves={"DELETE oe_bcf_topic": 1, "DELETE oe_bcf_viewpoint": 1}),
     removed("a topic of another project", FOREIGN, 404, who="manager", by="python"),
     removed("as viewer", FULL, 403, who="viewer"),
