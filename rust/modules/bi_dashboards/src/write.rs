@@ -1,10 +1,12 @@
 //! The writes to dashboards, widgets, saved reports, alert rules, filters and benchmark sets. Python
-//! keeps no history of them and publishes no event.
+//! keeps no history of them.
+
+use std::{collections::HashMap, sync::Arc};
 
 use http::{Method, StatusCode};
 use oe_core::{
-    Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Refusal, Reply, Rule, State, Stop, Update,
-    Written, ask,
+    Access, Change, Ctx, Event, Events, Fields, History, Input, Module, Principal, Refusal, Reply, Rule, State, Stop,
+    Update, Written, ask,
     body::{decimal, flag, id, list, text, whole},
     json::{self, exact},
     moment, new_id,
@@ -12,13 +14,14 @@ use oe_core::{
     projects,
     stored::{Id, Record, Stored, failed},
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::FromRow;
 
-use crate::{Dashboard, Filter, Report};
+use crate::{Dashboard, Filter, Report, definitions};
 
-const LONG: usize = usize::MAX;
+pub(crate) const LONG: usize = usize::MAX;
+pub(crate) const HISTORY: History = History::Silent("dashboards and their settings keep no history");
 
 pub(crate) fn routes(module: Module) -> Module {
     let by = |permission| Access::NoProject {
@@ -94,22 +97,58 @@ pub(crate) fn routes(module: Module) -> Module {
             State::On,
             delete_benchmark_set,
         )
+        .write_body(
+            "share_filter",
+            Method::POST,
+            "/api/v1/bi-dashboards/saved-filters/{filter_id}/share",
+            by("bi.filter.write"),
+            State::On,
+            share_filter,
+        )
+        .write(
+            "install_dashboard_template",
+            Method::POST,
+            "/api/v1/bi-dashboards/dashboard-templates/{code}/install",
+            dashboard,
+            State::On,
+            install_template,
+        )
+        .reading(|ctx| target(ctx).map(drop))
+        .write_body(
+            "create_kpi",
+            Method::POST,
+            "/api/v1/bi-dashboards/kpis",
+            by("bi.kpi.write"),
+            State::On,
+            definitions::create_kpi,
+        )
+        .write(
+            "delete_kpi",
+            Method::DELETE,
+            "/api/v1/bi-dashboards/kpis/{code}",
+            by("bi.kpi.write"),
+            State::On,
+            definitions::delete_kpi,
+        )
 }
 
 fn answer(change: Change, reply: Reply) -> Written {
-    let history = History::Silent("dashboards and their settings keep no history");
-    change.done(reply, history, Events::Silent("and publish no event"))
+    change.done(reply, HISTORY, Events::Silent("and publish no event"))
 }
 
-fn refusal(status: StatusCode, detail: impl Into<Value>) -> Stop {
+pub(crate) fn told(name: &'static str, object: String, data: Value) -> Event {
+    Event { name, source_module: "oe_bi_dashboards", object, data }
+}
+
+pub(crate) fn refusal(status: StatusCode, detail: impl Into<Value>) -> Stop {
     Refusal::new(status, detail).into()
 }
 
-fn missing(what: &'static str) -> Stop {
+pub(crate) fn missing(what: &'static str) -> Stop {
     refusal(StatusCode::NOT_FOUND, what)
 }
 
-async fn allowed(ctx: &Ctx, project: Option<&str>, user: &Principal) -> Result<(), Stop> {
+pub(crate) async fn allowed(ctx: &Ctx, project: Option<&str>, user: &Principal) -> Result<(), Stop> {
     match project {
         Some(project) => projects::check(&ctx.pool, project, user, Rule::Shared).await,
         None => Ok(()),
@@ -121,7 +160,7 @@ fn object(value: &Value) -> Option<Record> {
     value.as_object().filter(|fields| fields.values().all(exact)).cloned()
 }
 
-fn written(record: &Record) -> String {
+pub(crate) fn written(record: &Record) -> String {
     json::dumps(&Value::Object(record.clone()))
 }
 
@@ -131,9 +170,9 @@ fn listed(records: &[Record]) -> String {
 
 /// The moments the database gave a new row.
 #[derive(FromRow)]
-struct Born {
-    created_at: String,
-    updated_at: String,
+pub(crate) struct Born {
+    pub(crate) created_at: String,
+    pub(crate) updated_at: String,
 }
 
 macro_rules! born {
@@ -141,6 +180,7 @@ macro_rules! born {
         concat!(" RETURNING ", moment!("created_at"), " AS created_at, ", moment!("updated_at"), " AS updated_at")
     };
 }
+pub(crate) use born;
 
 // ── Dashboards ─────────────────────────────────────────────────────────────
 
@@ -646,6 +686,159 @@ pub async fn create_filter(ctx: Ctx, user: Principal, new: NewFilter, mut change
     };
     let reply = Reply::json(&row)?.ordered_as(&new.filter)?.created();
     Ok(answer(change, reply))
+}
+
+fn people(value: &Value) -> Option<Vec<String>> {
+    list(1, LONG, id)(value)
+}
+
+pub struct Sharing {
+    with: Vec<String>,
+}
+
+impl Input for Sharing {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self { with: fields.get("user_ids", people)?.required()? })
+    }
+}
+
+const FILTER: &str = concat!(
+    "SELECT f.id, f.name, f.owner_user_id, f.scope, f.module, f.filter_json::text AS filter_json, f.is_default, ",
+    "f.shared_with_user_ids_json::text AS shared_with_user_ids_json, f.project_id, ",
+    moment!("f.created_at"),
+    " AS created_at FROM oe_bi_dashboards_saved_filter f WHERE f.id = $1 FOR UPDATE"
+);
+
+/// Only the owner shares a filter; for everybody else, an administrator too, it is not there.
+pub async fn share_filter(ctx: Ctx, user: Principal, sent: Sharing, mut change: Change) -> Result<Written, Stop> {
+    let row: Option<Filter> =
+        sqlx::query_as(FILTER).bind(ctx.id("filter_id")?).fetch_optional(change.db()).await.map_err(failed)?;
+    let mut row = row
+        .filter(|row| row.owner_user_id.as_ref().is_some_and(|owner| owner.0 == user.id))
+        .ok_or_else(|| missing("Filter not found"))?;
+    let readers = &mut row.shared_with_user_ids_json.0;
+    let before = readers.len();
+    for person in &sent.with {
+        if !readers.contains(person) {
+            readers.push(person.clone());
+        }
+    }
+    let mut update = Update::new("oe_bi_dashboards_saved_filter");
+    if readers.len() > before {
+        update.put("shared_with_user_ids_json", json::dumps(&json!(readers)), "::text::json");
+    }
+    update.run(&row.id.0, change.db()).await?;
+    let data = json!({"filter_id": row.id.0, "shared_with": sent.with, "owner_id": user.id});
+    let event = told("bi.filter.shared", format!("saved_filter:{}", row.id.0), data);
+    let reply = Reply::json(&row)?;
+    Ok(change.done(reply, HISTORY, Events::Send(vec![event])))
+}
+
+// ── Templates ──────────────────────────────────────────────────────────────
+
+/// A dashboard of the code with its widgets laid out, in which [`NOWHERE`] stands for the project.
+#[derive(Deserialize)]
+struct Template {
+    name: String,
+    description: String,
+    widgets: Vec<Tile>,
+}
+
+#[derive(Deserialize)]
+struct Tile {
+    widget_type: String,
+    kpi_code: String,
+    config_json: Value,
+    position_x: i32,
+    position_y: i32,
+    width: i32,
+    height: i32,
+    order_seq: i32,
+}
+
+const NOWHERE: &str = "00000000-0000-0000-0000-000000000000";
+
+const OF_PROJECT: &str = concat!(
+    "SELECT d.id, d.name, d.description, d.owner_user_id, d.scope, d.role_ref, d.project_id, ",
+    "d.layout_json::text AS layout_json, d.is_default, d.refresh_interval_seconds, d.cross_filter_enabled, ",
+    moment!("d.created_at"),
+    " AS created_at, ",
+    moment!("d.updated_at"),
+    " AS updated_at FROM oe_bi_dashboards_dashboard d WHERE d.project_id = $1 AND d.scope = 'project'"
+);
+
+fn target(ctx: &Ctx) -> Result<&str, Stop> {
+    ask::required(ask::id(ctx, "project_id")?)
+}
+
+pub async fn install_template(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let (code, project) = (ctx.word("code")?, target(&ctx)?);
+    let templates: Arc<HashMap<String, Template>> = ctx.registry("tables/dashboard_templates.json")?;
+    let template = templates.get(code).ok_or_else(|| missing("Dashboard template not found"))?;
+    projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
+    let there: Vec<Dashboard> =
+        sqlx::query_as(OF_PROJECT).bind(project).fetch_all(change.db()).await.map_err(failed)?;
+    let installed = |row: &&Dashboard| row.layout_json.0.get("template_code").and_then(Value::as_str) == Some(code);
+    if let Some(row) = there.iter().find(installed) {
+        let reply = Reply::json(row)?;
+        return Ok(change.done(reply, HISTORY, Events::Silent("the template is installed already")));
+    }
+    let id = new_id();
+    let mut layout = Record::new();
+    layout.insert("template_code".to_owned(), code.into());
+    let born: Born = sqlx::query_as(concat!(
+        "INSERT INTO oe_bi_dashboards_dashboard (id, created_at, updated_at, name, description, owner_user_id, \
+         scope, project_id, layout_json, is_default, refresh_interval_seconds, cross_filter_enabled) \
+         SELECT $1, now, now, $2, $3, $4, 'project', $5, $6::text::json, false, 300, false \
+         FROM clock_timestamp() now",
+        born!()
+    ))
+    .bind(&id)
+    .bind(&template.name)
+    .bind(&template.description)
+    .bind(&user.id)
+    .bind(project)
+    .bind(written(&layout))
+    .fetch_one(change.db())
+    .await?;
+    for tile in &template.widgets {
+        sqlx::query(
+            "INSERT INTO oe_bi_dashboards_widget (id, created_at, updated_at, dashboard_id, widget_type, kpi_code, \
+             config_json, position_x, position_y, width, height, order_seq) \
+             SELECT $1, now, now, $2, $3, $4, $5::text::json, $6, $7, $8, $9, $10 FROM clock_timestamp() now",
+        )
+        .bind(new_id())
+        .bind(&id)
+        .bind(&tile.widget_type)
+        .bind(&tile.kpi_code)
+        .bind(json::dumps(&tile.config_json).replace(NOWHERE, project))
+        .bind(tile.position_x)
+        .bind(tile.position_y)
+        .bind(tile.width)
+        .bind(tile.height)
+        .bind(tile.order_seq)
+        .execute(change.db())
+        .await?;
+    }
+    let data = json!({"dashboard_id": id, "project_id": project, "template_code": code});
+    let event = told("bi.dashboard.template_installed", format!("dashboard:{id}"), data);
+    let row = Dashboard {
+        id: Id(id),
+        name: template.name.clone(),
+        description: template.description.clone(),
+        owner_user_id: Some(Id(user.id)),
+        scope: "project".to_owned(),
+        role_ref: None,
+        project_id: Some(Id(project.to_owned())),
+        layout_json: Stored(layout),
+        is_default: false,
+        refresh_interval_seconds: 300,
+        cross_filter_enabled: false,
+        created_at: born.created_at,
+        updated_at: born.updated_at,
+    };
+    let reply = Reply::json(&row)?.created();
+    Ok(change.done(reply, HISTORY, Events::Send(vec![event])))
 }
 
 pub async fn delete_benchmark_set(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {

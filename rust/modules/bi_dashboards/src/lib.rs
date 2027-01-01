@@ -1,6 +1,7 @@
 //! BI dashboards: the KPI definitions, dashboards, saved reports, schedules and filters a caller sees.
 //! Anything that computes a figure stays in Python. The writes are in `write.rs`.
 
+mod definitions;
 mod figures;
 
 use oe_core::{
