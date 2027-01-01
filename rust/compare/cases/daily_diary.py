@@ -36,6 +36,7 @@ PAIRS, BULK = PHOTOS + "before-after", DIARIES + "{diary_id}/entries/bulk"
 ARCHIVE, UNLOCK = DIARIES + "{diary_id}/archive", DIARIES + "{diary_id}/unlock"
 MERGE_DAY, MERGE_ENTRY = DIARIES + "{diary_id}/merge/", ENTRIES + "{entry_id}/merge/"
 CLOSE, SIGN = DIARIES + "{diary_id}/close", DIARIES + "{diary_id}/sign"
+SENSORS = DIARIES + "{diary_id}/sensor-weather"
 #: The project of the general cases is in the body of a new record, and else that of the record in the path.
 OF = {"project_id": "{project_id}"}
 BODY = {
@@ -75,6 +76,7 @@ RECORDS = {
     f"POST {MERGE_ENTRY}": ENTRIES + "{entry}/merge/",
     f"POST {CLOSE}": DIARIES + "{open}/close",
     f"POST {SIGN}": DIARIES + "{closed}/sign",
+    f"POST {SENSORS}": DIARIES + "{open}/sensor-weather",
     **{
         f"{method} {path}{{{key}}}": path + name
         for method in ("PATCH", "DELETE")
@@ -143,6 +145,10 @@ async def to_write(world: World) -> None:
     """A sealed and a closed day and one record of each kind in every project, all long ago."""
     long_ago = START - timedelta(days=800)
 
+    def then(minutes: int) -> datetime:
+        """Lists by moment have no second order, so no two rows of a list may share one."""
+        return long_ago + timedelta(minutes=minutes)
+
     async def add(name: str, table: str, project: str, **values: Any) -> str:
         row = {**PLAIN[table], "created_at": START, "updated_at": START, "project_id": world.projects[project]}
         world.objects[name] = await world.add(table, **{**row, **values})
@@ -154,7 +160,10 @@ async def to_write(world: World) -> None:
         await add(f"open_{project}", DIARY, project, diary_date="1998-12-31", labour_count=2, notes="Öz")
         await world.add(ENTRY, **PLAIN[ENTRY], id=(entry := str(uuid4())), diary_id=world.objects[f"closed_{project}"])
         world.objects[f"entry_{project}"] = entry
-        await add(f"weather_{project}", WEATHER, project, sunrise="05:41", temperature_c=Decimal("-0.5"))
+        earlier = START - timedelta(minutes=1)
+        await add(
+            f"weather_{project}", WEATHER, project, captured_at=earlier, sunrise="05:41", temperature_c=Decimal("-0.5")
+        )
         await add(f"photo_{project}", PHOTO, project, taken_at=long_ago, lat=1.5, tags='["a"]')
         await add(f"video_{project}", VIDEO, project, recorded_at=long_ago, tags='["a"]')
         await add(
@@ -180,9 +189,9 @@ async def to_write(world: World) -> None:
     await add("odd_history", DIARY, "shared", diary_date="1999-01-05", status="signed", metadata=odd)
     final = await add("in_archive", DIARY, "shared", diary_date="1999-01-06", status="archived")
     sealed = world.objects["signed_shared"]
-    await add("sealed_photo", PHOTO, "shared", taken_at=long_ago, diary_id=sealed)
-    await add("archived_photo", PHOTO, "shared", taken_at=long_ago, diary_id=final)
-    await add("open_photo", PHOTO, "shared", taken_at=long_ago, diary_id=NULLS)
+    await add("sealed_photo", PHOTO, "shared", taken_at=then(1), diary_id=sealed)
+    await add("archived_photo", PHOTO, "shared", taken_at=then(2), diary_id=final)
+    await add("open_photo", PHOTO, "shared", taken_at=then(3), diary_id=NULLS)
     await add("opened_day", DIARY, "shared", diary_date="1999-01-09")
     # What devices have named, once with a name that is a number.
     named = {"metadata": '{"client_op_id": "seen-1"}'}
@@ -191,8 +200,8 @@ async def to_write(world: World) -> None:
     await add("named_foreign", DIARY, "foreign", diary_date="1999-01-08", metadata='{"client_op_id": "seen-2"}')
     await world.add(ENTRY, **PLAIN[ENTRY], id=str(uuid4()), diary_id=sealed, **named)
     whole = await add("whole_day", DIARY, "shared", diary_date="1999-01-07")
-    await add("photo_of_day", PHOTO, "shared", taken_at=long_ago, diary_id=whole)
-    await add("video_of_day", VIDEO, "shared", recorded_at=long_ago, diary_id=whole)
+    await add("photo_of_day", PHOTO, "shared", taken_at=then(4), diary_id=whole)
+    await add("video_of_day", VIDEO, "shared", recorded_at=then(4), diary_id=whole)
     for name, diary in (("one", whole), ("two", whole), ("sealed", sealed), ("archived", final)):
         world.objects[f"{name}_entry"] = str(uuid4())
         await world.add(ENTRY, **PLAIN[ENTRY], id=world.objects[f"{name}_entry"], diary_id=diary)
@@ -1363,7 +1372,8 @@ CASES += [
     ),
     merge("a rich entry", ENTRIES + FULL, {}, seen=(1, 3), chosen={"photo_ids": "theirs"}, check=field("version", 4)),
     merge("photos both have changed", _ENTRY, {"photo_ids": [FULL]}, 422, base={"photo_ids": [ODD]}, by="python"),
-    merge("a photo that is none", _ENTRY, {"photo_ids": ["x"]}, 0, by="python"),
+    # Python undoes the change after it has published the event.
+    merge("a photo that is none", _ENTRY, {"photo_ids": ["x"]}, 0, by="python", leaves=HEARD),
     merge("an entry without a title", _ENTRY, {"title": None}, 0, by="python"),
     merge("a title that is too long", _ENTRY, {"title": "x" * 501}, 422, by="python"),
     merge("an old version of an entry", ENTRIES + FULL, {"title": "x"}, 409, check=refusal(current_version=3)),
@@ -1391,7 +1401,7 @@ def figure_cases() -> list[Case]:
     weather = ROOT + "weather/today" + SHARED
     return [
         *cases,
-        Case("weather of a day", weather + "&day=2026-05-06", check=lambda body: len(body) == 2),
+        Case("weather of a day", weather + "&day=2026-05-06", check=lambda body: len(body) == 3),
         Case("weather of a day without any", weather + "&day=2020-01-01", check=lambda body: body == []),
         Case("weather of today", weather),
         Case("weather of a day that is none", weather + "&day=2026-02-31", expect=422, by="python"),
@@ -1430,7 +1440,7 @@ async def to_measure(world: World) -> None:
     if "measured" in world.objects:
         return
     of = world.projects["company"]
-    day = {**PLAIN[DIARY], "diary_date": "1999-01-09"}
+    day = {**PLAIN[DIARY], "diary_date": "1999-01-09", "created_at": START, "updated_at": START}
     world.objects["measured"] = await world.add(DIARY, **day, project_id=of)
     device = await world.fill(
         "oe_site_sensors_device",
