@@ -22,10 +22,10 @@ use crate::{
 };
 
 const REFUSED: Stop = Stop::Forward("an application or a change of it that Python refuses");
-const DISCHARGE: &str = "discharge_of_conditions";
+pub(crate) const DISCHARGE: &str = "discharge_of_conditions";
 
 /// The application as Python answers with it, locked for the change.
-async fn held(db: &mut PgConnection, project: &str, id: &str) -> Result<Application, Stop> {
+pub(crate) async fn held(db: &mut PgConnection, project: &str, id: &str) -> Result<Application, Stop> {
     sqlx::query_as(
         "SELECT id, requirement_id, attempt, kind, parent_permit_id, \
                 discharges_condition_ids::text AS discharges_condition_ids, \
@@ -180,7 +180,7 @@ pub(crate) async fn patch(ctx: Ctx, _: Principal, patch: Patch, mut change: Chan
 // ── the steps of a filing ──────────────────────────────────────────────
 
 /// The words of `APPLICATION_FSM` for a step that [`guards::may_move`] allows.
-fn described(from: &str, to: &str) -> Option<&'static str> {
+pub(crate) fn described(from: &str, to: &str) -> Option<&'static str> {
     Some(match (from, to) {
         ("planned", "preparing") => "preparation started",
         ("internal_review", "preparing") => "returned by internal review",
@@ -215,7 +215,7 @@ impl Input for Step {
 
 /// A requirement with its newest attempt, as `state_snapshot` reads them.
 #[derive(FromRow)]
-struct Needed {
+pub(crate) struct Needed {
     id: String,
     applicable: bool,
     status: Option<String>,
@@ -232,30 +232,54 @@ impl Needed {
         )
     }
 
-    /// As far as another requirement asks: `granted`, `not_applicable`, or neither. The remaining
-    /// states of `derive_state` all keep a dependant waiting.
-    fn satisfies(&self, on: &str) -> bool {
-        let favourable =
-            matches!(self.outcome.as_deref(), Some("granted" | "granted_with_conditions" | "deemed_granted"));
-        let granted = self.status.as_deref() == Some("decided") && favourable && self.live;
-        !self.applicable || granted || (on != "granted" && self.submitted())
+    /// `derive_state`, given whether everything it waits for is there.
+    pub(crate) fn state(&self, met: bool) -> &'static str {
+        let idle = if met { "not_started" } else { "blocked" };
+        if !self.applicable {
+            return "not_applicable";
+        }
+        match (self.status.as_deref(), self.outcome.as_deref()) {
+            (Some("decided"), Some("granted" | "granted_with_conditions" | "deemed_granted" | "partially_granted"))
+                if !self.live =>
+            {
+                "not_in_force"
+            }
+            (Some("decided"), Some("granted" | "granted_with_conditions" | "deemed_granted")) => "granted",
+            (Some("decided"), Some("partially_granted")) => "partially_granted",
+            (Some("decided"), Some("refused")) => "refused",
+            (Some("decided"), Some("withdrawn")) | (Some("withdrawn"), _) => idle,
+            _ if self.submitted() => "in_progress",
+            (Some("preparing" | "internal_review"), _) if met => "in_progress",
+            _ => idle,
+        }
+    }
+
+    /// Whether another requirement that waits for this one, on a grant or a filing, may go on.
+    pub(crate) fn satisfies(&self, on: &str) -> bool {
+        matches!(self.state(true), "granted" | "not_applicable") || (on != "granted" && self.submitted())
     }
 }
 
-/// Rule 3: whatever the requirement waits for is granted, or filed where that is enough.
-async fn nothing_to_wait_for(db: &mut PgConnection, project: &str, requirement: &str) -> Result<bool, Stop> {
-    let edges: Vec<(String, String)> = sqlx::query_as(
-        "SELECT depends_on_id, dep_type FROM oe_permits_requirement_dependency \
-          WHERE project_id = $1 AND requirement_id = $2",
+#[derive(FromRow)]
+pub(crate) struct Edge {
+    pub requirement: String,
+    pub other: String,
+    pub on: String,
+}
+
+pub(crate) async fn edges(db: &mut PgConnection, project: &str) -> Result<Vec<Edge>, Stop> {
+    sqlx::query_as(
+        "SELECT requirement_id::text AS requirement, depends_on_id::text AS other, dep_type AS on \
+           FROM oe_permits_requirement_dependency WHERE project_id = $1 ORDER BY created_at",
     )
     .bind(project)
-    .bind(requirement)
-    .fetch_all(&mut *db)
+    .fetch_all(db)
     .await
-    .map_err(failed)?;
-    if edges.is_empty() {
-        return Ok(true);
-    }
+    .map_err(failed)
+}
+
+/// The requirements of the project by id.
+pub(crate) async fn needs(db: &mut PgConnection, project: &str) -> Result<HashMap<String, Needed>, Stop> {
     let rows: Vec<Needed> = sqlx::query_as(
         "SELECT r.id, r.applicable, a.status, \
                 (SELECT d.outcome FROM oe_permits_decision d \
@@ -275,8 +299,18 @@ async fn nothing_to_wait_for(db: &mut PgConnection, project: &str, requirement: 
     .fetch_all(db)
     .await
     .map_err(failed)?;
-    let rows: HashMap<&str, &Needed> = rows.iter().map(|row| (row.id.as_str(), row)).collect();
-    Ok(edges.iter().all(|(other, on)| rows.get(other.as_str()).is_some_and(|row| row.satisfies(on))))
+    Ok(rows.into_iter().map(|row| (row.id.clone(), row)).collect())
+}
+
+/// Rule 3: whatever the requirement waits for is granted, or filed where that is enough.
+async fn nothing_to_wait_for(db: &mut PgConnection, project: &str, requirement: &str) -> Result<bool, Stop> {
+    let edges = edges(db, project).await?;
+    let mut edges = edges.iter().filter(|edge| edge.requirement == requirement).peekable();
+    if edges.peek().is_none() {
+        return Ok(true);
+    }
+    let needs = needs(db, project).await?;
+    Ok(edges.all(|edge| needs.get(&edge.other).is_some_and(|need| need.satisfies(&edge.on))))
 }
 
 /// The internal release: an approval that has to be through, or the word of a manager.
@@ -321,7 +355,7 @@ async fn discharges(
     Ok(())
 }
 
-fn status_changed(
+pub(crate) fn status_changed(
     entity_type: &'static str,
     project: &str,
     id: &str,

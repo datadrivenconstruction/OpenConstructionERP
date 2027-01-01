@@ -51,6 +51,28 @@ struct View {
     can: guards::RoadmapCan,
 }
 
+/// Whether the frame document that hosts the roadmap is binding.
+pub(crate) async fn binding(ctx: &Ctx) -> Result<bool, Stop> {
+    let Some(model) = governance::catalogue(ctx).await? else { return Ok(false) };
+    let Some(host) = model.host("permits") else { return Ok(false) };
+    Ok(frame(ctx, &host.code).await?.is_some_and(|document| document.status == "binding"))
+}
+
+async fn frame(ctx: &Ctx, code: &str) -> Result<Option<Frame>, Stop> {
+    let found = sqlx::query_as(
+        "SELECT d.id, d.status, d.container_id IS NOT NULL AS container, d.read_only \
+           FROM oe_governance_document d \
+           JOIN oe_governance_area a \
+             ON a.id = d.area_id AND a.project_id = d.project_id AND NOT a.retired \
+          WHERE d.project_id = $1 AND d.doc_type = $2 LIMIT 1",
+    )
+    .bind(ctx.project()?)
+    .bind(code)
+    .fetch_optional(&ctx.pool)
+    .await?;
+    Ok(found)
+}
+
 pub(crate) async fn roadmap(ctx: Ctx, user: Principal) -> Outcome {
     let caller = caller(&ctx, &user)?;
     let row: Option<Roadmap> = sqlx::query_as(
@@ -67,28 +89,19 @@ pub(crate) async fn roadmap(ctx: Ctx, user: Principal) -> Outcome {
     let named = Named { module: "permits", prefix: "permits.errors" };
     let mut roadmap = row.ok_or_else(|| named.not_found(&ctx, "roadmap_missing"))?;
     let model = governance::catalogue(&ctx).await?;
-    let mut frame: Option<Frame> = None;
+    let mut document: Option<Frame> = None;
     let mut gates_in_use = false;
     if let Some(model) = &model {
         gates_in_use = !governance::gates(&ctx, model).await?.is_empty();
         if let Some(host) = model.host("permits") {
-            frame = sqlx::query_as(
-                "SELECT d.id, d.status, d.container_id IS NOT NULL AS container, d.read_only \
-                   FROM oe_governance_document d \
-                   JOIN oe_governance_area a \
-                     ON a.id = d.area_id AND a.project_id = d.project_id AND NOT a.retired \
-                  WHERE d.project_id = $1 AND d.doc_type = $2 LIMIT 1",
-            )
-            .bind(ctx.project()?)
-            .bind(&host.code)
-            .fetch_optional(&ctx.pool)
-            .await?;
+            document = frame(&ctx, &host.code).await?;
         }
     }
-    let binding = frame.as_ref().is_some_and(|doc| doc.status == "binding");
+    let binding = document.as_ref().is_some_and(|doc| doc.status == "binding");
     roadmap.state = if binding { "agreed" } else { "draft" }.to_owned();
-    let can = guards::roadmap(frame.as_ref().map(|doc| (doc.status.as_str(), doc.container, doc.read_only)), &caller);
-    if let Some(doc) = frame {
+    let can =
+        guards::roadmap(document.as_ref().map(|doc| (doc.status.as_str(), doc.container, doc.read_only)), &caller);
+    if let Some(doc) = document {
         roadmap.governance_document_id = Some(doc.id);
     }
     Reply::json(&View { roadmap, gates_in_use, can })
