@@ -273,6 +273,13 @@ async def seed(world: World) -> None:
         draft_of = await condition(project, standing[project], "W2", confirmed=False, source="ai_extracted")
         world.objects[f"draft_id_{project}"] = draft_of
         world.objects[f"assignee_{project}"] = world.people["admin"]
+        world.objects[f"free_id_{project}"] = await requirement(project)
+        paused = {"start_notified_at": date(2026, 2, 1), "paused_since": date(2026, 3, 1)}
+        world.objects[f"rest_id_{project}"] = await permit(project, await requirement(project), **paused)
+    world.objects |= {"before_id": await requirement("shared"), "busy_id": building}
+    world.objects["waits_id"] = await requirement("shared")
+    edge = {"requirement_id": world.objects["waits_id"], "depends_on_id": world.objects["before_id"]}
+    await add("oe_permits_requirement_dependency", "shared", **edge, dep_type="submitted")
 
 
 DAY = "conditions?today=2026-06-01"
@@ -451,7 +458,7 @@ CASES += [
 
 REGISTER = SHARED + "permits"
 CASES += [
-    Case("permits", REGISTER + "?today=2026-01-01", check=lambda body: body["total"] == 4),
+    Case("permits", REGISTER + "?today=2026-01-01", check=lambda body: body["total"] == 5),
     Case("permits today", REGISTER),
     Case("permits, viewer", REGISTER + "?today=2026-01-01", who="viewer"),
     Case("permits, manager", REGISTER + "?today=2026-01-01", who="manager"),
@@ -550,7 +557,11 @@ def write(
     return Case(name, SHARED + path, who, method=method, body=body, expect=expect, **more)
 
 
-WORK, FULL, CHECKED = "conditions/{work_id_shared}", "conditions/{condition_id_shared}", "conditions/{condition_id_checked}"
+WORK, FULL, CHECKED = (
+    "conditions/{work_id_shared}",
+    "conditions/{condition_id_shared}",
+    "conditions/{condition_id_checked}",
+)
 DRAFT, ON_PERMIT = "conditions/{draft_id_shared}", "permits/{permit_id_shared}/"
 NEW = {
     "number": " 7.1 ",
@@ -581,7 +592,9 @@ CASES += [
     write("an owner from outside", ON_PERMIT + "conditions", PLAIN | {"owner_user_id": NOBODY}, 422, by="python"),
     write("a condition on no permit", f"permits/{NOBODY}/conditions", PLAIN, 404, by="python"),
     write("a condition by an editor", ON_PERMIT + "conditions", PLAIN, 403, "ann"),
-    write("propose two", ON_PERMIT + "condition-proposals", {"proposals": [PROPOSAL, PROPOSAL | {"number": "P2"}]}, 201),
+    write(
+        "propose two", ON_PERMIT + "condition-proposals", {"proposals": [PROPOSAL, PROPOSAL | {"number": "P2"}]}, 201
+    ),
     write(
         "propose without a confidence",
         ON_PERMIT + "condition-proposals",
@@ -629,7 +642,12 @@ CASES += [
     write("remove the last evidence", CHECKED + "/evidence/" + NOBODY, None, 404, method="DELETE", by="python"),
     write("submit the evidence", WORK + "/submit-evidence", again=409),
     write("submit what is submitted", CHECKED + "/submit-evidence", None, 409, by="python"),
-    write("certify", CHECKED + "/discharge", {"mode": "self_certified", "note": " gut ", "on_date": "2026-05-01"}, who="admin"),
+    write(
+        "certify",
+        CHECKED + "/discharge",
+        {"mode": "self_certified", "note": " gut ", "on_date": "2026-05-01"},
+        who="admin",
+    ),
     write("certify as the owner", CHECKED + "/discharge", {"mode": "self_certified"}, 403, "ben", by="python"),
     write("not triggered", WORK + "/discharge", {"mode": "not_triggered"}),
     write("waived without a document", WORK + "/discharge", {"mode": "waived_by_authority"}, 422, by="python"),
@@ -647,4 +665,113 @@ CASES += [
     write("a breach of what is not ongoing", FULL + "/breach", {}, 422, by="python"),
     write("back in compliance", WORK + "/in-compliance", {"note": " ok "}),
     write("comply twice", WORK + "/in-compliance", {}, again=409),
+]
+
+
+# Notices of work and the requirements of a roadmap that nothing binds.
+NEEDED = API + "{project_id}/requirements/"
+FREE, WAITS = "requirements/{free_id_shared}", "requirements/{waits_id}"
+RECORDS |= {
+    "POST " + OF_PERMIT + "resumption": API + "{project_id}/permits/{rest_id}/resumption",
+    "PUT " + NEEDED + "{requirement_id}/dependencies": NEEDED + "{free_id}/dependencies",
+    "DELETE " + NEEDED + "{requirement_id}": NEEDED + "{free_id}",
+}
+BODY |= {
+    "POST " + OF_PERMIT + "start-notice": {"on_date": "2026-03-02"},
+    "POST " + OF_PERMIT + "resumption": {"on_date": "2026-03-02"},
+    "PUT " + NEEDED + "{requirement_id}/dependencies": {"dependencies": []},
+}
+
+
+def worked(started: str | None, paused: str | None = None, ends: str | None = "2026-12-01") -> Any:
+    days = [day and date.fromisoformat(day) for day in (started, paused, ends)]
+
+    async def change(world: World) -> None:
+        await world.db.execute(
+            "UPDATE oe_permits_permit SET start_notified_at = $2, paused_since = $3, valid_until = $4 WHERE id = $1",
+            world.objects["permit_id_shared"],
+            *days,
+        )
+
+    return change
+
+
+async def bound(world: World) -> None:
+    project = world.projects["shared"]
+    await world.db.execute("UPDATE oe_permits_roadmap SET status = 'agreed' WHERE project_id = $1", project)
+
+
+def waits(name: str, rows: Any, expect: int = 200, where: str = FREE, **more: Any) -> Case:
+    return write(name, where + "/dependencies", {"dependencies": rows}, expect, method="PUT", **more)
+
+
+def drop(name: str, where: str, expect: int = 204, **more: Any) -> Case:
+    return write(name, where, None, expect, method="DELETE", **more)
+
+
+START, RESUME = ON_PERMIT + "start-notice", ON_PERMIT + "resumption"
+LOGGED = {"INSERT oe_activity_log": 1}
+PAUSED = worked("2026-02-01", "2026-03-01")
+EDGE = "oe_permits_requirement_dependency"
+CASES += [
+    write(
+        "work starts",
+        START,
+        {"on_date": "2026-03-02"},
+        before=worked(None),
+        check=lambda b: b["start_notified_at"] == "2026-03-02" and b["valid_until"] is None,
+        leaves=ONCE | LOGGED,
+    ),
+    write("work starts twice", START, {"on_date": "2026-03-02"}, again=409),
+    write("work starts some day", START, {"on_date": "2099-01-01"}, 422, by="python"),
+    write("work starts on no day", START, {}, 422, by="python"),
+    write(
+        "work starts under a suspended permit",
+        "permits/{permit_id_halted}/start-notice",
+        {"on_date": "2026-03-02"},
+        409,
+        by="python",
+    ),
+    write(
+        "work starts without a permit", f"permits/{NOBODY}/start-notice", {"on_date": "2026-03-02"}, 404, by="python"
+    ),
+    write("work starts, no right", START, {"on_date": "2026-03-02"}, 403, who="viewer"),
+    write(
+        "work goes on",
+        RESUME,
+        {"on_date": "2026-03-01"},
+        before=PAUSED,
+        check=lambda b: b["paused_since"] is None and b["valid_until"] is None,
+        leaves=ONCE | LOGGED,
+    ),
+    write("work goes on today", RESUME, {}, before=PAUSED, leaves=ONCE | LOGGED),
+    write("work goes on before it stopped", RESUME, {"on_date": "2026-02-28"}, 422, before=PAUSED, by="python"),
+    write("work goes on that never stopped", RESUME, {}, 409, before=worked("2026-02-01"), by="python"),
+    write("work goes on, no right", RESUME, {}, 403, who="viewer", before=PAUSED),
+    waits(
+        "wait for two",
+        [{"depends_on_id": "{before_id}"}, {"depends_on_id": "{waits_id}", "on": "submitted"}],
+        check=lambda b: [row["on"] for row in b["items"]] == ["granted", "submitted"] and b["total"] == 2,
+        leaves={f"INSERT {EDGE}": 2} | LOGGED,
+    ),
+    waits(
+        "wait for another",
+        [{"depends_on_id": "{free_id_shared}"}],
+        where=WAITS,
+        leaves={f"DELETE {EDGE}": 1, f"INSERT {EDGE}": 1} | LOGGED,
+    ),
+    waits("wait for nothing", [], where=WAITS, check=lambda b: b["limit"] == 0, leaves={f"DELETE {EDGE}": 1} | LOGGED),
+    waits("wait for itself", [{"depends_on_id": "{free_id_shared}"}], 422, by="python"),
+    waits("wait in a circle", [{"depends_on_id": "{waits_id}"}], 422, where="requirements/{before_id}", by="python"),
+    waits("wait twice for one", [{"depends_on_id": "{before_id}"}] * 2, 422, by="python"),
+    waits("wait for one of another project", [{"depends_on_id": "{free_id_own}"}], 404, by="python"),
+    waits("wait in another way", [{"depends_on_id": "{before_id}", "on": "asked"}], 422, by="python"),
+    waits("wait, a bound roadmap", [], before=bound, by="python"),
+    waits("wait, no right", [], 403, who="viewer"),
+    drop("take out a requirement", FREE, leaves={"DELETE oe_permits_requirement": 1} | LOGGED),
+    drop("take out a requirement twice", FREE, again=404),
+    drop("take out a requirement with applications", "requirements/{busy_id}", 409, by="python"),
+    drop("take out no requirement", f"requirements/{NOBODY}", 404, by="python"),
+    drop("take out by no change request", FREE + "?change_request_id=x", 422, by="python"),
+    drop("take out a requirement, no right", FREE, 403, who="viewer"),
 ]
