@@ -151,7 +151,7 @@ async def records(world: World) -> None:
         status="archived",
         totals="{}",
         metadata="{}",
-        created_at=early,
+        created_at=early + timedelta(days=1),
     )
     await world.add(
         "oe_carbon_material_factor",
@@ -505,11 +505,13 @@ def altered(
 ) -> list[Case]:
     """What every change is asked. `full` names every field, `holed` sends a null no column takes."""
     one = f"{root}/{id}"
+    # A key that is new would stand in another place for the one who comes second.
+    known = {**full, "metadata": {"b": "neu"}} if "metadata" in full else full
     return [
         patch(f"{table}: every field", one, full, table, **how),
         patch(f"{table}: the same twice", one, full, table, again=200, leaves={f"UPDATE {table}": 2}, **how),
-        patch(f"{table}: the same at once", one, full, table, together=3, **how),
-        patch(f"{table}: nulls", one, cleared, table, **how),
+        patch(f"{table}: the same at once", one, known, table, together=3, **how),
+        patch(f"{table}: nulls", one, cleared, table, **({} if cleared else {"leaves": {}}), **how),
         patch(f"{table}: nothing sent", one, {}, table, leaves={}, **how),
         patch(f"{table}: a field nobody knows", one, {"nothing": 1}, table, leaves={}, **how),
         patch(f"{table}: a bad value", one, bad, table, 422, by="python", **how),
@@ -904,7 +906,7 @@ def booked(name: str, path: str, body: dict[str, Any], table: str, full: dict[st
         post(f"{name}: defaults", path, body, table),
         post(f"{name}: twice", path, body, table, again=201, leaves={f"INSERT {table}": 2}),
         post(f"{name}: at once", path, body, table, together=3, leaves={f"INSERT {table}": 3}),
-        post(f"{name}: no such inventory", path, {**body, "inventory_id": UNKNOWN}, table, 404),
+        post(f"{name}: no such inventory", path.replace(RECORD["shared"], UNKNOWN), {**body, "inventory_id": UNKNOWN}, table, 404),
         post(f"{name}: from outside", path, body, table, 404, who="stranger"),
         post(f"{name}: without the right", path, body, table, 403, who="nobody"),
         post(f"{name}: a bad quality", path, {**body, "data_quality": "x"}, table, 422, by="python"),
