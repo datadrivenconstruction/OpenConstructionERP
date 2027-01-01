@@ -1,17 +1,27 @@
 """Surfaces and volumes: the surfaces, the history of a calculation, the summary and the bill search."""
 
 import json
+import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal as D
 
-from kit import UNKNOWN, Case, World
+from kit import UNKNOWN, Case, Reader, World
 
 TABLES = ["oe_survey_volume_event", "oe_survey_volume", "oe_survey_surface"]
 API = "/api/v1/surfaces-volumes/"
 OF = API + "projects/{mine}/"
 HISTORY = API + "volumes/{volume_id}/history"
 MESH = API + "surfaces/{surface_id}/mesh"
-BASE = {HISTORY: API + "projects/{shared}/surfaces", MESH: API + "projects/{shared}/surfaces"}
+ONE = API + "volumes/{volume_id}"
+BASE = {
+    HISTORY: API + "projects/{shared}/surfaces",
+    MESH: API + "projects/{shared}/surfaces",
+    "GET " + ONE: API + "volumes/{sv_team_volume}",
+    "DELETE " + ONE: API + "volumes/{sv_team_draft}",
+    "POST " + ONE + "/confirm": API + "volumes/{sv_team_draft}/confirm",
+}
+#: An editor may compute a volume and still not confirm it.
+READERS = {"POST " + ONE + "/confirm": Reader(("manager", "superuser"))}
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 
 
@@ -148,15 +158,13 @@ async def seed(world: World) -> None:
     await world.add(
         "oe_survey_volume_event",
         project_id=project,
-        volume_id=volumes[2],
+        volume_id=volumes[3],
         action="computed",
         details="{}",
         user_name="",
     )
-    world.objects.update(sv_volume=volumes[0], sv_bare=volumes[1], sv_draft=volumes[2])
     world.objects.update(sv_volume=volumes[0], sv_bare=volumes[1], sv_bad=volumes[2], sv_draft=volumes[3])
-    world.objects.update(sv_volume=volumes[0], sv_bare=volumes[1])
-    world.objects.update(sv_mesh=surfaces[0], sv_tiny=surfaces[3], sv_empty=surfaces[1])
+    world.objects.update(sv_mesh=surfaces[0], sv_tiny=surfaces[5], sv_empty=surfaces[1])
 
 
 def of_project(path: str, *queries: str) -> list[Case]:
@@ -224,12 +232,19 @@ CASES = [
 
 
 async def arrive(world: World) -> None:
-    """A row that only the delete removes."""
-    world.objects["gone"] = await world.fill("oe_survey_surface", project_id=world.projects["shared"])
+    """A surface that only the delete removes, and volumes the whole team may open."""
+    shared = world.projects["shared"]
+    world.objects["gone"] = await world.fill("oe_survey_surface", project_id=shared)
+    for name in ("volume", "draft", "bad"):
+        row = await world.db.fetchrow("SELECT * FROM oe_survey_volume WHERE id = $1", world.objects[f"sv_{name}"])
+        fresh = {"id": str(uuid.uuid4()), "project_id": shared}
+        world.objects[f"sv_team_{name}"] = await world.add("oe_survey_volume", **dict(row) | fresh)
 
 
 async def leave(world: World) -> None:
     await world.db.execute("DELETE FROM oe_survey_surface WHERE id = $1", world.objects["gone"])
+    for name in ("volume", "draft", "bad"):
+        await world.db.execute("DELETE FROM oe_survey_volume WHERE id = $1", world.objects[f"sv_team_{name}"])
 
 
 CASES += [
@@ -247,7 +262,6 @@ CASES += [
         who="stranger",
         method="DELETE",
         expect=404,
-        by="python",
         leaves={},
     ),
     Case(
@@ -272,7 +286,7 @@ CASES += [
     removed("remove a draft calculation", "{sv_draft}"),
     removed("remove a draft calculation twice", "{sv_draft}", again=404),
     removed("remove a confirmed calculation", "{sv_volume}", 409),
-    removed("remove a calculation, someone else", "{sv_draft}", 404, who="stranger"),
+    removed("remove a calculation, someone else", "{sv_draft}", 404, who="stranger", by="rust"),
     removed("remove a calculation, viewer", "{sv_draft}", 403, who="viewer"),
     removed("remove an unknown calculation", UNKNOWN, 404),
 ]
@@ -288,7 +302,7 @@ def confirm(name: str, volume: str, body, expect: int = 200, **how) -> Case:  # 
         method="POST",
         body=body,
         expect=expect,
-        **how,
+        **{"who": "manager", **how},
     )
 
 
@@ -301,19 +315,20 @@ CASES += [
     Case("a volume that is not", VOLUMES + UNKNOWN, expect=404, by="python"),
     confirm(
         "confirm",
-        "{sv_draft}",
+        "{sv_team_draft}",
         ACK,
         leaves={
             "INSERT oe_survey_volume_event": 1,
             "INSERT oe_core_audit_log": 1,
             "INSERT oe_activity_log": 1,
-            "UPDATE oe_survey_volume": 1,
+            "UPDATE oe_survey_volume": 2,
         },
     ),
-    confirm("confirm twice", "{sv_draft}", ACK, again=409),
-    confirm("confirm without acknowledging", "{sv_draft}", {}, 409, leaves={}),
-    confirm("confirm a result with an error", "{sv_bad}", ACK, 409, leaves={}),
-    confirm("confirm what is confirmed", "{sv_volume}", ACK, 409, leaves={}),
-    confirm("confirm, a viewer", "{sv_draft}", ACK, 403, who="viewer", by="python"),
-    confirm("confirm, an outsider", "{sv_draft}", ACK, 404, who="stranger", leaves={}),
+    confirm("confirm twice", "{sv_team_draft}", ACK, again=409),
+    confirm("confirm without acknowledging", "{sv_team_draft}", {}, 409, leaves={}),
+    confirm("confirm a result with an error", "{sv_team_bad}", ACK, 409, leaves={}),
+    confirm("confirm what is confirmed", "{sv_team_volume}", ACK, 409, leaves={}),
+    confirm("confirm, an editor", "{sv_team_draft}", ACK, 403, who="ann", by="python", leaves={}),
+    confirm("confirm, a viewer", "{sv_team_draft}", ACK, 403, who="viewer", by="python"),
+    confirm("confirm, an outsider", "{sv_team_draft}", ACK, 404, who="stranger", leaves={}),
 ]

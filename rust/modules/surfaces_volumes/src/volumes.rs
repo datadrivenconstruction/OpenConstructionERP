@@ -371,6 +371,16 @@ async fn confirm_volume(ctx: Ctx, user: Principal, new: Acknowledge, mut change:
         return Err(Refusal::new(StatusCode::CONFLICT, text).into());
     }
     let acknowledged = json!(warnings);
+    // Python looks the name up between the two, which writes the first half.
+    sqlx::query(
+        "UPDATE oe_survey_volume SET status = 'confirmed', confirmed_by = $2, updated_at = clock_timestamp() \
+         WHERE id = $1",
+    )
+    .bind(id)
+    .bind(&user.id)
+    .execute(change.db())
+    .await
+    .map_err(failed)?;
     let name: Option<String> =
         sqlx::query_scalar("SELECT COALESCE(NULLIF(full_name, ''), email, '') FROM oe_users_user WHERE id = $1")
             .bind(&user.id)
@@ -379,12 +389,10 @@ async fn confirm_volume(ctx: Ctx, user: Principal, new: Acknowledge, mut change:
             .map_err(failed)?;
     let name = name.unwrap_or_default();
     sqlx::query(
-        "UPDATE oe_survey_volume SET status = 'confirmed', confirmed_by = $2, confirmed_by_name = $3, \
-         confirmed_at = clock_timestamp(), acknowledged = $4::text::json, updated_at = clock_timestamp() \
-         WHERE id = $1",
+        "UPDATE oe_survey_volume SET confirmed_by_name = $2, confirmed_at = clock_timestamp(), \
+         acknowledged = $3::text::json, updated_at = clock_timestamp() WHERE id = $1",
     )
     .bind(id)
-    .bind(&user.id)
     .bind(&name)
     .bind(dumps(&acknowledged))
     .execute(change.db())
