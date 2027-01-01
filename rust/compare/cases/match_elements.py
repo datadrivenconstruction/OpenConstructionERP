@@ -2,13 +2,15 @@
 
 import json
 from datetime import UTC, datetime, timedelta
+from urllib.parse import quote
 
 from kit import UNKNOWN, Case, Reader, World
 
 ROOT = "/api/v1/match-elements/"
 TEMPLATE, PROMPT, MODEL = "oe_match_elements_template", "oe_match_elements_prompt_template", "oe_bim_model"
-SESSION = "oe_match_elements_session"
-TABLES = [SESSION, TEMPLATE, PROMPT, MODEL, "oe_costs_item"]
+SESSION, GROUP = "oe_match_elements_session", "oe_match_elements_group"
+DRAWN = "oe_takeoff_cad_session"
+TABLES = [SESSION, GROUP, TEMPLATE, PROMPT, MODEL, "oe_costs_item"]
 SESSIONS = [f"7c5e0000-0000-4000-800d-0000000002{at:02d}" for at in range(5)]
 MADE = "7c5e0000-0000-4000-800d-0000000000{:02d}"
 START = datetime(2026, 5, 6, 7, 8, 9, 1200, tzinfo=UTC)
@@ -79,6 +81,7 @@ async def seed(world: World) -> None:
             created_at=START + timedelta(minutes=at),
         )
     await sessions(world)
+    await sources(world)
     await world.add(
         PROMPT,
         id=VERSIONED,
@@ -111,6 +114,7 @@ async def sessions(world: World) -> None:
             is_archived=at == 4,
             construction_stage="06_Superstructure" if at == 0 else None,
             last_active_at=datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC) if at % 2 == 0 else None,
+            created_at=START + timedelta(minutes=at),
         )
 
 
@@ -329,4 +333,455 @@ CASES += [
     _symbols("symbols, too many asked", {"top_k": 21}, 422, by="python"),
     _symbols("symbols of a letter beyond ASCII", {"category": "Stütze"}, by="python"),
     _symbols("symbols, no sign-in", {}, 401, who=None),
+]
+
+# ── What a session matches, its groups and its settings ──────────────────────
+
+TEXTS, BILL, PRINTED, DRAWING, MODELLED, BARE = (MADE.format(at) for at in range(60, 66))
+#: The source, the project, what it is grouped by and what it was given.
+_SOURCES = {
+    TEXTS: (
+        "text",
+        "shared",
+        ["category", "raw_text"],
+        {
+            "text_inputs": [
+                "  Mauerwerk 24 cm ",
+                {"text": "Dach  Ü", "category": "Roofs", "stage": "07_Envelope"},
+                {"raw_text": "Estrich", "ifc_class": "IfcSlab", "project_country": "DE"},
+                " ",
+                5,
+            ]
+        },
+    ),
+    BILL: (
+        "boq",
+        "shared",
+        ["category"],
+        {
+            "catalogue_region": "DE_BERLIN",
+            "boq_rows": [
+                {
+                    "id": "a",
+                    "category": "IfcWall",
+                    "ifc_class": "IfcWall",
+                    "description": "Wand 240mm",
+                    "unit": "m³",
+                    "qty": "12,5 m3",
+                    "code": " 03.1 ",
+                },
+                {
+                    "row_id": "b",
+                    "section": "Walls",
+                    "ifc_class": "IfcWallStandardCase",
+                    "description": "Wand 240 mm",
+                    "unit": "m2",
+                    "quantity": 20,
+                },
+                {"name": " Tür ", "uom": "Stk", "qty": 3, "category": "Doors", "supplier": "x"},
+                {"description": "Stahl", "unit": "t", "qty": 1.25, "category": "IfcWall"},
+                {"description": "pauschal", "qty": 0, "ifc_class": "Wand"},
+                "no row",
+            ],
+        },
+    ),
+    PRINTED: (
+        "pdf",
+        "shared",
+        ["page", "description"],
+        {"pdf_rows": [{"description": "Beton C30/37 12m2", "page": 2, "qty": 2.5, "unit": "M 3"}, {"text": "x"}]},
+    ),
+    DRAWING: ("dwg", "mine", [], {}),
+    MODELLED: ("text", "foreign", [], {"text_inputs": ["a"]}),
+    BARE: ("boq", "shared", [], {}),
+}
+_DRAWN = [
+    {"id": 1, "Category": "Walls", "Layer": "A-WALL", "Area": "2,5 m²", "area (m2)": 1, "Length": 3},
+    {"element type": "Block", "Block Name": "D1", "count": 2, "Colour": "red", "level": None},
+    {"guid": "", "category": "", "type": "T", "volume": "-"},
+    5,
+    {"category": "Block", "perimeter": "ca 7 m"},
+]
+WALLS, WALLS_TOO, DOORS = "category:IfcWall", "category:Walls", "category:Doors"
+SLAB, FOREIGN_MONEY = "ifc_class:IfcSlab|level:EG|type_name:slab", "ifc_class:IfcOpeningElement|material:None"
+_CANDIDATE = {"id": MADE.format(30), "code": "MATCH 0", "unit": "m2", "unit_rate": 2, "score": 0.81, "extra": [1]}
+_FULL = {
+    **_CANDIDATE,
+    "description": "wall ü",
+    "currency": "EUR",
+    "vector_score": 0.5,
+    "boosts_applied": {"unit": 1},
+    "confidence_band": "high",
+    "reasoning": "r",
+    "region_code": "DE",
+    "source": "cwicr",
+    "language": "de",
+    "classification": {"din276": "330"},
+}
+
+
+async def sources(world: World) -> None:
+    for at in ("shared", "mine"):
+        await world.db.execute(
+            "UPDATE oe_projects_project SET currency = 'EUR', region = 'DE', fx_rates = $2::text::json WHERE id = $1",
+            world.projects[at],
+            json.dumps([{"code": "USD", "rate": "0.5"}]),
+        )
+    of_model = await world.db.fetchval(f"SELECT id FROM {MODEL} WHERE project_id = $1", world.projects["foreign"])
+    for at, (id, (source, place, fields, metadata)) in enumerate(_SOURCES.items()):
+        await world.add(
+            SESSION,
+            id=id,
+            project_id=world.projects[place],
+            bim_model_id=of_model if id == MODELLED else None,
+            source=source,
+            name=source,
+            group_by=json.dumps(fields),
+            filters="{}",
+            excluded_categories="[]",
+            auto_confirm_threshold="0.9",
+            use_net_quantities=True,
+            metadata=json.dumps(metadata),
+            is_archived=False,
+            last_active_at=START + timedelta(hours=1 + at),
+            created_at=START + timedelta(hours=at),
+        )
+    await world.add(
+        DRAWN,
+        session_id="match-elements",
+        user_id="",
+        created_by="",
+        filename="plan.dwg",
+        file_format="dwg",
+        element_count=len(_DRAWN),
+        extraction_time=1.0,
+        project_id=world.projects["mine"],
+        is_permanent=True,
+        expires_at=START + timedelta(days=3650),
+        elements_data=json.dumps(_DRAWN),
+        columns_metadata="{}",
+        created_at=START + timedelta(days=90),
+    )
+    for at, (rate, currency, unit) in enumerate((("250", "usd", "100 м3"), ("7", "CHF", "m2"))):
+        await world.add(
+            "oe_costs_item",
+            id=MADE.format(33 + at),
+            code=f"MATCH {3 + at}",
+            description="abroad",
+            descriptions="{}",
+            unit=unit,
+            rate=rate,
+            currency=currency,
+            source="compare",
+            region="DE_BERLIN",
+            classification="{}",
+            components="[]",
+            tags="[]",
+            metadata="{}",
+            is_active=True,
+        )
+    both = {"gross_area_m2": 10, "net_area_m2": 10.0, "area_m2": 10, "count": 2}
+    for at, (key, status, ids, more) in enumerate(
+        (
+            (
+                WALLS,
+                "suggested",
+                ["a", "boq:3"],
+                {"methods": json.dumps({"vector": [_FULL, _CANDIDATE], "llm": None}), "confidence": "0.7"},
+            ),
+            (WALLS_TOO, "confirmed", ["b"], {"confidence": "0.5", "confirmed_at": START}),
+            (DOORS, "unmatched", ["boq:2"], {"chosen_unit": "pcs"}),
+            (
+                SLAB,
+                "applied",
+                ["x1", "x2"],
+                {"chosen_unit": "m2", "chosen_candidate_id": MADE.format(30), "quantities": json.dumps(both)},
+            ),
+            (
+                FOREIGN_MONEY,
+                "applied",
+                ["x3"],
+                {"chosen_unit": "m3", "chosen_candidate_id": MADE.format(33), "quantities": '{"volume_m3": 4}'},
+            ),
+            (
+                "material:no rate",
+                "applied",
+                ["x4"],
+                {"chosen_unit": "m2", "chosen_candidate_id": MADE.format(34), "quantities": '{"area_m2": 4}'},
+            ),
+            (
+                "material:another measure",
+                "applied",
+                ["x5"],
+                {"chosen_unit": "m", "chosen_candidate_id": MADE.format(30), "quantities": '{"length_m": 4}'},
+            ),
+        )
+    ):
+        values = {"methods": "{}", "quantities": '{"count": 1.0}', "metadata": "{}"} | more
+        await world.add(
+            GROUP,
+            id=MADE.format(70 + at),
+            session_id=BILL,
+            group_key=key,
+            signature=None if at == 1 else "0" * 40,
+            element_ids=json.dumps(ids),
+            element_count=len(ids),
+            status=status,
+            created_at=START + timedelta(minutes=at),
+            **values,
+        )
+
+
+async def leave(world: World) -> None:
+    await world.db.execute(f"DELETE FROM {DRAWN} WHERE session_id = 'match-elements'")
+
+
+_ONE = "/api/v1/match-elements/sessions/{session_id}"
+_ALL = ROOT + "sessions"
+_LISTED = _ALL + "?project_id={shared}"
+_DETAIL = SESSION_AT.format(BILL)
+BASE |= {
+    _ALL: _LISTED,
+    _ONE + "/attributes": _DETAIL + "/attributes",
+    _ONE + "/categories": _DETAIL + "/categories",
+    f"PATCH {_ONE}": _DETAIL,
+    f"POST {_ONE}/groups/split": _DETAIL + "/groups/split",
+    f"POST {_ONE}/groups/merge": _DETAIL + "/groups/merge",
+    f"POST {_ONE}/no-match": _DETAIL + "/no-match",
+}
+QUERY = {
+    f"POST {_ONE}/groups/split": "?group_key=" + quote(WALLS),
+    f"POST {_ONE}/groups/merge": "?group_key=" + quote(WALLS),
+}
+BODY |= {
+    f"PATCH {_ONE}": {"name": "neu"},
+    f"POST {_ONE}/groups/split": {"new_group_key": "neu", "element_ids": ["a"]},
+    f"POST {_ONE}/groups/merge": {"other_group_key": WALLS_TOO},
+    f"POST {_ONE}/no-match": {"group_key": WALLS, "action": "tbd"},
+}
+
+
+def offered(name: str, session: str, what: str, expect: int = 200, **how) -> Case:  # noqa: ANN003
+    return Case(name, SESSION_AT.format(session) + what, expect=expect, **how)
+
+
+def keys(*wanted: str):  # noqa: ANN201
+    return lambda body: [row["key"] for row in body] == list(wanted)
+
+
+def counted(*wanted: tuple[str, str, int]):  # noqa: ANN201
+    return lambda body: [(row["category"], row["display_label"], row["count"]) for row in body] == list(wanted)
+
+
+def valued(body: list) -> bool:
+    (bill,) = (row for row in body if row["id"] == BILL)
+    numbers = bill["group_count"], bill["confirmed_count"], bill["applied_count"]
+    return (bill["total_value"], bill["currency"], *numbers) == ("20.00", "EUR", 7, 1, 4)
+
+
+CASES += [
+    Case("sessions of a project", _LISTED, check=valued),
+    Case("sessions with the archived ones", _LISTED + "&include_archived=true", check=size(8)),
+    Case("the last two sessions", _LISTED + "&limit=2", check=size(2)),
+    Case("no session asked for", _LISTED + "&limit=0", check=size(0)),
+    Case("sessions, a limit below zero", _LISTED + "&limit=-1", expect=0, by="python"),
+    Case("sessions of a project for an administrator", _LISTED, who="admin", check=valued),
+    Case("sessions of a foreign project", _ALL + "?project_id={foreign}", who="stranger", expect=404),
+    Case("sessions of a model", _ALL + "?project_id={foreign}", who="ben", by="python", check=size(2)),
+    Case("sessions of no project", _ALL, expect=422, by="python"),
+    offered("attributes of texts", TEXTS, "/attributes"),
+    offered(
+        "attributes of a bill",
+        BILL,
+        "/attributes",
+        check=keys(
+            *("category", "section", "ifc_class", "description", "unit", "code", "id", "name", "row_id"),
+            *("supplier", "uom"),
+        ),
+    ),
+    offered("attributes of a printed bill", PRINTED, "/attributes"),
+    offered("attributes of a drawing", DRAWING, "/attributes"),
+    offered("attributes of a bill without rows", BARE, "/attributes", check=size(4)),
+    offered("attributes of a design", SESSIONS[0], "/attributes", 0, by="python"),
+    offered("attributes of a session of a model", MODELLED, "/attributes", who="ben", by="python"),
+    offered("attributes of an unknown session", UNKNOWN, "/attributes", 404),
+    offered("attributes from outside", BILL, "/attributes", 404, who="stranger"),
+    offered("categories of texts", TEXTS, "/categories", check=counted(("Text", "Text", 2), ("Roofs", "Roof", 1))),
+    offered(
+        "categories of a bill",
+        BILL,
+        "/categories",
+        check=counted(("IfcWall", "Wall", 2), ("Walls", "Wall", 1), ("Doors", "Door", 1), ("BoQ", "BoQ", 1)),
+    ),
+    offered("categories of a printed bill", PRINTED, "/categories", check=counted(("PDF", "PDF", 2))),
+    offered("categories of a drawing", DRAWING, "/categories"),
+    offered("categories of a bill without rows", BARE, "/categories", check=size(0)),
+    offered("categories of an unknown session", UNKNOWN, "/categories", 404),
+    offered("categories from outside", BILL, "/categories", 404, who="stranger"),
+]
+
+
+def patch(name: str, session: str, body: dict, expect: int = 200, **how) -> Case:  # noqa: ANN003
+    how.setdefault("leaves", {SEEN: 1} if expect == 200 else {})
+    return Case(name, SESSION_AT.format(session), method="PATCH", body=body, expect=expect, **how)
+
+
+def act(name: str, what: str, body: dict, expect: int = 200, key: str | None = WALLS, **how) -> Case:  # noqa: ANN003
+    how.setdefault("leaves", None if expect == 200 else {})
+    path = _DETAIL + what + ("" if key is None else "?group_key=" + quote(key))
+    return Case(name, path, method="POST", body=body, expect=expect, **how)
+
+
+def has(**wanted):  # noqa: ANN003, ANN201
+    return lambda body: all(body[name] == value for name, value in wanted.items())
+
+
+_REGROUPED = {SEEN: 1, f"DELETE {GROUP}": 2, f"UPDATE {GROUP}": 1, f"INSERT {GROUP}": 3}
+CASES += [
+    patch(
+        "settings: all that leave the groups",
+        SESSIONS[0],
+        {
+            "name": " Ü ",
+            "auto_confirm_threshold": 0.875,
+            "catalogue_id": MADE_CATALOGUE.upper(),
+            "is_archived": True,
+            "construction_stage": "09_MEP",
+        },
+        check=has(name=" Ü ", catalogue_id=MADE_CATALOGUE, is_archived=True, auto_confirm_threshold=0.875),
+    ),
+    patch("settings: nothing sent", BILL, {}),
+    patch("settings: nulls", SESSIONS[0], {"name": None, "filters": None, "construction_stage": None}),
+    patch("settings: a region", SESSIONS[1], {"catalogue_id": "FR_PARIS"}, check=has(catalogue_id="FR_PARIS")),
+    patch("settings: no catalogue", BILL, {"catalogue_id": ""}, check=has(catalogue_id=None)),
+    patch("settings: a whole number", BILL, {"auto_confirm_threshold": 1}, check=has(auto_confirm_threshold=1.0)),
+    patch("settings: an id without dashes", BILL, {"catalogue_id": "a" * 32}, by="python"),
+    patch("settings: twice", BILL, {"name": "x"}, again=200, leaves={SEEN: 2}),
+    patch("settings: at once", BILL, {"name": "x"}, together=3, leaves=None),
+    patch("groups: net quantities", BILL, {"use_net_quantities": False}, leaves=_REGROUPED),
+    patch("groups: by another field", BILL, {"group_by": ["description", "ifc_class"]}, leaves=None),
+    patch("groups: by nothing", BILL, {"group_by": []}, leaves=None),
+    patch(
+        "groups: some of the rows",
+        BILL,
+        {"filters": {"unit": ["t", "m2"], "section": []}, "excluded_categories": ["Walls", ""]},
+        leaves=None,
+    ),
+    patch("groups: of texts", TEXTS, {"use_net_quantities": True}, leaves={SEEN: 1, f"INSERT {GROUP}": 3}),
+    patch("groups: of a printed bill", PRINTED, {"use_net_quantities": True}, leaves={SEEN: 1, f"INSERT {GROUP}": 2}),
+    patch("groups: of a drawing", DRAWING, {"group_by": ["category", "layer", "color"]}, leaves=None),
+    patch("groups: twice", BILL, {"use_net_quantities": False}, again=200, leaves=None),
+    patch("groups: of a design", SESSIONS[0], {"group_by": ["x"]}, 0, by="python", leaves=None),
+    patch("settings: a model", BILL, {"bim_model_id": UNKNOWN}, 0, by="python", leaves=None),
+    patch("settings: a share above one", BILL, {"auto_confirm_threshold": 1.5}, 422, by="python"),
+    patch("settings: no such stage", BILL, {"construction_stage": "x"}, 422, by="python"),
+    patch("settings: an unknown session", UNKNOWN, {"name": "x"}, 404),
+    patch("settings: from outside", BILL, {"name": "x"}, 404, who="stranger"),
+    patch("settings: as viewer", BILL, {"name": "x"}, 403, who="viewer"),
+    act(
+        "split: a row",
+        "/groups/split",
+        {"new_group_key": " category:IfcSlab ", "element_ids": ["boq:3"]},
+        check=has(group_key="category:IfcSlab", element_ids=["boq:3"], chosen_unit="kg", status="unmatched"),
+        leaves={f"INSERT {GROUP}": 1, f"UPDATE {GROUP}": 1},
+    ),
+    act("split: rows the source has lost", "/groups/split", {"new_group_key": "n", "element_ids": ["x1"]}, key=SLAB),
+    act("split: twice", "/groups/split", {"new_group_key": "n", "element_ids": ["a"]}, again=422),
+    act("split: no key", "/groups/split", {"new_group_key": " ", "element_ids": ["a"]}, 422),
+    act("split: the same key", "/groups/split", {"new_group_key": WALLS, "element_ids": ["a"]}, 422),
+    act("split: a strange row", "/groups/split", {"new_group_key": "n", "element_ids": ["a", "z"]}, 422),
+    act("split: no row", "/groups/split", {"new_group_key": "n", "element_ids": []}, 422),
+    act("split: every row", "/groups/split", {"new_group_key": "n", "element_ids": ["a", "boq:3"]}, 422),
+    act("split: a key that is taken", "/groups/split", {"new_group_key": DOORS, "element_ids": ["a"]}, 409),
+    act(
+        "split: no such group",
+        "/groups/split",
+        {"new_group_key": "n", "element_ids": ["a"]},
+        404,
+        key="none",
+        by="python",
+    ),
+    act("split: no group named", "/groups/split", {"new_group_key": "n", "element_ids": []}, 422, None, by="python"),
+    act("split: as viewer", "/groups/split", {"new_group_key": "n", "element_ids": ["a"]}, 403, who="viewer"),
+    act(
+        "merge: two groups",
+        "/groups/merge",
+        {"other_group_key": WALLS_TOO},
+        check=has(group_key=WALLS, element_count=3, status="suggested", confidence_band="medium"),
+        leaves={f"DELETE {GROUP}": 1, f"UPDATE {GROUP}": 1},
+    ),
+    act(
+        "merge: under the key of the other",
+        "/groups/merge",
+        {"other_group_key": f"{DOORS}, ", "new_group_key": DOORS},
+        check=has(group_key=DOORS, element_ids=["a", "boq:3", "boq:2"]),
+    ),
+    act("merge: twice", "/groups/merge", {"other_group_key": DOORS}, again=404),
+    act("merge: no other", "/groups/merge", {"other_group_key": " , "}, 422),
+    act("merge: into itself", "/groups/merge", {"other_group_key": f"{DOORS},{WALLS}"}, 422),
+    act("merge: others that are missing", "/groups/merge", {"other_group_key": f"x,{DOORS},y"}, 404),
+    act("merge: a key that is taken", "/groups/merge", {"other_group_key": DOORS, "new_group_key": SLAB}, 409),
+    act("merge: no such group", "/groups/merge", {"other_group_key": DOORS}, 404, key="none", by="python"),
+    act("merge: as viewer", "/groups/merge", {"other_group_key": DOORS}, 403, who="viewer"),
+]
+
+
+def without(name: str, action: str, expect: int = 200, group: str = WALLS, **how) -> Case:  # noqa: ANN003
+    sent = {
+        {"description": "custom_description", "unit": "custom_unit", "rate": "custom_rate"}.get(at, at): how.pop(at)
+        for at in ("description", "unit", "rate", "save_to_my_catalogue")
+        if at in how
+    }
+    how.setdefault("leaves", {f"UPDATE {GROUP}": 1} if expect == 200 else {})
+    return act(name, "/no-match", {"group_key": group, "action": action, **sent}, expect, None, **how)
+
+
+_SAVED = {f"UPDATE {GROUP}": 1, "INSERT oe_costs_item": 1}
+_KEPT = {"description": " Wand Ü ", "unit": "m2", "save_to_my_catalogue": True}
+CASES += [
+    without("no match: later", "tbd", check=has(status="tbd", notes="Pending - no good catalogue match")),
+    without("no match: later, twice", "tbd", again=200),
+    without(
+        "no match: a slab with openings", "tbd", group=SLAB, check=has(opening_warning=True, trade="architectural")
+    ),
+    without("no match: an opening", "tbd", group=FOREIGN_MONEY, check=has(is_subtractive=True)),
+    without(
+        "no match: an own price",
+        "custom",
+        description=" Wand Ü ",
+        unit="m²",
+        rate="12.50",
+        check=has(notes="Custom: Wand Ü @ 12.50 m²", confidence="1.0000", chosen_method="custom", status="confirmed"),
+    ),
+    without("no match: a price in numbers", "custom", rate=7.25, unit="  "),
+    without("no match: nothing but the wish", "custom", check=has(notes="Custom: Wall @ 0 pcs")),
+    without("no match: kept in the catalogue", "custom", rate=3, **_KEPT, leaves=_SAVED),
+    without("no match: kept twice", "custom", rate=3, **_KEPT, again=200, leaves=_SAVED | {f"UPDATE {GROUP}": 2}),
+    without(
+        "no match: kept at another price",
+        "custom",
+        rate=3,
+        **_KEPT,
+        then=(
+            (
+                "POST",
+                _DETAIL + "/no-match",
+                {
+                    "group_key": DOORS,
+                    "action": "custom",
+                    "custom_description": "wand ü",
+                    "custom_unit": "m2",
+                    "custom_rate": 4,
+                    "save_to_my_catalogue": True,
+                },
+                200,
+            ),
+        ),
+        leaves={f"UPDATE {GROUP}": 2, "INSERT oe_costs_item": 1, "UPDATE oe_costs_item": 1},
+    ),
+    without("no match: a request for quotation", "rfq", 0, by="python", leaves=None),
+    without("no match: no such group", "tbd", 404, group="none", by="python"),
+    without("no match: no such action", "x", 422, by="python"),
+    without("no match: as viewer", "tbd", 403, who="viewer"),
+    without("no match: from outside", "tbd", 404, who="stranger"),
 ]

@@ -8,8 +8,18 @@ publish.workspace = true
 
 [package.metadata.python]
 reads = [
+    "backend/app/core/match_service/config.py",
+    "backend/app/core/match_service/envelope.py",
     "backend/app/modules/bim_hub/models.py",
+    "backend/app/modules/match_elements/ifc_labels.py",
     "backend/app/modules/match_elements/pipeline.py",
+    "backend/app/modules/match_elements/revit_ifc_map.py",
+    "backend/app/modules/match_elements/signature.py",
+    "backend/app/modules/match_elements/sources/boq_adapter.py",
+    "backend/app/modules/match_elements/sources/dwg_adapter.py",
+    "backend/app/modules/match_elements/sources/pdf_adapter.py",
+    "backend/app/modules/match_elements/sources/text_adapter.py",
+    "backend/app/modules/takeoff/models.py",
 ]
 
 [lints]
@@ -21,3 +31,5 @@ oe-core.workspace = true
 serde.workspace = true
 sqlx.workspace = true
 serde_json.workspace = true
+sha1.workspace = true
+unicode-normalization.workspace = true
