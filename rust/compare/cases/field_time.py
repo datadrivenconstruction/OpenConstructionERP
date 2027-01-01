@@ -144,6 +144,16 @@ async def seed(world: World) -> None:
         await line(counted, "0.125", resource_id=WORKER)
     long_days = await sheet(32, "company", status="approved", metadata=json.dumps({"overtime_daily_threshold": 8}))
     await line(long_days, "9.5", resource_id=paid)
+    # A second crew's sheet of the same day: the worker has worked one day, not two.
+    second_crew = await sheet(
+        32,
+        "company",
+        reference="TS-0032-B",
+        status="approved",
+        metadata=json.dumps({"overtime_daily_threshold": "8.0"}),
+    )
+    await line(second_crew, "1.25", resource_id=paid)
+    await line(second_crew, "7", resource_id=WORKER)
 
     fence = {"shape": "circle", "default_cost_code": "", "polygon": "[]", "supervisor_user_ids": "[]", "active": True}
     await world.add(
@@ -316,7 +326,13 @@ def refused(path: str) -> list[Case]:
 
 F = "?project_id={foreign}"
 CONSENT_QUERY = "&resource_id=" + WORKER
-QUERY = {CONSENTS: CONSENT_QUERY}
+QUERY = {
+    f"GET {CONSENTS}": CONSENT_QUERY,
+    f"GET {ROOT}clock/validation/": "&date=2026-05-06",
+    f"GET {SHEETS}working-time/": "&date_from=2026-05-01&date_to=2026-06-30",
+}
+#: Python first saves the defaults and then what was sent.
+IN_STEPS = {f"PUT {CLOCK_SETTINGS}"}
 EMPTY = [
     Case("no timesheets", SHEETS + SHARED, check=empty(50)),
     Case("no fences", FENCES + SHARED, check=empty(100)),
@@ -328,7 +344,7 @@ EMPTY = [
 ]
 
 CASES = [
-    Case("timesheets, newest day first", SHEETS + SHARED, check=references("TS-0009", "TS-0008")),
+    Case("timesheets, newest day first", SHEETS + SHARED, check=references("TS-0009", "FT-000400", "TS-0008")),
     Case("timesheets, a page", SHEETS + SHARED + "&limit=3&offset=1", check=size(3)),
     Case("timesheets by status", SHEETS + SHARED + "&status=approved", check=references("TS-0009")),
     Case("timesheets by an unknown status", SHEETS + SHARED + "&status=none", check=size(0)),
@@ -396,9 +412,14 @@ CASES += [
         "totals, two approved sheets",
         SUMMARY + "?project_id={own}",
         who="lead",
-        check=lambda body: body["total"] == 2 and body["overtime_hours"] == "0.00",
+        check=lambda body: body["by_status"] == {"approved": 2, "draft": 1} and body["overtime_hours"] == "0.00",
     ),
-    Case("totals with a daily threshold", SUMMARY + "?project_id={company}", who="lead", by="python"),
+    Case(
+        "totals with a daily threshold",
+        SUMMARY + "?project_id={company}",
+        who="lead",
+        check=lambda body: body["overtime_hours"] == "2.75" and body["labour_hours"] == "17.75",
+    ),
     *refused(SUMMARY + F),
     Case("labour cost", COST + SHARED, check=lambda body: body["timesheets"] == 1),
     Case(
@@ -492,6 +513,7 @@ async def arrive(world: World) -> None:
         config = {"columns": [], "delimiter": ";", "decimal": ",", "date_format": "DD.MM.YYYY", "encoding": "utf-8"}
         await world.add(PROFILE, id=made(950 + number), name=name, is_sample=True, config=json.dumps(config))
     name_it(world, "w_profile", made(950))
+    name_it(world, "w_variation", await world.fill("oe_variations_order", project_id=APART, code="W-1", status="issued"))
 
 
 async def leave(world: World) -> None:
@@ -500,7 +522,7 @@ async def leave(world: World) -> None:
         await world.db.execute(f"DELETE FROM {table} WHERE project_id = $1", APART)
         await world.db.execute(f"DELETE FROM {table} WHERE id::text LIKE '7c2e0000-0000-4000-8007-0000000009%'")
     await world.db.execute(f"DELETE FROM {FENCE} WHERE name LIKE 'W %'")
-    await world.clear_apart(APART)
+    await world.clear_apart(APART, "oe_variations_order")
     for name, value in BEFORE_US.items():
         if value is None:
             world.objects.pop(name, None)
@@ -774,7 +796,7 @@ async def seed(world: World) -> None:  # noqa: F811
             SHEET,
             project_id=world.projects[name],
             reference="FT-000400",
-            date=date(2026, 6, 1),
+            date=date(2026, 6, 5),
             status="draft",
             metadata='{"keep": 1, "b": "x"}',
         )
@@ -795,6 +817,11 @@ async def locked(world: World) -> None:
     )
 
 
+async def unlocked(world: World) -> None:
+    """The next case finds the month open again."""
+    await world.db.execute("DELETE FROM oe_payroll_period WHERE project_id = $1", world.projects["shared"])
+
+
 DRAFT = SHEETS + "{timesheet_id_shared}/"
 ADD = DRAFT + "lines/"
 ONE_LINE = ADD + "{line_id_shared}/"
@@ -805,11 +832,12 @@ RECORDS |= dict.fromkeys(
 )
 _WORK = {"resource_id": WORKER, "hours": "7.5"}
 BODY |= {
-    f"POST {SHEETS}": {"project_id": "{shared}", "date": "2026-06-02"},
+    f"POST {SHEETS}": {"project_id": "{project_id}", "date": "2026-06-02"},
     f"PATCH {_SHEET}": {"note": "neu"},
     f"POST {_SHEET}lines/": _WORK,
     f"PATCH {_LINE}": {"note": "neu"},
 }
+NEW_DAY = {"project_id": "{shared}", "date": "2026-06-02"}
 MADE = {f"INSERT {SHEET}": 1}
 ADDED = {f"INSERT {LINE}": 1}
 CHANGED = {f"UPDATE {SHEET}": 1}
@@ -838,7 +866,7 @@ _EVERY = {
             "employer_kind": "own",
             "hour_type": "night",
             "boq_position_id": UNKNOWN,
-            "variation_id": UNKNOWN,
+            "variation_id": "{w_variation}",
             "employer_subcontractor_id": UNKNOWN,
         },
         {"resource_id": WORKER, "hours": "0.1250"},
@@ -847,18 +875,18 @@ _EVERY = {
 }
 CASES += [
     draft("enter a day: every field", "POST", SHEETS, 201, {**MADE, f"INSERT {LINE}": 3}, body=_EVERY),
-    draft("enter a day: bare", "POST", SHEETS, 201, MADE, body=BODY[f"POST {SHEETS}"]),
-    draft("enter a day twice", "POST", SHEETS, 201, {f"INSERT {SHEET}": 2}, body=BODY[f"POST {SHEETS}"], again=201),
-    draft("enter a line of nobody", "POST", SHEETS, 422, body={**BODY[f"POST {SHEETS}"], "lines": [{"hours": 1}]}),
+    draft("enter a day: bare", "POST", SHEETS, 201, MADE, body=NEW_DAY),
+    draft("enter a day twice", "POST", SHEETS, 201, {f"INSERT {SHEET}": 2}, body=NEW_DAY, again=201),
+    draft("enter a line of nobody", "POST", SHEETS, 422, body={**NEW_DAY, "lines": [{"hours": 1}]}),
     draft(
         "enter clock times",
         "POST",
         SHEETS,
-        0,
-        None,
+        201,
+        {**MADE, **ADDED},
         by="python",
         body={
-            **BODY[f"POST {SHEETS}"],
+            **NEW_DAY,
             "lines": [{**_WORK, "started_at": "2026-06-02T07:00:00Z", "ended_at": "2026-06-02T15:00:00Z"}],
         },
     ),
@@ -868,11 +896,11 @@ CASES += [
         SHEETS,
         422,
         by="python",
-        body={**BODY[f"POST {SHEETS}"], "lines": [{**_WORK, "hours": "1.00001"}]},
+        body={**NEW_DAY, "lines": [{**_WORK, "hours": "1.00001"}]},
     ),
-    draft("enter into a locked period", "POST", SHEETS, 409, body=BODY[f"POST {SHEETS}"], before=locked, by="python"),
-    draft("enter from outside", "POST", SHEETS, 404, body=BODY[f"POST {SHEETS}"], who="stranger"),
-    draft("enter as a viewer", "POST", SHEETS, 403, body=BODY[f"POST {SHEETS}"], who="viewer"),
+    draft("enter into a locked period", "POST", SHEETS, 409, body=NEW_DAY, before=locked, by="python"),
+    draft("enter from outside", "POST", SHEETS, 404, before=unlocked, body=NEW_DAY, who="stranger"),
+    draft("enter as a viewer", "POST", SHEETS, 403, body=NEW_DAY, who="viewer"),
     draft(
         "change a day: every field",
         "PATCH",
@@ -885,7 +913,7 @@ CASES += [
     draft("change a day: nothing sent", "PATCH", DRAFT, 200, body={}),
     draft("change a day: the same note", "PATCH", DRAFT, 200, CHANGED, body={"note": None}),
     draft("change a locked day", "PATCH", DRAFT, 409, body={"note": "x"}, before=locked, by="python"),
-    draft("change an approved day", "PATCH", SHEETS + FULL + "/", 400, body={"note": "x"}, by="python"),
+    draft("change an approved day", "PATCH", SHEETS + FULL + "/", 400, before=unlocked, body={"note": "x"}, by="python"),
     draft("change an unknown day", "PATCH", SHEETS + UNKNOWN + "/", 404, body={"note": "x"}),
     draft("change a day from outside", "PATCH", DRAFT, 404, body={"note": "x"}, who="stranger"),
     draft("remove a day", "DELETE", DRAFT, 204, {f"DELETE {SHEET}": 1, f"DELETE {LINE}": 1}, who="manager"),
