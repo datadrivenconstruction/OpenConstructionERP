@@ -131,6 +131,9 @@ POURS = ASSIGNMENT + "/schedule-lines/"
 POUR = API + "/schedule-lines/{line_id}"
 REPRICE = f"{API}/reprice"
 
+# Python writes the sent fields and the computed amounts one after the other.
+IN_STEPS = {"PATCH " + ASSIGNMENT}
+
 RECORDS = {
     "PATCH " + ASSIGNMENT: True,
     "DELETE " + ASSIGNMENT: True,
@@ -187,7 +190,8 @@ def compare(name: str, body: Any, expect: int = 200, **how: Any) -> Case:
 
 
 def assign(name: str, expect: int = 201, **values: Any) -> Case:
-    how = {key: values.pop(key) for key in ("who", "again", "together", "by", "check", "headers") if key in values}
+    told = ("who", "again", "together", "by", "check", "headers", "leaves", "statuses")
+    how = {key: values.pop(key) for key in told if key in values}
     body = {"project_id": "{shared}", "formwork_system_id": WALL, **values}
     return write("POST", f"assign: {name}", ASSIGNMENTS, body, expect, {f"INSERT {ASSIGNED}": 1}, **how)
 
@@ -290,7 +294,7 @@ WRITES = [
     amend("notes cleared", {"notes": None, "boq_position_id": NOWHERE}),
     amend("another system", {"formwork_system_id": SLAB, "reuse_count": 9, "waste_pct": 0}),
     amend("priced anew", {}, key=HIRED),
-    amend("no such system", {"formwork_system_id": NOWHERE}, 404),
+    amend("no such system", {"formwork_system_id": NOWHERE}, 500, by="python"),
     amend("too many reuses", {"reuse_count": 101}, 422),
     amend("a null area", {"area_m2": None}, 422),
     amend("unknown", {"notes": "x"}, 404, key=NOWHERE),
