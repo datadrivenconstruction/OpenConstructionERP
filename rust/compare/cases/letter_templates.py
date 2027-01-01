@@ -81,7 +81,7 @@ CASES = [
     Case(
         "the letters",
         LIST,
-        check=lambda body: [row["customised_languages"] for row in body["items"]] == [["de", "de"], [], ["fr"]],
+        check=lambda body: [row["customised_languages"] for row in body["items"]] == [["de", "de", "it"], [], ["fr"]],
     ),
     Case("without a language", AWARD, check=is_so("default", "en")),
     Case("of the company", f"{AWARD}?language=de", check=is_so("company", "de")),
@@ -117,12 +117,19 @@ RESET = "/api/v1/letter-templates/tendering.award_letter"
 OVERRIDE = TABLES[0]
 
 
+#: What a letter has in braces and has to keep, where the names in a case are replaced by ids.
+IN_BRACES = ("package", "no_such")
+
+
 async def arrive(world: World) -> None:
     """An override that only the reset removes."""
     await override(world, 90, "award_letter", "it")
+    world.objects |= {name: f"{{{name}}}" for name in IN_BRACES}
 
 
 async def leave(world: World) -> None:
+    for name in IN_BRACES:
+        world.objects.pop(name, None)
     await world.db.execute(f"DELETE FROM {OVERRIDE} WHERE id = $1", ID.format(90))
 
 
@@ -133,13 +140,13 @@ CASES += [
 ]
 
 
-GOOD = {"subject": "Zuschlag {project_name}", "heading": "", "body": "Text", "closing": "MfG"}
+GOOD = {"subject": "Zuschlag {package}", "heading": "", "body": "Text", "closing": "MfG"}
 
 
 def saved(name: str, expect: int = 200, by: str = "rust", who: str = "manager", path: str = RESET, **more: Any) -> Case:
     body = {**GOOD, "language": "de-AT", **more}
-    kept = None if by == "rust" else {}
-    again = 200 if by == "rust" else 0
+    kept = None if expect == 200 else {}
+    again = 200 if expect == 200 else 0
     return Case(name, path, method="PUT", body=body, who=who, expect=expect, by=by, leaves=kept, again=again)
 
 
@@ -153,7 +160,7 @@ CASES += [
     saved("a letter with errors", 422, "python", body="{no_such}"),
     saved("an empty letter", 422, "python", body=" "),
     saved("a language the letter has not", 422, "python", language="xx"),
-    saved("a letter of somebody else's project", 404, "python", who="stranger", project_id="{shared}"),
+    saved("a letter of somebody else's project", 404, who="stranger", project_id="{shared}"),
     saved("an unknown letter saved", 404, "python", path=LIST + "tendering.nothing"),
     saved("too long a subject", 422, "python", subject="x" * 501),
     checked("a good text"),

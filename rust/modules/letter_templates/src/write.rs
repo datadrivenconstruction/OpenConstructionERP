@@ -180,5 +180,5 @@ async fn delete(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written
         return Err(REFUSED);
     }
     let history = History::Silent("Python keeps no history of this");
-    Ok(change.done(Reply::nothing(), history, Events::Silent("nor does it publish an event")))
+    Ok(change.done(Reply::empty(), history, Events::Silent("nor does it publish an event")))
 }
