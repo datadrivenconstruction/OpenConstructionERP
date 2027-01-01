@@ -46,7 +46,7 @@ impl Serialize for Amounts {
 }
 
 #[derive(Serialize)]
-struct Extra {
+pub(crate) struct Extra {
     warranty_cost: Num,
     delay_penalty_cost: Num,
 }
@@ -64,8 +64,8 @@ struct Rework {
 }
 
 #[derive(Serialize)]
-struct Report<'a> {
-    rework_cost_basis: &'static str,
+pub(crate) struct Report<'a> {
+    pub(crate) rework_cost_basis: &'static str,
     rework_priced_count: usize,
     rework_unpriced_count: usize,
     rework_unreadable_count: usize,
@@ -76,12 +76,12 @@ struct Report<'a> {
     ncr_currency_mixed: bool,
     project_id: &'a str,
     ncr_cost_total: Num,
-    open_punch_count: i64,
+    pub(crate) open_punch_count: i64,
     rework_cost_estimate: Num,
     #[serde(flatten)]
     extra: Option<Extra>,
-    copq_total: Num,
-    currency: String,
+    pub(crate) copq_total: Num,
+    pub(crate) currency: String,
 }
 
 fn code(text: &str) -> String {
@@ -162,9 +162,13 @@ async fn rework(ctx: &Ctx, project: &str, currency: &str) -> Result<Rework, Stop
     Ok(found)
 }
 
-async fn report(ctx: &Ctx, rate: Option<Num>, extra: Option<Extra>) -> Outcome {
-    let project = ctx.project()?;
-    let asked = ctx.query("currency").unwrap_or_default();
+pub(crate) async fn cost<'a>(
+    ctx: &Ctx,
+    project: &'a str,
+    asked: &str,
+    rate: Option<Num>,
+    extra: Option<Extra>,
+) -> Result<Report<'a>, Stop> {
     let (own, stored): (Option<String>, Option<Stored<Value>>) =
         sqlx::query_as("SELECT currency, fx_rates::text FROM oe_projects_project WHERE id = $1")
             .bind(project)
@@ -231,7 +235,7 @@ async fn report(ctx: &Ctx, rate: Option<Num>, extra: Option<Extra>) -> Outcome {
     if let Some(extra) = &extra {
         all = all.plus(extra.warranty_cost)?.plus(extra.delay_penalty_cost)?;
     }
-    Reply::json(&Report {
+    Ok(Report {
         rework_cost_basis: rework.basis,
         rework_priced_count: rework.priced,
         rework_unpriced_count: rework.unpriced,
@@ -249,6 +253,11 @@ async fn report(ctx: &Ctx, rate: Option<Num>, extra: Option<Extra>) -> Outcome {
         copq_total: all,
         currency,
     })
+}
+
+async fn report(ctx: &Ctx, rate: Option<Num>, extra: Option<Extra>) -> Outcome {
+    let asked = ctx.query("currency").unwrap_or_default();
+    Reply::json(&cost(ctx, ctx.project()?, asked, rate, extra).await?)
 }
 
 pub(crate) async fn plain(ctx: Ctx, _: Principal) -> Outcome {

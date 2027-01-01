@@ -1,6 +1,7 @@
 //! Quality: inspection and test plans, inspections and their hold points, non-conformances,
 //! punch items, audits and calibrations.
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, ask, projects,
     stored::{Id, Record, Stored, failed},
@@ -17,6 +18,7 @@ mod copq;
 mod events;
 mod export;
 mod generated;
+mod review;
 mod write;
 
 use generated::*;
@@ -115,6 +117,14 @@ pub fn module() -> Module {
             of_project("qms.report.read"),
             State::On,
             copq::detailed,
+        )
+        .write_body(
+            "management_review_report",
+            Method::POST,
+            "/api/v1/qms/reports/management-review",
+            Access::ProjectInBody { permission: Some("qms.report.read"), rule: Rule::Shared },
+            State::On,
+            review::read,
         )
 }
 

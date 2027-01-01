@@ -1503,3 +1503,70 @@ CASES += [
         )
     ),
 ]
+
+
+# -- management-review -----------------------------------------------------------------------------
+
+REVIEW = ROOT + "reports/management-review"
+NEW_REVIEW = {"project_id": "{shared}", "period_from": "2026-05-01", "period_to": "2026-05-31"}
+BODY["POST " + REVIEW] = {**NEW_REVIEW, "project_id": "{project_id}"}
+_before_review = seed
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    """A bad March in the lead's own project: every threshold is passed, and both edges of the month are there."""
+    await _before_review(world)
+    own = world.projects["own"]
+    first, last, after = "2026-03-01T00:00:00+00:00", "2026-03-31T23:59:59.999999+00:00", "2026-04-01T00:00:00+00:00"
+    for at, when in enumerate((first, last, after, None)):
+        audit = await world.fill(AUDIT, project_id=own, status="completed" if at else "closed", performed_at=when)
+        for status, closed in (("open", None), ("action_pending", None), ("closed", when)):
+            await world.fill(
+                FINDING, audit_id=audit, status=status, closed_at=closed,
+                created_at=datetime.fromisoformat(when or after),
+            )  # fmt: skip
+        await world.fill(
+            NCR, project_id=own, status="closed" if at == 1 else "open", raised_at=when, cost_impact_amount=None,
+            cost_impact_currency="",
+        )  # fmt: skip
+        for status in ("passed", "failed", "passed"):
+            await world.fill(INSPECTION, project_id=own, itp_item_id=None, status=status, performed_at=when)
+    await world.fill(
+        NCR, project_id=own, status="open", raised_at=last, cost_impact_amount=7, cost_impact_currency="CHF"
+    )
+    for _ in range(51):
+        await world.fill(PUNCH, project_id=own, status="open")
+
+
+def review(name: str, body: dict, expect: int = 200, **how) -> Case:  # noqa: ANN003
+    return write("POST", "a review, " + name, REVIEW, expect, {**NEW_REVIEW, **body}, **how | {"leaves": {}})
+
+
+MARCH = {"project_id": "{own}", "period_from": "2026-03-01", "period_to": "2026-03-31"}
+CASES += [
+    review("May", {}),
+    review("May of another project", {"project_id": "{mine}"}, who="ann"),
+    review("with a currency", {"project_id": "{mine}", "currency": " eur "}, who="ann"),
+    review("an unknown currency", {"project_id": "{mine}", "currency": "XYZ"}, who="ann"),
+    review(
+        "a bad March",
+        MARCH,
+        who="lead",
+        check=lambda b: (
+            len(b["recommendations"]) == 4
+            and (b["audits_completed"], b["findings_open"], b["findings_closed"]) == (2, 4, 2)
+            and (b["ncrs_raised"], b["ncrs_closed"], b["inspections_total"]) == (3, 1, 6)
+        ),
+    ),
+    review("one day", {**MARCH, "period_from": "2026-03-31"}, who="lead"),
+    review(
+        "nothing happened",
+        {"period_from": "2020-01-01", "period_to": "2020-01-01"},
+        check=lambda b: b["inspections_total"] == 0 and b["first_pass_yield"] == 0,
+    ),
+    review("backwards", {"period_to": "2026-04-30"}, 400),
+    review("no such day", {"period_to": "2026-02-30"}, 422, by="python"),
+    review("four letters", {"currency": "EURO"}, 422, by="python"),
+    review("a stranger", {}, 404, who="stranger"),
+    review("a role that is none", {}, 403, who="nobody"),
+]
