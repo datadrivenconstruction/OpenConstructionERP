@@ -34,5 +34,5 @@ async fn delete_volume(ctx: Ctx, user: Principal, mut change: Change) -> Result<
     }
     sqlx::query("DELETE FROM oe_survey_volume WHERE id = $1").bind(id).execute(change.db()).await?;
     let history = History::Silent("Python keeps no history of this");
-    Ok(change.done(Reply::nothing(), history, Events::Silent("nor does it publish an event")))
+    Ok(change.done(Reply::empty(), history, Events::Silent("nor does it publish an event")))
 }

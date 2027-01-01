@@ -277,7 +277,7 @@ async fn delete_rule(ctx: Ctx, _: Principal, mut change: Change) -> Result<Writt
     if gone.rows_affected() == 0 {
         return Err(REFUSED);
     }
-    Ok(done(change, Reply::nothing(), unaudited()))
+    Ok(done(change, Reply::empty(), unaudited()))
 }
 
 async fn delete_deliverable(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {
@@ -299,7 +299,7 @@ async fn delete_deliverable(ctx: Ctx, _: Principal, mut change: Change) -> Resul
     .await?;
     sqlx::query("DELETE FROM oe_design_deliverable WHERE id = $1").bind(id).execute(change.db()).await?;
     let history = audit("design_deliverable", id, "deleted");
-    Ok(done(change, Reply::nothing(), history))
+    Ok(done(change, Reply::empty(), history))
 }
 
 async fn remove_permit_item(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {
@@ -323,5 +323,5 @@ async fn remove_permit_item(ctx: Ctx, _: Principal, mut change: Change) -> Resul
     if gone.rows_affected() == 0 {
         return Err(REFUSED);
     }
-    Ok(done(change, Reply::nothing(), unaudited()))
+    Ok(done(change, Reply::empty(), unaudited()))
 }

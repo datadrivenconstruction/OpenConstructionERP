@@ -146,7 +146,7 @@ async fn position_viewed(ctx: Ctx, user: Principal, mut change: Change) -> Resul
     }
     let opening = opening.as_ref().map(|(opening, _)| opening.as_str());
     log(&mut change, &user, seal, opening, "position_viewed", &json!({ "ordinal": ordinal })).await?;
-    done(change, Reply::nothing())
+    done(change, Reply::empty())
 }
 
 struct Outside {
