@@ -339,19 +339,14 @@ async fn create_invoice(ctx: Ctx, user: Principal, sent: NewInvoice, mut change:
         budget_sync::sync(change.db(), &sent.project).await?;
     }
 
-    // Python answers with the objects it built: the figures as they were sent, the lines as added.
+    // Python answers with the objects it built: the figures as they were sent, the lines as stored.
     let mut rows: Vec<reads::Invoice> = sqlx::query_as(reads::INVOICE).bind(&invoice).fetch_all(change.db()).await?;
     reads::complete(&ctx, &mut rows).await?;
     let mut answer = rows.pop().ok_or(MISSING)?;
     let mut stored: Vec<reads::Line> = sqlx::query_as(reads::ITEMS).bind(vec![invoice]).fetch_all(change.db()).await?;
-    for (item, line) in ids.iter().zip(&sent.lines) {
+    for item in &ids {
         let at = stored.iter().position(|row| row.id.0 == *item).ok_or(MISSING)?;
-        let mut row = stored.remove(at);
-        row.quantity.clone_from(&line.quantity);
-        row.unit_rate.clone_from(&line.unit_rate);
-        row.amount.clone_from(&line.amount);
-        row.vat_rate = line.vat_rate.clone().or_else(|| default_vat.clone());
-        answer.line_items.push(row);
+        answer.line_items.push(stored.remove(at));
     }
     answer.amount_subtotal = sent.subtotal.clone();
     answer.tax_amount = tax_text.to_owned();
