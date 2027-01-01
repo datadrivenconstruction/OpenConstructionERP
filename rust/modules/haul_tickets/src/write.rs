@@ -119,6 +119,23 @@ pub async fn delete_rate(ctx: Ctx, _: Principal, mut change: Change) -> Result<W
     Ok(done(change, Reply::empty()))
 }
 
+pub async fn delete_ticket(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let ticket = ctx.id("ticket_id")?;
+    let (project, status): (String, String) =
+        sqlx::query_as("SELECT project_id, status FROM oe_haul_tickets_ticket WHERE id = $1 FOR UPDATE")
+            .bind(ticket)
+            .fetch_optional(change.db())
+            .await?
+            .ok_or_else(|| Refusal::new(StatusCode::NOT_FOUND, "Ticket not found"))?;
+    projects::check(&ctx.pool, &project, &user, Rule::Shared).await?;
+    if status == "invoiced" {
+        return Err(Refusal::new(StatusCode::CONFLICT, "An invoiced ticket cannot be deleted.").into());
+    }
+    sqlx::query("DELETE FROM oe_haul_tickets_ticket WHERE id = $1").bind(ticket).execute(change.db()).await?;
+    let history = History::Silent("tickets keep no history");
+    Ok(change.done(Reply::empty(), history, Events::Silent("and their removal publishes no event")))
+}
+
 pub async fn delete_invoice(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let invoice = ctx.id("invoice_id")?;
     let (project, status): (String, String) =

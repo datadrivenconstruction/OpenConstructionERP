@@ -197,6 +197,10 @@ async def seed(world: World) -> None:
     for row in rows:
         await world.add("oe_haul_tickets_ticket", **row)
     await world.db.execute(_MANY, START, world.projects["mine"], world.scale)
+    world.objects["invoiced_ticket"] = await world.db.fetchval(
+        "SELECT id FROM oe_haul_tickets_ticket WHERE project_id = $1 AND status = 'invoiced' LIMIT 1",
+        world.projects["mine"],
+    )
 
     await world.add(
         "oe_haul_tickets_settings",
@@ -645,6 +649,23 @@ CASES += [
     removal("unknown", ID.format(98), 404),
     removal("by a viewer", INVOICE, 403, who="viewer"),
     removal("without a sign-in", INVOICE, 401, who=None),
+]
+
+
+def gone(name: str, ticket_id: str, expect: int, **how: Any) -> Case:
+    how = {"who": "manager", "leaves": {"DELETE oe_haul_tickets_ticket": 1} if expect == 204 else {}, **how}
+    return Case(f"delete ticket: {name}", f"{ROOT}/tickets/{ticket_id}", method="DELETE", expect=expect, **how)
+
+
+CASES += [
+    gone("one", FULL, 204, who="ann"),
+    gone("twice", BARE, 204, again=404),
+    gone("rejected", REJECTED, 204),
+    gone("invoiced", "{invoiced_ticket}", 409, who="ann"),
+    gone("of a foreign project", FOREIGN, 404),
+    gone("unknown", UNKNOWN, 404),
+    gone("by a viewer", FULL, 403, who="viewer"),
+    gone("without a sign-in", FULL, 401, who=None),
 ]
 
 CASES += changed_rules("haul_tickets", f"{ROOT}/tickets/{FULL}")
