@@ -30,6 +30,8 @@ DOCUMENT = "7c2e1111-0000-4000-8000-000000000001"
 # Meetings and terms of the writes.
 WRITTEN = "7c2e0000-0000-4000-8006-0000000000{:02}"
 DRAFT, ISSUED, THEIR_DRAFT, THEIR_ISSUED, ODD_NOTES = (WRITTEN.format(i) for i in range(5))
+# In the project of lead, where no case counts the meetings.
+CLOSED = WRITTEN.format(5)
 TERM = "7c2e0000-0000-4000-8007-0000000000{:02}"
 REBAR, FORMWORK, THEIR_TERM = (TERM.format(i) for i in range(3))
 # What the removals touch.
@@ -247,6 +249,14 @@ async def writes(world: World) -> None:
             distributed_to=json.dumps(["a"]),
             metadata=json.dumps(noted),
         )
+    await world.add(
+        "oe_meetings_meeting",
+        **{**PLAIN, "meeting_date": "2000-01-01", "status": "completed"},
+        id=CLOSED,
+        project_id=world.projects["own"],
+        meeting_number="W-5",
+        created_at=START - timedelta(days=2),
+    )
     for id, term, project in ((REBAR, "Bewehrung", "shared"), (FORMWORK, "Schalung", "shared")):
         await glossary(world, id, term, project)
     await glossary(world, THEIR_TERM, "Mörtel", "foreign")
@@ -278,13 +288,10 @@ async def removals(world: World) -> None:
 
 
 async def with_tasks(world: World) -> None:
-    """Two tasks of the draft. Other modules count the tasks, so they are not seeded."""
+    """Two tasks of the draft. Other modules count the tasks, so they are not seeded; more than one case adds them."""
+    await world.db.execute("DELETE FROM oe_tasks_task WHERE id = ANY($1)", [OPEN_TASK, DONE_TASK])
     for id, status in ((OPEN_TASK, "open"), (DONE_TASK, "completed")):
         await world.fill("oe_tasks_task", id=id, project_id=world.projects["shared"], status=status, meeting_id=DRAFT)
-
-
-async def completed(world: World) -> None:
-    await world.db.execute("UPDATE oe_meetings_meeting SET status = 'completed' WHERE id = $1", DRAFT)
 
 
 async def glossary(world: World, id: str, term: str, project: str) -> None:
@@ -586,7 +593,7 @@ CASES += [
         },
         before=with_tasks,
     ),
-    remove("a completed meeting removed", DRAFT, 409, before=completed),
+    remove("a completed meeting removed", CLOSED, 409, who="lead"),
     remove("a meeting with issued minutes removed", ISSUED, 409),
     remove("an unknown meeting removed", UNKNOWN, 404),
     remove("a foreign meeting removed", THEIR_DRAFT, 404),
@@ -625,8 +632,14 @@ CASES += [
 RECORD_ROUTE = LIST + "{meeting_id}"
 BASE |= {"PATCH " + RECORD_ROUTE: LIST + DRAFT}
 BODY |= {
-    "POST " + LIST: {"meeting_type": "progress", "title": "Jour fixe", "meeting_date": "2026-05-04"},
+    "POST " + LIST: {
+        "project_id": "{project_id}",
+        "meeting_type": "progress",
+        "title": "Jour fixe",
+        "meeting_date": "2026-05-04",
+    },
     "POST " + LIST + "series/": {
+        "project_id": "{project_id}",
         "meeting_type": "safety",
         "title": "Weekly",
         "meeting_date": "2026-05-04",

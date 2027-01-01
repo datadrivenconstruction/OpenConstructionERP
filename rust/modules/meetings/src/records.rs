@@ -314,7 +314,7 @@ pub async fn create_series(_: Ctx, user: Principal, series: Series, mut change: 
     let (id, _) = insert(&mut change, &user, &series.first).await?;
     sqlx::query(
         "UPDATE oe_meetings_meeting SET series_id = $1, recurrence_rule = $2, is_series_master = true, \
-         updated_at = now() WHERE id = $1",
+         updated_at = clock_timestamp() WHERE id = $1",
     )
     .bind(&id)
     .bind(&series.rule)
