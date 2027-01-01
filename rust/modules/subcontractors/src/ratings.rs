@@ -252,7 +252,7 @@ async fn update(_: Ctx, _: Principal, new: New, mut change: Change) -> Result<Wr
     };
     let before = kept(&new.firm, &new.period, &mut change).await?.map(|(id, _)| id);
     let row = write(&new.firm, &new.period, before, scores, basis, &mut change).await?;
-    done(change, answer(row)?)
+    done(change, answer(row)?.created())
 }
 
 async fn compute(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {

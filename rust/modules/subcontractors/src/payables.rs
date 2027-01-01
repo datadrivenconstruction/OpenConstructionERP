@@ -265,6 +265,9 @@ async fn approve(ctx: Ctx, user: Principal, Approval(named): Approval, mut chang
     update.put("approved_gross_amount", gross.to_string(), "::text::numeric");
     update.put("approved_retention_amount", retention.to_string(), "::text::numeric");
     update.put("approved_net_amount", net.to_string(), "::text::numeric");
+    update.run(&payment, change.db()).await?;
+    // Python names the payable in a change of its own.
+    let mut update = Update::new(APPLICATION);
     update.put("metadata", Value::Object(metadata.clone()).to_string(), "::text::json");
     update.run(&payment, change.db()).await?;
     sqlx::query(
