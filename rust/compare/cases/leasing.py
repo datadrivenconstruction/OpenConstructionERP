@@ -333,7 +333,7 @@ BASE.update(
     }
 )
 BODY = {
-    "POST " + ROOT: NEW,
+    "POST " + ROOT: NEW | {"project_id": "{project_id}"},
     "PATCH " + ROOT + "{lease_id}": {"notes": "seen"},
     "POST " + ROOT + "{lease_id}/activate": {},
     "POST " + ROOT + "{lease_id}/renew": {"end_date": "2028-12-31"},
