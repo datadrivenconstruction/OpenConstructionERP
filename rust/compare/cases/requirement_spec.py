@@ -1,6 +1,7 @@
 """Requirement specifications: profiles, sources, articles and verification records."""
 
 import json
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
@@ -200,6 +201,10 @@ async def seed(world: World) -> None:
             verified_at=at(minute, minute * 1000),
         )
     world.objects["requirement_id"] = requirement
+    # The project cases name the requirement by their project: linked in the shared one, free elsewhere.
+    world.objects["requirement_id_shared"] = requirement
+    for name in ("own", "mine", "foreign", "company", "archived"):
+        world.objects[f"requirement_id_{name}"] = world.objects[f"linkable_{name}"]
     for name in ("shared", "own", "mine", "foreign", "company", "archived"):
         world.objects[f"release_id_{name}"] = await world.add(
             "oe_reqspec_release",
@@ -432,3 +437,11 @@ CASES += [
     proved(": as viewer", PROOF, 403, who="viewer", by="python"),
     proved(": foreign project", PROOF, 404, path=foreign(PROVE), by="python"),
 ]
+
+# Rust words these refusals itself, in the words of Python.
+BY_RUST = {
+    "switch from outside", "check from outside", "review from outside", "confirm from outside",
+    "remove from outside", "new profile from outside", "verification: foreign project",
+}  # fmt: skip
+CASES = [replace(case, by="rust") if case.name in BY_RUST else case for case in CASES]
+
