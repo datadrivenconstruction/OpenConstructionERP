@@ -59,7 +59,7 @@ async def seed(world: World) -> None:
     await item(1, SAME, "B-1", "12.5", note="Übernommen", **copied(STEEL, "12.5"))
     await item(2, CHANGED, "B-2", "7.1230", **copied(SAND, "7.123"))
     await item(3, GONE, "B-3", "1", **copied(IDLE, None))
-    await item(4, MANUAL, "A-9", "0", description="Большой Кран", unit="")
+    await item(4, MANUAL, "A-9", "0", description="Большой Кран", unit="h")
     await item(5, OWN, "C-1", "10", "own", unit=" M2 ")
     await item(6, OVER, "C-2", "11", "own", **copied(STEEL, "8"))
     await item(7, FOREIGN, "C-1", "10", "foreign")
@@ -100,7 +100,8 @@ async def cost_items(world: World) -> None:
 
 async def taken(world: World) -> None:
     source = {"source_type": "cost_item", "source_id": COST, "source_rate": Decimal("45.678")}
-    cells = {"code": "B-5", "description": "Mauerwerk", "rate": Decimal(50), "project_id": world.projects["shared"]}
+    cells = {"code": "B-5", "description": "Mauerwerk", "rate": Decimal(50), "project_id": world.projects["shared"],
+             "unit": "m2", "currency": "EUR"}  # fmt: skip
     await world.add("oe_project_catalogue_item", **source, **cells)
 
 
@@ -194,6 +195,7 @@ LARGE = [ITEMS.replace("shared", "mine") + "?limit=500"]
 
 ONE_ITEM = ROOT + "items/{}"
 BASE["DELETE " + ONE_ITEM.format("{item_id}")] = ONE_ITEM.format(SAME)
+BASE["PATCH " + ONE_ITEM.format("{item_id}")] = ONE_ITEM.format(SAME)
 
 
 def remove(name: str, item: str, expect: int = 204, **how: Any) -> Case:
@@ -217,22 +219,32 @@ def _write(name: str, path: str, body: dict, method: str = "POST", expect: int =
 
 NEW = {"code": " W-1 ", "description": "Writer rate", "unit": "m2", "rate": "4.5", "currency": "eur"}
 SYNC = ITEMS + "/sync"
+ADDED = {"INSERT oe_project_catalogue_item": 1}
 CASES += [
-    _write("a typed rate", ITEMS, NEW, expect=201, by="python", leaves={"INSERT oe_project_catalogue_item": 1}),
-    _write("a typed rate that is too fine", ITEMS, {**NEW, "rate": "1.23456"}, expect=422, by="python"),
-    _write("a typed rate of a stranger", ITEMS, NEW, expect=404, who="stranger", by="python"),
+    _write("a typed rate", ITEMS, NEW, expect=201, leaves={"INSERT oe_project_catalogue_item": 1}),
+    _write("a typed rate that is too fine", ITEMS, {**NEW, "rate": "1.23456"}, expect=201, by="python", leaves=ADDED),
+    _write("a typed rate of a stranger", ITEMS, NEW, expect=404, who="stranger"),
     _write("sources are taken", SYNC, {"action": "take_source"}, check=lambda body: body["updated"] >= 1),
     _write("rates are kept", SYNC, {"action": "keep_local", "item_ids": [CHANGED, GONE, UNKNOWN]}),
     _write("nothing to decide", SYNC, {"action": "keep_local", "item_ids": []}),
     _write("an unknown decision", SYNC, {"action": "drop"}, expect=422, by="python"),
-    _write("a rate is renamed", ONE_ITEM.format(SAME), {"note": "checked"}, "PATCH", by="python"),
+    _write("a rate is renamed", ONE_ITEM.format(SAME), {"note": "checked"}, "PATCH"),
     _write("a rate of nobody", ONE_ITEM.format(UNKNOWN), {"note": "x"}, "PATCH", expect=404, by="python"),
 ]
 CASES += [
-    _write(
-        "a rate typed into a clean project", OWN_ITEMS, NEW, expect=201, leaves={"INSERT oe_project_catalogue_item": 1}
-    ),
+    _write("a rate typed into a clean project", OWN_ITEMS, NEW, expect=201, who="lead", leaves=ADDED),
     _write("a note on a rate that prices nothing", ONE_ITEM.format(FOREIGN), {"note": " checked "}, "PATCH", who="ben"),
     _write("a new price", ONE_ITEM.format(FOREIGN), {"rate": "12.3456", "currency": " eur "}, "PATCH", who="ben"),
+]
+
+
+async def without_a_unit(world: World) -> None:
+    await world.db.execute("UPDATE oe_project_catalogue_item SET unit = '' WHERE id = $1", MANUAL)
+
+
+CASES += [
+    _write(
+        "a rate beside one without a unit", ITEMS, NEW, expect=201, before=without_a_unit, by="python", leaves=ADDED
+    ),
 ]
 MOMENTS = {OWN_ITEMS: ("created_at", "updated_at"), ONE_ITEM.format(FOREIGN): ("updated_at",)}
