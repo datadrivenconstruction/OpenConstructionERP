@@ -168,6 +168,23 @@ async def to_change(world: World) -> None:
     await world.fill("oe_governance_document", project_id=world.projects["mine"], area_id=area, status="binding")
 
 
+PROJECTS_WITH_A_NODE = ("shared", "own", "company", "foreign", "archived")
+
+
+async def arrive(world: World) -> None:
+    """A node to close in every project. The cases of the projects count those of the shared one."""
+    for name in PROJECTS_WITH_A_NODE:
+        world.objects[f"node_id_{name}"] = await world.fill(
+            NODE, project_id=world.projects[name], code=f"N-{name}", name="Ö", level=0, sort_order=0,
+            wbs_type="cost", metadata="{}",
+        )  # fmt: skip
+
+
+async def leave(world: World) -> None:
+    nodes = [world.objects.pop(f"node_id_{name}") for name in PROJECTS_WITH_A_NODE]
+    await world.db.execute(f"DELETE FROM {NODE} WHERE id = ANY($1)", nodes)
+
+
 CASES = [
     Case("rules in the order written", LIST, check=lambda body: body["total"] == 3 and body["limit"] == 3),
     Case("rules, German", LIST, headers={"Accept-Language": "de"}),
@@ -251,7 +268,7 @@ CASES += [
         expect=201,
         leaves=MADE,
     ),
-    post("a rule twice", NEW, leaves=MADE, again=201),
+    post("a rule twice", NEW, leaves={ADD: 2, AUDIT: 2}, again=201),
     Case(
         "a rule of a binding project",
         ROOT + "{mine}/distribution-rules",
@@ -283,10 +300,10 @@ CASES += [
     patch("a rule set as it is", {"discipline_codes": ["ARC"], "format": "pdf", "purpose": None}, leaves={}),
     patch("a rule set to nothing", {}, leaves={}),
     patch("a rule changed twice", {"copies_paper": 3}, leaves={SET: 1}, again=200),
-    patch("a rule changed at once", {"active": False}, leaves={SET: 1}, together=2),
+    patch("a rule changed at once", {"active": True}, leaves={SET: 1}, together=2),
     patch(
         "a rule of a binding project changed",
-        {"active": False},
+        {"active": True},
         {SET: 1},
         ROOT + "{mine}/distribution-rules/{rid_mine}",
         who="admin",
