@@ -142,6 +142,10 @@ class TenderRecipientOutsideRadius(FindingRule):
         return _check("check_recipient_outside_radius")(payload)
 
 
+# What `front_rules.SETS` names: the classes of each set in the order they register.
+SUBCONTRACT_TERMS_RULE_CLASSES = (SubcontractLeviesReconcile, SubcontractPaymentDiscountReconciles)
+BIDDER_SEARCH_RULE_CLASSES = (TenderRecipientOutsideRadius,)
+
 SUBCONTRACT_TERMS_RULES: tuple[tuple[ValidationRule, list[str]], ...] = (
     (SubcontractLeviesReconcile(), [SUBCONTRACT_TERMS_RULE_SET]),
     (SubcontractPaymentDiscountReconciles(), [SUBCONTRACT_TERMS_RULE_SET]),
@@ -149,8 +153,10 @@ SUBCONTRACT_TERMS_RULES: tuple[tuple[ValidationRule, list[str]], ...] = (
 )
 
 __all__ = [
+    "BIDDER_SEARCH_RULE_CLASSES",
     "BIDDER_SEARCH_RULE_SET",
     "SUBCONTRACT_TERMS_RULES",
+    "SUBCONTRACT_TERMS_RULE_CLASSES",
     "SUBCONTRACT_TERMS_RULE_SET",
     "FindingRule",
     "SubcontractLeviesReconcile",
