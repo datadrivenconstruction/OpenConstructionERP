@@ -11,7 +11,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 import asyncpg
-from kit import Case, World, project_path
+from kit import Case, World, example, project_path, usual_project
 
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 PLACES = ("shared", "own", "company", "foreign", "archived")
@@ -136,31 +136,77 @@ class StandIns:
         if route["base"] or not route["project"] or not good or not (loose or named):
             return path
         if route["body"]:
-            route["example"] = json.loads(self.world.path(json.dumps(good[0].body)))
+            # Names stay names, for an id may be a new one when the module is entered again.
+            sent = re.sub(
+                r"{(me|\w+_me)}",
+                lambda match: self.world.path(match[0], good[0].who),
+                json.dumps(good[0].body, ensure_ascii=False),
+            )
+            if route.get("project_in_body"):
+                # The body says the project, so each project case puts in its own.
+                projects = [id for id in UUID.findall(sent) if id in self.world.projects.values()]
+                sent = sent.replace(projects[0], "{project_id}") if projects else sent
+            route["example"] = json.loads(sent)
         return good[0].path
+
+    def told(self, route: dict[str, Any], place: str) -> str:
+        """The body of the route for one project, with every name exchanged for an id that is there.
+
+        "{area_id}" is "{area_id_own}" in the project `own`, and that of the shared project where `own` has none yet.
+        """
+        known = self.world.people | self.world.projects | self.world.objects
+
+        def id(match: re.Match[str]) -> str:
+            name = match[1]
+            if name == "me" or name.endswith("_me"):
+                return match[0]
+            stem = name.removesuffix(f"_{place}")
+            return next((known[one] for one in (name, f"{stem}_shared", stem) if one in known), match[0])
+
+        return re.sub(r"{(\w+)}", id, json.dumps(example(route, f"{{{place}}}"), ensure_ascii=False))
+
+    def placed(self, route: dict[str, Any]) -> None:
+        """The body of the cases that ask nothing about projects, with the ids of this moment."""
+        if route.get("example") is not None:
+            route["example"] = json.loads(self.told(route, usual_project(route).strip("{}")))
 
     async def cases(self, route: dict[str, Any], path: str, cases: list[Case]) -> list[Case]:
         """The cases, with the project cases of this route on records that are there."""
         world = self.world
         known = world.people | world.projects | world.objects
-        body = route.get("example")
-        source, sent = world.path(path), None if body is None else world.path(json.dumps(body))
-        lacking = any(name not in known for name in re.findall(r"{(\w+)}", project_path(route, "{own}")))
-        named = sent and [id for id in UUID.findall(sent) if await self.find(id)]
-        if not route["project"] or not (lacking or named or "?" in path) or not UUID.search(source):
+        source, sent = world.path(path), self.told(route, "shared")
+        used = project_path(route, "{own}") + json.dumps(example(route, "{own}"))
+        lacking = any(name not in known for name in re.findall(r"{(\w+)}", used))
+        named = [id for id in UUID.findall(sent) if await self.find(id)]
+        if not route["project"] or not (lacking or named or "?" in path) or not UUID.search(source + sent):
             return cases
         here = re.fullmatch(re.sub(r"\\{(\w+)\\}", r"(?P<\1>[^/]+)", re.escape(route["path"])), source.split("?")[0])
-        start = here["project_id"] if here and "project_id" in here.groupdict() else world.projects["shared"]
+        start = next((id for id in UUID.findall(source) if id in world.projects.values()), world.projects["shared"])
+        if here and "project_id" in here.groupdict():
+            start = here["project_id"]
+
+        def asked(path: str, body: Any) -> tuple[str, str]:
+            return path, json.dumps(body, sort_keys=True)
+
+        async def put(place: str, target: str) -> tuple[str, Any]:
+            at = (await self.moved(source, target)).replace(start, target)
+            body = (await self.moved(self.told(route, place), target)).replace(world.projects["shared"], target)
+            return at, json.loads(body.replace(start, target))
+
         placed = {}
         for place in PLACES:
-            target = world.projects[place]
-            at = (await self.moved(source, target)).replace(start, target)
-            asked = None if sent is None else json.loads((await self.moved(sent, target)).replace(start, target))
-            placed[project_path(route, f"{{{place}}}")] = (at, asked)
+            key = asked(project_path(route, f"{{{place}}}"), example(route, f"{{{place}}}"))
+            placed[key] = await put(place, world.projects[place])
+        # The cases that ask nothing about projects send the same body, on the path every case of the route has.
+        usual = usual_project(route).strip("{}")
+        general = asked(path, example(route, f"{{{usual}}}"))
+        if general not in placed:
+            # Where the body says the project, the rows it names go with it. Otherwise the path has settled it.
+            own = json.loads(self.told(route, usual))
+            placed[general] = await put(usual, world.projects[usual]) if route.get("project_in_body") else (path, own)
+        # A case about the body itself, such as one that is no JSON, keeps its own.
         return [
-            replace(case, path=placed[case.path][0], body=placed[case.path][1] if case.body is not None else None)
-            if case.path in placed
-            else case
+            replace(case, path=found[0], body=found[1]) if (found := placed.get(asked(case.path, case.body))) else case
             for case in cases
         ]
 

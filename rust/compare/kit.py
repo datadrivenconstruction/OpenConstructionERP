@@ -422,7 +422,7 @@ def for_route(route: dict[str, Any], cases: list[Case]) -> list[Case]:
     def fit(case: Case) -> Case:
         if case.method != "GET":
             return case
-        body = example(route, "{shared}") if case.body is None else case.body
+        body = example(route, usual_project(route)) if case.body is None else case.body
         expect = (route.get("always") or SUCCESS) if case.expect == 200 else case.expect
         how = {} if case.before else {"before": route.get("before"), "borrowed": True}
         return replace(case, method=route["method"], body=body, expect=expect, **how)
@@ -463,7 +463,13 @@ def example(route: dict[str, Any], project: str) -> Any:
     body = route.get("example")
     if body is None or not (route.get("project_in_body") or route.get("record")):
         return body
-    return json.loads(for_project(json.dumps(body), project))
+    text = re.sub(r"{(\w+)_shared}", r"{\1}", json.dumps(body).replace("{shared}", "{project_id}"))
+    return json.loads(for_project(text, project))
+
+
+def usual_project(route: dict[str, Any]) -> str:
+    """The project of the cases that ask nothing about projects: one that ann may open."""
+    return "{mine}" if route["project"] == "owner" else "{shared}"
 
 
 def _stated(rule_set: str, shipped: bool) -> Callable[[World], Awaitable[None]]:
@@ -555,7 +561,7 @@ def owner_cases(route: dict[str, Any]) -> list[Case]:
     """The same for a route that only the owner and an administrator may read."""
 
     def case(name: str, who: str | None, project: str, expect: int, **how: Any) -> Case:
-        return Case(name, project_path(route, project), who=who, expect=expect, **how)
+        return Case(name, project_path(route, project), who=who, expect=expect, body=example(route, project), **how)
 
     answer, by = 404, "python"
     if isinstance(route.get("missing"), int):
@@ -586,7 +592,7 @@ def project_path(route: dict[str, Any], project: str | None = None) -> str:
     An `{area_id}` in it becomes `{area_id_shared}`, see World.objects. A route with the project in its
     body has it only there.
     """
-    project = project or ("{mine}" if route["project"] == "owner" else "{shared}")
+    project = project or usual_project(route)
     path, record = route["path"], route.get("record")
     if isinstance(record, str):
         # Routes of one module call their ids alike; the case file gives the whole path or names the records.

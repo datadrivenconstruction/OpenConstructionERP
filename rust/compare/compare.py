@@ -877,6 +877,7 @@ async def matrix_check(
         )
         path = paths[key_of(route)]
         await run.enter(route["module"])
+        StandIns(run.world, (), {}).placed(route)
         who = holder(permission)
         before = exported(permission)
         await edit(permission, "manager")
@@ -1309,6 +1310,8 @@ async def compare(args: argparse.Namespace) -> int:
                 for route in halves.get(piece, mine):
                     copies = StandIns(world, tuple(file.TABLES), references)
                     path = await copies.settle(route, paths[key_of(route)], good_cases(route, file.CASES))
+                    # The matrix cases send the body that goes with this path.
+                    paths[key_of(route)] = path
                     general = general_cases(route, path, permissions)
                     try:
                         general = await copies.cases(route, path, general)
@@ -1516,6 +1519,22 @@ def general_cases(route: dict[str, Any], path: str, permissions: set[str | None]
         who = holder(route["permission"])
         cases = [replace(c, who=who) if c.who == "ann" and "session" not in c.name else c for c in cases]
     roles += project_cases(route) if route["project"] else []
+    if route["permission"] and not route["anonymous"]:
+        # A session stays with its owner, who is refused like everybody else without the permission.
+        cases = [
+            replace(c, expect=403)
+            if c.who in PEOPLE
+            and c.by == "rust"
+            and c.expect == 0
+            and not c.claims.get("role")
+            and not allowed(c.who, route["permission"])
+            else c
+            for c in cases
+        ]
+    if path.startswith("/api/v2/"):
+        # Python switches modules off for the addresses under /api/v1/ only.
+        switched = {"module switched off": 0, "refresh token, module switched off": 401}
+        cases = [replace(c, by="rust", expect=switched[c.name]) if c.name in switched else c for c in cases]
     reader = route["reader"]
     if reader and route["permission"] and not route["anonymous"] and not allowed("viewer", route["permission"]):
         # Without the permission nobody gets as far as the reader.
