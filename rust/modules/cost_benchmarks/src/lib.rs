@@ -1,5 +1,6 @@
-//! Cost benchmarks: the records a user keeps, adding one and deleting one.
+//! Cost benchmarks: the records a user keeps, adding one, deleting one and comparing an estimate with them.
 
+mod compare;
 mod write;
 
 use std::sync::LazyLock;
@@ -32,6 +33,7 @@ pub fn module() -> Module {
             State::On,
             reference,
         )
+        .write_body("compare", Method::POST, "/api/v1/cost-benchmarks/compare/", own, State::On, compare::compare)
         .write_body("create_record", Method::POST, path, changes, State::On, write::create)
         .write(
             "delete_record",
