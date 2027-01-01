@@ -199,15 +199,7 @@ async fn notify(
         words: words.clone(),
         link: Some(format!("/projects/{project}/permits")),
     };
-    let sent = notice::tell(db, user, notice).await?;
-    // `tell` leaves the metadata empty; this module keeps the words there too.
-    let message = sent.data.get("notification_id").and_then(Value::as_str).unwrap_or_default();
-    sqlx::query("UPDATE oe_notifications_notification SET metadata = $1::text::json WHERE id = $2")
-        .bind(Value::Object(words.clone()).to_string())
-        .bind(message)
-        .execute(db)
-        .await?;
-    Ok(Some(sent))
+    Ok(Some(notice::tell_with(db, user, notice, words).await?))
 }
 
 fn row(entity_type: &'static str, id: &str, action: &'static str, metadata: Value) -> Activity {
