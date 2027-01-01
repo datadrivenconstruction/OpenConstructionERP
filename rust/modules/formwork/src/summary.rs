@@ -9,7 +9,7 @@ use oe_core::{
 };
 use serde::Serialize;
 
-fn number(text: &str) -> Result<Num, Stop> {
+pub(crate) fn number(text: &str) -> Result<Num, Stop> {
     Num::read(text)?.ok_or(Stop::Forward("an amount that is no number"))
 }
 
@@ -49,10 +49,10 @@ pub async fn usage(ctx: Ctx, _: Principal) -> Outcome {
 }
 
 #[derive(Serialize)]
-struct Conflict {
-    from_pour_no: i32,
-    to_pour_no: i32,
-    gap_days: i32,
+pub(crate) struct Conflict {
+    pub(crate) from_pour_no: i32,
+    pub(crate) to_pour_no: i32,
+    pub(crate) gap_days: i32,
     required_days: i32,
 }
 
@@ -74,17 +74,20 @@ struct Cycle {
     in_sync: bool,
 }
 
-pub async fn cycle(ctx: Ctx, user: Principal) -> Outcome {
-    let id = crate::records::open(&ctx, &user).await?;
-    let (assignment_id, reuse_count, area, reuses_max, strip_time_days): (Id, i32, String, i32, i32) = sqlx::query_as(
-        "SELECT a.id, a.reuse_count, a.area_m2::text, s.reuses_max, s.strip_time_days \
-             FROM oe_formwork_assignment a JOIN oe_formwork_system s ON s.id = a.formwork_system_id \
-             WHERE a.id::text = $1",
-    )
-    .bind(id)
-    .fetch_one(&ctx.pool)
-    .await
-    .map_err(failed)?;
+/// What the pours of an assignment say about its panels, `derive_cycle`.
+pub(crate) struct Turn {
+    /// The number, the day and the area of each pour.
+    pub(crate) lines: Vec<(i32, Option<i32>, String)>,
+    total: Num,
+    peak: Num,
+    ratio: Num,
+    pub(crate) derived: i64,
+    min_gap_days: Option<i32>,
+    pub(crate) conflicts: Vec<Conflict>,
+    pub(crate) dated: usize,
+}
+
+pub(crate) async fn turn(ctx: &Ctx, id: &str, strip_time_days: i32) -> Result<Turn, Stop> {
     // The day is counted from a fixed one, which is all a gap needs.
     let lines: Vec<(i32, Option<i32>, String)> = sqlx::query_as(
         "SELECT pour_no, pour_date - DATE '2000-01-01', area_m2::text FROM oe_formwork_schedule_line \
@@ -133,27 +136,41 @@ pub async fn cycle(ctx: Ctx, user: Principal) -> Outcome {
             });
         }
     }
+    Ok(Turn { total, peak, ratio, derived, min_gap_days, conflicts, dated: dated.len(), lines })
+}
 
+pub async fn cycle(ctx: Ctx, user: Principal) -> Outcome {
+    let id = crate::records::open(&ctx, &user).await?;
+    let (assignment_id, reuse_count, area, reuses_max, strip_time_days): (Id, i32, String, i32, i32) = sqlx::query_as(
+        "SELECT a.id, a.reuse_count, a.area_m2::text, s.reuses_max, s.strip_time_days \
+             FROM oe_formwork_assignment a JOIN oe_formwork_system s ON s.id = a.formwork_system_id \
+             WHERE a.id::text = $1",
+    )
+    .bind(id)
+    .fetch_one(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    let turned = turn(&ctx, id, strip_time_days).await?;
     let area = number(&area)?;
-    let total = cents(total)?;
-    let in_sync = !lines.is_empty()
-        && derived > 0
-        && i64::from(reuse_count) == derived
+    let total = cents(turned.total)?;
+    let in_sync = !turned.lines.is_empty()
+        && turned.derived > 0
+        && i64::from(reuse_count) == turned.derived
         && area.compare(total)? == Ordering::Equal;
     Reply::json(&Cycle {
         assignment_id,
-        pour_count: lines.len(),
+        pour_count: turned.lines.len(),
         total_pour_area_m2: total,
-        peak_pour_area_m2: cents(peak)?,
-        reuse_ratio: cents(ratio)?,
-        derived_reuse_count: derived,
+        peak_pour_area_m2: cents(turned.peak)?,
+        reuse_ratio: cents(turned.ratio)?,
+        derived_reuse_count: turned.derived,
         current_reuse_count: reuse_count,
         current_area_m2: cents(area)?,
         reuses_max,
         strip_time_days,
-        min_gap_days,
-        conflicts,
-        dated_pour_count: dated.len(),
+        min_gap_days: turned.min_gap_days,
+        conflicts: turned.conflicts,
+        dated_pour_count: turned.dated,
         in_sync,
     })
 }
