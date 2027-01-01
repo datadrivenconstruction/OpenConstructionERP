@@ -210,7 +210,7 @@ dependencies = [
     "laspy>=2.5.0,<3",
     "lazrs>=0.6.0,<0.9",
     "duckdb>=1.2.0,<2",
-    "rapidfuzz>=3.0.0,<4",
+    "rapidfuzz>=3.0.0,<5",
     # Imported at module load by the smart_views (signed share links) and eac
     # (safe expression evaluation) modules, so they must be base dependencies;
     # a clean install otherwise cannot import those modules.
