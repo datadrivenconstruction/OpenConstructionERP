@@ -327,10 +327,14 @@ def refused(path: str) -> list[Case]:
 F = "?project_id={foreign}"
 CONSENT_QUERY = "&resource_id=" + WORKER
 QUERY = {
+    # Two sheets of the company are of one day, and Python gives those no order.
+    f"GET {SHEETS}": f"&date_to={MAY + timedelta(days=31)}",
     f"GET {CONSENTS}": CONSENT_QUERY,
     f"GET {ROOT}clock/validation/": "&date=2026-05-06",
     f"GET {SHEETS}working-time/": "&date_from=2026-05-01&date_to=2026-06-30",
 }
+#: The path of the working-time record looks like one of a timesheet.
+BASE = {f"GET {SHEETS}{{timesheet_id}}/": f"{SHEETS}{FULL}/"}
 #: Python first saves the defaults and then what was sent.
 IN_STEPS = {f"PUT {CLOCK_SETTINGS}"}
 EMPTY = [
@@ -513,7 +517,9 @@ async def arrive(world: World) -> None:
         config = {"columns": [], "delimiter": ";", "decimal": ",", "date_format": "DD.MM.YYYY", "encoding": "utf-8"}
         await world.add(PROFILE, id=made(950 + number), name=name, is_sample=True, config=json.dumps(config))
     name_it(world, "w_profile", made(950))
-    name_it(world, "w_variation", await world.fill("oe_variations_order", project_id=APART, code="W-1", status="issued"))
+    name_it(
+        world, "w_variation", await world.fill("oe_variations_order", project_id=APART, code="W-1", status="issued")
+    )
 
 
 async def leave(world: World) -> None:
@@ -913,7 +919,9 @@ CASES += [
     draft("change a day: nothing sent", "PATCH", DRAFT, 200, body={}),
     draft("change a day: the same note", "PATCH", DRAFT, 200, CHANGED, body={"note": None}),
     draft("change a locked day", "PATCH", DRAFT, 409, body={"note": "x"}, before=locked, by="python"),
-    draft("change an approved day", "PATCH", SHEETS + FULL + "/", 400, before=unlocked, body={"note": "x"}, by="python"),
+    draft(
+        "change an approved day", "PATCH", SHEETS + FULL + "/", 400, before=unlocked, body={"note": "x"}, by="python"
+    ),
     draft("change an unknown day", "PATCH", SHEETS + UNKNOWN + "/", 404, body={"note": "x"}),
     draft("change a day from outside", "PATCH", DRAFT, 404, body={"note": "x"}, who="stranger"),
     draft("remove a day", "DELETE", DRAFT, 204, {f"DELETE {SHEET}": 1, f"DELETE {LINE}": 1}, who="manager"),
