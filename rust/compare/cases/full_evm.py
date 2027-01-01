@@ -3,7 +3,7 @@
 from datetime import UTC, date, datetime
 from typing import Any
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 GLOSSARY = "/api/v1/full-evm/glossary/"
 ROOT = "/api/v1/full-evm/"
@@ -86,6 +86,17 @@ def alerts(action: str, body: object) -> list[Case]:
         write("POST", f"{action}, no sign-in", one, 401, body, who=None),
     ]
 
+
+# Only the owner of the project and an administrator may: the routes ask for no team.
+READERS = dict.fromkeys(
+    (
+        "POST " + ROOT + "forecasts/{forecast_id}/acknowledge/",
+        "POST " + ROOT + "forecasts/{forecast_id}/snooze/",
+        "DELETE " + ROOT + "measures/{measure_id}/",
+        "DELETE " + ROOT + "baselines/{baseline_id}/",
+    ),
+    Reader(("ben",), refused=404),
+)
 
 EMPTY: list[Case] = []
 
