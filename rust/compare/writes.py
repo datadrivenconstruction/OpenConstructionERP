@@ -59,26 +59,44 @@ END $$;
 """
 
 
+#: What ends a run of plain characters in such a text.
+SPECIAL = re.compile(r'["\\,]')
+
+
 def fields(text: str) -> list[str | None]:
     """The values of a row in the text form of PostgreSQL, where an empty field is a NULL."""
     found: list[str | None] = []
-    value: str | None = None
-    quoted, at = False, 1
-    while at < len(text) - 1:
+    # In pieces: a row can hold a document of several megabytes.
+    value: list[str] | None = None
+    quoted, at, end = False, 1, len(text) - 1
+    while at < end:
+        special = SPECIAL.search(text, at, end)
+        stop = special.start() if special else end
+        if stop > at:
+            value = value or []
+            value.append(text[at:stop])
+            at = stop
+            continue
         char = text[at]
-        if char == '"' and quoted and text[at + 1] == '"':
-            value, at = (value or "") + '"', at + 1
-        elif char == '"':
-            value, quoted = value or "", not quoted
-        elif char == "\\":
-            value, at = (value or "") + text[at + 1], at + 1
-        elif char == "," and not quoted:
-            found.append(value)
+        if char == "," and not quoted:
+            found.append(None if value is None else "".join(value))
             value = None
+            at += 1
+            continue
+        value = [] if value is None else value
+        if char == '"' and quoted and text[at + 1] == '"':
+            value.append('"')
+            at += 1
+        elif char == '"':
+            quoted = not quoted
+        elif char == "\\":
+            value.append(text[at + 1])
+            at += 1
         else:
-            value = (value or "") + char
+            value.append(char)
         at += 1
-    return [*found, value]
+    found.append(None if value is None else "".join(value))
+    return found
 
 
 @dataclass(frozen=True)
