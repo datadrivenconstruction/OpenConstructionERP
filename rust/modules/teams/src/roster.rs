@@ -9,7 +9,7 @@ use sqlx::FromRow;
 
 use crate::unmasked;
 
-const TRADES: [(&str, &str); 23] = [
+pub(crate) const TRADES: [(&str, &str); 23] = [
     ("earthworks", "Earthworks"),
     ("demolition", "Demolition"),
     ("concrete", "Concrete"),
@@ -36,7 +36,7 @@ const TRADES: [(&str, &str); 23] = [
 ];
 
 /// In the order the roster reads: people in charge first.
-const ROLES: [(&str, &str); 22] = [
+pub(crate) const ROLES: [(&str, &str); 22] = [
     ("project_manager", "Project manager"),
     ("site_manager", "Site manager"),
     ("superintendent", "Superintendent"),
@@ -131,8 +131,8 @@ fn certifications(stored: Option<&str>, today: &str) -> Result<Vec<Certification
 }
 
 #[derive(FromRow)]
-struct Line {
-    id: String,
+pub(crate) struct Line {
+    pub(crate) id: String,
     team_id: Option<String>,
     user_id: Option<String>,
     contact_id: Option<String>,
@@ -162,7 +162,7 @@ struct Line {
 }
 
 /// Every line of the roster, in the database's order of names.
-const LINES: &str = "SELECT m.id::text, m.team_id::text, m.user_id::text, m.contact_id::text, m.resource_id::text, \
+pub(crate) const LINES: &str = "SELECT m.id::text, m.team_id::text, m.user_id::text, m.contact_id::text, m.resource_id::text, \
     m.display_name, m.company_name, m.trade, m.site_role, m.email, m.phone, m.starts_on::text, m.ends_on::text, \
     m.allocation_percent, m.certifications::text, m.notes, m.is_active, t.name AS team_name, u.full_name, \
     u.email AS user_email, u.is_active AS user_active, c.first_name, c.last_name, c.company_name AS firm, \
@@ -178,7 +178,7 @@ const LINES: &str = "SELECT m.id::text, m.team_id::text, m.user_id::text, m.cont
     WHERE m.project_id = $1 AND ($2 OR m.is_active) ORDER BY m.display_name";
 
 #[derive(Serialize)]
-struct Member {
+pub(crate) struct Member {
     id: String,
     project_id: String,
     team_id: Option<String>,
@@ -208,13 +208,13 @@ struct Member {
 }
 
 /// A contact's name, or the firm's where the contact is a company.
-fn person(first: Option<&str>, last: Option<&str>, firm: Option<&str>) -> String {
+pub(crate) fn person(first: Option<&str>, last: Option<&str>, firm: Option<&str>) -> String {
     let parts: Vec<&str> = [first, last].into_iter().flatten().filter(|part| !part.is_empty()).collect();
     let name = py_strip(&parts.join(" ")).to_owned();
     if name.is_empty() { py_strip(firm.unwrap_or_default()).to_owned() } else { name }
 }
 
-fn member(line: Line, project: &str) -> Result<Member, Stop> {
+pub(crate) fn member(line: Line, project: &str) -> Result<Member, Stop> {
     let mut name = line.display_name;
     if name.is_empty()
         && let Some(email) = &line.user_email

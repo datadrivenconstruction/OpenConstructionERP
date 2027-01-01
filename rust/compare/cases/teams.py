@@ -5,7 +5,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import shipped
-from kit import Case, World
+from kit import Case, Reader, World
 
 TABLES = ["oe_teams_visibility"]
 API = "/api/v1/teams/"
@@ -105,6 +105,17 @@ async def arrive(world: World) -> None:
         company_name="Ost Bau",
         primary_email="ost@example.com",
     )
+    # Not on the roster yet.
+    await world.fill(
+        "oe_contacts_contact",
+        id=ID.format(952),
+        contact_type="client",
+        first_name="Ada",
+        last_name=" B ",
+        company_name="Firm",
+        primary_email="ada@example.com",
+        primary_phone="+49 1",
+    )
     ticket = {
         "kind": "Crane",
         "number": "7",
@@ -142,9 +153,7 @@ async def arrive(world: World) -> None:
         },
     ]
     for at, line in enumerate(lines):
-        await world.fill(
-            "oe_teams_roster_member", id=ID.format(960 + at), project_id=APART, **line
-        )
+        await world.fill("oe_teams_roster_member", id=ID.format(960 + at), project_id=APART, **line)
 
 
 async def leave(world: World) -> None:
@@ -200,15 +209,11 @@ CASES = [
     Case("members of a foreign team", team(THEIRS, "members"), expect=404),
     Case("members of no team", team(UNKNOWN, "members"), expect=404),
     Case("members stranger", team(SITE, "members"), who="stranger", expect=404),
-    Case(
-        "records of a team", team(SITE, "visibility"), check=lambda body: len(body) == 2
-    ),
+    Case("records of a team", team(SITE, "visibility"), check=lambda body: len(body) == 2),
     Case("records of a team slash", team(OLD, "visibility/")),
     Case("records of a foreign team", team(THEIRS, "visibility"), expect=404),
     Case("teams by query", BY_QUERY, check=lambda body: len(body) == 2),
-    Case(
-        "teams by query bare", "/api/v1/teams?project_id={shared}&include_inactive=true"
-    ),
+    Case("teams by query bare", "/api/v1/teams?project_id={shared}&include_inactive=true"),
     Case("teams", of(""), check=lambda body: len(body) == 2),
     Case("teams slash", of("/")),
     Case(
@@ -248,9 +253,168 @@ CASES += shipped.cases(
     "/api/v1/teams/entity-types/",
     "/api/v1/teams/entity-types",
 )
-EMPTY = [
-    Case(
-        "no teams of a new project", BY_QUERY, check=lambda body: isinstance(body, list)
-    )
-]
+EMPTY = [Case("no teams of a new project", BY_QUERY, check=lambda body: isinstance(body, list))]
 LARGE = [API + "project/{mine}"]
+
+
+# -- writes ------------------------------------------------------------------------------------------
+
+ONE = API + "{team_id}"
+MEMBERS = ONE + "/members"
+MEMBER = MEMBERS + "/{member_user_id}"
+KEPT = ONE + "/visibility"
+KEPT_ONE = KEPT + "/{entity_type}/{entity_id}"
+STATE = API + "project/{project_id}/visibility/{entity_type}/{entity_id}"
+ENTER = API + "project/{project_id}/roster"
+_RECORD = "/visibility/interface/record-1"
+
+#: The path of the general cases and the body, by the address without a slash at its end.
+_WRITES: dict[str, tuple[str | None, Any]] = {
+    "POST " + API[:-1]: (None, {"project_id": "{project_id}", "name": "Crew"}),
+    "PATCH " + ONE: (API + SITE, {"name": "after"}),
+    "DELETE " + ONE: (API + SITE, None),
+    "POST " + MEMBERS: (team(SITE, "members"), {"user_id": "{viewer}"}),
+    "PATCH " + MEMBER: (team(SITE, "members/{ben}"), {"role": "viewer"}),
+    "DELETE " + MEMBER: (team(SITE, "members/{ben}"), None),
+    "POST " + KEPT: (team(SITE, "visibility"), {"entity_type": "boq", "entity_id": "b-9"}),
+    "DELETE " + KEPT_ONE: (API + SITE + _RECORD, None),
+    "PUT " + STATE: (None, {"team_ids": []}),
+    "POST " + ENTER: (None, {"members": [{"display_name": "Nina"}]}),
+}
+#: The project {shared} is ben's. Lead owns {own} and {archived}.
+_OWNERS = Reader(("ben", "lead"), by="rust")
+BASE: dict[str, str] = {}
+BODY: dict[str, Any] = {}
+READERS: dict[str, Reader] = {}
+for _route, (_base, _body) in _WRITES.items():
+    for _end in ("", "/"):
+        if _base is not None:
+            BASE[_route + _end] = _base + _end
+        if _body is not None:
+            BODY[_route + _end] = _body
+        if not _route.endswith("/roster"):
+            READERS[_route + _end] = _OWNERS
+
+
+# leaves=None: what the subscribers of the events write is Python's.
+def write(name: str, method: str, path: str, body: Any = None, expect: int = 200, who: str = "ben", **how: Any) -> Case:
+    if expect >= 400:
+        how.setdefault("leaves", {})
+    return Case(name, path, method=method, body=body, expect=expect, who=who, **how)
+
+
+_NEW = {"project_id": "{shared}", "name": " Trupp \u00dc "}
+_EVERY = {
+    **_NEW, "name_translations": {"zz": "a", "de": "b"}, "description": " d ", "kind": "client", "sort_order": 7,
+    "is_default": True, "metadata": {"z": 1, "a": 2, "description": "old"},
+}  # fmt: skip
+_CHANGES = {
+    "name": " New ", "name_translations": {"zz": "x", "a": "y"}, "description": "", "kind": "supplier",
+    "sort_order": 3, "is_default": True, "is_active": False,
+}  # fmt: skip
+_MEMBERS = team(SITE, "members")
+_KEPT = team(SITE, "visibility")
+_STATE = of(_RECORD)
+_ENTER = of("/roster")
+_CONTACT = ID.format(950)
+_LINE = {
+    "display_name": " Nina ", "team_id": SITE, "company_name": "Ost Bau", "trade": "concrete", "site_role": "foreman",
+    "email": "n@example.com", "phone": "1", "starts_on": "2026-01-01", "ends_on": "2099-01-01",
+    "allocation_percent": 50, "resource_id": ID.format(951), "notes": " n ",
+    "certifications": [
+        {"kind": " Crane ", "valid_until": "2020-01-31"},
+        {"kind": "First aid", "number": "7", "issued_by": "BG", "valid_until": None},
+    ],
+}  # fmt: skip
+
+
+def enter(name: str, lines: list[dict[str, Any]], expect: int = 201, who: str = "ann", **how: Any) -> Case:
+    return write(name, "POST", _ENTER, {"members": lines}, expect, who, **how)
+
+
+CASES += [
+    write("open a team", "POST", API, _NEW, 201, check=lambda body: body["restricted_record_count"] is None),
+    write("open a team, no slash", "POST", API[:-1], _NEW, 201, "admin"),
+    write("open a team with everything", "POST", API, _EVERY, 201, check=lambda body: body["description"] == "d"),
+    write("open a team without a name", "POST", API, {**_NEW, "name": "  "}, 422, by="python"),
+    write("open a team with a control character", "POST", API, {**_NEW, "name": "a\u0007"}, 422, by="python"),
+    write("open a team of no kind", "POST", API, {**_NEW, "kind": "x"}, 422, by="python"),
+    write("open a team, member", "POST", API, _NEW, 403, "ann"),
+    write("open a team, member, German", "POST", API, _NEW, 403, "ann", headers={"Accept-Language": "de"}),
+    write("open a team, stranger", "POST", API, _NEW, 404, "stranger"),
+    write("change a team", "PATCH", API + SITE, _CHANGES, check=lambda body: body["kind"] == "supplier"),
+    write("change a team, slash", "PATCH", API + OLD + "/", {"is_active": True}, who="admin"),
+    write("change the description", "PATCH", API + SITE, {"description": " new "}),
+    write("change the metadata", "PATCH", API + OLD, {"metadata": {"z": 1, "a": {"y": 1, "b": 2}}}),
+    write("empty the metadata", "PATCH", API + OLD, {"metadata": None, "name_translations": None}),
+    write("change nothing of a team", "PATCH", API + OLD, {}, leaves={}),
+    write("change a name to null", "PATCH", API + SITE, {"name": None}, 0, by="python", leaves={}),
+    write("change a team, member", "PATCH", API + SITE, {"name": "x"}, 403, "ann"),
+    write("change a team, stranger", "PATCH", API + SITE, {"name": "x"}, 404, "stranger"),
+    write("change no team", "PATCH", API + UNKNOWN, {"name": "x"}, 404),
+    write("delete a team", "DELETE", API + OLD, expect=204),
+    write("delete a team, slash", "DELETE", API + OLD + "/", expect=204, who="admin", again=404),
+    write("delete a team, member", "DELETE", API + SITE, expect=403, who="ann"),
+    write("delete a team, stranger", "DELETE", API + SITE, expect=404, who="stranger"),
+    write("delete no team", "DELETE", API + UNKNOWN, expect=404),
+    write("add a member", "POST", _MEMBERS, {"user_id": "{viewer}", "role": " estimator "}, 201),
+    write("add a member, slash", "POST", _MEMBERS + "/", {"user_id": "{stranger}"}, 201, "admin", again=409),
+    write("add a manager", "POST", _MEMBERS, {"user_id": "{lead}", "role": "project_manager"}, 201),
+    write("add a member again", "POST", _MEMBERS, {"user_id": "{ann}"}, 409),
+    write("add nobody", "POST", _MEMBERS, {"user_id": UNKNOWN}, 404),
+    write("add somebody deactivated", "POST", _MEMBERS, {"user_id": "{inactive}"}, 400),
+    write("add a member of no role", "POST", _MEMBERS, {"user_id": "{viewer}", "role": "x"}, 422, by="python"),
+    write("add a member, member", "POST", _MEMBERS, {"user_id": "{viewer}"}, 403, "ann"),
+    write("add a member, stranger", "POST", _MEMBERS, {"user_id": "{stranger}"}, 404, "stranger"),
+    write("add a member to no team", "POST", team(UNKNOWN, "members"), {"user_id": "{viewer}"}, 404),
+    write("change a role", "PATCH", _MEMBERS + "/{ann}", {"role": "owner"}),
+    write("change a role, slash", "PATCH", _MEMBERS + "/{ben}/", {"role": "viewer"}, who="admin"),
+    write("change a role to the same", "PATCH", _MEMBERS + "/{ann}", {"role": "member"}, leaves={}),
+    write("change the role of nobody", "PATCH", _MEMBERS + "/{viewer}", {"role": "lead"}, 404),
+    write("change to no role", "PATCH", _MEMBERS + "/{ann}", {"role": "x"}, 422, by="python"),
+    write("change a role, member", "PATCH", _MEMBERS + "/{ann}", {"role": "owner"}, 403, "ann"),
+    write("change a role, stranger", "PATCH", _MEMBERS + "/{ann}", {"role": "owner"}, 404, "stranger"),
+    write("remove a member", "DELETE", _MEMBERS + "/{ann}", expect=204, again=404),
+    write("remove a member, slash", "DELETE", _MEMBERS + "/{ben}/", expect=204, who="admin"),
+    write("remove nobody", "DELETE", _MEMBERS + "/{viewer}", expect=404),
+    write("remove a member, member", "DELETE", _MEMBERS + "/{ann}", expect=403, who="ann"),
+    write("remove a member, stranger", "DELETE", _MEMBERS + "/{ann}", expect=404, who="stranger"),
+    write("keep a record to a team", "POST", _KEPT, {"entity_type": "boq", "entity_id": " b-9 "}, 201, again=409),
+    write("keep a record to another team", "POST", _KEPT + "/", {"entity_type": "boq", "entity_id": "b-2"}, 201),
+    write("keep a record twice", "POST", _KEPT, {"entity_type": "interface", "entity_id": "record-1"}, 409),
+    write("keep an unknown kind", "POST", _KEPT, {"entity_type": "x", "entity_id": "1"}, 422, by="python"),
+    write("keep a record, member", "POST", _KEPT, {"entity_type": "boq", "entity_id": "b"}, 403, "ann"),
+    write("keep a record, stranger", "POST", _KEPT, {"entity_type": "boq", "entity_id": "b"}, 404, "stranger"),
+    write("let a record go", "DELETE", API + SITE + _RECORD, expect=204, again=404),
+    write("let the last team go", "DELETE", team(OLD, "visibility/boq/b-2/"), expect=204),
+    write("let an open record go", "DELETE", team(SITE, "visibility/boq/b-2"), expect=404),
+    write("let an unknown kind go", "DELETE", team(SITE, "visibility/x/b-2"), expect=422, by="python"),
+    write("let a record go, member", "DELETE", API + SITE + _RECORD, expect=403, who="ann"),
+    write("let a record go, stranger", "DELETE", API + SITE + _RECORD, expect=404, who="stranger"),
+    write("open a record", "PUT", _STATE, {"team_ids": []}, check=lambda body: body["restricted"] is False),
+    write("keep a record to one of two", "PUT", _STATE + "/", {"team_ids": [SITE, SITE]}, who="admin"),
+    write("keep a record to both", "PUT", of("/visibility/boq/b-2"), {"team_ids": [SITE, OLD]}),
+    write("keep a record to the same", "PUT", _STATE, {"team_ids": [OLD, SITE]}, leaves={}),
+    write("keep an open record open", "PUT", of("/visibility/boq/none"), {}, leaves={}),
+    write("keep a record to a foreign team", "PUT", _STATE, {"team_ids": [THEIRS]}, 404),
+    write("keep a record of no kind", "PUT", of("/visibility/x/1"), {"team_ids": []}, 422, by="python"),
+    write("set a record, member", "PUT", _STATE, {"team_ids": []}, 403, "ann"),
+    write("set a record, stranger", "PUT", _STATE, {"team_ids": []}, 404, "stranger"),
+    enter("enter somebody by name", [{"display_name": "Nina"}]),
+    enter("enter somebody with everything", [_LINE]),
+    enter("enter a user", [{"user_id": "{viewer}", "site_role": "planner"}]),
+    enter("enter a contact", [{"contact_id": ID.format(952)}]),
+    enter("enter several", [{"display_name": "B"}, {"user_id": "{ben}"}, {"display_name": "A"}]),
+    enter("enter who is there", [{"user_id": "{ben}"}, {"contact_id": _CONTACT}], leaves={}),
+    enter("enter with access", [{"user_id": "{stranger}", "grant_project_access": True}], who="ben"),
+    enter("enter with access, member", [{"user_id": "{stranger}", "grant_project_access": True}], 403),
+    enter("enter nobody of the users", [{"user_id": UNKNOWN}], 404),
+    enter("enter nobody of the contacts", [{"contact_id": UNKNOWN}], 404),
+    enter("enter into a foreign team", [{"display_name": "N", "team_id": THEIRS}], 404),
+    enter("enter without a name", [{}], 422, by="python"),
+    enter("enter with an unknown trade", [{"display_name": "N", "trade": "poet"}], 422, by="python"),
+    enter("enter with the end first", [{**_LINE, "ends_on": "2025-01-01"}], 422, by="python"),
+    enter("enter no line", [], 422, by="python"),
+    enter("enter, stranger", [{"display_name": "N"}], 404, "stranger"),
+    write("enter, slash", "POST", _ENTER + "/", {"members": [{"display_name": "N"}]}, 201, "viewer"),
+]
