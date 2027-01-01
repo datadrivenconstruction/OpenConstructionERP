@@ -231,19 +231,18 @@ async fn seed(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, 
             .collect();
         let written = sqlx::query(
             "INSERT INTO oe_finance_ledger_account (id, project_id, account_code, name, account_type, \
-             normal_balance, parent_id, statement_section, is_cash, is_active, currency_code, metadata) \
+             normal_balance, statement_section, is_cash, is_active, currency_code, metadata) \
              SELECT u.id, $1, u.code, u.name, u.kind, \
              CASE WHEN u.kind IN ('asset', 'expense') THEN 'debit' ELSE 'credit' END, \
-             u.parent, u.section, u.cash, true, '', '{}'::json \
-             FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::bool[]) \
-             AS u(id, code, name, kind, parent, section, cash) ON CONFLICT DO NOTHING",
+             u.section, u.cash, true, '', '{}'::json \
+             FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::bool[]) \
+             AS u(id, code, name, kind, section, cash) ON CONFLICT DO NOTHING",
         )
         .bind(project)
         .bind(&ids)
         .bind(CHART.iter().map(|account| account.0).collect::<Vec<_>>())
         .bind(CHART.iter().map(|account| account.1).collect::<Vec<_>>())
         .bind(CHART.iter().map(|account| account.2).collect::<Vec<_>>())
-        .bind(parents)
         .bind(CHART.iter().map(|account| account.4).collect::<Vec<_>>())
         .bind(CHART.iter().map(|account| account.5).collect::<Vec<_>>())
         .execute(change.db())
@@ -251,6 +250,15 @@ async fn seed(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, 
         if written.rows_affected() != CHART.len() as u64 {
             return Err(Stop::Forward("another request is seeding the chart"));
         }
+        // A second pass, as the platform writes the chart: whoever follows the rows sees both steps.
+        sqlx::query(
+            "UPDATE oe_finance_ledger_account a SET parent_id = u.parent, updated_at = now() \
+             FROM unnest($1::text[], $2::text[]) AS u(id, parent) WHERE a.id = u.id AND u.parent IS NOT NULL",
+        )
+        .bind(&ids)
+        .bind(parents)
+        .execute(change.db())
+        .await?;
     }
     let items: Vec<Account> = sqlx::query_as(ACCOUNTS).bind(&ids).fetch_all(change.db()).await?;
     let total = items.len();
