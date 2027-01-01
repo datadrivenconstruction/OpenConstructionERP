@@ -15,7 +15,7 @@ async def seed(world: World) -> None:
 
 GOOD = {"name": " Grenzwerte «Ü» ", "alert_mm": 5, "action_mm": 7.5, "alarm_mm": 10.125}
 FULL = {**GOOD, "reference": "DIN 4107", "rate_alert": 0.5, "rate_action": 1, "rate_alarm": 2.0005}
-BOTH = {"INSERT oe_monitoring_profile": 1, "INSERT oe_core_audit_log": 1}
+BOTH = {f"INSERT oe_{table}": 1 for table in ("monitoring_profile", "core_audit_log", "activity_log")}
 
 
 def new(name: str, sent: dict[str, Any], expect: int = 201, **how: Any) -> Case:
