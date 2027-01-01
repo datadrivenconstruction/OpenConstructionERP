@@ -189,7 +189,7 @@ EMPTY = [
 ]
 CASES = [
     Case("plans", PLANS),
-    Case("plans from the second", PLANS + "?offset=1&limit=1", check=lambda body: body["total"] == 5),
+    Case("plans from the second", PLANS + "?offset=1&limit=1", check=lambda body: body["total"] == 6),
     Case("plans of a node", PLANS + "?node_id=" + NOBODY, expect=0, by="python"),
     Case("one plan", one()),
     Case("no such plan", PLANS + NOBODY + "/", expect=404, by="python"),
@@ -485,4 +485,72 @@ BODY = {
 # A create answers its objects as they were written, not in the order jsonb keeps.
 CASES += [
     as_sent(CASES, "new plan", "metadata"),
+]
+
+
+# -- the figures of a scenario and what to fund ----------------------------------------------------
+
+ONE = API + "scenarios/{scenario_id}/"
+BASE = {
+    f"{ONE}summary/": API + "scenarios/{Basis}/summary/",
+    f"POST {ONE}autofund/": API + "scenarios/{cp_rich}/autofund/",
+}
+_old_seed = seed
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    """A plan with two baselines and an envelope that runs out, whose second project is hidden from most."""
+    await _old_seed(world)
+    plan = await world.add(
+        "oe_capital_plan", name="cp_rich", currency="chf", start_year=2018, horizon_years=3, created_at=at(1)
+    )
+    for year, amount in ((2018, "600"), (2018, "400.005"), (2019, "500")):
+        await world.add("oe_capital_plan_envelope", plan_id=plan, year=year, label=amount, amount=Decimal(amount))
+    for key in ("cp_rich", "cp_rich_two"):
+        world.objects[key] = await world.add(
+            "oe_capital_plan_scenario", plan_id=plan, name=key, is_baseline=True, notes="", created_at=at(2)
+        )
+    for number, (project, priority, score, year, years, cost, phasing, status) in enumerate((
+        (None, 2, None, 2018, 1, "300", "[]", "proposed"),
+        (None, 2, 50, 2018, 1, "350", "[]", "funded"),
+        ("mine", 1, 10, 2018, 2, "600.01", '["0.25", "0.75"]', "proposed"),
+        ("mine", 3, 10, 2018, 1, "90", '["0.5", "0.4"]', "proposed"),
+        (None, 3, None, 2017, 2, "20", "[]", "proposed"),
+        (None, 4, None, 2019, 3, "0", "[]", "proposed"),
+        (None, 1, 99, 2018, 1, "1", "[]", "deferred"),
+        ("foreign", 1, None, 2018, 1, "100", "[]", "funded"),
+        ("foreign", 1, None, 2018, 1, "200", "[]", "proposed"),
+    )):  # fmt: skip
+        await world.add(
+            "oe_capital_plan_item", scenario_id=world.objects["cp_rich"], title=f"Los {number}", priority=priority,
+            project_id=world.projects[project] if project else None, start_year=year, duration_years=years,
+            total_cost=Decimal(cost), phasing_json=phasing, status=status, score=score,
+        )  # fmt: skip
+
+
+def figures(name: str, key: str, expect: int = 200, **how: Any) -> list[Case]:
+    path = API + "scenarios/" + (key if key == NOBODY else "{" + key + "}")
+    return [
+        Case(f"figures, {name}", path + "/summary/", expect=expect, **how),
+        Case(f"advice, {name}", path + "/autofund/", method="POST", expect=expect, leaves={}, **how),
+    ]
+
+
+CASES += [
+    *figures("as owner of one project", "cp_rich"),
+    *figures("as administrator", "cp_rich", who="admin"),
+    *figures("no project at all", "cp_rich", who="stranger"),
+    *figures("the baseline", "Basis"),
+    *figures("the baseline, administrator", "Basis", who="admin"),
+    *figures("the reserve", "Reserve"),
+    *figures("without items", "Sparen"),
+    *figures("a share Python writes another way", "Ausbau", by="python"),
+    *figures("no such scenario", NOBODY, 404, by="python"),
+    Case(
+        "figures, what is hidden has one sum",
+        API + "scenarios/{cp_rich}/summary/",
+        check=lambda body: (
+            body["rows"][0]["restricted_demand"] == "300.00" and body["totals"]["beyond_horizon"] == "10.00"
+        ),
+    ),
 ]
