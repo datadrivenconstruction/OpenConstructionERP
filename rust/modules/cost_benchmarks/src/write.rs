@@ -11,7 +11,7 @@ use oe_core::{
 use serde::Serialize;
 use serde_json::Value;
 
-const SILENT: (History, Events) =
+pub const SILENT: (History, Events) =
     (History::Silent("benchmarks have no history"), Events::Silent("and publish no event"));
 
 struct Element {

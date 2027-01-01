@@ -151,8 +151,32 @@ impl Num {
     }
 
     pub fn times(self, other: Self) -> Result<Self, Stop> {
-        let digits = self.digits.checked_mul(other.digits).ok_or(TOO_LONG)?;
+        let Some(digits) = self.digits.checked_mul(other.digits) else { return self.times_long(other) };
         Self { negative: self.negative != other.negative, digits, scale: self.scale + other.scale }.fit()
+    }
+
+    /// A product of more digits than an integer holds, in halves of 14 digits as on paper.
+    fn times_long(self, other: Self) -> Result<Self, Stop> {
+        const HALF: u128 = 10u128.pow(PRECISION / 2);
+        if self.digits >= LIMIT || other.digits >= LIMIT {
+            return Err(TOO_LONG);
+        }
+        let (a, b) = (self.digits / HALF, self.digits % HALF);
+        let (c, d) = (other.digits / HALF, other.digits % HALF);
+        let middle = a * d + b * c;
+        let low = middle % HALF * HALF + b * d;
+        let (high, low) = (a * c + middle / HALF + low / LIMIT, low % LIMIT);
+        // `high` is not zero here, so all its digits and the first ones of `low` are kept.
+        let extra = high.ilog10() + 1;
+        let scale = (self.scale + other.scale).checked_sub(extra).ok_or(TOO_LONG)?;
+        let (unit, rest) = (power(extra)?, low % power(extra)?);
+        let kept = high * power(PRECISION - extra)? + low / unit;
+        let up = match rest.cmp(&(unit - rest)) {
+            Ordering::Less => false,
+            Ordering::Equal => kept % 2 == 1,
+            Ordering::Greater => true,
+        };
+        Self { negative: self.negative != other.negative, digits: kept + u128::from(up), scale }.fit()
     }
 
     pub fn plus(self, other: Self) -> Result<Self, Stop> {
@@ -357,6 +381,14 @@ mod tests {
         assert_eq!(num("0.1").minus(num("0.35")).unwrap().to_string(), "-0.25");
         let long = num("0.1234567890123456").times(num("12.34567890123456")).unwrap();
         assert_eq!(long.to_string(), "1.524157875323881726870921384");
+        for (a, b, product) in [
+            ("123456789012345.67", "1.234567890123456789012345678", "152415787532388.3565157751355"),
+            ("-3000000.103000000000", "0.3333333333333333333333333333", "-1000000.034333333333333333333"),
+            ("99999999999999.5", "1.000000000000000000000000005", "99999999999999.50000000000050"),
+        ] {
+            assert_eq!(num(a).times(num(b)).unwrap().to_string(), product, "{a} {b}");
+        }
+        assert!(num("9999999999999999999999999999").times(num("9999999999999999999999999999")).is_err());
         assert!(num("9999999999999999999999999999.6").plus(Num::ZERO).is_err());
         assert_eq!(
             num("9999999999999999999999999.9996").plus(Num::ZERO).unwrap().to_string(),
