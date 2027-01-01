@@ -299,6 +299,7 @@ pub(crate) async fn put_time_map(ctx: Ctx, user: Principal, new: NewMap, mut cha
             .await?;
     let asked = Value::Object(new.0);
     let written = dumps(&asked);
+    let mut same = false;
     let row: Filed = match held_map {
         None => sqlx::query_as(concat!(
             "INSERT INTO oe_webhook_leads_time_map (id, source_id, field_map, created_at, updated_at) ",
@@ -310,6 +311,7 @@ pub(crate) async fn put_time_map(ctx: Ctx, user: Principal, new: NewMap, mut cha
         .bind(written),
         // Python writes nothing for a map that compares equal, and so keeps its moment.
         Some(old) if serde_json::from_str::<Value>(&old).is_ok_and(|old| equal(&old, &asked)) => {
+            same = true;
             sqlx::query_as(concat!("SELECT ", filed!(), " FROM oe_webhook_leads_time_map WHERE source_id = $1"))
                 .bind(source)
         }
@@ -323,5 +325,6 @@ pub(crate) async fn put_time_map(ctx: Ctx, user: Principal, new: NewMap, mut cha
     }
     .fetch_one(change.db())
     .await?;
-    Ok(silent(change, Reply::json(&row)?))
+    let reply = Reply::json(&row)?;
+    Ok(silent(change, if same { reply } else { reply.ordered_as(&asked)? }))
 }

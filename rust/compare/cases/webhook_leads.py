@@ -172,7 +172,8 @@ WRITES = [
     delete("a mapping deleted twice", MAP, again=404, leaves=ONE_MAPPING),
     delete("a mapping deleted four times at once", MAP, 0, together=4, statuses=(204, 404), leaves=ONE_MAPPING),
     filed("a time map replaced", {"external_id": "id", "fields": {"hours": "h", "note": {"const": "Ü"}}}),
-    filed("a time map filed", RULES, path=SOURCES + "{src_mine}/time-map/", leaves={f"INSERT {FILED}": 1}),
+    # A source of ann, who is no manager: only the administrator both sees and changes it.
+    filed("a time map filed", RULES, path=SOURCES + "{src_mine}/time-map/", leaves={f"INSERT {FILED}": 1}, who="admin"),
     filed("a time map of no fields", {"external_id": "id", "fields": {}}, 422, by="python"),
     filed("a time map of an unknown field", {"external_id": "id", "fields": {"iban": "x"}}, 422, by="python"),
     filed("a time map divided by zero", {"external_id": "id", "fields": {"hours": {"path": "h", "divide": 0}}}, 422,
@@ -181,7 +182,7 @@ WRITES = [
     filed("a time map without the permission", RULES, 403, who="nobody"),
     filed("a time map four times at once", RULES, together=4),
     delete("a time map", FILE, leaves={f"DELETE {FILED}": 1}),
-    delete("a time map that is not filed", SOURCES + "{src_mine}/time-map/", 404, by="python"),
+    delete("a time map that is not filed", SOURCES + "{src_mine}/time-map/", 404, by="python", who="admin"),
     delete("a time map of a hidden source", FILE, 404, who="stranger", by="python"),
     delete("a time map without the permission", FILE, 403, who="nobody"),
     delete("a time map deleted twice", FILE, again=404, leaves={f"DELETE {FILED}": 1}),
