@@ -132,7 +132,7 @@ async def seed(world: World) -> None:
     for minute, about in ((2, note), (1, {"field": "result"})):
         await world.add(
             "oe_activity_log",
-            entity_type="inspection",
+            entity_type="quality_inspection",
             entity_id=FULL,
             action="offline_merge",
             actor_id=world.people["ann"],

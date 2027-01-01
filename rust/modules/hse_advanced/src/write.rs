@@ -281,7 +281,6 @@ async fn update_template(ctx: Ctx, _: Principal, new: Template, mut change: Chan
             update.put(column, value, "");
         }
     }
-    let hazards = new.hazards.clone().flatten();
     // A null for one of the lists is left out, as the service drops it.
     for (column, field) in [("hazards_json", new.hazards), ("required_ppe_json", new.ppe)] {
         if let Some(value) = field.flatten() {
@@ -298,7 +297,7 @@ async fn update_template(ctx: Ctx, _: Principal, new: Template, mut change: Chan
         update.put("version", value, "");
     }
     update.run(row, change.db()).await?;
-    let reply = template(&mut change, row).await?.ordered_as(&hazards)?;
+    let reply = template(&mut change, row).await?;
     done(change, reply)
 }
 

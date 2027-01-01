@@ -233,6 +233,7 @@ pub async fn update_opening(ctx: Ctx, user: Principal, new: Edits, mut change: C
     let Value::Object(old) = serde_json::to_value(&opening).map_err(unreadable)? else {
         return Err(Stop::Forward("an opening that is no record"));
     };
+    let mut written = Value::Null;
     let mut edits = new.fields;
     edits.retain(|edit| !json::equal(&old[edit.name], &edit.new.json));
     if !edits.is_empty() {
@@ -268,8 +269,9 @@ pub async fn update_opening(ctx: Ctx, user: Principal, new: Edits, mut change: C
         opening = found(id, &mut change).await?;
         opening.validation_warnings =
             warnings.iter().map(serde_json::to_value).collect::<Result<_, _>>().map_err(unreadable)?;
+        written = history[history.as_array().map_or(0, Vec::len).saturating_sub(1)].clone();
     }
-    let reply = Reply::json(&opening)?;
+    let reply = Reply::json(&opening)?.ordered_as(&written)?;
     Ok(change.done(reply, History::Silent("the request keeps its own"), Events::Silent("Python publishes none")))
 }
 

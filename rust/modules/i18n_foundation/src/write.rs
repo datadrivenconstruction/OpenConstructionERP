@@ -252,6 +252,7 @@ pub(crate) async fn create_work_calendar(
     new: NewCalendar,
     mut change: Change,
 ) -> Result<Written, Stop> {
+    let translations = new.translations.clone();
     let id = new_id();
     sqlx::query(
         "INSERT INTO oe_i18n_work_calendar (id, created_at, updated_at, country_code, name, name_translations, year, \
@@ -271,7 +272,8 @@ pub(crate) async fn create_work_calendar(
     .execute(change.db())
     .await?;
     let row: Calendar = stored(&mut change, CALENDAR, &id).await?;
-    let reply = Reply::json(&row)?.ordered_as(&new.exceptions)?.ordered_as(&new.metadata)?.created();
+    let reply =
+        Reply::json(&row)?.ordered_as(&translations)?.ordered_as(&new.exceptions)?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 

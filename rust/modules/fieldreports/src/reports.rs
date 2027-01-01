@@ -199,6 +199,7 @@ async fn create_report(ctx: Ctx, user: Principal, new: New, mut change: Change) 
     };
     let warnings = RULES.gate_quality(&ctx, ("create", GATE), &subject, None)?;
     let id = new_id();
+    let (workforce, metadata) = (Value::Array(new.workforce), Value::Object(new.metadata));
     // SQLAlchemy writes the weather nobody asked for as a JSON null, and leaves the two old logs out.
     sqlx::query(
         "INSERT INTO oe_fieldreports_report (id, created_at, updated_at, project_id, report_date, report_type, \
@@ -218,7 +219,7 @@ async fn create_report(ctx: Ctx, user: Principal, new: New, mut change: Change) 
     .bind(new.wind)
     .bind(new.precipitation)
     .bind(new.humidity)
-    .bind(dumps(&Value::Array(new.workforce)))
+    .bind(dumps(&workforce))
     .bind(array(&new.equipment))
     .bind(new.work)
     .bind(new.delays)
@@ -232,10 +233,11 @@ async fn create_report(ctx: Ctx, user: Principal, new: New, mut change: Change) 
     .bind(new.signature_by)
     .bind(new.signature)
     .bind(&user.id)
-    .bind(dumps(&Value::Object(new.metadata)))
+    .bind(dumps(&metadata))
     .execute(change.db())
     .await?;
-    let reply = Reply::json(&shown(&id, warnings, change.db()).await?)?.created();
+    let reply = Reply::json(&shown(&id, warnings, change.db()).await?)?;
+    let reply = reply.ordered_as(&workforce)?.ordered_as(&metadata)?.created();
     Ok(done(change, reply))
 }
 

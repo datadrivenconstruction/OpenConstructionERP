@@ -178,11 +178,12 @@ async fn create(ctx: Ctx, user: Principal, new: NewEntry, mut change: Change) ->
     .bind(seen.clause)
     .bind(new.notes)
     .bind(&user.id)
-    .bind(json::dumps(&Value::Object(new.metadata)))
+    .bind(json::dumps(&Value::Object(new.metadata.clone())))
     .execute(change.db())
     .await?;
     let entry = stored(&id, &mut change).await?;
-    let (reply, events) = (Reply::json(&entry)?.created(), told("correspondence.created", &entry));
+    let (reply, events) =
+        (Reply::json(&entry)?.ordered_as(&new.metadata)?.created(), told("correspondence.created", &entry));
     Ok(done(change, reply, events))
 }
 

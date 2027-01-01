@@ -351,13 +351,13 @@ pub(crate) async fn create_entry(
     .bind(&new.ordinal)
     .bind(&new.observation)
     .bind(&new.category)
-    .bind(json::dumps(&Value::Object(new.structured)))
+    .bind(json::dumps(&Value::Object(new.structured.clone())))
     .bind(&new.change_ref)
     .bind(&new.status)
     .bind(&user.id)
     .execute(change.db())
     .await?;
-    let reply = Reply::json(&entry_as_left(&mut change, &entry).await?)?.created();
+    let reply = Reply::json(&entry_as_left(&mut change, &entry).await?)?.ordered_as(&new.structured)?.created();
     Ok(done(change, reply))
 }
 

@@ -512,9 +512,8 @@ async fn update_punch(ctx: Ctx, user: Principal, new: PunchChange, mut change: C
     if let Some(target) = value_of(&new.0, "status") {
         guard("punch", &status, target, punch_moves(&status))?;
     }
-    let written = new.0.clone();
     store(&mut change, "oe_qms_punch_item", row, new.0).await?;
-    let reply = punch(&mut change, row).await?.ordered_as_sent(&written)?;
+    let reply = punch(&mut change, row).await?;
     done(change, reply)
 }
 
@@ -813,9 +812,8 @@ async fn update_inspection(
         };
         guard("inspection", &status, target, allowed)?;
     }
-    let written = new.0.clone();
     store(&mut change, "oe_qms_inspection", row, new.0).await?;
-    let reply = inspection(&mut change, row).await?.ordered_as_sent(&written)?;
+    let reply = inspection(&mut change, row).await?;
     done(change, reply)
 }
 

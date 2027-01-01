@@ -265,7 +265,7 @@ pub async fn create_line(ctx: Ctx, user: Principal, new: NewLine, mut change: Ch
     row.forecast_value = forecast_value;
     row.budget_cost = budget;
     row.committed_cost = committed;
-    let reply = Reply::json(&row.out()?)?.created();
+    let reply = Reply::json(&row.out()?)?.ordered_as(&new.metadata)?.created();
     Ok(quiet(change, reply))
 }
 

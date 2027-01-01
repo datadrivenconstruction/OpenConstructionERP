@@ -321,6 +321,7 @@ async fn create_rfi(_: Ctx, user: Principal, new: New, mut change: Change) -> Re
     let assigned = rest.assigned_to.flatten();
     let number = number(&mut change, &project, &kind).await?;
     let rfi = new_id();
+    let metadata = Value::Object(rest.metadata.unwrap_or_default());
     sqlx::query(
         "INSERT INTO oe_rfi_rfi (id, created_at, updated_at, project_id, location_id, rfi_number, request_type, \
          subject, question, raised_by, assigned_to, status, ball_in_court, cost_impact, cost_impact_value, \
@@ -352,7 +353,7 @@ async fn create_rfi(_: Ctx, user: Principal, new: New, mut change: Change) -> Re
     .bind(version)
     .bind(rest.priority.flatten())
     .bind(rest.discipline.flatten())
-    .bind(dumps(&Value::Object(rest.metadata.unwrap_or_default())))
+    .bind(dumps(&metadata))
     .execute(change.db())
     .await?;
     let row = read(&mut change, &rfi).await?;
@@ -372,7 +373,7 @@ async fn create_rfi(_: Ctx, user: Principal, new: New, mut change: Change) -> Re
         });
         events.push(event("rfi.assigned", &rfi, data));
     }
-    let reply = Reply::json(&Request::new(row, OffsetDateTime::now_utc())?)?.created();
+    let reply = Reply::json(&Request::new(row, OffsetDateTime::now_utc())?)?.ordered_as(&metadata)?.created();
     Ok(change.done(reply, History::Silent("Python writes no history for a new request"), Events::Send(events)))
 }
 

@@ -434,6 +434,11 @@ async fn clear_default(change: &mut Change, but: &str) -> Result<(), Stop> {
     Ok(())
 }
 
+/// The answer with the keys of its records in the order they were sent.
+fn as_sent(reply: Reply, columns: &Map<String, Value>) -> Result<Reply, Stop> {
+    columns.values().try_fold(reply, |reply, value| reply.ordered_as(value))
+}
+
 pub async fn create_entity(_: Ctx, _: Principal, new: NewEntity, mut change: Change) -> Result<Written, Stop> {
     // Two first companies at once would both be the default.
     sqlx::query("SELECT pg_advisory_xact_lock(hashtext('oe_legal_entities_entity'))").execute(change.db()).await?;
@@ -454,15 +459,16 @@ pub async fn create_entity(_: Ctx, _: Principal, new: NewEntity, mut change: Cha
                 registration_number, tax_id, legal_name, address, tax_ids, invoice_prefix, default_signatory, bank, \
                 logo_data_url, is_default, is_active, metadata, created_at, updated_at) \
          SELECT id, code, name, country_code, subdivision_code, functional_currency, registration_number, tax_id, \
-                legal_name, address, tax_ids, invoice_prefix, default_signatory, bank, logo_data_url, is_default, \
+                legal_name, coalesce(address, 'null'), tax_ids, invoice_prefix, default_signatory, \
+                coalesce(bank, 'null'), logo_data_url, is_default, \
                 is_active, metadata, now(), now() \
            FROM json_populate_record(NULL::oe_legal_entities_entity, $1::text::json)",
     )
-    .bind(dumps(&Value::Object(columns)))
+    .bind(dumps(&Value::Object(columns.clone())))
     .execute(change.db())
     .await?;
     let body = one(change.db(), &id).await?.ok_or(FINDING)?;
-    Ok(done(change, Reply::json(&body)?.created()))
+    Ok(done(change, as_sent(Reply::json(&body)?, &columns)?.created()))
 }
 
 pub struct ChangedEntity {
@@ -543,7 +549,9 @@ pub async fn update_entity(ctx: Ctx, _: Principal, new: ChangedEntity, mut chang
                 registration_number, tax_id, legal_name, address, tax_ids, invoice_prefix, default_signatory, bank, \
                 logo_data_url, is_default, is_active, metadata, updated_at) = \
                 (n.code, n.name, n.country_code, n.subdivision_code, n.functional_currency, n.registration_number, \
-                 n.tax_id, n.legal_name, n.address, n.tax_ids, n.invoice_prefix, n.default_signatory, n.bank, \
+                 n.tax_id, n.legal_name, coalesce(n.address, CASE WHEN e.address IS NOT NULL THEN 'null'::json END), \
+                 n.tax_ids, n.invoice_prefix, n.default_signatory, \
+                 coalesce(n.bank, CASE WHEN e.bank IS NOT NULL THEN 'null'::json END), \
                  n.logo_data_url, n.is_default, n.is_active, n.metadata, now()) \
            FROM (SELECT (json_populate_record(o, $2::text::json)).* FROM oe_legal_entities_entity o \
                   WHERE o.id = $1) n \
@@ -554,5 +562,5 @@ pub async fn update_entity(ctx: Ctx, _: Principal, new: ChangedEntity, mut chang
     .execute(change.db())
     .await?;
     let body = one(change.db(), id).await?.ok_or(FINDING)?;
-    Ok(done(change, Reply::json(&body)?))
+    Ok(done(change, as_sent(Reply::json(&body)?, &columns)?))
 }
