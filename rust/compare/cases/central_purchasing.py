@@ -167,7 +167,7 @@ CASES += [
     Case("bundle, awarded", DONE, who="manager", check=lambda b: b["split"]["rows"][0]["net"] == "22.00"),
     Case("bundle of others", HOME + OTHERS, who="manager", expect=404),
     Case("bundle, unknown", HOME + ID.format(99), who="manager", expect=404),
-    Case("bundle, bad id", HOME + "7", who="manager", expect=422, by="python"),
+    Case("bundle, bad id", HOME + "7", who="manager", expect=400, by="python"),
     write("new bundle", HOME, {"title": "Doors", "currency": "usd"}, NEW_HEAD, expect=201),
     write(
         "new bundle, every field",
@@ -305,7 +305,7 @@ CASES += [
     delete("a bundle without project", BARE, 404, by="python"),
     delete("an admin deletes any bundle", OTHERS, who="admin", leaves=GONE),
     delete("no such bundle", ID.format(9), 404, by="python"),
-    delete("a bundle id that is none", "first", 422, by="python"),
+    delete("a bundle id that is none", "first", 400, by="python"),
     delete("delete without permission", BUNDLE, 403, who="viewer"),
     delete("delete without a token", BUNDLE, 401, who=None),
     delete("a bundle deleted twice", PEERS, again=404, leaves=GONE),
