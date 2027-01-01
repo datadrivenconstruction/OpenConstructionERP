@@ -176,6 +176,7 @@ ROUTES = {
     f"DELETE {PERSON}": (ZOE, None),
 }
 BASE |= {key: path for key, (path, _) in ROUTES.items()}
+BASE["DELETE " + WEEK + "{week_id}"] = WEEK + "{certpay_draft}"
 BODY = {key: body for key, (_, body) in ROUTES.items() if body is not None}
 
 
