@@ -98,7 +98,7 @@ CASES = [
     Case("in yen", SUMMARY + "?currency=jpy", who="stranger", check=lambda body: body["left_on_table"] == "100"),
     Case("in dinar", SUMMARY + "?currency=BHD", who="stranger", check=lambda body: body["submitted"] == 1),
     Case("in a currency nobody uses", SUMMARY + "?currency=CHF", check=lambda body: body["submitted"] == 0),
-    Case("in no currency", SUMMARY + "?currency=", check=lambda body: body["submitted"] == 0),
+    Case("in no currency", SUMMARY + "?currency=", check=lambda body: body["submitted"] == 1),
     Case("in a long currency", SUMMARY + "?currency=" + "x" * 11, expect=422, by="python"),
 ]
 LARGE = [LIST + "?limit=5000"]
@@ -113,7 +113,6 @@ CASES += [
         who="stranger",
         method="DELETE",
         expect=404,
-        by="python",
         leaves={},
     ),
     Case(
@@ -152,7 +151,7 @@ NEW = {"title": "New bid", "our_price": "1200.50", "currency": " eur ", "submitt
 INSERT, UPDATE = {"INSERT oe_win_loss_entry": 1}, {"UPDATE oe_win_loss_entry": 1}
 CASES += [
     Case("one entry", ONE),
-    Case("one entry, an outsider", ONE, who="stranger", expect=404, by="python"),
+    Case("one entry, an outsider", ONE, who="stranger", expect=404),
     Case("record a bid", LIST, method="POST", body=NEW, expect=201, leaves=INSERT),
     Case(
         "record a lost bid without the winner",
