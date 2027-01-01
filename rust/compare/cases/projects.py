@@ -387,7 +387,7 @@ CASES = [
     Case(
         "milestones by day, whatever the format",
         MILESTONES,
-        check=lambda body: [row["name"][-1] for row in body] == list("17052643"),
+        check=lambda body: [row["name"][-1] for row in body] == list("17052t643"),
     ),
     Case("no milestones", ONE + "/milestones/", who="ben", check=count(0)),
     python(
@@ -520,7 +520,7 @@ CASES += [
         leaves=ONE_NODE,
     ),
     post("a node with a code on file", NODES, {**BARE, "code": "1"}, leaves=ONE_NODE),
-    post("a node twice", NODES, BARE, leaves=ONE_NODE, again=201),
+    post("a node twice", NODES, BARE, leaves={ADD_NODE: 2}, again=201),
     *refused(post, "a node under nothing", NODES, {**BARE, "parent_id": UNKNOWN}, 400),
     *refused(post, "a node under one of another project", NODES, {**BARE, "parent_id": "{wbs_id_foreign}"}, 400),
     *(
@@ -545,7 +545,7 @@ CASES += [
     patch("a node set as it is", NODE, {"name": "Rohbau"}, leaves=NODE_SET),
     patch("a node set to nothing", NODE, {}, leaves={}),
     patch("a node under its child", NODE, {"parent_id": "{wbs_child}"}, leaves=NODE_SET),
-    patch("a node changed twice", NODE, {"sort_order": 3}, leaves=NODE_SET, again=200),
+    patch("a node changed twice", NODE, {"sort_order": 3}, leaves={SET_NODE: 2}, again=200),
     patch("a node changed at once", NODE, {"sort_order": 4}, leaves=NODE_SET, together=2),
     *refused(patch, "a node as its own parent", NODE, {"parent_id": "{wbs_id_mine}"}, 400),
     *refused(patch, "a node moved under nothing", NODE, {"parent_id": UNKNOWN}, 400),
@@ -582,7 +582,7 @@ CASES += [
         post(f"a milestone on {day}", MILESTONES, {"name": "Start", "planned_date": day}, leaves=ONE_STONE)
         for day in ("31.12.2026", "12/31/2026")
     ),
-    post("a milestone twice", MILESTONES, {"name": "Start"}, leaves=ONE_STONE, again=201),
+    post("a milestone twice", MILESTONES, {"name": "Start"}, leaves={ADD_STONE: 2}, again=201),
     *(
         post(f"a milestone {name}", MILESTONES, {"name": "Start", **body}, expect, leaves, by="python")
         for name, body, expect, leaves in (
@@ -625,7 +625,7 @@ CASES += [
     ),
     patch("a milestone out of no known state", STONE, {"status": "pending"}, 400, {}, by="python", before=state("x")),
     patch("a milestone without a state", STONE, {"status": None}, 0, by="python", before=state("pending")),
-    patch("a milestone changed twice", STONE, {"status": "in_progress"}, leaves=STONE_SET, again=200),
+    patch("a milestone changed twice", STONE, {"status": "in_progress"}, leaves={SET_STONE: 2}, again=200),
     patch("a milestone changed at once", STONE, {"name": "Fest"}, leaves=STONE_SET, together=2),
     *refused(patch, "an unknown milestone", UNKNOWN_STONE, {"name": "x"}, 404),
     *refused(patch, "a milestone of another project", MILESTONES + "{milestone_id_foreign}", {"name": "x"}, 404),
@@ -661,9 +661,17 @@ AUDITED = {
 }
 # The row is as before, the audit rows are written.
 NOTED = {"INSERT oe_core_audit_log": 1, "INSERT oe_activity_log": 1}
+NOTED_TWICE = dict.fromkeys(NOTED, 2)
+AUDITED_TWICE = AUDITED | NOTED_TWICE
+DEFAULTS = having(
+    "oe_projects_match_settings", "mine", classifier="none", cost_database_id=None, auto_link_threshold=0.85,
+    auto_link_enabled=False, mode="manual", target_language="en",
+    sources_enabled=json.dumps(["bim", "pdf", "dwg", "photo"]),
+)  # fmt: skip
 CHANGED = having(
     "oe_projects_match_settings", "mine", classifier="nrm", cost_database_id="DE_BERLIN", auto_link_threshold=0.9
 )
+
 
 async def unset(world: World) -> None:
     await world.db.execute("DELETE FROM oe_projects_match_settings WHERE project_id = $1", world.projects["company"])
@@ -676,8 +684,10 @@ CASES += [
     patch("a catalogue taken away", MATCHING, {"cost_database_id": None}, leaves=AUDITED, before=CHANGED),
     patch("match settings set as they are", MATCHING, {"mode": "manual"}, leaves=NOTED),
     patch("match settings set to nothing", MATCHING, {}, leaves={}),
-    patch("match settings changed twice", MATCHING, {"mode": "auto"}, leaves=AUDITED, again=200),
-    patch("match settings changed at once", MATCHING, {"classifier": "nrm"}, leaves=AUDITED, together=2),
+    patch("match settings changed twice", MATCHING, {"mode": "auto"}, leaves=AUDITED_TWICE, again=200),
+    patch(
+        "match settings set at once to what they are", MATCHING, {"classifier": "nrm"}, leaves=NOTED_TWICE, together=2
+    ),
     *(
         patch(f"match settings {name}", MATCHING, body, expect, {} if expect == 422 else None, by="python")
         for name, body, expect in (
@@ -692,10 +702,22 @@ CASES += [
     ),
     patch("the first change of settings", NO_SETTINGS, {"mode": "auto"}, by="python", who="ben", before=unset),
     Case("match settings put back", RESET, method="POST", expect=200, leaves=AUDITED, before=CHANGED),
-    Case("default settings put back", RESET, method="POST", expect=200, leaves=NOTED),
-    Case("settings put back at once", RESET, method="POST", expect=200, leaves=AUDITED, before=CHANGED, together=2),
+    Case("default settings put back", RESET, method="POST", expect=200, leaves=NOTED, before=DEFAULTS),
+    Case(
+        "settings put back at once", RESET, method="POST", expect=200, leaves=AUDITED_TWICE, before=CHANGED, together=2
+    ),
     *(
-        Case(f"{name}: settings put back", f"{LIST}{path}/match-settings/reset", method="POST", expect=expect, leaves={})
-        for name, path, expect in (("an unknown project", UNKNOWN, 404), ("another's project", "{foreign}", 403))
+        Case(
+            f"{name}: settings put back",
+            f"{LIST}{path}/match-settings/reset",
+            method="POST",
+            expect=expect,
+            leaves={},
+            by=by,
+        )
+        for name, path, expect, by in (
+            ("an unknown project", UNKNOWN, 404, "python"),
+            ("another's project", "{foreign}", 403, "rust"),
+        )
     ),
 ]
