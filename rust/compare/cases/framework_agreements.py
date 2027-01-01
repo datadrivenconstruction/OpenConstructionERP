@@ -317,13 +317,14 @@ CASES = [
         "items",
         of(FULL, "items"),
         check=lambda body: (
-            [(row["code"], row["effective_rate"]) for row in body["items"]] == [("R2", "34.84"), ("R1", "14.11")]
+            [(row["code"], row["effective_rate"]) for row in body["items"]]
+            == [("R2", "34.84"), ("FREE", "7.32"), ("R1", "14.11")]
         ),
     ),
     Case("items of an agreement without a base month", of(SIGNED, "items")),
     Case("items at a price that is still fixed", of(CLOSED, "items")),
     Case("items priced by an index", of(OPEN, "items"), by="python"),
-    Case("periods", of(FULL, "periods"), check=lambda body: len(body["items"]) == 3),
+    Case("periods", of(FULL, "periods"), check=lambda body: len(body["items"]) == 4),
     Case("periods without a base month", of(SIGNED, "periods")),
     Case("periods at a price that is still fixed", of(CLOSED, "periods")),
     Case("periods priced by an index", of(OPEN, "periods"), by="python"),

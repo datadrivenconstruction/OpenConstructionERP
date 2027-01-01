@@ -432,13 +432,16 @@ pub async fn set_status(ctx: Ctx, user: Principal, new: Status, mut change: Chan
             update.put("signed_at", now.clone(), "");
             row.signed_at = Some(now);
         }
-        sqlx::query(
-            "UPDATE oe_contracts_contract SET original_contract_value = total_value WHERE id = $1 \
-             AND coalesce(original_contract_value, 0) = 0",
+        let first: Option<String> = sqlx::query_scalar(
+            "SELECT total_value::text FROM oe_contracts_contract WHERE id = $1 \
+             AND coalesce(original_contract_value, 0) = 0 AND original_contract_value IS DISTINCT FROM total_value",
         )
         .bind(&row.id)
-        .execute(change.db())
+        .fetch_optional(change.db())
         .await?;
+        if let Some(value) = first {
+            update.put("original_contract_value", value, "::text::numeric");
+        }
     } else {
         update.set("status", &row.status, "completed".to_owned());
         "completed".clone_into(&mut row.status);
