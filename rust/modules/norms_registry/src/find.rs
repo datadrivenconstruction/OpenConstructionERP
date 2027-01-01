@@ -32,7 +32,7 @@ const STEMMERS: [(&str, &str); 14] = [
     ("swedish", "sv"),
 ];
 
-async fn found_all(ctx: &Ctx, ids: &[String]) -> Result<HashMap<String, Found>, Stop> {
+pub(crate) async fn found_all(ctx: &Ctx, ids: &[String]) -> Result<HashMap<String, Found>, Stop> {
     let rows: Vec<Found> =
         sqlx::query_as(concat!(found!(), "AND t.id = ANY($1)")).bind(ids).fetch_all(&ctx.pool).await?;
     Ok(rows.into_iter().map(|row| (row.id.0.clone(), row)).collect())
