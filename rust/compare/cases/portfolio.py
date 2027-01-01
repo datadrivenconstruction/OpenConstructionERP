@@ -6,6 +6,7 @@ from uuid import NAMESPACE_URL, uuid5
 
 from kit import (
     Case,
+    Reader,
     World,
     as_sent,
 )
@@ -154,7 +155,7 @@ CASES = [
     Case(
         "links of a schedule",
         OF_FIRST,
-        check=lambda body: len(body) == 3 and body[2]["successor_schedule_name"] is None,
+        check=lambda body: len(body) == 6 and sum(row["successor_schedule_name"] is None for row in body) == 2,
     ),
     Case("a schedule without links", f"{LINKS}?schedule_id={LONE}", check=lambda body: body == []),
     Case("a foreign schedule", f"{LINKS}?schedule_id={FOREIGN}", who="stranger", expect=404, by="python"),
@@ -184,6 +185,11 @@ BASE |= {
     "POST " + PLACE: NODE_AT.format(NORTH) + "projects/",
     "DELETE " + LINK: LINK_AT.format(TO_SECOND),
 }
+# The nodes belong to the manager, and only an administrator may open the project that is placed.
+READERS = {
+    f"{method} {path}": Reader(("manager",), 404, by="rust") for method, path in (("PATCH", NODE), ("DELETE", NODE))
+}
+READERS["POST " + PLACE] = Reader(("lead",), 404, by="rust")
 BODY = {
     "POST " + NODES: {"name": "Neu"},
     "PATCH " + NODE: {"name": "Umbenannt"},
@@ -242,9 +248,9 @@ WRITES = [
         who="admin",
     ),
     write("DELETE", "node: of somebody else", NODE_AT.format(ROOT), 404, {}, who="stranger"),
-    write("POST", "place: moved", AT_NORTH, 204, {f"UPDATE {PLACED}": 1}, {"project_id": "{own}"}),
+    write("POST", "place: moved", AT_NORTH, 204, {f"UPDATE {PLACED}": 1}, {"project_id": "{own}"}, who="lead"),
     write("POST", "place: there already", AT_NORTH, 204, {}, {"project_id": "{foreign}"}, who="admin"),
-    write("POST", "place: new", AT_NORTH, 204, {f"INSERT {PLACED}": 1}, {"project_id": "{company}"}, who="clerk"),
+    write("POST", "place: new", AT_NORTH, 204, {f"INSERT {PLACED}": 1}, {"project_id": "{company}"}, who="lead"),
     write("POST", "place: a foreign project", AT_NORTH, 404, {}, {"project_id": "{foreign}"}),
     write("POST", "place: at no node", NODE_AT.format(UNKNOWN) + "projects/", 404, {}, {"project_id": "{own}"}),
     write("DELETE", "link: removed", LINK_AT.format(TO_SECOND), 204, {"DELETE oe_portfolio_cross_link": 1}),
