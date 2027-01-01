@@ -16,6 +16,7 @@ use sqlx::PgConnection;
 use time::{Duration, OffsetDateTime};
 
 use crate::{
+    mirror,
     packages::{self, Asked, closing_day, object},
     write::{Held, held, refused},
 };
@@ -212,6 +213,7 @@ async fn draft(change: &mut Change, package: &Held, new: Addendum) -> Result<(Va
 pub(crate) async fn create(ctx: Ctx, user: Principal, new: Addendum, mut change: Change) -> Result<Written, Stop> {
     let package = held(&ctx, &user, &mut change, ctx.id("package_id")?).await?;
     let (entry, event) = draft(&mut change, &package, new).await?;
+    mirror::refresh(change.db(), &package.id).await?;
     let history = History::Silent("Python logs an addendum when it is published");
     Ok(change.done(Reply::json(&entry)?.created(), history, Events::Send(vec![event])))
 }
@@ -247,6 +249,7 @@ pub(crate) async fn promote(ctx: Ctx, user: Principal, mut change: Change) -> Re
         .bind(entry["id"].as_str())
         .execute(change.db())
         .await?;
+    mirror::refresh(change.db(), &package.id).await?;
     let history = History::Silent("Python logs an addendum when it is published");
     Ok(change.done(Reply::json(&entry)?.created(), history, Events::Send(vec![event])))
 }
@@ -392,12 +395,14 @@ pub(crate) async fn publish(ctx: Ctx, user: Principal, mut change: Change) -> Re
     meta.insert("addenda".into(), addenda.iter().cloned().map(Value::Object).collect());
     // Python keeps the package before anybody is told, and once more with who was.
     keep(change.db(), &package.id, &meta, deadline.as_deref()).await?;
+    mirror::refresh(change.db(), &package.id).await?;
     let words = ("notification.tender_addendum_title", "notification.tender_addendum_body");
     let told = tell_owner(change.db(), owner.as_deref(), &package, words, revision.to_string()).await?;
     entry.insert("notified".into(), json!([]));
     addenda[at] = entry.clone();
     meta.insert("addenda".into(), addenda.into_iter().map(Value::Object).collect());
     keep(change.db(), &package.id, &meta, None).await?;
+    mirror::refresh(change.db(), &package.id).await?;
 
     let of = |name: &str| entry.get(name).cloned().unwrap_or(Value::Null);
     let mut sent: Vec<Event> = told.into_iter().collect();
@@ -484,6 +489,7 @@ pub(crate) async fn ask(ctx: Ctx, user: Principal, new: Question, mut change: Ch
     .bind(&new.question)
     .execute(change.db())
     .await?;
+    mirror::refresh(change.db(), &package.id).await?;
     let history = History::Rows(vec![logged(&package.id, "clarification_asked", json!({"clarification_id": id}))]);
     let data = json!({"package_id": package.id, "clarification_id": id});
     let sent = vec![event("tendering.clarification.asked", &package.id, data)];
@@ -531,6 +537,7 @@ pub(crate) async fn publish_answer(ctx: Ctx, user: Principal, mut change: Change
     .bind(&question.id)
     .execute(change.db())
     .await?;
+    mirror::refresh(change.db(), &package.id).await?;
     let details = json!({"clarification_id": question.id});
     let history = History::Rows(vec![logged(&package.id, "clarification_published", details)]);
     let data = json!({"package_id": package.id, "clarification_id": question.id});
@@ -577,6 +584,7 @@ pub(crate) async fn delete(ctx: Ctx, user: Principal, mut change: Change) -> Res
         return Err(oe_core::Refusal::new(StatusCode::CONFLICT, detail).into());
     }
     sqlx::query("DELETE FROM oe_tendering_package WHERE id = $1").bind(&package.id).execute(change.db()).await?;
+    mirror::remove(change.db(), &package.id).await?;
     let data = json!({"package_id": package.id, "project_id": package.project_id});
     let sent = vec![event("tendering.package.deleted", &package.id, data)];
     let history = History::Silent("only an empty draft can be deleted, and the event tells of it");

@@ -354,6 +354,29 @@ async def seed(world: World) -> None:
 
 T = "oe_tendering_"
 PACKAGE = PACKAGES + "{}"
+B = "oe_bid_management_"
+
+
+def copied(bids: int = 0, invitations: int = 0, questions: int = 0, times: int = 1) -> dict[str, int]:
+    """What is left by copying a tender among the bid packages for the first time and then anew.
+
+    No invitation of these tenders names its bid, so every bid also gets an invitation of its own.
+    """
+    rows = {"submission": bids, "qa": questions, "invitation": bids + invitations, "bidder": bids}
+    mapped, again = 3 * bids + invitations + questions, times - 1
+    left = {
+        f"INSERT {B}package": 1,
+        f"UPDATE {B}package": again,
+        **{f"INSERT {B}{name}": count * times for name, count in rows.items()},
+        **{f"DELETE {B}{name}": count * again for name, count in rows.items()},
+        "INSERT oe_tender_legacy_map": mapped + times,
+        "UPDATE oe_tender_legacy_map": mapped * again,
+        "DELETE oe_tender_legacy_map": again,
+    }
+    return {kind: count for kind, count in left.items() if count}
+
+
+COPY, COPIES = copied(2, 3, 2), copied(2, 3, 2, times=2)
 
 
 def write(
@@ -378,20 +401,22 @@ LINKED = {f"INSERT {T}package_document": 1}
 DETACH = DOCUMENTS + LINKS[0] + "/"
 DETACHED = {f"DELETE {T}package_document": 1}
 RECIPIENT = PACKAGE.format(W) + "/recipients/r1"
-REMOVED = {f"UPDATE {T}package": 1, f"UPDATE {T}bid_invitation": 1}
+REMOVED = {f"UPDATE {T}package": 1, f"UPDATE {T}bid_invitation": 1, **COPY}
 
 
 def invitation(package: str, number: int, tail: str) -> str:
     return PACKAGE.format(package) + f"/bid-invitations/{INVITED[number]}/{tail}/"
 
 
-REVOKED = {f"UPDATE {T}bid_invitation": 1}
+INVITATION = {f"UPDATE {T}bid_invitation": 1}
+REVOKED = {**INVITATION, **COPY}
 PARTY = invitation(W, 0, "party")
 MINE_CONTACT, ASLEEP, THEIRS = ({"contact_id": PEOPLE[i]} for i in range(3))
-UNLINKED = {f"UPDATE {T}bid_invitation": 1, "INSERT oe_contacts_party_review": 1}
+REVIEWED = {"INSERT oe_contacts_party_review": 1}
+UNLINKED = {**REVOKED, **REVIEWED}
 BID_PARTY = API + "bids/{}/party/"
 QUESTION = PACKAGE.format(W) + "/clarifications/{}/answer/"
-ANSWERED = {f"UPDATE {T}clarification": 1}
+ANSWERED = {f"UPDATE {T}clarification": 1, **COPY}
 ROUND = PACKAGES + "{}/rounds/{}/"
 DROPPED = {f"DELETE {T}negotiation_round": 1, f"UPDATE {T}award_terms": 1}
 SAID = {"answer": "  Ja, Süd.  "}
@@ -448,14 +473,25 @@ CASES += [
     ),
     *guarded("DELETE", "remove a recipient", RECIPIENT),
     write("POST", "revoke a link", invitation(W, 0, "revoke"), leaves=REVOKED),
-    write("POST", "revoke a link, a deadline with a zone", invitation(ZONED, 2, "revoke"), leaves=REVOKED),
+    write(
+        "POST",
+        "revoke a link, a deadline with a zone",
+        invitation(ZONED, 2, "revoke"),
+        leaves={**INVITATION, **copied(invitations=1)},
+    ),
     write("POST", "revoke a revoked link", invitation(W, 1, "revoke"), leaves={}),
-    write("POST", "revoke, a deadline in words", invitation(ODD, 4, "revoke"), by="python", leaves=REVOKED),
+    write(
+        "POST",
+        "revoke, a deadline in words",
+        invitation(ODD, 4, "revoke"),
+        by="python",
+        leaves={**INVITATION, **copied(invitations=1)},
+    ),
     write("POST", "revoke a link of another package", invitation(ZONED, 0, "revoke"), expect=404, by="python"),
     write("POST", "revoke, at once", invitation(W, 0, "revoke"), together=4, python_repeats=True, leaves=REVOKED),
     *guarded("POST", "revoke", invitation(W, 0, "revoke")),
     write("PUT", "link a bidder", PARTY, body=MINE_CONTACT, leaves=REVOKED),
-    write("PUT", "link a bidder, twice", PARTY, body=MINE_CONTACT, again=200, leaves=REVOKED),
+    write("PUT", "link a bidder, twice", PARTY, body=MINE_CONTACT, again=200, leaves={**INVITATION, **COPIES}),
     write("PUT", "link a bidder, at once", PARTY, body=MINE_CONTACT, together=4, leaves=REVOKED),
     write("PUT", "link any contact, administrator", PARTY, "admin", body=THEIRS, leaves=REVOKED),
     write("PUT", "link a contact of somebody else", PARTY, expect=404, body=THEIRS),
@@ -465,10 +501,22 @@ CASES += [
     write("PUT", "link in another package", invitation(ZONED, 0, "party"), expect=404, body=MINE_CONTACT, by="python"),
     *guarded("PUT", "link", PARTY, MINE_CONTACT),
     write("DELETE", "unlink a bidder", invitation(W, 3, "party"), leaves=UNLINKED),
-    write("DELETE", "unlink nobody", PARTY, leaves={}),
-    write("DELETE", "unlink, twice", invitation(W, 3, "party"), again=200, leaves=UNLINKED),
+    write("DELETE", "unlink nobody", PARTY, leaves=COPY),
+    write(
+        "DELETE",
+        "unlink, twice",
+        invitation(W, 3, "party"),
+        again=200,
+        leaves={**INVITATION, **REVIEWED, **COPIES},
+    ),
     *guarded("DELETE", "unlink", invitation(W, 3, "party")),
-    write("PUT", "link a bid", BID_PARTY.format(BIDS[0]), body=MINE_CONTACT, leaves={f"UPDATE {T}bid": 1}),
+    write(
+        "PUT",
+        "link a bid",
+        BID_PARTY.format(BIDS[0]),
+        body=MINE_CONTACT,
+        leaves={f"UPDATE {T}bid": 1, **COPY},
+    ),
     write("PUT", "link a bid, somebody else's contact", BID_PARTY.format(BIDS[0]), expect=404, body=THEIRS),
     write("PUT", "link no bid there is", BID_PARTY.format(NONE), expect=404, body=MINE_CONTACT, by="python"),
     *guarded("PUT", "link a bid", BID_PARTY.format(BIDS[0]), MINE_CONTACT),
@@ -476,9 +524,9 @@ CASES += [
         "DELETE",
         "unlink a bid",
         BID_PARTY.format(BIDS[1]),
-        leaves={f"UPDATE {T}bid": 1, "INSERT oe_contacts_party_review": 1},
+        leaves={f"UPDATE {T}bid": 1, **REVIEWED, **COPY},
     ),
-    write("DELETE", "unlink a bid without a link", BID_PARTY.format(BIDS[0]), leaves={}),
+    write("DELETE", "unlink a bid without a link", BID_PARTY.format(BIDS[0]), leaves=COPY),
     *guarded("DELETE", "unlink a bid", BID_PARTY.format(BIDS[1])),
     write("POST", "answer a question", QUESTION.format(QUESTIONS[0]), body=SAID, leaves=ANSWERED),
     write("POST", "answer, at once", QUESTION.format(QUESTIONS[0]), body=SAID, together=4, leaves=ANSWERED),
@@ -607,9 +655,13 @@ def heard(events: int) -> dict[str, int]:
 LOG = {"INSERT oe_activity_log": 1}
 TOLD = {"INSERT oe_notifications_notification": 1}
 ADDENDA = PACKAGE.format(NEW) + "/addenda/"
-DRAFTED = {f"UPDATE {T}package": 1, **heard(1)}
+DRAFTED = {f"UPDATE {T}package": 1, **heard(1), **copied()}
+#: The tender with the earlier addenda and two questions.
+AMONG_OTHERS = {**DRAFTED, **copied(questions=2)}
+#: An addendum has no row: its new id is in the metadata of the package and in what tells of it.
+NEW_ID = r'(?:(?<="id":")|(?<="id": ")|(?<="addendum_id": "))(?!6a2c)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}'
 ASK = PACKAGE.format(QUIET) + "/clarifications/"
-RAISED = {f"INSERT {T}clarification": 1, **LOG, **heard(1)}
+RAISED = {f"INSERT {T}clarification": 1, **LOG, **heard(1), **copied(questions=3)}
 CHANGED = {
     "title": " Nachtrag Süd ",
     "body": "",
@@ -625,10 +677,10 @@ def publish(number: int | str) -> str:
 
 
 CASES += [
-    write("POST", "an addendum", ADDENDA, expect=201, body={"title": "Neu"}, leaves=DRAFTED),
-    write("POST", "an addendum with all of it", ADDENDA, expect=201, body=CHANGED, leaves=DRAFTED),
+    write("POST", "an addendum", ADDENDA, expect=201, body={"title": "Neu"}, leaves=DRAFTED, random=NEW_ID),
+    write("POST", "an addendum with all of it", ADDENDA, expect=201, body=CHANGED, leaves=DRAFTED, random=NEW_ID),
     write("POST", "an addendum after others", PACKAGE.format(QUIET) + "/addenda/", expect=201, body={"title": "Neu"},
-          leaves=DRAFTED, check=lambda body: body["revision_no"] == 4),
+          leaves=AMONG_OTHERS, random=NEW_ID, check=lambda body: body["revision_no"] == 4),
     write("POST", "an addendum, no date", ADDENDA, expect=422, body={"title": "Neu", "new_deadline": "soon"}),
     write("POST", "an addendum, no title", ADDENDA, expect=422, body={"title": " "}, by="python"),
     write("POST", "an addendum, no operation", ADDENDA, expect=422, by="python",
@@ -636,9 +688,10 @@ CASES += [
     write("POST", "an addendum, no package", PACKAGE.format(NONE) + "/addenda/", expect=404, body={"title": "x"},
           by="python"),
     *guarded("POST", "an addendum", ADDENDA, {"title": "Neu"}),
-    write("POST", "publish an addendum", publish(1), leaves={f"UPDATE {T}package": 2, **LOG, **TOLD, **heard(2)}),
+    write("POST", "publish an addendum", publish(1),
+          leaves={f"UPDATE {T}package": 2, **LOG, **TOLD, **heard(2), **copied(questions=2, times=2)}),
     write("POST", "publish a new deadline and lines", publish(2),
-          leaves={f"UPDATE {T}package": 2, **LOG, **TOLD, **heard(4)},
+          leaves={f"UPDATE {T}package": 2, **LOG, **TOLD, **heard(4), **copied(questions=2, times=2)},
           check=lambda body: (body["boq_revision_no"], body["previous_deadline"]) == (1, "2026-07-31")),
     write("POST", "publish an addendum by mail", publish(3), by="python", leaves=None),
     write("POST", "publish a published addendum", publish(0), expect=409),
@@ -655,13 +708,13 @@ CASES += [
     write("POST", "ask too little", ASK, expect=422, body={"question": " a "}, by="python"),
     *guarded("POST", "ask", ASK, {"question": "Wann?"}),
     write("POST", "promote an answer", ASK + ASKED[0] + "/promote/", expect=201,
-          leaves={f"UPDATE {T}clarification": 1, **DRAFTED}),
+          leaves={f"UPDATE {T}clarification": 1, **AMONG_OTHERS}),
     write("POST", "promote, twice", ASK + ASKED[0] + "/promote/", expect=201, again=409, leaves=None),
     write("POST", "promote a question", ASK + ASKED[1] + "/promote/", expect=409),
     write("POST", "promote no question there is", ASK + NONE + "/promote/", expect=404, by="python"),
     *guarded("POST", "promote", ASK + ASKED[0] + "/promote/"),
     write("POST", "publish an answer", ASK + ASKED[0] + "/publish/",
-          leaves={f"UPDATE {T}clarification": 1, **LOG, **heard(1)}),
+          leaves={f"UPDATE {T}clarification": 1, **LOG, **heard(1), **copied(questions=2)}),
     write("POST", "publish an answer, twice", ASK + ASKED[0] + "/publish/", again=409, leaves=None),
     write("POST", "publish no answer", ASK + ASKED[1] + "/publish/", expect=409),
     write("POST", "publish an answer by mail", PACKAGE.format(BUSY) + f"/clarifications/{ASKED[2]}/publish/",
@@ -680,10 +733,10 @@ READERS = dict.fromkeys(
     (
         "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/documents/",
         "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/bid-files/",
-        "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/documents/",
         "DELETE /api/v1/bid-management/tenders/main-contract/packages/{package_id}/documents/{link_id}/",
         "DELETE /api/v1/bid-management/tenders/main-contract/packages/{package_id}/recipients/{recipient_id}",
         "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/bid-invitations/{invitation_id}/revoke/",
+        "PUT /api/v1/bid-management/tenders/main-contract/packages/{package_id}/bid-invitations/{invitation_id}/party/",
         "DELETE /api/v1/bid-management/tenders/main-contract/packages/{package_id}/bid-invitations/{invitation_id}/party/",
         "PUT /api/v1/bid-management/tenders/main-contract/bids/{bid_id}/party/",
         "DELETE /api/v1/bid-management/tenders/main-contract/bids/{bid_id}/party/",
@@ -697,4 +750,8 @@ READERS = dict.fromkeys(
         "DELETE /api/v1/bid-management/tenders/main-contract/packages/{package_id}",
     ),
     Reader(("lead",), refused=404, by="rust"),
+)
+# A viewer, who may not write, is turned away before anybody looks at the project.
+READERS["POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/documents/"] = Reader(
+    ("lead", "viewer"), refused=404, by="rust"
 )

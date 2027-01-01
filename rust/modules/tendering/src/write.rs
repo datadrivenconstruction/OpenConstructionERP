@@ -14,7 +14,10 @@ use serde_json::{Map, Value};
 use sqlx::{FromRow, PgConnection};
 use time::OffsetDateTime;
 
-use crate::packages::{self, Asked, closing_day, object, sealed_deadline};
+use crate::{
+    mirror,
+    packages::{self, Asked, closing_day, object, sealed_deadline},
+};
 
 pub(crate) fn refused(status: StatusCode, detail: &'static str) -> Stop {
     Refusal::new(status, detail).into()
@@ -191,6 +194,7 @@ pub(crate) async fn remove_recipient(ctx: Ctx, user: Principal, mut change: Chan
     .bind(wanted)
     .execute(change.db())
     .await?;
+    mirror::refresh(change.db(), &package.id).await?;
     Ok(done(change, Reply::nothing()))
 }
 
@@ -272,13 +276,17 @@ pub(crate) async fn revoke(ctx: Ctx, user: Principal, mut change: Change) -> Res
     let package = held(&ctx, &user, &mut change, ctx.id("package_id")?).await?;
     invitation_of(&mut change, &package.id, invitation).await?;
     let due = due(package.deadline.as_deref())?;
-    sqlx::query(
+    let revoked = sqlx::query(
         "UPDATE oe_tendering_bid_invitation SET revoked_at = clock_timestamp(), updated_at = clock_timestamp() \
           WHERE id = $1 AND revoked_at IS NULL",
     )
     .bind(invitation)
     .execute(change.db())
-    .await?;
+    .await?
+    .rows_affected();
+    if revoked > 0 {
+        mirror::refresh(change.db(), &package.id).await?;
+    }
     let row: Invitation =
         sqlx::query_as(INVITATION).bind(invitation).bind(due).fetch_one(change.db()).await.map_err(failed)?;
     let reply = Reply::json(&row)?;
@@ -354,7 +362,7 @@ async fn link(
     user: &Principal,
     mut change: Change,
     bidder: &Bidder,
-    row: &str,
+    (package, row): (&str, &str),
     contact: &str,
 ) -> Result<Written, Stop> {
     let found: Option<(bool, bool)> = sqlx::query_as(
@@ -372,12 +380,14 @@ async fn link(
         return Err(refused(StatusCode::UNPROCESSABLE_ENTITY, "Assignee contact is deactivated"));
     }
     sqlx::query(bidder.link).bind(row).bind(contact).execute(change.db()).await?;
+    // Python refreshes the copy even where the link was there.
+    mirror::refresh(change.db(), package).await?;
     let reply = linked(&mut change, bidder, row).await?;
     Ok(done(change, reply))
 }
 
 /// A removed link is remembered as turned down, so that matching does not propose it again.
-async fn unlink(mut change: Change, bidder: &Bidder, row: &str) -> Result<Written, Stop> {
+async fn unlink(mut change: Change, bidder: &Bidder, (package, row): (&str, &str)) -> Result<Written, Stop> {
     let previous: Option<String> = sqlx::query_scalar::<_, Option<String>>(match bidder.kind {
         "tender_bid" => "SELECT contact_id FROM oe_tendering_bid WHERE id = $1",
         _ => "SELECT contact_id FROM oe_tendering_bid_invitation WHERE id = $1",
@@ -401,6 +411,7 @@ async fn unlink(mut change: Change, bidder: &Bidder, row: &str) -> Result<Writte
         .execute(change.db())
         .await?;
     }
+    mirror::refresh(change.db(), package).await?;
     let reply = linked(&mut change, bidder, row).await?;
     Ok(done(change, reply))
 }
@@ -414,18 +425,18 @@ pub(crate) async fn link_invitation(
     let invitation = ctx.id("invitation_id")?;
     let package = held(&ctx, &user, &mut change, ctx.id("package_id")?).await?;
     invitation_of(&mut change, &package.id, invitation).await?;
-    link(&user, change, &INVITED, invitation, &new.0).await
+    link(&user, change, &INVITED, (&package.id, invitation), &new.0).await
 }
 
 pub(crate) async fn unlink_invitation(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let invitation = ctx.id("invitation_id")?;
     let package = held(&ctx, &user, &mut change, ctx.id("package_id")?).await?;
     invitation_of(&mut change, &package.id, invitation).await?;
-    unlink(change, &INVITED, invitation).await
+    unlink(change, &INVITED, (&package.id, invitation)).await
 }
 
-/// Lock the bid and check the project of its package.
-async fn bid_of(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<String, Stop> {
+/// The package and the bid, both locked, once the project is checked.
+async fn bid_of(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<(String, String), Stop> {
     let bid = ctx.id("bid_id")?;
     let package: Option<String> =
         sqlx::query_scalar("SELECT package_id FROM oe_tendering_bid WHERE id = $1 FOR UPDATE")
@@ -434,17 +445,17 @@ async fn bid_of(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<Stri
             .await?;
     let package = package.ok_or(Stop::Forward("an id Python may know under another name"))?;
     held(ctx, user, change, &package).await?;
-    Ok(bid.to_owned())
+    Ok((package, bid.to_owned()))
 }
 
 pub(crate) async fn link_bid(ctx: Ctx, user: Principal, new: Party, mut change: Change) -> Result<Written, Stop> {
-    let bid = bid_of(&ctx, &user, &mut change).await?;
-    link(&user, change, &BID, &bid, &new.0).await
+    let (package, bid) = bid_of(&ctx, &user, &mut change).await?;
+    link(&user, change, &BID, (&package, &bid), &new.0).await
 }
 
 pub(crate) async fn unlink_bid(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
-    let bid = bid_of(&ctx, &user, &mut change).await?;
-    unlink(change, &BID, &bid).await
+    let (package, bid) = bid_of(&ctx, &user, &mut change).await?;
+    unlink(change, &BID, (&package, &bid)).await
 }
 
 // ── Questions of bidders ──
@@ -481,6 +492,7 @@ pub(crate) async fn answer(ctx: Ctx, user: Principal, new: Answer, mut change: C
     .bind(&user.id)
     .execute(change.db())
     .await?;
+    mirror::refresh(change.db(), &package.id).await?;
     let rows: Vec<Asked> =
         sqlx::query_as(packages::QUESTIONS).bind(&package.id).fetch_all(change.db()).await.map_err(failed)?;
     let row = rows.into_iter().find(|row| row.id == clarification).ok_or(Stop::Forward("the question is gone"))?;
