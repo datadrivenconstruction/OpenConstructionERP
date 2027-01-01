@@ -249,7 +249,9 @@ pub async fn delete_impact(ctx: Ctx, user: Principal) -> Outcome {
     .await
     .map_err(failed)?
     .ok_or(GONE)?;
-    let purges = user.is_admin() && ctx.holds(&user, "schedule.purge")?;
+    // `RequireRole("admin")` reads the aliases of the role too.
+    let administrator = matches!(user.role.trim().to_lowercase().as_str(), "admin" | "superuser" | "owner");
+    let purges = administrator && ctx.holds(&user, "schedule.purge")?;
     let own = ctx.holds(&user, "schedule.delete")? && row.owned;
     let blocked_reason = if !purges && !own {
         Some("permission_denied")
@@ -922,6 +924,10 @@ fn two_places(value: f64) -> Result<f64, Stop> {
 
 pub async fn plan_actual(ctx: Ctx, user: Principal) -> Outcome {
     let schedule = ctx.id("schedule_id")?;
+    // Python refuses a day it cannot read before it looks for the schedule.
+    if ctx.query("as_of_date").is_some_and(|asked| day(asked).is_none()) {
+        return Err(Stop::Forward("today, a model or a day Python words"));
+    }
     let project: Option<String> = sqlx::query_scalar("SELECT project_id FROM oe_schedule_schedule WHERE id = $1")
         .bind(schedule)
         .fetch_optional(&ctx.pool)
