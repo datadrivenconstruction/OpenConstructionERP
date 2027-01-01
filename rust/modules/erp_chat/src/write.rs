@@ -3,7 +3,7 @@
 use http::{Method, StatusCode};
 use oe_core::{
     Access, Change, Ctx, Event, Events, Fields, History, Input, Module, Principal, Refusal, Reply, Rule, State, Stop,
-    Written,
+    Update, Written,
     body::{id, text},
     moment, new_id, projects,
     stored::failed,
@@ -118,7 +118,10 @@ async fn delete_session(ctx: Ctx, user: Principal, mut change: Change) -> Result
             .fetch_optional(change.db())
             .await
             .map_err(failed)?;
-    let project = found.ok_or(Stop::Forward("Python words this refusal"))?;
+    let Some(project) = found else {
+        let message = ctx.texts("locales")?.say("api_errors.chat_session_not_found", &[])?;
+        return Err(Refusal::new(StatusCode::NOT_FOUND, message).into());
+    };
     let messages: Vec<String> = sqlx::query_scalar("SELECT id FROM oe_erp_chat_message WHERE session_id = $1")
         .bind(id)
         .fetch_all(change.db())
@@ -173,19 +176,17 @@ struct Feedback {
     updated_at: String,
 }
 
-// One rating per message and person; `updated_at` moves only when something changes.
-const RATE: &str = concat!(
-    "INSERT INTO oe_erp_chat_turn_feedback AS t (id, message_id, user_id, rating, comment) \
-     VALUES ($1, $2, $3, $4, $5) ON CONFLICT (message_id, user_id) DO UPDATE SET \
-     rating = excluded.rating, comment = excluded.comment, updated_at = CASE \
-     WHEN (t.rating, t.comment) IS DISTINCT FROM (excluded.rating, excluded.comment) \
-     THEN clock_timestamp() ELSE t.updated_at END \
-     RETURNING t.id, t.message_id, t.user_id, t.rating, t.comment, ",
+const RATED: &str = concat!(
+    "SELECT t.id, t.message_id, t.user_id, t.rating, t.comment, ",
     moment!("t.created_at"),
     " AS created_at, ",
     moment!("t.updated_at"),
-    " AS updated_at"
+    " AS updated_at FROM oe_erp_chat_turn_feedback t WHERE t.message_id = $1 AND t.user_id = $2 FOR UPDATE"
 );
+
+async fn rated(change: &mut Change, message: &str, user: &str) -> Result<Option<Feedback>, Stop> {
+    sqlx::query_as(RATED).bind(message).bind(user).fetch_optional(change.db()).await.map_err(failed)
+}
 
 async fn submit_message_feedback(ctx: Ctx, user: Principal, new: Verdict, mut change: Change) -> Result<Written, Stop> {
     let message = ctx.id("message_id")?;
@@ -203,15 +204,31 @@ async fn submit_message_feedback(ctx: Ctx, user: Principal, new: Verdict, mut ch
         let why = "Feedback can only be submitted on assistant messages";
         return Err(Refusal::new(StatusCode::BAD_REQUEST, why).into());
     }
-    let row: Feedback = sqlx::query_as(RATE)
+    // One rating per message and person: the loser of two first ones at once changes that of the winner.
+    let mut held = rated(&mut change, message, &user.id).await?;
+    if held.is_none() {
+        let added = sqlx::query(
+            "INSERT INTO oe_erp_chat_turn_feedback (id, message_id, user_id, rating, comment) \
+             VALUES ($1, $2, $3, $4, $5) ON CONFLICT (message_id, user_id) DO NOTHING",
+        )
         .bind(new_id())
         .bind(message)
         .bind(&user.id)
         .bind(new.rating)
         .bind(&new.comment)
-        .fetch_one(change.db())
-        .await
-        .map_err(failed)?;
+        .execute(change.db())
+        .await?;
+        if added.rows_affected() == 0 {
+            held = rated(&mut change, message, &user.id).await?;
+        }
+    }
+    if let Some(old) = held {
+        let mut update = Update::new("oe_erp_chat_turn_feedback");
+        update.set("rating", &old.rating, new.rating);
+        update.set("comment", &old.comment, new.comment);
+        update.run(&old.id, change.db()).await?;
+    }
+    let row = rated(&mut change, message, &user.id).await?.ok_or(Stop::Forward("a rating that is gone again"))?;
     let history = History::Silent("ratings have no history");
-    Ok(change.done(Reply::json(&row)?, history, Events::Silent("and publish no event")))
+    Ok(change.done(Reply::json(&row)?.created(), history, Events::Silent("and publish no event")))
 }

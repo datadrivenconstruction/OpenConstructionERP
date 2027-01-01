@@ -145,12 +145,14 @@ def end(name: str, chat: str, expect: int = 204, **how: Any) -> Case:
     return Case(name, ONE_CHAT.format(chat), method="DELETE", expect=expect, **how)
 
 
-def rate(name: str, said: str, body: dict, expect: int = 200, **how: Any) -> Case:
-    how.setdefault("leaves", {f"INSERT {RATED}": 1} if expect == 200 else {})
+def rate(name: str, said: str, body: dict, expect: int = 201, **how: Any) -> Case:
+    how.setdefault("leaves", {f"INSERT {RATED}": 1} if expect == 201 else {})
     return Case(name, RATE.format(said), method="POST", body=body, expect=expect, **how)
 
 
 ALL_OF_CHAT = {f"DELETE {CHAT}": 1, f"DELETE {SAID}": 5}
+# Each message that goes is an event the webhook hears.
+ALL_OF_CHAT |= {"INSERT oe_integrations_delivery": 5, "UPDATE oe_integrations_delivery": 5}
 
 CASES += [
     start("a chat", {}),
@@ -159,13 +161,14 @@ CASES += [
     start("a chat about a document", {"document_kind": "pdf", "document_id": "d"}, by="python"),
     start("a title that is null", {"title": None}, 422, by="python"),
     end("end a chat", "{chat}", leaves=ALL_OF_CHAT),
-    end("end a chat of another person", "{other_chat}", 404, by="python"),
-    end("end an unknown chat", NO_CHAT, 404, by="python"),
+    end("end a chat of another person", "{other_chat}", 404),
+    end("end an unknown chat", NO_CHAT, 404),
+    end("end an unknown chat, German", NO_CHAT, 404, headers={"Accept-Language": "de"}),
     end("ended twice", "{chat}", again=404, leaves=ALL_OF_CHAT),
     rate("thumbs up", "{answer}", {"rating": 1, "comment": " gut "}),
     rate("thumbs down", "{answer}", {"rating": -1}),
-    rate("rated twice", "{answer}", {"rating": 1}, again=200),
-    rate("rated at once", "{answer}", {"rating": 1}, 0, together=4, statuses=(200,), leaves={f"INSERT {RATED}": 1}),
+    rate("rated twice", "{answer}", {"rating": 1}, again=201),
+    rate("rated at once", "{answer}", {"rating": 1}, 0, together=4, statuses=(201,), leaves={f"INSERT {RATED}": 1}),
     rate("rate a question", "{question}", {"rating": 1}, 400),
     rate("rate the answer of another person", "{far}", {"rating": 1}, 404),
     rate("rate nothing", NO_CHAT, {"rating": 1}, 404),
