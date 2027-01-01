@@ -246,7 +246,7 @@ CASES += [
     changed("retitle a document", EDITED, {"title": "Neu", "effective_from": "2024-01-02", "disciplines": ["cost"]}),
     changed("withdraw a document", EDITED, {"status": "withdrawn", "superseded_by_id": DOCUMENTS[2]}),
     changed("a document for itself only", EDITED, {"licence_mode": "summary"}),
-    changed("superseded by itself", EDITED, {"superseded_by_id": DOCUMENTS[0]}, expect=422, by="python"),
+    changed("superseded by itself", EDITED, {"superseded_by_id": DOCUMENTS[0]}, expect=400, by="python"),
     changed("a title of nothing", EDITED, {"title": None}, expect=500, by="python"),
     changed("link a clause", LINKS, {**NEW_LINK, "project_id": "{shared}"}, "POST", 201),
     changed(
@@ -259,7 +259,7 @@ CASES += [
         APPLIES.format("shared"),
         {"selections": [{"kind": "country"}]},
         "PUT",
-        422,
+        400,
         by="python",
     ),
 ]
