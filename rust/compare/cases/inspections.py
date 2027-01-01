@@ -315,3 +315,186 @@ CASES += [
     ),
     Case("merges of none", LIST + UNKNOWN + "/merge-audit/", expect=404),
 ]
+
+
+# -- create_inspection and update_inspection ----------------------------------------------------------------
+
+READY, RESTED, SPOILED, NAMED, ROOM, FAR = (f"7c2e0000-0000-4000-8002-{number:012d}" for number in range(1, 7))
+LONG_BEFORE = START - timedelta(days=500)
+GOOD = {"project_id": "{project_id}", "inspection_type": "general", "title": "Abnahme"}
+BODY = {"POST " + LIST: GOOD, "PATCH " + LIST + "{inspection_id}": {"title": "Abnahme Süd"}}
+RECORDS = {"PATCH " + LIST + "{inspection_id}": "changing"}
+_first_seed = seed
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    await _first_seed(world)
+
+    async def add(one: str | None, number: int, project: str = "shared", **values: Any) -> str:
+        row = {"created_at": LONG_BEFORE, "title": f"old {number}", "inspection_number": f"INS-{number:03}"}
+        named = {} if one is None else {"id": one}
+        return await world.add(TABLES[0], **{**PLAIN, **row, **named, "project_id": world.projects[project], **values})
+
+    await add(READY, 21, status="in_progress", inspector_id=world.people["ben"], metadata='{"b": 1, "a": 2}')
+    await add(RESTED, 22, status="failed", inspection_date="2999-01-01", version=0)
+    checks = json.dumps([{"question": "Ü?", "response": "no"}])
+    await add(SPOILED, 23, status="in_progress", result="pass", checklist_data=checks)
+    await add(NAMED, 24, metadata='{"client_op_id": "seen-1"}')
+    for at, project in enumerate(("own", "shared", "company", "foreign", "archived"), 31):
+        world.objects[f"changing_{project}"] = await add(None, at, project)
+    world.objects |= {f"told_{who}": world.people[who] for who in ("ann", "ben")}
+    for one, project in ((ROOM, "own"), (FAR, "company")):
+        await world.fill("oe_locations_location", id=one, project_id=world.projects[project], code=one[-4:])
+
+
+INSERTED = {f"INSERT {TABLES[0]}": 1}
+CHANGED = {f"UPDATE {TABLES[0]}": 2}
+ENTRY = {"question": " Ü? ", "critical": True, "ignored": 1, "response": "no"}
+WHOLE = {
+    "id": None, "category": None, "question": " Ü? ", "response_type": "yes_no", "response": "no", "notes": None,
+    "critical": True,
+}  # fmt: skip
+
+
+def plan(name: str, expect: int = 201, **how: Any) -> Case:
+    """A new inspection. What is no argument of a case is a field of the body."""
+    about = {
+        key: how.pop(key) for key in ("who", "by", "check", "headers", "again", "together", "statuses") if key in how
+    }
+    about["leaves"] = how.pop("leaves", INSERTED if expect == 201 and about.get("by") != "python" else None)
+    if expect >= 400:
+        about["leaves"] = {}
+    body = {**GOOD, "project_id": "{shared}", **how}
+    return Case(f"plan: {name}", LIST, method="POST", body=body, expect=expect, **about)
+
+
+CASES += [
+    plan("only what is needed", check=lambda body: body["status"] == "scheduled" and body["version"] == 1),
+    plan(
+        "every field",
+        project_id="{own}",
+        who="lead",
+        title="  Bewehrung  ",
+        inspection_type="structural",
+        description="Smeta \u00ab\u0411\u00bb",
+        location="Achse 3",
+        wbs_id="w-1",
+        inspector_id=PERSON,
+        inspection_date="2999-06-01",
+        status="in_progress",
+        result="partial",
+        checklist_data=[ENTRY, {"question": "b", "response_type": "", "notes": "n", "category": "c", "id": "1"}],
+        metadata={"z": 1, "a": {"y": None}},
+        location_id=ROOM,
+        check=lambda body: (
+            body["title"] == "Bewehrung"
+            and body["checklist_data"][0] == WHOLE
+            and list(body["checklist_data"][0]) == list(WHOLE)
+            and body["inspector_name"] == "\u0141ucja \u00d6z"
+        ),
+    ),
+    plan("nulls", description=None, inspector_id=None, inspection_date=None, result=None, location_id=None),
+    plan("an inspector typed by hand, in progress", status="in_progress", inspector_id="Ada, typed by hand"),
+    plan("for a user who is told", leaves=None, inspector_id="{told_ben}", inspection_date="2999-06-01"),
+    plan("for oneself", leaves=None, inspector_id="{told_ann}"),
+    plan(
+        "a day that has passed",
+        inspection_date="2020-01-02",
+        check=lambda body: [found["rule_id"] for found in body["validation_warnings"]] == ["inspections.not_overdue"],
+    ),
+    plan("a day that has passed, German", inspection_date="2020-01-02", headers=GERMAN),
+    plan("a day that is none", inspection_date="2026-13-45", check=lambda body: body["validation_warnings"] == []),
+    plan("completed, signed and judged", status="completed", result="pass", inspector_id=PERSON),
+    plan("completed by nobody", 422, status="completed"),
+    plan("completed by nobody, German", 422, status="completed", headers=GERMAN),
+    plan("a pass over a failed check", 422, result="pass", checklist_data=[ENTRY]),
+    plan(
+        "named by the device",
+        leaves={**INSERTED, f"UPDATE {TABLES[0]}": 1},
+        client_op_id="op-1",
+        metadata={"z": 1, "a": 2},
+        check=lambda body: list(body["metadata"]) == ["z", "a", "client_op_id"],
+    ),
+    plan("one the device has sent", 200, leaves={}, client_op_id="seen-1", check=lambda body: body["id"] == NAMED),
+    plan("a name that only looks like it", leaves=None, client_op_id="seen_1"),
+    plan("sent twice by a device", leaves=None, client_op_id="op-2", again=200),
+    plan("twice", leaves={f"INSERT {TABLES[0]}": 2}, again=201),
+    plan("three at once", together=3, statuses=(201,), leaves={f"INSERT {TABLES[0]}": 3}),
+    *(
+        plan(f"refused: {name}", 422, by="python", **values)
+        for name, values in {
+            "a place of another project": {"location_id": FAR},
+            "a type that is none": {"inspection_type": "rebar"},
+            "a blank title": {"title": "  "},
+            "a date with a time": {"inspection_date": "2026-01-01T00"},
+            "a null status": {"status": None},
+            "a question of blanks": {"checklist_data": [{"question": " "}]},
+            "an answer of no kind": {"checklist_data": [{"question": "a", "response_type": "photo"}]},
+            "a name with a space": {"client_op_id": "a b"},
+        }.items()
+    ),
+    plan("without the right", 403, who="viewer"),
+    plan("in a foreign project", 404, project_id="{foreign}", who="stranger"),
+]
+
+
+def edit(name: str, one: str, expect: int = 200, **how: Any) -> Case:
+    about = {key: how.pop(key) for key in ("who", "by", "check", "headers", "again") if key in how}
+    about["leaves"] = {} if expect >= 400 else how.pop("leaves", CHANGED)
+    return Case(f"change: {name}", LIST + one, method="PATCH", body=how, expect=expect, **about)
+
+
+CASES += [
+    edit(
+        "every field",
+        READY,
+        leaves=CHANGED,
+        inspection_type="mep",
+        title=" Neu ",
+        description="",
+        location="Achse 4",
+        wbs_id="w-2",
+        inspector_id=PERSON,
+        inspection_date="2999-06-02",
+        status="in_progress",
+        result="fail",
+        checklist_data=[ENTRY],
+        metadata={"zz": 2, "a": 1},
+        check=lambda body: body["version"] == 2 and body["metadata"] == {"a": 1, "b": 1, "zz": 2},
+    ),
+    edit(
+        "nulls", READY, description=None, location=None, wbs_id=None, inspector_id=None, result=None, location_id=None
+    ),
+    edit("no field", READY, leaves={f"UPDATE {TABLES[0]}": 1}, check=lambda body: body["version"] == 2),
+    edit("one that counts from zero", RESTED, title="x", check=lambda body: body["version"] == 2),
+    edit(
+        "the version it has",
+        "{changing_own}",
+        who="lead",
+        version=1,
+        title="x",
+        check=lambda body: body["version"] == 2,
+    ),
+    edit("another version", READY, 409, version=9, title="x"),
+    edit("another version, German", READY, 409, version=9, title="x", headers=GERMAN),
+    edit("a place", "{changing_own}", who="lead", location_id=ROOM),
+    edit("planned again", RESTED, status="scheduled", check=lambda body: body["status"] == "scheduled"),
+    edit("planned again for a user", RESTED, leaves=None, status="scheduled", inspector_id="{told_ben}"),
+    edit("a day that has passed", "{changing_shared}", inspection_date="2020-01-02"),
+    edit("failed", SPOILED, leaves=None, status="failed", check=lambda body: body["status"] == "failed"),
+    edit("an old fault stays", SPOILED, title="y", check=lambda body: body["validation_warnings"] == []),
+    edit("a pass over a failed check", READY, 422, result="pass", checklist_data=[ENTRY]),
+    edit("a pass over a failed check, German", READY, 422, result="pass", checklist_data=[ENTRY], headers=GERMAN),
+    edit("a completed one", FULL, 400, title="x"),
+    edit("a completed one, German", FULL, 400, title="x", headers=GERMAN),
+    edit("completed this way", READY, 400, status="completed"),
+    edit("a jump", RESTED, 400, status="completed"),
+    edit("a jump, German", RESTED, 400, status="in_progress", headers=GERMAN),
+    edit("a place of another project", READY, 422, by="python", location_id=FAR),
+    edit("a version of zero", READY, 422, by="python", version=0),
+    edit("an empty title", READY, 422, by="python", title=" "),
+    edit("without the right", READY, 403, who="viewer", title="x"),
+    edit("of a foreign project", FOREIGN, 404, who="stranger", title="x"),
+    edit("unknown", UNKNOWN, 404, title="x"),
+    edit("twice", RESTED, again=200, leaves={f"UPDATE {TABLES[0]}": 4}, status="scheduled"),
+]

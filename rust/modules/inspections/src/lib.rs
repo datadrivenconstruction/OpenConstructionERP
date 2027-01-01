@@ -1,11 +1,13 @@
 //! Quality inspections: the register of a project and one inspection.
 
 mod audit;
+mod edit;
+mod rules;
 mod write;
 
 use http::{Method, StatusCode};
 use oe_core::{
-    Access, Ctx, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop, ask, moment, party,
+    Access, Ctx, Finding, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop, ask, moment, party,
     projects,
     stored::{Id, Record, Stored, failed},
     text::guid,
@@ -29,6 +31,7 @@ pub fn module() -> Module {
         permission: Some("inspections.delete"),
         reason: "the handler checks the project the inspection belongs to",
     };
+    let creating = Access::ProjectInBody { permission: Some("inspections.create"), rule: Rule::Shared };
     Module::new("inspections")
         .get("merge_audit", "/api/v1/inspections/{inspection_id}/merge-audit/", reading, State::On, audit::merge_audit)
         .reading(|ctx| audit::page(ctx).map(drop))
@@ -44,6 +47,15 @@ pub fn module() -> Module {
         .get("list", "/api/v1/inspections/", of_project, State::On, list)
         .reading(|ctx| Filter::read(ctx).map(drop))
         .get("detail", "/api/v1/inspections/{inspection_id}", by_id, State::On, detail)
+        .write_body("create_inspection", Method::POST, "/api/v1/inspections/", creating, State::On, edit::create)
+        .write_body(
+            "update_inspection",
+            Method::PATCH,
+            "/api/v1/inspections/{inspection_id}",
+            updating,
+            State::On,
+            edit::update,
+        )
 }
 
 #[derive(Serialize, sqlx::FromRow)]
@@ -67,7 +79,7 @@ struct Inspection {
     created_by: Option<String>,
     /// Filled only after a write.
     #[sqlx(skip)]
-    validation_warnings: [(); 0],
+    validation_warnings: Vec<Finding>,
     location_anchor: Option<Stored<Option<Record>>>,
     metadata: Stored<Record>,
     created_at: String,
@@ -102,6 +114,8 @@ macro_rules! wanted {
 const COUNT: &str = concat!("SELECT count(*) FROM oe_inspections_inspection i WHERE ", wanted!());
 const ROWS: &str = rows!(concat!(wanted!(), " ORDER BY i.created_at DESC LIMIT $5 OFFSET $6"));
 const ONE: &str = rows!("i.id = $1");
+/// What a device has sent before under the same name.
+const OF_OP: &str = rows!("i.project_id = $1 AND (i.metadata -> 'client_op_id')::text = $2 LIMIT 2");
 
 struct Filter<'a> {
     page: PageQuery,
