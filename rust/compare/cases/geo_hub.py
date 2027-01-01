@@ -36,7 +36,7 @@ def at(day: int) -> datetime:
 
 
 SURVEY_ID = "8b570000-0000-4000-8000-{:012}"
-CAPTURE, FOREIGN_CAPTURE = SURVEY_ID.format(1), SURVEY_ID.format(2)
+CAPTURE, FOREIGN_CAPTURE, SHARED_CAPTURE = (SURVEY_ID.format(at) for at in (1, 2, 10))
 
 
 async def survey(world: World) -> None:
@@ -468,6 +468,15 @@ async def seed(world: World) -> None:  # noqa: F811
                 world.projects[name],
             )
             world.objects[f"{param}_{name}"] = str(found)
+    await world.fill(
+        "oe_geo_survey_capture",
+        id=SHARED_CAPTURE,
+        project_id=world.projects["shared"],
+        tenant_id=world.people["ann"],
+        kind="orthophoto",
+        overlay_id=world.objects["raster_id_shared"],
+        captured_on=datetime(2026, 5, 12).date(),
+    )
 
 
 RECORDS = {
@@ -491,7 +500,7 @@ BODY |= {
 }
 #: The removal of a plan looks for the right only once it has found the plan.
 READERS = {
-    f"DELETE {ROOT}raster-overlays/{{overlay_id}}": Reader(("manager", "lead", "clerk", "stranger"), by="python"),
+    f"DELETE {ROOT}raster-overlays/{{overlay_id}}": Reader(("manager", "superuser", "lead", "clerk", "stranger"), by="python"),
 }
 
 _META = {"b": "neu", "c": [1, 2.5]}
@@ -600,6 +609,10 @@ _HANDED = {
 }
 
 
+#: What the webhook of the integrations hears.
+DELIVERED = ("INSERT oe_integrations_delivery", "UPDATE oe_integrations_delivery")
+
+
 def _write(name: str, method: str, path: str, expect: int, leaves: dict | None = None, **how) -> Case:
     return Case(name, path, method=method, expect=expect, leaves=leaves or {}, **how)
 
@@ -609,8 +622,12 @@ for kind, (param, table) in WRITTEN.items():
     absent = ROOT + kind + "/" + UNKNOWN
     changed, inserted = {f"UPDATE {table}": 1}, {f"INSERT {table}": 1}
     gone = changed if kind == "raster-overlays" else {f"DELETE {table}": 1}
+    if kind == "tilesets":
+        gone |= dict.fromkeys(DELIVERED, 1)
+    # The other default of the project gives way.
+    both = {f"UPDATE {table}": 2} if kind == "imagery-layers" else changed
     CASES += [
-        _write(f"change {kind}: every field", "PATCH", one, 200, changed, body=_ALL[kind]),
+        _write(f"change {kind}: every field", "PATCH", one, 200, both, body=_ALL[kind]),
         _write(f"change {kind}: nothing sent", "PATCH", one, 200, body={}),
         _write(f"change {kind}: a bad value", "PATCH", one, 422, body=_BAD[kind], by="python"),
         _write(f"change {kind}: unknown", "PATCH", absent, 404, body=_CHANGE[kind]),
@@ -626,11 +643,10 @@ for kind, (param, table) in WRITTEN.items():
         _write(f"remove {kind}: from outside", "DELETE", one, 404, who="stranger", **held),
     ]
     if kind in _HANDED:
-        CASES.append(_write(f"change {kind}: left to Python", "PATCH", one, 0, None, body=_HANDED[kind], by="python"))
+        CASES.append(_write(f"change {kind}: left to Python", "PATCH", one, 0, changed, body=_HANDED[kind], by="python"))
     if kind not in _NEW:
         continue
     path, new = ROOT + kind + "/", _NEW[kind]
-    # The other default of the project gives way.
     full = inserted | (changed if kind == "imagery-layers" else {})
     CASES += [
         _write(f"create {kind}: every field", "POST", path, 201, full, body=_FULL[kind]),
@@ -698,10 +714,15 @@ CASES += [
 ]
 
 SURVEYS = ROOT + "surveys/?project_id={own}"
+BASE |= {
+    ROOT + "surveys/": ROOT + "surveys/?project_id={shared}",
+    ROOT + "surveys/{survey_id}/progress": ROOT + "surveys/" + SHARED_CAPTURE + "/progress",
+}
 CASES += [
-    Case("surveys of a project", SURVEYS),
-    Case("surveys, a page", SURVEYS + "&limit=1&offset=1"),
-    Case("surveys, none there", ROOT + "surveys/?project_id={shared}"),
+    Case("surveys of a project", SURVEYS, who="lead"),
+    Case("surveys of a shared project", ROOT + "surveys/?project_id={shared}", check=lambda b: b["total"] == 1),
+    Case("surveys, a page", SURVEYS + "&limit=1&offset=1", who="lead"),
+    Case("surveys, none there", ROOT + "surveys/?project_id={mine}", check=lambda b: b["total"] == 0),
     Case("surveys, administrator, unknown project", ROOT + "surveys/?project_id={nowhere}", who="admin"),
     Case("surveys, foreign project", ROOT + "surveys/?project_id={foreign}", who="ann", expect=404, by="python"),
     Case("surveys, no sign-in", SURVEYS, who=None, expect=401),
