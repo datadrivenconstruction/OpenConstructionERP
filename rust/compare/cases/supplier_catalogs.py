@@ -10,7 +10,7 @@ from typing import Any
 import shipped
 from generated.supplier_catalogs import CASES as WRITTEN
 from generated.supplier_catalogs import ROWS
-from kit import UNKNOWN, Case, World, put
+from kit import UNKNOWN, Case, Reader, World, put
 
 P = "oe_supplier_catalogs_"
 TABLES = [
@@ -117,6 +117,11 @@ def write(method: str, name: str, path: str, body=None, expect: int = 200, leave
     return Case(name, path, method=method, body=body, expect=expect, leaves=leaves, **how)
 
 
+def told(changes: dict[str, int], events: int = 1) -> dict[str, int]:
+    """The same changes with the deliveries of their events to the webhook of the comparison."""
+    return changes | {f"{verb} oe_integrations_delivery": events for verb in ("INSERT", "UPDATE")}
+
+
 def vendor_writes() -> list[Case]:
     one, none = VENDORS + "/{vendor_plain}", VENDORS + "/" + UNKNOWN
     changed = {"UPDATE " + P + "vendor": 1}
@@ -144,8 +149,16 @@ def vendor_writes() -> list[Case]:
         write("PATCH", "update vendor: bad currency", one, {"currency": "E1"}, 422, by="python"),
         write("PATCH", "update vendor: unknown", none, {"name": "x"}, 404, by="python"),
         write("PATCH", "update vendor: a viewer", one, {"name": "x"}, 403, by="python", who="viewer"),
-        write("POST", "rate vendor", one + "/rating", rating, 200, changed),
-        write("POST", "rate vendor: twice", one + "/rating", {"rating": 1}, 200, changed, again=200),
+        write("POST", "rate vendor", one + "/rating", rating, 200, told(changed, 3)),
+        write(
+            "POST",
+            "rate vendor: twice",
+            one + "/rating",
+            {"rating": 1},
+            200,
+            told({"UPDATE " + P + "vendor": 2}, 6),
+            again=200,
+        ),
         write("POST", "rate vendor: six", one + "/rating", {"rating": 6}, 422, by="python"),
         write("POST", "rate vendor: unknown", none + "/rating", rating, 404, by="python"),
         write("POST", "rate vendor: a viewer", one + "/rating", rating, 403, by="python", who="viewer"),
@@ -181,9 +194,9 @@ def item_writes() -> list[Case]:
     gone = {"DELETE " + P + "item_attachment": 1}
     new = {"document_id": "{doc_shared}"}
     return [
-        write("PATCH", "update item: every field", one, every, 200, changed),
-        write("PATCH", "update item: nothing", one, {}, 200, {}),
-        write("PATCH", "update item: empty spec", one, {"spec": None, "shelf_life_days": None}, 200, changed),
+        write("PATCH", "update item: every field", one, every, 200, told(changed, 2)),
+        write("PATCH", "update item: nothing", one, {}, 200, told({})),
+        write("PATCH", "update item: empty spec", one, {"spec": None, "shelf_life_days": None}, 200, told(changed)),
         write("PATCH", "update item: no name", one, {"name": None}, 422, by="python"),
         write("PATCH", "update item: odd scheme", one, {"commodity_scheme": "x"}, 422, by="python"),
         write("PATCH", "update item: an address", one, {"product_url": "https://example.com"}, 200, by="python"),
@@ -210,7 +223,7 @@ def item_writes() -> list[Case]:
 def warehouse_and_pr_writes() -> list[Case]:
     house, far = WAREHOUSES + "/{warehouse_shared}", WAREHOUSES + "/{warehouse_foreign}"
     moved = {"name": " Halle ", "address": None, "manager_user_id": "{ann}"}
-    stored, filed = {"UPDATE " + P + "warehouse": 1}, {"UPDATE " + P + "pr": 1}
+    stored, filed = {"UPDATE " + P + "warehouse": 1}, told({"UPDATE " + P + "pr": 1})
     cases = [
         write("PATCH", "update warehouse", house, moved, 200, stored),
         write("PATCH", "update warehouse: of no project", WAREHOUSES + "/{warehouse_none}", {"name": "x"}, 200, stored),
@@ -239,6 +252,8 @@ def warehouse_and_pr_writes() -> list[Case]:
     return cases
 
 
+#: Only the next approver of the chain may reject what waits.
+READERS = {"POST " + PRS + "{pr_id}/reject": Reader(("manager",), admin=False, by="rust")}
 BODY = {
     "PATCH " + VENDORS + "/{vendor_id}": {"name": "B"},
     "POST " + VENDORS + "/{vendor_id}/rating": {"rating": 3},
@@ -520,13 +535,28 @@ LISTS = ROOT + "price-lists/{vendor_plain}"
 
 async def changeable(world: World) -> None:
     """A discount, a fixed price and two tolerance profiles to change."""
+    # There is one default at most, and Python fails on more.
+    await world.db.execute(
+        f"UPDATE {P}tolerance_profile SET is_default = false WHERE is_default AND id <> "
+        f"(SELECT min(id) FROM {P}tolerance_profile WHERE is_default)"
+    )
+    holder = await world.add(
+        P + "vendor",
+        code="T-HOLD",
+        name="Holder",
+        status="active",
+        currency="JPY",
+        payment_terms_days=30,
+        tolerance_profile_name="T-held",
+        created_at=datetime(2025, 2, 1, tzinfo=UTC),
+    )
     for name, more in (
         ("pct", {"discount_pct": Decimal("10.0000")}),
         ("fixed", {"fixed_net_price": Decimal("4.0000"), "catalog_item_id": world.objects["item_bolt"]}),
     ):
         world.objects[f"discount_{name}"] = await world.add(
             P + "discount_agreement",
-            vendor_id=world.objects["vendor_plain"],
+            vendor_id=holder,
             name=f"Change {name}",
             active=True,
             created_at=datetime(2025, 2, 1, tzinfo=UTC),
@@ -545,16 +575,6 @@ async def changeable(world: World) -> None:
             is_default=False,
             created_at=datetime(2025, 2, 1, tzinfo=UTC),
         )
-    await world.add(
-        P + "vendor",
-        code="T-HOLD",
-        name="Holder",
-        status="active",
-        currency="JPY",
-        payment_terms_days=30,
-        tolerance_profile_name="T-held",
-        created_at=datetime(2025, 2, 1, tzinfo=UTC),
-    )
 
 
 async def seed(world: World) -> None:
@@ -1024,7 +1044,7 @@ def stock_moves() -> list[Case]:
             ),
             refused("POST", f"{verb} no item", path, base | {"quantity": 1, "catalog_item_id": "{nothing}"}, 404),
             refused("POST", f"{verb} nothing", path, base | {"quantity": 0}, 422),
-            refused("POST", f"{verb} next to nothing", path, base | {"quantity": "0.00004"}, 422),
+            write("POST", f"{verb} next to nothing", path, base | {"quantity": "0.00004"}, leaves=left),
             refused("POST", f"{verb} without a quantity", path, base, 422),
             write("POST", f"{verb} as viewer", path, base | {"quantity": 1}, 403, who="viewer", leaves={}),
         ]

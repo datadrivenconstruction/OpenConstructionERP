@@ -14,7 +14,7 @@ use oe_core::{
     stored::{Id, Record, Stored, failed},
 };
 use serde::Serialize;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use sqlx::FromRow;
 
 use crate::{
@@ -147,14 +147,20 @@ fn words(value: &Value) -> Option<Vec<Value>> {
     Some(words.into_iter().map(Value::String).collect())
 }
 
-/// One contact with every field, as `model_dump` writes it. Its own texts are not stripped.
+/// One contact with the fields that are sent, as `exclude_unset` writes it. Its own texts are not stripped.
 fn contact(value: &Value) -> Option<Value> {
     let fields = Fields::of(value)?;
-    let free = |name: &str| fields.get(name, text(0, usize::MAX)).ok().map(Field::optional);
     let name = fields.get("name", text(0, usize::MAX)).ok()?.required().ok()?;
-    let primary = fields.get("primary", flag).ok()?.or(false).ok()?;
-    Some(json!({"name": name, "role": free("role")?, "email": free("email")?, "phone": free("phone")?,
-        "primary": primary}))
+    let mut kept = Map::from_iter([("name".to_owned(), json!(name))]);
+    for free in ["role", "email", "phone"] {
+        if let Some(value) = fields.get(free, text(0, usize::MAX)).ok()?.sent() {
+            kept.insert(free.to_owned(), json!(value));
+        }
+    }
+    if let Some(primary) = fields.get("primary", flag).ok()?.sent() {
+        kept.insert("primary".to_owned(), json!(primary?));
+    }
+    Some(Value::Object(kept))
 }
 
 fn contacts(value: &Value) -> Option<Vec<Value>> {
