@@ -23,7 +23,7 @@ TABLES = ["oe_authority_submission_submission", "oe_authority_submission_profile
 
 SHAPED, LISTED, WRONG, FOREIGN = (f"5c1d0000-0000-4000-8000-00000000000{at}" for at in range(4))
 RENDER = ROOT + "submissions/{}/render"
-READERS = {RENDER.format("{submission_id}"): Reader(("ann",), refused=404)}
+READERS = {RENDER.format("{submission_id}"): Reader(("ann",), refused=404, by="rust")}
 SPEC = [
     {"name": "project_name", "type": "string", "xml_tag": "ProjectName"},
     {"name": "total", "type": "number", "label": "Gesamt"},
@@ -126,7 +126,13 @@ CASES = [
     Case("shown, by a stranger", RENDER.format(SHAPED), who="stranger", expect=404),
     Case("shown, unknown", RENDER.format(UNKNOWN), expect=404, by="python"),
     Case("shown, an id that is none", RENDER.format("nothing"), expect=0, by="python"),
-    Case("profiles, one of them not stored", PROFILES, by="python", before=without_a_shipped_profile),
+    # Python is asked first and stores it, so Rust finds it there.
+    Case(
+        "profiles, one of them not stored",
+        PROFILES,
+        before=without_a_shipped_profile,
+        check=lambda body: any(row["is_builtin"] and row["format_key"] == "cobie" for row in body),
+    ),
 ]
 
 KIND, ONE = "oe_authority_submission_profile", "oe_authority_submission_submission"
