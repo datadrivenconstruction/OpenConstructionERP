@@ -18,6 +18,8 @@ ID = "7d060000-0000-4000-8000-0000000000{:02}"
 ROOT, SOUTH, NORTH, OLD, BARE = (ID.format(i) for i in range(1, 6))
 FIRST, SECOND, FOREIGN, LONE = (ID.format(i) for i in range(11, 15))
 UNKNOWN = ID.format(99)
+#: The activities that new links join, by the name the bodies give them.
+ENDS = {"first": FIRST, "second": SECOND, "foreign": FOREIGN}
 TO_SECOND, FROM_FOREIGN, TO_NOWHERE = (ID.format(i) for i in range(21, 24))
 CHAIN, CIRCLE = ID.format(6), ID.format(7)
 EARLY, LATE, UNDATED, ROUND, TRIP = (ID.format(i) for i in range(21, 26))
@@ -64,6 +66,7 @@ async def seed(world: World) -> None:
     chained = (EARLY, LATE, UNDATED, ROUND, TRIP)
     await world.db.execute("DELETE FROM oe_schedule_schedule WHERE id = ANY($1)", [*ids, *chained])
     ends = {row: (row, await schedule(row, "foreign" if row == FOREIGN else "shared")) for row in ids}
+    world.objects.update({f"activity_{name}": ends[row][1] for name, row in ENDS.items()})
     await link(ends[FIRST], ends[SECOND], id=TO_SECOND, dep_type="SS", lag_days=-2)
     await link(ends[FOREIGN], ends[FIRST], id=FROM_FOREIGN)
     await link(ends[FIRST], (UNKNOWN, UNKNOWN), id=TO_NOWHERE)
@@ -190,7 +193,15 @@ READERS = {
     f"{method} {path}": Reader(("manager",), 404, by="rust") for method, path in (("PATCH", NODE), ("DELETE", NODE))
 }
 READERS["POST " + PLACE] = Reader(("lead",), 404, by="rust")
+JOINED = {
+    "predecessor_schedule_id": FIRST,
+    "predecessor_activity_id": "{activity_first}",
+    "successor_schedule_id": SECOND,
+    "successor_activity_id": "{activity_second}",
+}
+ABROAD = {"successor_schedule_id": FOREIGN, "successor_activity_id": "{activity_foreign}"}
 BODY = {
+    "POST " + LINKS: JOINED,
     "POST " + NODES: {"name": "Neu"},
     "PATCH " + NODE: {"name": "Umbenannt"},
     "POST " + PLACE: {"project_id": "{own}"},
@@ -208,6 +219,8 @@ NEW = {"INSERT oe_portfolio_node": 1}
 SET = {"UPDATE oe_portfolio_node": 1}
 AT_NORTH = NODE_AT.format(NORTH) + "projects/"
 PLACED = "oe_portfolio_membership"
+LINKED = {"INSERT oe_portfolio_cross_link": 1}
+OTHERS_FIRST = {"predecessor_activity_id": "{activity_second}"}
 FULL = {
     "name": "  West ",
     "node_type": "subprogramme",
@@ -253,6 +266,27 @@ WRITES = [
     write("POST", "place: new", AT_NORTH, 204, {f"INSERT {PLACED}": 1}, {"project_id": "{company}"}, who="lead"),
     write("POST", "place: a foreign project", AT_NORTH, 404, {}, {"project_id": "{foreign}"}),
     write("POST", "place: at no node", NODE_AT.format(UNKNOWN) + "projects/", 404, {}, {"project_id": "{own}"}),
+    write(
+        "POST",
+        "link: the plainest",
+        LINKS,
+        201,
+        LINKED,
+        JOINED,
+        check=lambda body: (body["dep_type"], body["lag_days"], body["successor_activity_name"]) == ("FS", 0, None),
+    ),
+    write("POST", "link: with a lead", LINKS, 201, LINKED, {**JOINED, "dep_type": "SF", "lag_days": -3}),
+    write("POST", "link: the same again", LINKS, 201, {"INSERT oe_portfolio_cross_link": 2}, JOINED, again=201),
+    write("POST", "link: to a foreign schedule", LINKS, 404, {}, {**JOINED, **ABROAD}),
+    write("POST", "link: to a foreign schedule, admin", LINKS, 201, LINKED, {**JOINED, **ABROAD}, who="admin"),
+    write("POST", "link: to no schedule", LINKS, 404, {}, {**JOINED, "successor_schedule_id": UNKNOWN}),
+    write("POST", "link: from another's activity", LINKS, 422, {}, {**JOINED, **OTHERS_FIRST}),
+    write("POST", "link: to no activity", LINKS, 422, {}, {**JOINED, "successor_activity_id": UNKNOWN}),
+    write("POST", "link: no such kind", LINKS, 422, {}, {**JOINED, "dep_type": "XX"}, by="python"),
+    write("POST", "link: an unknown field", LINKS, 422, {}, {**JOINED, "odd": 1}, by="python"),
+    write("POST", "link: half a day", LINKS, 422, {}, {**JOINED, "lag_days": 0.5}, by="python"),
+    write("POST", "link: by a viewer", LINKS, 403, {}, JOINED, who="viewer"),
+    write("POST", "link: by a stranger", LINKS, 404, {}, JOINED, who="stranger"),
     write("DELETE", "link: removed", LINK_AT.format(TO_SECOND), 204, {"DELETE oe_portfolio_cross_link": 1}),
     write("DELETE", "link: from a foreign schedule", LINK_AT.format(FROM_FOREIGN), 404, {}),
     write("DELETE", "link: stranger", LINK_AT.format(TO_SECOND), 404, {}, who="stranger"),
