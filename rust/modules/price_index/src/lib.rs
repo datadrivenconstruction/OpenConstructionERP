@@ -1,6 +1,7 @@
 //! Price index: the series, the regional factors and the reference tables of the resource-index method.
 //! Reference data of everybody, so a sign-in is all it takes.
 
+mod escalate;
 mod points;
 mod rules;
 mod write;
@@ -39,6 +40,14 @@ pub fn module() -> Module {
             Access::NoProject { permission: None, reason: "the project is that of the BOQ" },
             State::On,
             get_settings,
+        )
+        .write_body(
+            "escalate_preview",
+            Method::POST,
+            "/api/v1/price-index/escalate-preview/",
+            Access::NoProject { permission: None, reason: "the handler checks the project it is asked for" },
+            State::On,
+            escalate::escalate_preview,
         )
         .write_body(
             "create_series",
