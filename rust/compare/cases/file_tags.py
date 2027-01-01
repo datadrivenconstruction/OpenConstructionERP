@@ -50,6 +50,7 @@ def at(tag: str, tail: str = "") -> str:
     return f"{API}{tag}/{tail}{OF_SHARED}"
 
 
+NEW = {"project_id": "{shared}", "display_name": "New"}
 BASE = {
     "PATCH " + ROOT: at(ALPHA),
     "DELETE " + ROOT: at(ALPHA),
@@ -57,7 +58,7 @@ BASE = {
     "POST " + ROOT + "unassign/": at(ZETA, "unassign/"),
 }
 BODY = {
-    "POST " + API: {"project_id": "{shared}", "display_name": "New"},
+    "POST " + API: {"project_id": "{project_id}", "display_name": "New"},
     "PATCH " + ROOT: {"display_name": "Renamed"},
     "POST " + ROOT + "assign/": {"file_kind": "document", "file_ids": [ID.format(7)]},
     "POST " + ROOT + "unassign/": {"file_kind": "document", "file_ids": [ID.format(0)]},
@@ -86,8 +87,8 @@ WRITES = [
     new("create: a name of its own", 201, display_name="Ärger", name=" My  Tag! "),
     new("create: a name without letters", 201, display_name="Ü", name=""),
     new("create: a taken name", 409, display_name="Zeta"),
-    write("POST", "create: odd colour", API, 422, {}, {**BODY["POST " + API], "color": "red"}, by="python"),
-    write("POST", "create: stranger", API, 404, {}, BODY["POST " + API], who="stranger"),
+    write("POST", "create: odd colour", API, 422, {}, {**NEW, "color": "red"}, by="python"),
+    write("POST", "create: stranger", API, 404, {}, NEW, who="stranger"),
     write(
         "PATCH",
         "update: every field",
