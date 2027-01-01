@@ -9,6 +9,7 @@ use oe_core::{
     text::is_id,
 };
 use serde_json::{Map, Value, json};
+use sqlx::types::time::OffsetDateTime;
 
 use crate::{Group, detail, plain_decimal, words};
 
@@ -200,6 +201,7 @@ async fn choose(change: &mut Change, update: &mut Update, group: &Group, id: &st
     update.put("match_method", "manual".to_owned(), "");
     update.put("resources", resources, "::text::json");
     update.put("confirmed_by", user.to_owned(), "");
+    update.put("confirmed_at", OffsetDateTime::now_utc(), "");
     Ok(())
 }
 
@@ -236,12 +238,6 @@ pub async fn group(ctx: Ctx, user: Principal, edit: Edit, mut change: Change) ->
         update.put("status", status, "");
     }
     update.run(id, change.db()).await?;
-    if chosen {
-        sqlx::query("UPDATE oe_ai_estimator_group SET confirmed_at = now() WHERE id = $1")
-            .bind(id)
-            .execute(change.db())
-            .await?;
-    }
     let reply = detail(read(&mut change, run, id).await?)?;
     Ok(change.done(reply, History::Silent("Python writes none"), Events::Silent("Python publishes none")))
 }
