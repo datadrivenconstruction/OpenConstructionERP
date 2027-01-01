@@ -506,6 +506,64 @@ async fn record_payment(ctx: Ctx, user: Principal, sent: Settlement, mut change:
     Ok(change.done(reply.created(), history, events))
 }
 
+/// `record_payment_with_withholding` of all that is open on an invoice, today and in its currency. The
+/// caller holds the invoice, has found no payment of this key and marks the invoice paid.
+pub async fn record_rest(
+    db: &mut PgConnection,
+    currencies: &Currencies,
+    invoice: &str,
+    key: &str,
+) -> Result<History, Stop> {
+    type Billed = (Option<String>, Option<String>, Option<String>, Option<String>, Option<String>);
+    let (number, currency, total, retention, claim): Billed = sqlx::query_as(
+        "SELECT invoice_number, currency_code, amount_total::text, retention_amount::text, source_claim_id::text \
+           FROM oe_finance_invoice WHERE id = $1",
+    )
+    .bind(invoice)
+    .fetch_one(&mut *db)
+    .await?;
+    let currency = currency.unwrap_or_default();
+    let sums = (dec(total.as_deref())?, dec(retention.as_deref())?);
+    let before = settled(db, invoice).await?;
+    let (cash, withheld) = divide(sums, before, (None, None), currencies.minor_units(&currency))?;
+    if cash.is_zero() && withheld.is_zero() {
+        return Err(Stop::Forward("a payment that settles nothing"));
+    }
+    let (cash, withheld) = (cash.to_string(), withheld.to_string());
+    let payment = new_id();
+    sqlx::query(
+        "INSERT INTO oe_finance_payment (id, invoice_id, payment_date, amount, currency_code, \
+         exchange_rate_snapshot, reference, idempotency_key, is_refund, withholding_amount, source_claim_id, \
+         metadata) VALUES ($1, $2, (clock_timestamp() AT TIME ZONE 'UTC')::date::text, $3::numeric, $4, 1, $5, $6, \
+         false, $7::numeric, $8, '{}'::json)",
+    )
+    .bind(&payment)
+    .bind(invoice)
+    .bind(&cash)
+    .bind(&currency)
+    .bind(number)
+    .bind(key)
+    .bind(&withheld)
+    .bind(&claim)
+    .execute(&mut *db)
+    .await?;
+    let metadata = json!({
+        "invoice_id": invoice,
+        "amount": cash,
+        "withholding_amount": withheld,
+        "currency_code": currency,
+        "source_claim_id": claim.unwrap_or_default(),
+    });
+    let row = Activity {
+        entity_type: "payment",
+        entity_id: payment,
+        action: "created_with_withholding",
+        module: None,
+        metadata: metadata.as_object().cloned().unwrap_or_default(),
+    };
+    Ok(History::Rows(vec![row]).because("Claim payment recorded with retainage withholding"))
+}
+
 #[cfg(test)]
 mod tests {
     use oe_core::num::Plain;

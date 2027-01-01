@@ -14,6 +14,9 @@ reads = [
     "backend/app/modules/finance/budget_actuals.py",
     "backend/app/modules/finance/cost_position.py",
     "backend/app/modules/finance/po_link.py",
+    "backend/app/modules/finance/commitment.py",
+    "backend/app/modules/finance/commitment_rules.py",
+    "backend/app/modules/finance/service.py",
     "backend/app/modules/finance/repository.py",
     "backend/app/modules/costmodel/service.py",
     "backend/app/modules/costmodel/repository.py",
@@ -27,6 +30,7 @@ workspace = true
 [dependencies]
 http.workspace = true
 oe-core.workspace = true
+oe-mod-finance = { path = "../finance" }
 serde.workspace = true
 serde_json.workspace = true
 sqlx.workspace = true

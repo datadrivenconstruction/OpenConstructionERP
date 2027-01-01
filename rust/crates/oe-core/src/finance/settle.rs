@@ -23,7 +23,7 @@ pub struct Paid {
 const POSTED: &str = "costmodel.budget_line.actual_posted";
 const MARKER: &str = "actual_posting_auto";
 /// `datetime.now(UTC).isoformat()`.
-const STAMP: &str = "SELECT replace(to_char(clock_timestamp() AT TIME ZONE 'UTC', \
+pub const STAMP: &str = "SELECT replace(to_char(clock_timestamp() AT TIME ZONE 'UTC', \
     'YYYY-MM-DD\"T\"HH24:MI:SS.US'), '.000000', '') || '+00:00'";
 
 /// The category a posting lands on, `None` for one the spine refuses.
@@ -293,16 +293,15 @@ pub async fn pay_invoice(
     invoice: &str,
     reason: &str,
 ) -> Result<Paid, Stop> {
-    type Found =
-        (String, String, Option<String>, String, Option<String>, Option<String>, Option<String>, Option<String>);
+    type Found = (String, String, Option<String>, Option<String>);
     let found: Option<Found> = sqlx::query_as(
-        "SELECT project_id, status, invoice_number, invoice_direction, purchase_order_id::text, metadata::text, \
-         amount_total::text, currency_code FROM oe_finance_invoice WHERE id = $1 FOR NO KEY UPDATE",
+        "SELECT status, invoice_direction, purchase_order_id::text, metadata::text FROM oe_finance_invoice \
+          WHERE id = $1 FOR NO KEY UPDATE",
     )
     .bind(invoice)
     .fetch_optional(&mut *db)
     .await?;
-    let (project, status, number, direction, order, metadata, total, currency) =
+    let (status, direction, order, metadata) =
         found.ok_or(Stop::Forward("Python words that there is no such invoice"))?;
     if !matches!(status.as_str(), "approved" | "sent") {
         return Err(Stop::Forward("Python words that the invoice must be approved first"));
@@ -310,6 +309,24 @@ pub async fn pay_invoice(
     if direction == "payable" && held_back(db, order.as_deref(), &json_of(metadata.as_deref())?).await? {
         return Err(Stop::Forward("the release rules check an order or a lien waiver"));
     }
+    pay_released(db, currencies, invoice, reason).await
+}
+
+/// `pay_invoice` once the caller has checked what could hold the invoice back.
+pub async fn pay_released(
+    db: &mut PgConnection,
+    currencies: &Currencies,
+    invoice: &str,
+    reason: &str,
+) -> Result<Paid, Stop> {
+    type Found = (String, String, Option<String>, Option<String>, Option<String>);
+    let (project, status, number, total, currency): Found = sqlx::query_as(
+        "SELECT project_id, status, invoice_number, amount_total::text, currency_code FROM oe_finance_invoice \
+          WHERE id = $1 FOR NO KEY UPDATE",
+    )
+    .bind(invoice)
+    .fetch_one(&mut *db)
+    .await?;
     sqlx::query("UPDATE oe_finance_invoice SET status = 'paid', updated_at = clock_timestamp() WHERE id = $1")
         .bind(invoice)
         .execute(&mut *db)
