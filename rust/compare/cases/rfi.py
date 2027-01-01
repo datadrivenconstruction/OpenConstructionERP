@@ -530,6 +530,8 @@ CASES += [
 
 ANSWER = {"official_response": "Siehe Plan A-101."}
 ANSWERED = {f"UPDATE {ROW}": 1, "INSERT oe_activity_log": 1}
+#: The author of the question is told, unless it is he who answers.
+SAID = {"INSERT oe_notifications_notification": 1}
 
 
 def answer(name: str, one: str = PLAIN, expect: int = 200, body: Any = ANSWER, **how: Any) -> Case:
@@ -539,11 +541,11 @@ def answer(name: str, one: str = PLAIN, expect: int = 200, body: Any = ANSWER, *
 
 
 CASES += [
-    answer("unassigned", who="ann", check=lambda body: body["status"] == "answered"),
+    answer("unassigned", who="ann", check=lambda body: body["status"] == "answered", leaves=ANSWERED | SAID),
     answer("assigned to another, by an editor", ASSIGNED, 403, who="ben"),
-    answer("assigned to another, by a manager", ASSIGNED),
+    answer("assigned to another, by a manager", ASSIGNED, leaves=ANSWERED | SAID),
     answer("assigned to oneself", ASSIGNED, who="ann"),
-    answer("with money attached", COSTED),
+    answer("with money attached", COSTED, leaves=ANSWERED | SAID | {"INSERT oe_activity_log": 2}),
     answer("already answered", FULL, 400),
     answer("of someone else", FOREIGN, 404, who="stranger"),
     answer("unknown", UNKNOWN, 404),

@@ -753,7 +753,7 @@ CASES += [
     removal("quantity link, stranger", LINKS + fixed("unused link"), 404, who="stranger", by="python", leaves={}),
     move("moved to the top", "n", leaves=MOVED),
     move("moved past the end", "m", index=99, leaves=MOVED),
-    move("moved under another line", "n", "m1", leaves=MOVED),
+    move("moved under another line", "n", "m1", leaves={"UPDATE oe_boq_position": 6}),
     move("moved under a line without lines", "m11", "n", leaves=MOVED),
     move("moved under itself", "m", "m", expect=422, by="python", leaves={}),
     move("moved under its own line", "m", "m11", expect=422, by="python", leaves={}),

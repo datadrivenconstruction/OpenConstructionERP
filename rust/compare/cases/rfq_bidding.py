@@ -44,7 +44,11 @@ CASES = [
     delete("an unknown one deleted", UNKNOWN, 404, by="python"),
     delete("deleted twice", DRAFT, again=404),
     delete("deleted at once", DRAFT, 0, together=4, statuses=(204, 404), leaves=BOTH),
-    delete("a line deleted", f"{DRAFT}/lines/{FIRST}", leaves=LINE_GONE, by="python"),
+    delete("a line deleted", f"{DRAFT}/lines/{FIRST}", leaves={
+        "DELETE oe_rfq_line": 1,
+        "INSERT oe_bid_management_package": 1,
+        "INSERT oe_tender_legacy_map": 1,
+    }, by="python"),
     delete("a line once issued", f"{SENT}/lines/{SENT_LINE}", 409, by="python"),
     delete("a line of another one", f"{DRAFT}/lines/{SENT_LINE}", 404, by="python"),
     delete("a line of a foreign one", f"{THEIRS}/lines/{THEIR_LINE}", 404, by="python"),

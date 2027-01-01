@@ -222,11 +222,16 @@ SETUP_BARE = ROOT + "settings"
 FOLDER = "cde00000-0000-4000-8000-000000000999"
 MASK = ROOT + "naming/folders/" + FOLDER
 BODY = {SETUP: {"setup_step": 2}, SETUP_BARE: {"setup_step": 2}}
+BASE = {"DELETE " + ROOT + "naming/folders/{folder_id}": MASK + SHARED}
+
+
+async def no_folder_mask(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_cde_naming_rule WHERE scope_key = $1", FOLDER)
 
 
 async def folder_mask(world: World) -> None:
     """A mask of one folder of the shared project. One that a refused removal has left goes first."""
-    await world.db.execute("DELETE FROM oe_cde_naming_rule WHERE scope_key = $1", FOLDER)
+    await no_folder_mask(world)
     await world.add(
         "oe_cde_naming_rule",
         project_id=world.projects["shared"],
@@ -272,11 +277,20 @@ WRITES = [
     save("the setup of someone else", {}, 404, project="?project_id={foreign}", who="stranger"),
     save("the setup saved twice", {"setup_step": 4}, again=200),
     save("the setup saved four times at once", {"setup_step": 4}, together=4),
-    unmask("a folder mask removed", before=folder_mask, leaves=DROPPED),
-    unmask("a folder without a mask", leaves={}),
+    unmask("a folder mask removed", before=folder_mask, leaves={
+        "DELETE oe_cde_naming_rule": 1,
+        "INSERT oe_activity_log": 1,
+    }),
+    unmask("a folder without a mask", before=no_folder_mask, leaves={}),
     unmask("a folder mask removed by who may not", 403, who="ann", before=folder_mask, leaves={}),
-    unmask("a folder mask removed twice", before=folder_mask, again=204, leaves=DROPPED),
-    unmask("a folder mask removed four times at once", before=folder_mask, together=4, leaves=DROPPED),
+    unmask("a folder mask removed twice", before=folder_mask, again=204, leaves={
+        "DELETE oe_cde_naming_rule": 1,
+        "INSERT oe_activity_log": 2,
+    }),
+    unmask("a folder mask removed four times at once", before=folder_mask, together=4, leaves={
+        "DELETE oe_cde_naming_rule": 1,
+        "INSERT oe_activity_log": 4,
+    }),
 ]
 
 PAGE = LIST + SHARED + "&limit=10"

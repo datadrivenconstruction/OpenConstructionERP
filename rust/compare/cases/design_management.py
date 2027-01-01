@@ -244,7 +244,7 @@ CASES += [
         expect=201,
         leaves=MADE,
     ),
-    post("a rule twice", NEW, leaves=MADE, again=201),
+    post("a rule twice", NEW, leaves={"INSERT oe_design_dist_rule": 2, "INSERT oe_activity_log": 2}, again=201),
     Case(
         "a rule of a binding project",
         ROOT + "{mine}/distribution-rules",

@@ -1709,6 +1709,7 @@ def new_line(name: str, sent: dict[str, Any], rows: int = 1, **how: Any) -> Case
     how.setdefault("before", no_budget)
     how.setdefault("expect", 201)
     leaves = {"INSERT oe_finance_budget": rows} if rows else {}
+    leaves |= how.pop("more", {})
     body = {"project_id": "{shared}", **sent}
     return Case(f"budget line: {name}", BUDGETS, method="POST", body=body, leaves=leaves, **how)
 
@@ -1717,6 +1718,7 @@ CASES += [
     new_line(
         "the revised figure follows the original",
         {"original_budget": "1000.50", "category": "labor"},
+        more={"UPDATE oe_finance_budget": 1},
     ),
     new_line(
         "in another currency",

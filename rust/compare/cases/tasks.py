@@ -392,7 +392,12 @@ CASES += [
     complete("a private task of somebody else", PRIVATE, {}, 404),
     complete("foreign", FOREIGN, {}, 404, who="stranger"),
     complete("by a viewer", OPEN, {}, 403, who="viewer"),
-    one("deleted", "DELETE", OPEN, 204, who="manager", leaves={f"DELETE {ROW}": 1, **heard(1)}),
+    one("deleted", "DELETE", OPEN, 204, who="manager", leaves={
+        "DELETE oe_tasks_task": 1,
+        "UPDATE oe_tasks_task": 1,
+        "INSERT oe_integrations_delivery": 1,
+        "UPDATE oe_integrations_delivery": 1,
+    }),
     one("deleted twice", "DELETE", READY, 204, who="manager", again=404, leaves=None),
     one("deleted by an editor", "DELETE", OPEN, 403),
     one("deleted, private of somebody else", "DELETE", PRIVATE, 404, who="manager"),

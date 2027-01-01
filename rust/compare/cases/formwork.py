@@ -188,8 +188,9 @@ def compare(name: str, body: Any, expect: int = 200, **how: Any) -> Case:
 
 def assign(name: str, expect: int = 201, **values: Any) -> Case:
     how = {key: values.pop(key) for key in ("who", "again", "together", "by", "check", "headers") if key in values}
+    leaves = values.pop("leaves", {f"INSERT {ASSIGNED}": 1})
     body = {"project_id": "{shared}", "formwork_system_id": WALL, **values}
-    return write("POST", f"assign: {name}", ASSIGNMENTS, body, expect, {f"INSERT {ASSIGNED}": 1}, **how)
+    return write("POST", f"assign: {name}", ASSIGNMENTS, body, expect, leaves, **how)
 
 
 def amend(name: str, body: Any, expect: int = 200, key: str = MAIN, **how: Any) -> Case:

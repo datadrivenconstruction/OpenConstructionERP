@@ -519,7 +519,7 @@ CASES += [
         leaves=ONE_NODE,
     ),
     post("a node with a code on file", NODES, {**BARE, "code": "1"}, leaves=ONE_NODE),
-    post("a node twice", NODES, BARE, leaves=ONE_NODE, again=201),
+    post("a node twice", NODES, BARE, leaves={"INSERT oe_projects_wbs": 2}, again=201),
     *refused(post, "a node under nothing", NODES, {**BARE, "parent_id": UNKNOWN}, 400),
     *refused(post, "a node under one of another project", NODES, {**BARE, "parent_id": "{wbs_id_foreign}"}, 400),
     *(
@@ -544,7 +544,7 @@ CASES += [
     patch("a node set as it is", NODE, {"name": "Rohbau"}, leaves=NODE_SET),
     patch("a node set to nothing", NODE, {}, leaves={}),
     patch("a node under its child", NODE, {"parent_id": "{wbs_child}"}, leaves=NODE_SET),
-    patch("a node changed twice", NODE, {"sort_order": 3}, leaves=NODE_SET, again=200),
+    patch("a node changed twice", NODE, {"sort_order": 3}, leaves={"UPDATE oe_projects_wbs": 2}, again=200),
     patch("a node changed at once", NODE, {"sort_order": 4}, leaves=NODE_SET, together=2),
     *refused(patch, "a node as its own parent", NODE, {"parent_id": "{wbs_id_mine}"}, 400),
     *refused(patch, "a node moved under nothing", NODE, {"parent_id": UNKNOWN}, 400),
@@ -581,7 +581,7 @@ CASES += [
         post(f"a milestone on {day}", MILESTONES, {"name": "Start", "planned_date": day}, leaves=ONE_STONE)
         for day in ("31.12.2026", "12/31/2026")
     ),
-    post("a milestone twice", MILESTONES, {"name": "Start"}, leaves=ONE_STONE, again=201),
+    post("a milestone twice", MILESTONES, {"name": "Start"}, leaves={"INSERT oe_projects_milestone": 2}, again=201),
     *(
         post(f"a milestone {name}", MILESTONES, {"name": "Start", **body}, expect, leaves, by="python")
         for name, body, expect, leaves in (
@@ -624,7 +624,9 @@ CASES += [
     ),
     patch("a milestone out of no known state", STONE, {"status": "pending"}, 400, {}, by="python", before=state("x")),
     patch("a milestone without a state", STONE, {"status": None}, 0, by="python", before=state("pending")),
-    patch("a milestone changed twice", STONE, {"status": "in_progress"}, leaves=STONE_SET, again=200),
+    patch("a milestone changed twice", STONE, {"status": "in_progress"}, leaves={
+        "UPDATE oe_projects_milestone": 2,
+    }, again=200),
     patch("a milestone changed at once", STONE, {"name": "Fest"}, leaves=STONE_SET, together=2),
     *refused(patch, "an unknown milestone", UNKNOWN_STONE, {"name": "x"}, 404),
     *refused(patch, "a milestone of another project", MILESTONES + "{milestone_id_foreign}", {"name": "x"}, 404),

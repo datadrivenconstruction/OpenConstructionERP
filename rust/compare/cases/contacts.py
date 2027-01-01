@@ -271,7 +271,11 @@ def drop(name: str, number: int, expect: int = 204, **how) -> Case:  # noqa: ANN
 BODY = {"POST " + ROOT: NEW}
 BASE = {"DELETE " + ROOT + "{contact_id}": ONE.format(ID.format(1))}
 CASES += [
-    new("a contact with every field", FULL, leaves=MADE),
+    new("a contact with every field", FULL, leaves={
+        "INSERT oe_contacts_contact": 1,
+        "INSERT oe_core_audit_log": 1,
+        "INSERT oe_activity_log": 1,
+    }),
     new("a contact with a company only", NEW, leaves=MADE),
     new("a person", {"contact_type": "lead", "first_name": "Ana", "last_name": "Ölz"}, leaves=MADE),
     new("a nameless contact", {"contact_type": "lead"}, leaves=MADE),
@@ -281,7 +285,11 @@ CASES += [
     new("a contact, viewer", NEW, 403, who="viewer", leaves={}),
     new("a contact, no sign-in", NEW, 401, who=None),
     drop("put a contact away", 1, leaves=PUT_AWAY, again=204),
-    drop("an admin puts one away", 5, who="admin", leaves=PUT_AWAY),
+    drop("an admin puts one away", 5, who="admin", leaves={
+        "UPDATE oe_contacts_contact": 1,
+        "INSERT oe_core_audit_log": 1,
+        "INSERT oe_activity_log": 1,
+    }),
     drop("put away what its author does not own", 2, 403, who="ben", leaves={}),
     drop("put away what has no tenant", 3, leaves=PUT_AWAY),
     drop("put no contact away", 99, 404, leaves={}),

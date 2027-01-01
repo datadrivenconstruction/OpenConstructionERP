@@ -167,7 +167,10 @@ EVERY = {
 
 WRITES = [
     update("an invoice not yet in a release", PAID, {}, leaves=ADDED),
-    update("every field of a new release", PAID, EVERY, leaves=ADDED),
+    update("every field of a new release", PAID, EVERY, leaves={
+        "INSERT oe_payment_release_invoice": 1,
+        "UPDATE oe_payment_release_invoice": 1,
+    }),
     update("a new release, sent twice", PAID, {"kind": "final"}, again=200, leaves=ADDED),
     update("another kind", KEPT, {"kind": "credit_note"}, leaves=CHANGED),
     update("the values it has", KEPT, {"kind": "final", "net_deduction": "5", "net_deduction_note": "kept"}),

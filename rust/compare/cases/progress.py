@@ -247,7 +247,9 @@ def plan(name: str, sent: dict, expect: int = 200, who: str | None = "lead", **h
 CHANGED = {"UPDATE oe_progress_plan": 1}
 CASES += [
     plan("plan a zone", {}, leaves={"INSERT oe_progress_plan": 1}),
-    plan("plan it again", {"period_label": "2027-W01", "planned_pct": 75.0005}, leaves=CHANGED, again=200),
+    plan("plan it again", {"period_label": "2027-W01", "planned_pct": 75.0005}, leaves={
+        "UPDATE oe_progress_plan": 2,
+    }, again=200),
     plan("the same figure", {"period_label": "2027-W01", "planned_pct": 12.5}, leaves={}),
     plan("the same rounded figure", {"period_label": "2027-W02", "planned_pct": 33.333}, leaves=CHANGED),
     plan("above 100", {"planned_pct": 101}, 422, by="python"),

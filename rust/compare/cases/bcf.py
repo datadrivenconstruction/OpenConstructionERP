@@ -176,7 +176,7 @@ WRITES = [
     removed("a topic with a viewpoint", SEEN, project="mine", who="admin",
             leaves={"DELETE oe_bcf_topic": 1, "DELETE oe_bcf_viewpoint": 1}),
     removed("a topic with a snapshot", OWN, project="own", who="lead", by="python",
-            leaves={"DELETE oe_bcf_topic": 1, "DELETE oe_bcf_viewpoint": 1}),
+            leaves={"DELETE oe_bcf_topic": 1, "DELETE oe_bcf_viewpoint": 1, "DELETE oe_bcf_comment": 1}),
     removed("a topic of another project", FOREIGN, 404, who="manager", by="python"),
     removed("as viewer", FULL, 403, who="viewer"),
     removed("from outside", FULL, 404, who="stranger"),

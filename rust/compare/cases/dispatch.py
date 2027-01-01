@@ -190,7 +190,7 @@ def copy(name: str, rows: dict[str, int], expect: int = 200, source: str = "2026
 
 def book(name: str, expect: int = 201, **values: Any) -> Case:
     how = {key: values.pop(key) for key in ("who", "again", "together", "by", "headers") if key in values}
-    rows = {"INSERT oe_dispatch_scheduled_move": 1}
+    rows = values.pop("leaves", {"INSERT oe_dispatch_scheduled_move": 1})
     return write("POST", f"book: {name}", MOVES, {**BOOKING, **values}, expect, rows, **how)
 
 

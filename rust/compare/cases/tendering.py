@@ -450,7 +450,12 @@ CASES += [
     write("POST", "revoke a link", invitation(W, 0, "revoke"), leaves=REVOKED),
     write("POST", "revoke a link, a deadline with a zone", invitation(ZONED, 2, "revoke"), leaves=REVOKED),
     write("POST", "revoke a revoked link", invitation(W, 1, "revoke"), leaves={}),
-    write("POST", "revoke, a deadline in words", invitation(ODD, 4, "revoke"), by="python", leaves=REVOKED),
+    write("POST", "revoke, a deadline in words", invitation(ODD, 4, "revoke"), by="python", leaves={
+        "UPDATE oe_tendering_bid_invitation": 1,
+        "INSERT oe_bid_management_package": 1,
+        "INSERT oe_bid_management_invitation": 1,
+        "INSERT oe_tender_legacy_map": 2,
+    }),
     write("POST", "revoke a link of another package", invitation(ZONED, 0, "revoke"), expect=404, by="python"),
     write("POST", "revoke, at once", invitation(W, 0, "revoke"), together=4, python_repeats=True, leaves=REVOKED),
     *guarded("POST", "revoke", invitation(W, 0, "revoke")),

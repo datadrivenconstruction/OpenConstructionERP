@@ -375,7 +375,7 @@ CASES += [
     Case("delete another person's note", ONE, method="DELETE", expect=404, who="ben", leaves={}),
     Case("delete an unknown note", "/api/v1/notifications/00000000-0000-0000-0000-000000000001",
          method="DELETE", expect=404, who="ann", leaves={}),
-    Case("delete a note that is no id", "/api/v1/notifications/nope", method="DELETE", expect=422, who="ann"),
+    Case("delete a note that is no id", "/api/v1/notifications/nope", method="DELETE", expect=400, who="ann", by="python"),
     Case("delete a note at once", ONE, method="DELETE", expect=204, who="ann", by="rust", together=3,
          statuses=(204, 404)),
 ]

@@ -102,7 +102,7 @@ USE, GONE = {"UPDATE oe_retrieval_saved_search": 1}, {"DELETE oe_retrieval_saved
 BASE = {"POST " + ROOT + "{saved_id}/use": use(MINE), "DELETE " + ROOT + "{saved_id}": ROOT + DROP}
 CASES += [
     Case("a use", use(MINE), method="POST", leaves=USE, check=lambda body: body["use_count"] == 1),
-    Case("a use twice", use(TWICE), method="POST", leaves=USE, again=200),
+    Case("a use twice", use(TWICE), method="POST", leaves={"UPDATE oe_retrieval_saved_search": 2}, again=200),
     Case("uses at once", use(TWICE), method="POST", together=4, statuses=(200,)),
     Case("a use of someone else's search", use(BENS), method="POST", expect=404, leaves={}),
     Case("a use of no search", use(ID.format(99)), method="POST", expect=404, leaves={}),

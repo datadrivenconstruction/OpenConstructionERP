@@ -26,7 +26,11 @@ BODY = {"POST " + PATH: GOOD}
 BASE = {"POST " + PATH: SHARED}
 EMPTY: list[Case] = []
 CASES = [
-    new("every limit", FULL, leaves=BOTH),
+    new("every limit", FULL, leaves={
+        "INSERT oe_monitoring_profile": 1,
+        "INSERT oe_core_audit_log": 1,
+        "INSERT oe_activity_log": 1,
+    }),
     new("one family", GOOD, leaves=BOTH),
     new("one limit, the rest null", {"name": "n", "rate_alarm": 3, "alert_mm": None}, leaves=BOTH),
     new("the same again", GOOD, again=201),

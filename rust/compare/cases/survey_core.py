@@ -978,7 +978,7 @@ CASES += [
     remove(
         "an empty point set",
         "point-sets/{set_id_shared}",
-        leaves={"DELETE oe_survey_point_set": 1},
+        leaves={"DELETE oe_survey_point_set": 1, "DELETE oe_survey_point": 1},
     ),
     remove(
         "an unknown point set, German", f"point-sets/{UNKNOWN}", 404, headers=GERMAN
