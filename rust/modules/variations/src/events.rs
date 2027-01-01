@@ -18,7 +18,7 @@ use sqlx::{FromRow, postgres::PgRow};
 use crate::{
     _DAYWORK_ONE, _DISRUPTION_ONE, _EXTENSION_ONE, ACCOUNT, CHECKED, Daywork, Disruption, Extension, FinalAccount,
     MEASUREMENT, Measurement, NOTICE, Notice, REQUEST, Request,
-    write::{MISSING, choice, done, finite, locked},
+    write::{MISSING, choice, done, finite, locked, now_iso},
 };
 
 const CLASSIFICATIONS: [&str; 6] = ["scope_change", "unforeseen", "owner_change", "design_dev", "regulatory", "other"];
@@ -369,7 +369,7 @@ async fn issue(change: &mut Change, user: &Principal, new: NewNotice) -> Result<
         .fetch_all(change.db())
         .await?;
     let code = next_code("NOT-", &codes)?;
-    let now = change.now().await?;
+    let now = now_iso(change).await?;
     let notice = new_id();
     let metadata = Value::Object(new.metadata);
     sqlx::query(
@@ -436,7 +436,7 @@ async fn move_notice(
     let mut update = Update::new("oe_variations_notice");
     update.put("status", to, "");
     if to == "responded" {
-        let now = change.now().await?;
+        let now = now_iso(&mut change).await?;
         update.put("response_received_at", now, "");
         if let Some(summary) = summary.filter(|summary| !summary.is_empty()) {
             update.put("response_summary", summary, "");
@@ -515,7 +515,7 @@ async fn create_site_measurement(
     new: NewMeasurement,
     mut change: Change,
 ) -> Result<Written, Stop> {
-    let now = change.now().await?;
+    let now = now_iso(&mut change).await?;
     let measurement = new_id();
     let photos = json!(new.photos);
     sqlx::query(
@@ -557,7 +557,7 @@ async fn create_site_measurement(
 
 async fn agree_site_measurement(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let (id, _) = locked(&ctx, &user, &mut change, MEASUREMENT_HELD, "sm_id").await?;
-    let now = change.now().await?;
+    let now = now_iso(&mut change).await?;
     let mut update = Update::new("oe_variations_site_measurement");
     update.put("agreed_with_owner_at", now, "");
     update.run(&id, change.db()).await?;
@@ -652,7 +652,7 @@ async fn sign_daywork_sheet(ctx: Ctx, user: Principal, mut change: Change) -> Re
     } else {
         subtotal.times(Num::HUNDRED.plus(markup)?)?.times(Num::new(1, 2))?.round_even(2)?
     };
-    let now = change.now().await?;
+    let now = now_iso(&mut change).await?;
     let mut update = Update::new("oe_variations_daywork_sheet");
     update.put("status", "signed", "");
     update.put("signed_by", user.id.clone(), "");
@@ -772,7 +772,7 @@ async fn create_disruption_claim(
         }
         (sent, _, _) => sent,
     };
-    let now = change.now().await?;
+    let now = now_iso(&mut change).await?;
     let claim = new_id();
     let evidence = json!(new.evidence);
     sqlx::query(
@@ -833,7 +833,7 @@ async fn move_disruption(
     let mut update = Update::new("oe_variations_disruption_claim");
     update.put("status", to, "");
     if matches!(to, "agreed" | "rejected") {
-        let now = change.now().await?;
+        let now = now_iso(&mut change).await?;
         update.put("decision_at", now, "");
         if let Some(decided) = decided {
             update.put("decided_amount", decided.to_string(), "::text::numeric");
@@ -917,7 +917,7 @@ impl Input for NewExtension {
 }
 
 async fn create_eot_claim(_: Ctx, user: Principal, new: NewExtension, mut change: Change) -> Result<Written, Stop> {
-    let now = change.now().await?;
+    let now = now_iso(&mut change).await?;
     let claim = new_id();
     sqlx::query(
         "INSERT INTO oe_variations_eot_claim (id, project_id, raised_at, raised_by, claim_period_start, \
@@ -964,7 +964,7 @@ async fn move_eot(
     let mut update = Update::new("oe_variations_eot_claim");
     update.put("status", to, "");
     if matches!(to, "granted" | "rejected") {
-        let now = change.now().await?;
+        let now = now_iso(&mut change).await?;
         update.put("decision_at", now, "");
         if let Some(notes) = notes {
             update.put("decision_notes", notes, "");
@@ -1013,7 +1013,7 @@ impl Input for Analysis {
 async fn record_eot_tia(ctx: Ctx, user: Principal, new: Analysis, mut change: Change) -> Result<Written, Stop> {
     let (id, _) = locked(&ctx, &user, &mut change, EOT_HELD, "claim_id").await?;
     let critical = new.critical.unwrap_or(new.days > 0);
-    let now = change.now().await?;
+    let now = now_iso(&mut change).await?;
     let mut update = Update::new("oe_variations_eot_claim");
     update.put("tia_delta_days", new.days, "");
     update.put("tia_computed_at", now, "");
@@ -1034,7 +1034,7 @@ async fn record_eot_tia(ctx: Ctx, user: Principal, new: Analysis, mut change: Ch
 
 async fn close_final_account(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let id = may_move(&ctx, &user, &mut change, ACCOUNT_HELD, "fa_id", ACCOUNT_MOVES, "closed").await?;
-    let now = change.now().await?;
+    let now = now_iso(&mut change).await?;
     let mut update = Update::new("oe_variations_final_account");
     update.put("status", "closed", "");
     update.put("closed_at", now, "");
@@ -1271,7 +1271,7 @@ async fn create_variation_request(
         .fetch_all(change.db())
         .await?;
     let code = next_code("VR-", &codes)?;
-    let now = change.now().await?;
+    let now = now_iso(&mut change).await?;
     let clause = or_else(Some(new.clause), clause_of(&standard));
     let key = new_id();
     let metadata = Value::Object(new.metadata);

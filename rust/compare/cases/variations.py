@@ -1,8 +1,10 @@
 """Variations: notices, requests, orders, site measurements, daywork, claims and final accounts."""
 
 import json
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from itertools import count
 from typing import Any
 
 from kit import Case, World
@@ -217,11 +219,15 @@ LATER: list[tuple[str, str, str, dict[str, Any]]] = [
 ]
 
 
+#: One moment for each seeded record.
+SEEDED = count()
+
+
 async def seed_writes(world: World) -> None:
     """Records for the writes, older than all the reads look at first."""
 
     async def add(table: str, id: str, project: str, **values: Any) -> None:
-        when = START - timedelta(days=30)
+        when = START - timedelta(days=30) + timedelta(seconds=next(SEEDED))
         row = {
             **PLAIN[table],
             "project_id": world.projects[project],
@@ -1417,7 +1423,7 @@ def changes() -> list[Case]:
                 "decision_at": None,
                 "decided_amount": "10",
                 "notes": "n",
-                "status": "submitted",
+                "status": "draft",
             },
         ),
         (
@@ -1430,7 +1436,7 @@ def changes() -> list[Case]:
                 "root_cause_category": "concurrent",
                 "requested_days": 14,
                 "critical_path_impact": True,
-                "status": "submitted",
+                "status": "draft",
             },
         ),
     ]
@@ -1808,7 +1814,7 @@ def states() -> list[Case]:
                 "root_cause_category": "concurrent",
                 "requested_days": 14,
                 "critical_path_impact": True,
-                "status": "submitted",
+                "status": "draft",
                 "affected_activity_ref": "A-10",
             },
             {"requested_days": 4000},
@@ -2036,3 +2042,62 @@ def new_requests() -> list[Case]:
 
 CASES += [*from_events(), *new_requests()]
 MOMENTS |= {NOTICES + "from-field-event/": ("raised_at",), REQUESTS: ("requested_at",)}
+
+# Rust words these refusals itself, in the words of Python.
+BY_RUST = {
+    "a notice, without the right, German",
+    "a measurement, without the right, German",
+    "a daywork sheet, without the right, German",
+    "a disruption claim, without the right, German",
+    "a claim for time, without the right, German",
+    "a request, without the right, German",
+    "an instruction, without the right, German",
+    "a notice acknowledged, without the right, German",
+    "a notice acknowledged, of a foreign project",
+    "a notice closed, without the right, German",
+    "a notice answered, without the right, German",
+    "a sheet signed, without the right, German",
+    "a sheet disputed, without the right, German",
+    "a sheet billed, without the right, German",
+    "a claim submitted, without the right, German",
+    "a claim taken into review, without the right, German",
+    "a claim agreed, without the right, German",
+    "a claim for time submitted, without the right, German",
+    "a claim for time in review, without the right, German",
+    "time granted, without the right, German",
+    "time refused, without the right, German",
+    "an analysis without the right, German",
+    "agreeing without the right, German",
+    "agreeing a measurement, of a foreign project",
+    "an account closed, without the right, German",
+    "changing an account without the right, German",
+    "changing a foreign account",
+}
+BY_RUST |= {
+    f"changing a {what}{how}"
+    for what in ("notice", "request", "order", "sheet", "disruption", "extension")
+    for how in (" without the right, German", " of a foreign project")
+}
+CASES = [replace(case, by="rust") if case.name in BY_RUST else case for case in CASES]
+
+# The second of two equal changes writes its row anew, and an account is changed in two steps.
+WRITTEN: dict[str, dict[str, int]] = {
+    "daywork line, twice": {f"INSERT {LINE}": 2, f"UPDATE {DAYWORK}": 2},
+    "cost_impact, the same twice": {f"UPDATE {COST}": 2},
+    "schedule_impact, the same twice": {f"UPDATE {SCHEDULE}": 2},
+    "daywork_line, the same twice": {f"UPDATE {LINE}": 2, f"UPDATE {DAYWORK}": 2},
+    "changing a notice, twice": {f"UPDATE {NOTICE}": 2},
+    "changing a request, twice": {f"UPDATE {REQUEST}": 2},
+    "changing a order, twice": {f"UPDATE {ORDER}": 2},
+    "changing a sheet, twice": {f"UPDATE {DAYWORK}": 2},
+    "changing a disruption, twice": {f"UPDATE {DISRUPTION}": 2},
+    "changing a extension, twice": {f"UPDATE {EXTENSION}": 2},
+    "opening a final account": {f"INSERT {ACCOUNT}": 1, f"UPDATE {ACCOUNT}": 1},
+    "changing a final account": {f"UPDATE {ACCOUNT}": 2},
+    "changing a final account, twice": {f"UPDATE {ACCOUNT}": 4},
+}
+CASES = [replace(case, leaves=WRITTEN[case.name]) if case.name in WRITTEN else case for case in CASES]
+
+# The general cases run as a person outside the project the acknowledged notice is in.
+READERS = {f"POST {NOTICES}{{notice_id}}/respond": "admin"}
+

@@ -220,6 +220,10 @@ pub(crate) async fn update_site_measurement(
 
 const ORDER_STATE: &str = "SELECT project_id, status::text FROM oe_variations_order WHERE id = $1 FOR UPDATE";
 /// `datetime.now(UTC).isoformat()`.
+/// The moment as the text columns hold it: with `+00:00`, not the `Z` of an answer.
+pub(crate) async fn now_iso(change: &mut Change) -> Result<String, Stop> {
+    Ok(sqlx::query_scalar(NOW).fetch_one(change.db()).await?)
+}
 const NOW: &str = "SELECT replace(to_char(clock_timestamp() AT TIME ZONE 'UTC', \
     'YYYY-MM-DD\"T\"HH24:MI:SS.US\"+00:00\"'), '.000000+', '+')";
 
