@@ -1,7 +1,11 @@
 //! Payroll batches with their entries, how their hours agree with the site records, and the periods of a project.
 
 mod agreement;
+mod batches;
+mod closing;
 mod deductions;
+mod labour;
+mod pay;
 mod period;
 
 use std::collections::HashMap;
@@ -67,6 +71,72 @@ pub fn module() -> Module {
             },
             State::On,
             deductions::add,
+        )
+        .write(
+            "submit_batch",
+            Method::PATCH,
+            "/api/v1/payroll/batches/{batch_id}/submit/",
+            Access::NoProject {
+                permission: Some("payroll.manage"),
+                reason: "the handler checks the project of the batch",
+            },
+            State::On,
+            batches::submit_batch,
+        )
+        .write(
+            "finalize_batch",
+            Method::PATCH,
+            "/api/v1/payroll/batches/{batch_id}/finalize/",
+            Access::NoProject {
+                permission: Some("payroll.finalize"),
+                reason: "the handler checks the project of the batch",
+            },
+            State::On,
+            batches::finalize_batch,
+        )
+        .write(
+            "post_batch",
+            Method::PATCH,
+            "/api/v1/payroll/batches/{batch_id}/post/",
+            Access::NoProject {
+                permission: Some("payroll.post"),
+                reason: "the handler checks the project of the batch",
+            },
+            State::On,
+            batches::post_batch,
+        )
+        .write(
+            "lock_period",
+            Method::POST,
+            "/api/v1/payroll/periods/{period_id}/lock/",
+            Access::NoProject {
+                permission: Some("payroll.manage"),
+                reason: "the handler checks the project of the period",
+            },
+            State::On,
+            closing::lock_period,
+        )
+        .write_body(
+            "reopen_period",
+            Method::POST,
+            "/api/v1/payroll/periods/{period_id}/reopen/",
+            Access::NoProject {
+                permission: Some("payroll.manage"),
+                reason: "the handler checks the project of the period",
+            },
+            State::On,
+            closing::reopen_period,
+        )
+        .write(
+            "post_period_costs",
+            Method::POST,
+            "/api/v1/payroll/periods/{period_id}/post-costs/",
+            Access::NoProject {
+                permission: Some("payroll.manage"),
+                reason: "the handler checks the project of the period",
+            },
+            State::On,
+            closing::post_period_costs,
         )
         .shipped("rule_profiles", "/api/v1/payroll/rule-profiles/", Access::Permission(READ))
 }
@@ -245,6 +315,7 @@ macro_rules! periods {
 }
 
 const PERIOD: &str = periods!("p.id = $1");
+const PERIOD_HELD: &str = periods!("p.id = $1 FOR UPDATE");
 
 #[derive(FromRow)]
 struct Period {

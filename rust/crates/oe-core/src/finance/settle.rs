@@ -23,7 +23,7 @@ pub struct Paid {
 const POSTED: &str = "costmodel.budget_line.actual_posted";
 const MARKER: &str = "actual_posting_auto";
 /// `datetime.now(UTC).isoformat()`.
-const STAMP: &str = "SELECT replace(to_char(clock_timestamp() AT TIME ZONE 'UTC', \
+pub const STAMP: &str = "SELECT replace(to_char(clock_timestamp() AT TIME ZONE 'UTC', \
     'YYYY-MM-DD\"T\"HH24:MI:SS.US'), '.000000', '') || '+00:00'";
 
 /// The category a posting lands on, `None` for one the spine refuses.
@@ -88,18 +88,33 @@ impl Base {
     }
 }
 
-struct Posting<'a> {
-    project: &'a str,
-    cost_line: Option<&'a str>,
-    category: &'a str,
-    amount: Num,
-    currency: &'a str,
-    source: String,
+/// The hex digits of a SHA-256 over `text`.
+#[must_use]
+pub fn sha256(text: &str) -> String {
+    Sha256::digest(text.as_bytes()).iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-/// `post_actual_to_budget_line` for a paid invoice. A posting Python refuses, or already holds, is `None`.
-async fn post(db: &mut PgConnection, base: &Base, sent: Posting<'_>) -> Result<Option<Event>, Stop> {
-    if base.stored.is_empty() {
+/// An actual cost for the budget, in the currency of the project.
+pub struct Posting<'a> {
+    pub project: &'a str,
+    pub cost_line: Option<&'a str>,
+    pub category: &'a str,
+    pub amount: Num,
+    pub currency: &'a str,
+    pub kind: &'a str,
+    pub source: String,
+    /// The replay token, which is only recorded.
+    pub key: String,
+}
+
+/// `post_actual_to_budget_line` in a project that keeps `base` as its currency: the budget line, and
+/// what is told unless the line holds this posting already. `None` is a posting Python refuses.
+pub async fn post(
+    db: &mut PgConnection,
+    base: &str,
+    sent: Posting<'_>,
+) -> Result<Option<(String, Option<Event>)>, Stop> {
+    if base.is_empty() {
         return Ok(None);
     }
     let mut account: Option<String> = None;
@@ -126,12 +141,10 @@ async fn post(db: &mut PgConnection, base: &Base, sent: Posting<'_>) -> Result<O
     .await?;
     let amount = sent.amount.round_even(2)?;
     let posted_at: String = sqlx::query_scalar(STAMP).fetch_one(&mut *db).await?;
-    let digest = Sha256::digest(format!("invoice_paid:{}", sent.source).as_bytes());
-    let key: String = digest.iter().take(8).map(|byte| format!("{byte:02x}")).collect();
     let entry = json!({
-        "source_kind": "invoice_paid",
+        "source_kind": sent.kind,
         "source_ref": sent.source,
-        "idempotency_key": key,
+        "idempotency_key": sent.key,
         "amount": amount.to_string(),
         "currency": sent.currency,
         "posted_at": posted_at,
@@ -151,7 +164,7 @@ async fn post(db: &mut PgConnection, base: &Base, sent: Posting<'_>) -> Result<O
             .bind(account.as_deref())
             .bind(&kind)
             .bind(amount.to_string())
-            .bind(&base.stored)
+            .bind(base)
             .bind(json!({ "kind": MARKER, "postings": [entry] }).to_string())
             .execute(&mut *db)
             .await?;
@@ -172,11 +185,10 @@ async fn post(db: &mut PgConnection, base: &Base, sent: Posting<'_>) -> Result<O
                 _ => Map::new(),
             };
             let mut postings = metadata.get("postings").and_then(Value::as_array).cloned().unwrap_or_default();
-            let held = |posting: &Value| {
-                posting["source_kind"] == "invoice_paid" && posting["source_ref"] == sent.source.as_str()
-            };
+            let held =
+                |posting: &Value| posting["source_kind"] == sent.kind && posting["source_ref"] == sent.source.as_str();
             if postings.iter().any(held) {
-                return Ok(None);
+                return Ok(Some((line, None)));
             }
             let total = dec(actual.as_deref())?.plus(amount)?.round_even(2)?;
             postings.push(entry);
@@ -196,7 +208,7 @@ async fn post(db: &mut PgConnection, base: &Base, sent: Posting<'_>) -> Result<O
             (line, cost_line, kind)
         }
     };
-    Ok(Some(Event {
+    let event = Event {
         name: POSTED,
         source_module: "",
         object: format!("budget_line:{line}"),
@@ -205,11 +217,12 @@ async fn post(db: &mut PgConnection, base: &Base, sent: Posting<'_>) -> Result<O
             "budget_line_id": line,
             "cost_line_id": line_cost,
             "category": line_category,
-            "source_kind": "invoice_paid",
+            "source_kind": sent.kind,
             "source_ref": sent.source,
             "amount": amount.to_string(),
         }),
-    }))
+    };
+    Ok(Some((line, Some(event))))
 }
 
 /// `_post_paid_invoices_to_spine`: every paid supplier invoice of the project, each line once.
@@ -242,15 +255,18 @@ async fn post_paid(db: &mut PgConnection, currencies: &Currencies, project: &str
         for (item, cost_line, cost_type, kept, amount) in items.into_iter().chain(headerless) {
             let cost_line = id_of(cost_line.as_deref())?;
             let kind = cost_type.filter(|kind| !kind.is_empty()).or(kept).unwrap_or_default();
+            let source = format!("{invoice}:{item}");
             let sent = Posting {
                 project,
                 cost_line: cost_line.as_deref(),
                 category: &kind,
                 amount: base.convert(dec(amount.as_deref())?, &currency)?,
                 currency: &currency,
-                source: format!("{invoice}:{item}"),
+                kind: "invoice_paid",
+                key: sha256(&format!("invoice_paid:{source}"))[..16].to_owned(),
+                source,
             };
-            events.extend(post(db, &base, sent).await?);
+            events.extend(post(db, &base.stored, sent).await?.and_then(|(_, event)| event));
         }
     }
     Ok(events)

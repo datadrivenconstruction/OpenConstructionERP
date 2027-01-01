@@ -17,11 +17,11 @@ const NOTHING: &str = "removing a deduction is only logged";
 const ADDED: &str = "adding a deduction is only logged";
 
 /// `_to_decimal`: what is no number or below zero counts as nothing.
-fn amount(text: &str) -> Result<Num, Stop> {
+pub(crate) fn amount(text: &str) -> Result<Num, Stop> {
     Ok(Num::read(text)?.filter(|number| !number.is_negative()).unwrap_or(Num::ZERO))
 }
 
-fn sum(texts: &[String]) -> Result<Num, Stop> {
+pub(crate) fn sum(texts: &[String]) -> Result<Num, Stop> {
     texts.iter().try_fold(Num::ZERO, |sum, text| sum.plus(amount(text)?))?.round_even(2)
 }
 
@@ -113,7 +113,7 @@ async fn recompute(
     Ok(())
 }
 
-async fn detail(change: &mut Change, batch: &str) -> Result<Batch, Stop> {
+pub(crate) async fn detail(change: &mut Change, batch: &str) -> Result<Batch, Stop> {
     let shown: Batch = sqlx::query_as(BATCH).bind(batch).fetch_one(change.db()).await.map_err(failed)?;
     let entries: Vec<Entry> = sqlx::query_as(ENTRIES).bind(batch).fetch_all(change.db()).await.map_err(failed)?;
     let deductions: Vec<Deduction> =
