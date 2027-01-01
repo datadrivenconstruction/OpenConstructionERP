@@ -127,7 +127,7 @@ impl Input for NewSchedule {
 }
 
 async fn create_schedule(_: Ctx, user: Principal, new: NewSchedule, mut change: Change) -> Result<Written, Stop> {
-    let schedule = new_id();
+    let (schedule, metadata) = (new_id(), Value::Object(new.metadata));
     let row: ScheduleResponse = sqlx::query_as(concat!(
         "INSERT INTO oe_schedule_schedule AS t (id, created_at, updated_at, project_id, name, schedule_type, \
          description, start_date, end_date, status, data_date, created_by, metadata) \
@@ -143,13 +143,13 @@ async fn create_schedule(_: Ctx, user: Principal, new: NewSchedule, mut change: 
     .bind(&new.end)
     .bind(&new.data_date)
     .bind(&user.id)
-    .bind(json::dumps(&Value::Object(new.metadata)))
+    .bind(json::dumps(&metadata))
     .fetch_one(change.db())
     .await
     .map_err(failed)?;
     let data = json!({"schedule_id": schedule, "project_id": new.project_id});
     let events = vec![event("schedule.schedule.created", &schedule, data)];
-    Ok(change.done(Reply::json(&row)?.created(), UNRECORDED, Events::Send(events)))
+    Ok(change.done(Reply::json(&row)?.ordered_as(&metadata)?.created(), UNRECORDED, Events::Send(events)))
 }
 
 // ── A new activity ──
@@ -465,11 +465,7 @@ async fn insert(
     code: &str,
     sort_order: i32,
 ) -> Result<(), Stop> {
-    let listed: Vec<Value> = new
-        .dependencies
-        .iter()
-        .map(|link| json!({"activity_id": link.before, "type": link.kind, "lag_days": link.lag}))
-        .collect();
+    let listed = linked(new);
     let assignee_text = if new.assignee.is_some() { None } else { new.assignee_text.as_ref() };
     let text = |number: &Option<Num>| number.map(|number| number.to_string());
     sqlx::query(
@@ -519,6 +515,14 @@ async fn insert(
     Ok(())
 }
 
+/// The links of a new activity as they are stored with it.
+fn linked(new: &NewActivity) -> Vec<Value> {
+    new.dependencies
+        .iter()
+        .map(|link| json!({"activity_id": link.before, "type": link.kind, "lag_days": link.lag}))
+        .collect()
+}
+
 /// The new activity. Python answers with the amounts as they were sent, not as the columns pad them.
 async fn shown(change: &mut Change, id: &str, new: &NewActivity) -> Result<Reply, Stop> {
     let sql = format!("{}WHERE t.id = $1", activity::SELECT);
@@ -534,7 +538,7 @@ async fn shown(change: &mut Change, id: &str, new: &NewActivity) -> Result<Reply
             .fetch_one(change.db())
             .await?;
     (row.cost_planned, row.cost_actual, row.budgeted_units, row.installed_units) = sent;
-    Ok(Reply::json(&activity(row)?)?.created())
+    Ok(Reply::json(&activity(row)?)?.ordered_as(&linked(new))?.created())
 }
 
 // ── Links ──
