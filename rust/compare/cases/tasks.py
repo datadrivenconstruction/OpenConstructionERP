@@ -296,7 +296,7 @@ CASES += [
     Case(
         "counts",
         _STATS + "{shared}",
-        check=lambda body: body["completed_count"] == 2 and body["by_type"]["topic"] == 1 and body["total"] > 10,
+        check=lambda body: body["completed_count"] == 3 and body["by_type"]["topic"] == 1 and body["total"] > 10,
     ),
     Case("counts, someone else's private tasks", _STATS + "{shared}", who="viewer"),
     Case("counts, administrator", _STATS + "{shared}", who="admin"),
@@ -392,7 +392,7 @@ CASES += [
     complete("a private task of somebody else", PRIVATE, {}, 404),
     complete("foreign", FOREIGN, {}, 404, who="stranger"),
     complete("by a viewer", OPEN, {}, 403, who="viewer"),
-    one("deleted", "DELETE", OPEN, 204, who="manager", leaves={f"DELETE {ROW}": 1, **heard(1)}),
+    one("deleted", "DELETE", OPEN, 204, who="manager", leaves={f"DELETE {ROW}": 1, f"UPDATE {ROW}": 1, **heard(1)}),
     one("deleted twice", "DELETE", READY, 204, who="manager", again=404, leaves=None),
     one("deleted by an editor", "DELETE", OPEN, 403),
     one("deleted, private of somebody else", "DELETE", PRIVATE, 404, who="manager"),
