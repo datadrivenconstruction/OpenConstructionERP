@@ -41,6 +41,7 @@ async def seed(world: World) -> None:
             status=status,
             disciplines=json.dumps(disciplines),
             effective_from=date(2023, 8, 1) if at % 2 else None,
+            effective_to=date(2020, 1, 1) if at == 3 else None,
             superseded_by_id=DOCUMENTS[0] if at == 1 else None,
             preset_key="de" if at < 2 else None,
             jurisdiction="",
@@ -49,7 +50,7 @@ async def seed(world: World) -> None:
             licence_mode="reference",
             licence_note="",
             source_url="",
-            verification="verified",
+            verification="to_verify" if at == 1 else "verified",
             created_at=START + timedelta(minutes=at),
         )
     for at, (document, number) in enumerate(((0, "5.2"), (0, "5.1"), (1, "1"), (5, "9"))):
@@ -81,6 +82,9 @@ async def seed(world: World) -> None:
             document_id=None if document is None else DOCUMENTS[document],
             mode="exclude" if at == 3 else "include",
         )
+    for project in ("foreign", "archived"):
+        row = {"project_id": world.projects[project], "kind": "document", "country": "", "jurisdiction": ""}
+        await world.add(SELECTION, **row, document_id=DOCUMENTS[3], mode="include")
     #: Clause, project; the last clause belongs to another company.
     for at, (clause, project) in enumerate(((0, "shared"), (0, None), (2, "foreign"), (3, None), (1, "archived"))):
         await world.add(
@@ -264,3 +268,30 @@ CASES += [
     ),
 ]
 MOMENTS = {EDITED: ("updated_at",), LINKS: ("created_at", "updated_at")}
+
+CHECKS = ROOT + "projects/{{{}}}/validation"
+BASE[CHECKS.replace("{{{}}}", "{project_id}")] = CHECKS.format("shared")
+
+
+def broken(status: str, *rules: str) -> Any:
+    def check(body: dict) -> bool:
+        return body["status"] == status and [one["rule_id"].split(".")[1] for one in body["findings"]] == list(rules)
+
+    return check
+
+
+EVERY_RULE = ("superseded_selected", "superseded_reference", "unverified_reference", "effective_dates")
+CASES += [
+    Case("rules", CHECKS.format("shared")),
+    Case("rules, all of them", CHECKS.format("foreign"), who="ben", check=broken("errors", *EVERY_RULE)),
+    Case("rules, all of them, German", CHECKS.format("foreign"), who="ben", headers={"Accept-Language": "de"}),
+    Case(
+        "rules of a project that is over",
+        CHECKS.format("archived"),
+        who="lead",
+        check=broken("errors", "effective_dates"),
+    ),
+    Case("rules of a project that names none", CHECKS.format("own"), who="lead", check=broken("passed")),
+    Case("rules of a foreign project", CHECKS.format("foreign"), who="stranger", expect=404),
+    Case("rules, a role that is none", CHECKS.format("shared"), who="nobody", expect=403),
+]

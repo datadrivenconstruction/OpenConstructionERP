@@ -42,6 +42,13 @@ pub fn module() -> Module {
             of_project,
             State::On,
             find::applicability,
+        )
+        .get(
+            "validate_project",
+            "/api/v1/norms-registry/projects/{project_id}/validation",
+            of_project,
+            State::On,
+            checks::validate,
         );
     write::declare(module)
 }
@@ -238,6 +245,7 @@ macro_rules! found {
 pub(crate) const ONE_DOCUMENT: &str = concat!(document!(), "AND t.id = $1");
 pub(crate) const ONE_CLAUSE: &str = concat!(found!(), "AND t.id = $1");
 
+mod checks;
 mod find;
 mod fold;
 
