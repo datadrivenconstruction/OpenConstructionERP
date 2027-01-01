@@ -54,7 +54,7 @@ async def seed(world: World) -> None:
             description="",
             owner_user_id=owner,
             source_modules=json.dumps(["boq"]),
-            query_spec_json=record,
+            query_spec_json=json.dumps({"kpis": ["d.named"]}) if number == 4 else record,
             output_format="pdf",
             template_ref=None if number % 2 else "t",
             scope=scope,
@@ -107,6 +107,8 @@ async def add_definitions(world: World) -> None:
         (1, "b.own", "cost", Decimal("1.5"), shared),
         (2, "a.all", "safety", None, None),
         (3, "c.other", "cost", Decimal(0), world.projects["own"]),
+        (4, "d.named", "quality", None, shared),
+        (5, "e.spare", "site_control", None, None),
     ):
         await world.add(
             "oe_bi_dashboards_kpi_definition",
@@ -150,6 +152,7 @@ async def add_definitions(world: World) -> None:
 async def add_figures(world: World) -> None:
     """Alert rules, stored values and benchmark sets, each with rows the caller must not see."""
     ann, ben = world.people["ann"], world.people["ben"]
+    tree = json.dumps({"op": "and", "args": [{"op": "lt", "left": {"op": "kpi", "code": "d.named"}}]})
     for number, name, project in (
         (1, "c of the team", "shared"),
         (2, "a for all", None),
@@ -171,7 +174,7 @@ async def add_figures(world: World) -> None:
             throttle_seconds=3600,
             last_triggered_at=START if number == 1 else None,
             enabled=number != 4,
-            expression_json="{}",
+            expression_json=tree if number == 3 else "{}",
         )
     for number, (project, month, boq) in enumerate(
         (
@@ -409,14 +412,124 @@ def alert_and_set_writes() -> list[Case]:
     ]
 
 
+KPI = "oe_bi_dashboards_kpi_definition"
+SPEC = {"entity": "boq_position", "aggregation": "sum", "field": "amount"}
+
+
+def definition_writes() -> list[Case]:
+    who = {"who": "manager"}
+    least = {"code": "x_least", "name": "L", "spec": SPEC}
+    filters = [
+        {"value": ["m2", "m3"], "op": "in", "field": "unit"},
+        {"field": "amount", "op": "gte", "value": "10.50"},
+        {"field": "parent_id", "op": "is_null"},
+        {"field": "classification.din276", "op": "eq", "value": "330"},
+    ]
+    full = {
+        "code": "x_full",
+        "name": "F \u00e4",
+        "description": " d ",
+        "unit": "currency",
+        "target_default": "12.5",
+        "aggregation": "sum",
+        "category": "financial",
+        "project_id": "{shared}",
+        "scope": "estimate",
+        "spec": {"filters": filters, "group_by": "boq_id", **SPEC},
+    }
+
+    def sent(**changed) -> dict:
+        return {**least, "code": "x_other", **changed}
+
+    def spec(**changed) -> dict:
+        return sent(spec={**SPEC, **changed})
+
+    count = sent(spec={"entity": "boq_position", "aggregation": "count", "filters": None})
+    ratio = spec(aggregation=" ratio ", denominator_field="quantity")
+    weighted = spec(aggregation="weighted_avg", field="confidence", weight_field="amount")
+    labelled = spec(group_by="unit", label_field="description", filters=[])
+    project = sent(scope="estimate", spec={"entity": "project", "aggregation": "count"})
+    far = {**least, "project_id": "{shared}"}
+    made = [
+        ("the least", least),
+        ("every field", full),
+        ("a count", count),
+        ("a ratio", ratio),
+        ("a weighted mean", weighted),
+        ("a label of its own", labelled),
+    ]
+    refused = [
+        ("a code of the platform", sent(code="cpi"), 409),
+        ("a code in capitals", sent(code="X"), 422),
+        ("an unknown entity", spec(entity="nothing"), 422),
+        ("an unknown field", spec(field="nothing"), 422),
+        ("a sum of a text", spec(field="unit"), 422),
+        ("a filter of no kind", spec(filters=[{"field": "unit", "op": "like", "value": "m"}]), 422),
+        ("an estimate of a project", project, 422),
+        ("no spec", {"code": "x_other", "name": "L"}, 422),
+    ]
+    one = KPIS + "/"
+    return [
+        *[write("POST", f"create kpi: {name}", KPIS, body, 201, **who) for name, body in made],
+        write("POST", "create kpi: twice", KPIS, least, 201, again=409, **who),
+        *[write("POST", f"create kpi: {name}", KPIS, body, code, by="python", **who) for name, body, code in refused],
+        write("POST", "create kpi: a person outside", KPIS, far, 404, who="stranger"),
+        write("POST", "create kpi: an editor", KPIS, least, 403, by="python"),
+        write("DELETE", "delete kpi", one + "e.spare", expect=204, **who),
+        write("DELETE", "delete kpi: again", one + "e.spare", expect=204, again=404, **who),
+        write("DELETE", "delete kpi: of any project", one + "c.other", expect=204, who="admin"),
+        write("DELETE", "delete kpi: in use by alerts", one + "b.own", expect=409, **who),
+        write("DELETE", "delete kpi: named in a rule and a report", one + "d.named", expect=409, **who),
+        write("DELETE", "delete kpi: of the platform", one + "a.all", expect=409, **who),
+        write("DELETE", "delete kpi: of a foreign project", one + "c.other", expect=404, **who),
+        write("DELETE", "delete kpi: unknown", one + "nothing", expect=404, **who),
+        write("DELETE", "delete kpi: an editor", one + "e.spare", expect=403, by="python"),
+    ]
+
+
+TEMPLATES = ROOT + "dashboard-templates/"
+
+
+def sharing_and_templates() -> list[Case]:
+    def share(number: int) -> str:
+        return f"{FILTERS}/{ID.format(200 + number)}/share"
+
+    def install(code: str, project: str = "{shared}") -> str:
+        return f"{TEMPLATES}{code}/install?project_id={project}"
+
+    to = {"user_ids": ["{ben}", BENS, "{ben}"]}
+    return [
+        write("POST", "share filter", share(1), to),
+        write("POST", "share filter: again", share(1), to, again=200),
+        write("POST", "share filter: of another", share(3), to, 404),
+        write("POST", "share filter: an admin", share(1), to, 404, who="admin"),
+        write("POST", "share filter: of nobody", share(5), to, 404),
+        write("POST", "share filter: unknown", share(99), to, 404),
+        write("POST", "share filter: with nobody", share(1), {"user_ids": []}, 422, by="python"),
+        write("POST", "share filter: a viewer", share(1), to, 403, by="python", who="viewer"),
+        write("POST", "install template", install("site_control"), expect=201),
+        write("POST", "install template: again", install("site_control"), expect=201, again=200),
+        write("POST", "install template: of documents", install("cde_health"), expect=201),
+        write("POST", "install template: unknown", install("nothing"), expect=404),
+        write("POST", "install template: a foreign project", install("site_control", "{foreign}"), expect=404),
+        write("POST", "install template: no project", TEMPLATES + "site_control/install", expect=422, by="python"),
+        write("POST", "install template: a viewer", install("site_control"), expect=403, by="python", who="viewer"),
+    ]
+
+
 BODY = {
     "POST " + DASHBOARDS: {"name": "B"},
     "PATCH " + DASHBOARDS + "/{dashboard_id}": {"name": "B"},
     "POST " + REPORTS: {"code": "B-1", "name": "B"},
     "POST " + FILTERS: {"name": "B", "module": "boq"},
     "POST " + ALERTS: {"name": "B", "kpi_code": "a.all"},
+    "POST " + KPIS: {"code": "x_body", "name": "B", "spec": SPEC},
+    "POST " + FILTERS + "/{filter_id}/share": {"user_ids": [BENS]},
 }
-QUERY = {"PATCH " + ALERTS + "/{alert_id}/toggle": "?enabled=true"}
+QUERY = {
+    "PATCH " + ALERTS + "/{alert_id}/toggle": "?enabled=true",
+    "POST " + TEMPLATES + "{code}/install": "?project_id={shared}",
+}
 
 
 def named(key: str, *wanted: str):  # noqa: ANN201
@@ -484,7 +597,7 @@ EMPTY = [
 ]
 CASES = [
     *FIGURES,
-    Case("every definition by code", KPIS, check=named("code", "a.all", "b.own", "c.other")),
+    Case("every definition by code", KPIS, check=named("code", "a.all", "b.own", "c.other", "d.named", "e.spare")),
     *shared_cases("definitions", KPIS),
     Case("definitions of one category", KPIS + "?category=cost", check=named("code", "b.own", "c.other")),
     Case("definitions of an unknown category", KPIS + "?category=nothing", check=lambda body: body == []),
@@ -510,6 +623,8 @@ CASES = [
     *dashboard_writes(),
     *report_and_filter_writes(),
     *alert_and_set_writes(),
+    *definition_writes(),
+    *sharing_and_templates(),
 ]
 CASES += shipped.cases(
     "/api/v1/bi-dashboards/dashboard-templates",

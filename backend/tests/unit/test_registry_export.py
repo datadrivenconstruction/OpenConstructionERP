@@ -9,6 +9,7 @@ from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from uuid import UUID
 
 import pytest
 
@@ -60,6 +61,8 @@ def test_tables_say_what_python_says(export: Path) -> None:
     from app.core.regional_packs import resolve_progress_billing
     from app.core.tax import get_vat_rate
     from app.core.vat_regimes import regimes_for
+    from app.modules.bi_dashboards.kpis import KPI_FORMULAS
+    from app.modules.bi_dashboards.templates import TEMPLATES
     from app.modules.condition.scales import builtin_scales
     from app.modules.guarantees.defaults import defaults_for
     from app.modules.hse_frame.catalogue import shipped_catalogues
@@ -90,6 +93,10 @@ def test_tables_say_what_python_says(export: Path) -> None:
         "temporary_works.coordinator_assigned",
     ]
     assert {rule["suggestion"] for rule in rules} == {"temporary_works.suggestion"}
+    assert set(KPI_FORMULAS) <= set(table("kpi_codes"))
+    templates = table("dashboard_templates")
+    assert templates.keys() == TEMPLATES.keys()
+    assert templates["site_control"]["widgets"][0]["config_json"]["project_id"] == str(UUID(int=0))
     assert table("phase_capabilities") == sorted(phase_capabilities())
     assert [rule["rule_id"] for rule in table("validation_rules")["workforce"]] == [
         "workforce.activity_labour_without_trade"

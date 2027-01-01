@@ -86,10 +86,29 @@ def _crm_sample_words() -> dict[str, Any]:
     }
 
 
+def _dashboard_templates() -> dict[str, Any]:
+    """Every prebuilt dashboard with its widgets laid out. An id of zeros stands for the project."""
+    from uuid import UUID
+
+    from app.modules.bi_dashboards.templates import TEMPLATES, resolve_widgets
+
+    return {
+        code: {"name": kind.name, "description": kind.description, "widgets": resolve_widgets(kind, UUID(int=0))}
+        for code, kind in TEMPLATES.items()
+    }
+
+
 def _engineering_brief_words() -> dict[str, list[str]]:
     from app.modules.engineering_brief.service import catalogue_words
 
     return catalogue_words()
+
+
+def _kpi_codes() -> list[str]:
+    """The code of every KPI formula. They are read, not imported, which would register them."""
+    named = re.compile(r'^@register_kpi\(\s*"(\w+)"', re.MULTILINE)
+    files = (APP / "modules").glob("*/kpis*.py")
+    return sorted({code for path in files for code in named.findall(path.read_text(encoding="utf-8"))})
 
 
 def _lps_transitions() -> dict[str, dict[str, list[str]]]:
@@ -346,9 +365,11 @@ TABLES: dict[str, Callable[[], Any]] = {
     "contract_templates": _contract_templates,
     "crm_sample_words": _crm_sample_words,
     "currencies": _currencies,
+    "dashboard_templates": _dashboard_templates,
     "engineering_brief_words": _engineering_brief_words,
     "guarantee_defaults": _guarantee_defaults,
     "hse_frame_catalogues": _hse_frame_catalogues,
+    "kpi_codes": _kpi_codes,
     "local_charge_kinds": _local_charge_kinds,
     "lps_transitions": _lps_transitions,
     "number_styles": _number_styles,
