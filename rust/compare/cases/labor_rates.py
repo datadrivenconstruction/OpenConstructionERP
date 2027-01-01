@@ -92,7 +92,7 @@ CASES = [
     Case(
         "the own templates, newest first",
         TEMPLATES,
-        check=lambda body: [row["name"] for row in body] == ["template 3", "template 2", "Maurer Köln"],
+        check=lambda body: [row["name"] for row in body] == ["template 3", "template 2", "Maurer Köln", "template 6"],
     ),
     Case("templates of everybody", TEMPLATES, who="admin", check=lambda body: len(body) == 6),
     Case("templates of a reader", TEMPLATES, who="viewer", check=lambda body: body == []),
