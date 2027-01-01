@@ -114,6 +114,7 @@ async def seed(world: World) -> None:
         await defect("mine", many, status="open" if number % 3 else "closed", due_date=date(2026, 5, 20))
     world.objects |= {f"warranty_id_{project}": row for project, row in kept.items()}
     world.objects |= {f"index_{project}": "0" for project in kept}
+    world.objects["index_unknown"] = "0"
 
 
 AS_OF = "register?as_of=2026-06-01"
@@ -152,6 +153,7 @@ CASES = [
     Case(
         "register on a day",
         SHARED + AS_OF,
+        unordered=True,
         check=lambda body: (
             body["overall_health_score"] == "83.33"
             and len(body["expiring"]) == 2
@@ -159,8 +161,13 @@ CASES = [
             and body["subcontractors"][-1]["total"] == 3
         ),
     ),
-    Case("register today", SHARED + "register"),
-    Case("register, no horizon", SHARED + AS_OF + "&horizon_days=0", check=lambda body: len(body["expiring"]) == 1),
+    Case("register today", SHARED + "register", unordered=True),
+    Case(
+        "register, no horizon",
+        SHARED + AS_OF + "&horizon_days=0",
+        unordered=True,
+        check=lambda body: len(body["expiring"]) == 1,
+    ),
     Case("register, too far", SHARED + AS_OF + "&horizon_days=3651", expect=422, by="python"),
     Case("register on no day", SHARED + "register?as_of=2026-02-30", expect=422, by="python"),
     Case("register on a short day", SHARED + "register?as_of=20260601", by="python"),

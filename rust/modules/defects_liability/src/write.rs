@@ -249,32 +249,6 @@ async fn shown(change: &mut Change, project: &str, id: &str) -> Result<Warranty,
     Ok(row.cited())
 }
 
-/// `_apply_derived_period`: the regime the caller has just chosen fills what the body left open.
-async fn derive(change: &mut Change, id: &str, sent: &Sent) -> Result<(), Stop> {
-    let Some(regime) = regimes::find(sent.limitation_regime.as_ref().and_then(Option::as_deref)) else {
-        return Ok(());
-    };
-    sqlx::query(
-        "UPDATE oe_dlp_warranty SET \
-           warranty_months = CASE WHEN $3 THEN $2 ELSE warranty_months END, \
-           warranty_end_date = CASE WHEN $4 THEN \
-             (coalesce(warranty_start_date, handover_date) + make_interval(months => $2))::date \
-             ELSE warranty_end_date END, \
-           updated_at = clock_timestamp() \
-         WHERE id = $1 AND coalesce(warranty_start_date, handover_date) IS NOT NULL \
-           AND (($3 AND warranty_months IS DISTINCT FROM $2) OR ($4 AND warranty_end_date IS DISTINCT FROM \
-             (coalesce(warranty_start_date, handover_date) + make_interval(months => $2))::date))",
-    )
-    .bind(id)
-    .bind(regime.months)
-    .bind(sent.warranty_months.is_none())
-    .bind(sent.warranty_end_date.is_none())
-    .execute(change.db())
-    .await
-    .map_err(failed)?;
-    Ok(())
-}
-
 async fn create_warranty(ctx: Ctx, user: Principal, new: NewWarranty, mut change: Change) -> Result<Written, Stop> {
     let project = ctx.project()?;
     let sent = new.0;
@@ -376,8 +350,32 @@ async fn update_warranty(ctx: Ctx, _: Principal, new: WarrantyPatch, mut change:
     if let Some(order) = sent.sort_order {
         update.set("sort_order", &row.sort_order, order);
     }
+    // `_apply_derived_period`: the regime just chosen fills what the body left open, from the day to count from.
+    if let Some(regime) = regimes::find(sent.limitation_regime.as_ref().and_then(Option::as_deref)) {
+        let day = |sent: Option<Option<Date>>, old: &Option<String>| match sent {
+            Some(day) => day.map(|day| day.to_string()),
+            None => old.clone(),
+        };
+        let start = day(sent.warranty_start_date, &row.warranty_start_date);
+        if let Some(start) = start.or_else(|| day(sent.handover_date, &row.handover_date)) {
+            if sent.warranty_months.is_none() {
+                update.set("warranty_months", &row.warranty_months, Some(regime.months));
+            }
+            if sent.warranty_end_date.is_none() {
+                let until: String =
+                    sqlx::query_scalar("SELECT ($1::text::date + make_interval(months => $2))::date::text")
+                        .bind(start)
+                        .bind(regime.months)
+                        .fetch_one(change.db())
+                        .await
+                        .map_err(failed)?;
+                if row.warranty_end_date.as_ref() != Some(&until) {
+                    update.put("warranty_end_date", until, "::text::date");
+                }
+            }
+        }
+    }
     update.run(id, change.db()).await?;
-    derive(&mut change, id, &sent).await?;
     let row = shown(&mut change, project, id).await?;
     let reply = Reply::json(&row)?;
     done(change, reply)
