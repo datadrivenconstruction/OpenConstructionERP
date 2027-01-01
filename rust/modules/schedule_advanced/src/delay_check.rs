@@ -235,7 +235,7 @@ pub async fn validate(ctx: Ctx, user: Principal) -> Outcome {
     } else {
         // Python reads every snapshot it counts, and fails on one that is a number.
         let kinds: Vec<Option<String>> = sqlx::query_scalar(
-            "SELECT json_typeof(COALESCE(NULLIF(b.snapshot::json -> 'tasks', 'null'), '[]')) \
+            "SELECT jsonb_typeof(COALESCE(NULLIF(b.snapshot::jsonb -> 'tasks', 'null'::jsonb), '[]'::jsonb)) \
              FROM oe_schedule_advanced_baseline b \
              JOIN oe_schedule_advanced_master_schedule m ON m.id = b.master_schedule_id \
              WHERE m.project_id = $1 AND b.captured_at IS NOT NULL",

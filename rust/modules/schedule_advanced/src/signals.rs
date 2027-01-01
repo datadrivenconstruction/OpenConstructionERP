@@ -2,7 +2,7 @@
 //! in the transaction of the change.
 
 use oe_core::{
-    Activity, Change, Ctx, Event, Events, Fields, History, Input, Principal, Reply, Stop, Update, Written,
+    Activity, Change, Ctx, Entry, Event, Events, Fields, History, Input, Principal, Reply, Stop, Update, Written,
     body::{decimal, id, list, one_of, stripped},
     json::dumps,
     new_id,
@@ -300,7 +300,8 @@ pub(crate) async fn close_week(ctx: Ctx, user: Principal, mut change: Change) ->
     let mut metadata = Map::new();
     metadata.insert("ppc_percent".to_owned(), json!(ppc));
     metadata.insert("missed_count".to_owned(), json!(missed.len()));
-    let history = History::Moved {
+    // Python writes this entry without an actor.
+    let history = History::Full(Box::new(Entry {
         row: Activity {
             entity_type: "weekly_work_plan",
             entity_id: id.clone(),
@@ -308,11 +309,14 @@ pub(crate) async fn close_week(ctx: Ctx, user: Principal, mut change: Change) ->
             module: Some("schedule_advanced"),
             metadata,
         },
-        from: from.clone(),
-        to: "closed".to_owned(),
-    }
-    .because("Weekly work plan closed")
-    .between(Some(json!({"status": from})), Some(json!({"status": "closed", "ppc_percent": ppc})));
+        from: Some(from.clone()),
+        to: Some("closed".to_owned()),
+        reason: Some("Weekly work plan closed".to_owned()),
+        parent: None,
+        before: Some(json!({"status": from})),
+        after: Some(json!({"status": "closed", "ppc_percent": ppc})),
+        actor: Some(String::new()),
+    }));
     let row: WeeklyWorkPlanResponse = stored(&mut change, WEEK, &id).await?;
     let data = json!({
         "project_id": project, "week_start_date": start, "commitment_count": promises.len(), "week_plan_id": id,

@@ -633,7 +633,7 @@ pub async fn create_calendar(_: Ctx, _: Principal, new: NewCalendar, mut change:
     .bind(dumps(&json!(new.work_days)))
     .bind(&hours)
     .bind(dumps(&json!(new.holidays)))
-    .bind(dumps(&Value::Object(new.shifts)))
+    .bind(dumps(&Value::Object(new.shifts.clone())))
     .bind(new.default)
     .execute(change.db())
     .await?;
@@ -650,7 +650,7 @@ pub async fn create_calendar(_: Ctx, _: Principal, new: NewCalendar, mut change:
     let row: records::Row = stored(&mut change, CALENDAR, &id).await?;
     let mut body = open_answer(&Calendar::new(row)?)?;
     body["work_hours_per_day"] = json!(hours);
-    let reply = Reply::json(&body)?.created();
+    let reply = Reply::json(&body)?.ordered_as(&new.shifts)?.created();
     Ok(done(change, reply))
 }
 

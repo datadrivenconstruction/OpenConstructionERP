@@ -5,8 +5,8 @@ use std::collections::HashMap;
 
 use http::{Method, StatusCode};
 use oe_core::{
-    Access, Activity, Change, Ctx, Events, Fields, History, Input, Module, Principal, Refusal, Reply, State, Stop,
-    Update, Written,
+    Access, Activity, Change, Ctx, Entry, Events, Fields, History, Input, Module, Principal, Refusal, Reply, State,
+    Stop, Update, Written,
     body::{decimal, flag, id, list, moment, one_of, stripped, whole},
     json::dumps,
     stored::failed,
@@ -506,10 +506,17 @@ async fn complete_phase(ctx: Ctx, user: Principal, mut change: Change) -> Result
     };
     let before = json!({"pulled_status": from.clone()});
     // Python names a parent but has no id for it: a phase carries no project.
-    let history = History::Moved { row, from, to: "completed".to_owned() }
-        .under("project", "")
-        .because("Phase completed")
-        .between(Some(before), Some(json!({"pulled_status": "completed"})));
+    // Python writes this entry without an actor.
+    let history = History::Full(Box::new(Entry {
+        row,
+        from: Some(from),
+        to: Some("completed".to_owned()),
+        reason: Some("Phase completed".to_owned()),
+        parent: Some(("project", String::new())),
+        before: Some(before),
+        after: Some(json!({"pulled_status": "completed"})),
+        actor: Some(String::new()),
+    }));
     Ok(change.done(reply, history, Events::Silent("and completing a phase publishes no event")))
 }
 
