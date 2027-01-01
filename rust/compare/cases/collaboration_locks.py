@@ -48,6 +48,9 @@ async def named_again(world: World) -> None:
         await world.db.execute("UPDATE oe_users_user SET full_name = $1 WHERE id = $2", name, world.people["ben"])
 
 
+#: The two requests of a general case may be in two seconds.
+COUNTDOWNS = {MINE: "remaining_seconds"}
+
 EMPTY: list[Case] = [Case("no locks", MINE, check=lambda body: body == [])]
 CASES = [
     Case(

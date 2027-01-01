@@ -1,6 +1,6 @@
 """Cases for the words of earned value management, its forecast alerts and measurements."""
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from kit import Case, Reader, World
@@ -97,6 +97,9 @@ READERS = dict.fromkeys(
     ),
     Reader(("ben",), refused=404),
 )
+
+#: The general cases snooze for the default, a day.
+SET_LATER = {"POST " + ROOT + "forecasts/{forecast_id}/snooze/": timedelta(days=1)}
 
 EMPTY: list[Case] = []
 

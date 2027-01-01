@@ -173,7 +173,7 @@ CASES += [
     write("PUT", "nothing sent", SETTINGS, {}, leaves=logged()),
     write("PUT", "first settings", MINE, {"auto_ncr": True}, leaves=logged() | {f"INSERT {KEPT}": 1}),
     write(
-        "PUT", "settings at once", SETTINGS, {"auto_ncr": False}, together=3, leaves=logged(3) | {f"UPDATE {KEPT}": 1}
+        "PUT", "settings at once", SETTINGS, {"auto_ncr": False}, alone=(200,) * 3, leaves=logged(3) | {f"UPDATE {KEPT}": 1}
     ),
     write(
         "PUT",
@@ -274,7 +274,12 @@ CASES += [
     edited("a request as it is", {"tol_h_mm": 5, "note": ""}, changed=False),
     edited("edit with nothing", {}, changed=False),
     edited("edit with a null name", {"name": None}, changed=False),
-    edited("edit a request at once", {"name": "z"}, together=3, leaves=None),
+    edited(
+        "edit a request at once",
+        {"name": "z"},
+        alone=(200,) * 3,
+        leaves=logged_once("", "UPDATE", 3) | {f"UPDATE {MADE}": 1},
+    ),
     edited("edit the kind", {"item_type": "wall", "tolerance_key": "demo"}, by="python", leaves=None),
     left("PATCH", "edit the kind, the profile is gone", ONE, {"item_type": "wall"}, 422),
     left("PATCH", "edit to no name", ONE, {"name": ""}, 422),

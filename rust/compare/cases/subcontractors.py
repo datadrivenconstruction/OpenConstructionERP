@@ -1981,7 +1981,7 @@ MORE_WRITES = [
     own("POST", "a change of too fine an amount", CHANGES, NEW_CHANGE | {"amount": "1.005"}, 422, by="python"),
     own("POST", "a change of too fine a markup", CHANGES, NEW_CHANGE | {"markup_pct": "1.0005"}, 422, by="python"),
     own("POST", "a change twice", CHANGES, NEW_CHANGE, 201, again=201),
-    own("POST", "changes at once", CHANGES, NEW_CHANGE, 201, together=3, statuses=(201, 500)),
+    own("POST", "changes at once", CHANGES, NEW_CHANGE, 201, alone=(201,) * 3, leaves={"INSERT oe_subcontractors_change": 3}),
     own("POST", "a new change without the right", CHANGES, NEW_CHANGE, 403, who="viewer", leaves={}),
     own("POST", "pass a change down", SPAWN, SPAWNED, 201, leaves=one("INSERT", "change")),
     own(
@@ -2035,7 +2035,7 @@ MORE_WRITES = [
         by="python",
     ),
     own("POST", "pass a change down twice", SPAWN, SPAWNED, 201, again=201),
-    own("POST", "pass down at once", SPAWN, SPAWNED, 201, together=3, statuses=(201, 500)),
+    own("POST", "pass down at once", SPAWN, SPAWNED, 201, alone=(201,) * 3, leaves={"INSERT oe_subcontractors_change": 3}),
     own("POST", "pass down without the right", SPAWN, SPAWNED, 403, who="viewer", leaves={}),
     own(
         "PATCH",

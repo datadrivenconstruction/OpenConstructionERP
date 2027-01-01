@@ -331,6 +331,8 @@ MAP |= {"/api/v1/geo-hub/map-summary/{project_id}": ROOT + "map-summary/{shared}
 PINNED = ("hse-pins", "punchlist-pins", "diary-photo-pins")
 MAP |= {f"/api/v1/geo-hub/projects/{{project_id}}/{kind}": ROOT + f"projects/{{shared}}/{kind}" for kind in PINNED}
 BASE = MAP
+#: An anchor made from the address is as old as the answer.
+MOMENTS = {ROOT + "map-config/{own}": ("anchor.created_at", "updated_at")}
 
 
 async def unanchored(world: World) -> None:
