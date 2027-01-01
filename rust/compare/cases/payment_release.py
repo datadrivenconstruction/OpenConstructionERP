@@ -167,8 +167,8 @@ EVERY = {
 
 WRITES = [
     update("an invoice not yet in a release", PAID, {}, leaves=ADDED),
-    update("every field of a new release", PAID, EVERY, leaves=ADDED),
-    update("a new release, sent twice", PAID, {"kind": "final"}, again=200, leaves=ADDED),
+    update("every field of a new release", PAID, EVERY, leaves=ADDED | CHANGED),
+    update("a new release, sent twice", PAID, {"kind": "final"}, again=200, leaves=ADDED | CHANGED),
     update("another kind", KEPT, {"kind": "credit_note"}, leaves=CHANGED),
     update("the values it has", KEPT, {"kind": "final", "net_deduction": "5", "net_deduction_note": "kept"}),
     update("nulls that leave things be", KEPT, {"kind": None, "net_deduction": None, "gross_deduction": None}),
@@ -191,8 +191,8 @@ WRITES = [
 ]
 CASES += WRITES
 
-# The record of the first case is in a project only the lead may open.
+# The record of the first case is in a project only the lead may open. A viewer is refused before it is read.
 READERS = dict.fromkeys(
     ("PATCH /api/v1/payment-release/invoices/{invoice_id}/",),
-    Reader(("lead",), refused=404, by="rust"),
+    Reader(("lead", "viewer"), refused=404, by="rust"),
 )
