@@ -1366,3 +1366,62 @@ CASES += [
     write("work stops that never began", STOP, {}, 409, before=worked(None), by="python"),
     write("work stops, no right", STOP, {}, 403, who="viewer"),
 ]
+
+
+# ── how a decision was recorded ────────────────────────────────────────
+
+CORRECTED = "decisions/{follows_id_shared}/correct"
+TYPO = {"reason": " Tippfehler „B“ ", "reference": "B-2026/7"}
+TO_CORRECT = "POST " + API + "{project_id}/decisions/{decision_id}/correct"
+RECORDS[TO_CORRECT] = API + "{project_id}/decisions/{follows_id}/correct"
+BODY[TO_CORRECT] = TYPO
+
+
+def correct(name: str, body: Any, expect: int = 201, where: str = CORRECTED, **more: Any) -> Case:
+    return write(name, where, body, expect, **more)
+
+
+def recorded(outcome: str = "granted", started: bool = False) -> Any:
+    """The decision with a snapshot and a permit that lapses when nobody starts."""
+
+    async def change(world: World) -> None:
+        await typed("de", "baugenehmigung", follows(outcome))(world)
+        key = world.objects["follows_id_shared"]
+        snapshot = '{"outcome": "x", "reference": "", "conditions": [{"text": "Lärm", "number": "1"}]}'
+        sql = "UPDATE oe_permits_decision SET snapshot = $2, decision_date = $3 WHERE id = $1"
+        await world.db.execute(sql, key, snapshot, date(2026, 1, 31))
+        sql = "UPDATE oe_permits_permit SET permit_type_code = $2, valid_until = $3, start_notified_at = $4"
+        begun = date(2026, 2, 1) if started else None
+        await world.db.execute(sql + " WHERE decision_id = $1", key, "baugenehmigung", date(2029, 1, 31), begun)
+
+    return change
+
+
+CASES += [
+    correct(
+        "a decision corrected",
+        TYPO,
+        before=recorded(),
+        check=lambda b: b["revision"] == 2 and b["reference"] == "B-2026/7" and b["supersedes_id"] is not None,
+    ),
+    correct("a decision served later", {"reason": "x", "served_date": "2026-02-28"}, before=recorded()),
+    correct(
+        "a decision served later, work began",
+        {"reason": "x", "served_date": "2026-02-28"},
+        before=recorded(started=True),
+    ),
+    correct(
+        "a decision with other dates",
+        {"reason": "x", "decision_date": "2026-01-05", "appeal_deadline": "2026-03-01", "scope_note": "Nord"},
+    ),
+    correct("a decision corrected twice", TYPO, again=409),
+    correct("a decision without a reason", {"reference": "x"}, 422, by="python"),
+    correct("a decision with no date", {"reason": "x", "decision_date": None}, 422, by="python"),
+    correct("a decision of some day", {"reason": "x", "decision_date": "2099-01-01"}, 422, by="python"),
+    correct("a decision on no document", {"reason": "x", "document_revision_id": NOBODY}, 404, by="python"),
+    correct("part of a grant without its scope", TYPO, 422, before=recorded("partially_granted"), by="python"),
+    correct("another outcome", TYPO | {"outcome": "refused"}, 422, by="python"),
+    correct("no decision to correct", TYPO, 404, "decisions/" + NOBODY + "/correct", by="python"),
+    correct("a decision of another project to correct", TYPO, 404, "decisions/{follows_id_own}/correct", by="python"),
+    correct("a decision, no right", TYPO, 403, who="ann"),
+]

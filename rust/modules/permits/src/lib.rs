@@ -277,6 +277,14 @@ pub fn module() -> Module {
             State::On,
             filings::tick,
         )
+        .write_body(
+            "correct_decision",
+            Method::POST,
+            "/api/v1/permits/projects/{project_id}/decisions/{decision_id}/correct",
+            conditions::PROJECT_MANAGE,
+            State::On,
+            filings::correct,
+        )
         .write(
             "complete_register",
             Method::POST,
