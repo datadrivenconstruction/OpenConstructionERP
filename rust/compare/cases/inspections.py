@@ -16,6 +16,8 @@ BASE = {"DELETE /api/v1/inspections/{inspection_id}": LIST + NULLS}
 PENDING, STARTED, CALLED_OFF = (
     f"7c2e0000-0000-4000-8001-{number:012d}" for number in (71, 72, 73)
 )
+#: Older than the rest, so that they come last in the lists of the project.
+LONG_AGO = START - timedelta(days=90)
 PLACE = "7c2e1111-0000-4000-8000-000000000001"
 
 _MANY = """
@@ -119,9 +121,9 @@ async def seed(world: World) -> None:
     failed = json.dumps(
         [{"question": "Ü?", "response": "fail"}, {"question": "ok", "response": "yes"}]
     )
-    await inspection(7, "own", id=PENDING, checklist_data=failed, version=3)
-    await inspection(8, "own", id=STARTED, status="in_progress", inspector_id=PERSON)
-    await inspection(9, "own", id=CALLED_OFF, status="cancelled")
+    await inspection(7, id=PENDING, created_at=LONG_AGO, checklist_data=failed, version=3)
+    await inspection(8, id=STARTED, created_at=LONG_AGO, status="in_progress", inspector_id=PERSON)
+    await inspection(9, id=CALLED_OFF, created_at=LONG_AGO, status="cancelled")
     note = {
         "field": "title",
         "side": "client",
@@ -132,7 +134,7 @@ async def seed(world: World) -> None:
     for minute, about in ((2, note), (1, {"field": "result"})):
         await world.add(
             "oe_activity_log",
-            entity_type="inspection",
+            entity_type="quality_inspection",
             entity_id=FULL,
             action="offline_merge",
             actor_id=world.people["ann"],
@@ -259,10 +261,18 @@ CASES += [
 ]
 
 
+def told(times: int) -> dict[str, int]:
+    return {f"{kind} oe_integrations_delivery": times for kind in ("INSERT", "UPDATE")}
+
+
+#: A failed check also becomes an item of the punch list and a suggestion of one.
+TOLD = {"pass": told(1), "fail": {**told(2), "INSERT oe_punchlist_item": 1}}
+
+
 def complete(
     name: str, one: str, result: str | None = None, expect: int = 200, **how: Any
 ) -> Case:
-    how.setdefault("leaves", {f"UPDATE {TABLES[0]}": 1} if expect == 200 else {})
+    how.setdefault("leaves", {f"UPDATE {TABLES[0]}": 2, **TOLD["pass" if result in (None, "pass") else "fail"]} if expect == 200 else {})
     body = {} if result is None else {"result": result}
     return Case(
         f"complete: {name}",

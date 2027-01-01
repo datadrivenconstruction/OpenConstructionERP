@@ -42,13 +42,13 @@ struct Entries {
 
 const PROJECT: &str = "SELECT project_id FROM oe_inspections_inspection WHERE id = $1";
 const COUNT: &str = "SELECT count(*) FROM oe_activity_log t \
-     WHERE t.entity_type = 'inspection' AND t.entity_id = $1 AND t.action = 'offline_merge'";
+     WHERE t.entity_type = 'quality_inspection' AND t.entity_id = $1 AND t.action = 'offline_merge'";
 const ROWS: &str = concat!(
     "SELECT t.id, ",
     moment!("t.created_at"),
     " AS created, coalesce(t.metadata::text, 'null') AS metadata, coalesce(t.before_state::text, 'null') AS before_state, \
      coalesce(t.after_state::text, 'null') AS after_state, t.actor_id FROM oe_activity_log t \
-     WHERE t.entity_type = 'inspection' AND t.entity_id = $1 AND t.action = 'offline_merge' \
+     WHERE t.entity_type = 'quality_inspection' AND t.entity_id = $1 AND t.action = 'offline_merge' \
      ORDER BY t.created_at, t.ctid LIMIT $2 OFFSET $3"
 );
 const OTHER: Stop = Stop::Forward("a merge note of another shape");

@@ -17,6 +17,10 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission: None, rule: Rule::Shared };
     let by_id =
         Access::NoProject { permission: None, reason: "the handler checks the project the inspection belongs to" };
+    let reading = Access::NoProject {
+        permission: Some("inspections.read"),
+        reason: "the handler checks the project the inspection belongs to",
+    };
     let updating = Access::NoProject {
         permission: Some("inspections.update"),
         reason: "the handler checks the project the inspection belongs to",
@@ -26,7 +30,7 @@ pub fn module() -> Module {
         reason: "the handler checks the project the inspection belongs to",
     };
     Module::new("inspections")
-        .get("merge_audit", "/api/v1/inspections/{inspection_id}/merge-audit/", by_id, State::On, audit::merge_audit)
+        .get("merge_audit", "/api/v1/inspections/{inspection_id}/merge-audit/", reading, State::On, audit::merge_audit)
         .reading(|ctx| audit::page(ctx).map(drop))
         .write_body(
             "complete",

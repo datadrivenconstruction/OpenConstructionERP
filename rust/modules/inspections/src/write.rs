@@ -51,12 +51,19 @@ pub async fn complete(ctx: Ctx, user: Principal, new: Completion, mut change: Ch
     }
     sqlx::query(
         "UPDATE oe_inspections_inspection SET status = 'completed', result = $2, \
-         inspector_id = COALESCE(NULLIF(inspector_id, ''), $3), version = COALESCE(NULLIF(version, 0), 1) + 1, \
-         updated_at = clock_timestamp() WHERE id = $1",
+         inspector_id = COALESCE(NULLIF(inspector_id, ''), $3), updated_at = clock_timestamp() WHERE id = $1",
     )
     .bind(id)
     .bind(&new.result)
     .bind(&user.id)
+    .execute(change.db())
+    .await?;
+    // Python counts the version up after the change, as a write of its own.
+    sqlx::query(
+        "UPDATE oe_inspections_inspection SET version = COALESCE(NULLIF(version, 0), 1) + 1, \
+         updated_at = clock_timestamp() WHERE id = $1",
+    )
+    .bind(id)
     .execute(change.db())
     .await?;
     let row: Inspection = sqlx::query_as(ONE).bind(id).fetch_one(change.db()).await.map_err(failed)?;
