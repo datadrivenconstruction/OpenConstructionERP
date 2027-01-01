@@ -15,7 +15,7 @@ use serde_json::Value;
 use crate::{
     allowed,
     common::*,
-    of,
+    named, of,
     offers::Item,
     record,
     records::*,
@@ -89,7 +89,7 @@ pub fn declare(module: Module) -> Module {
             "create_house_type_catalogue_entry",
             Method::POST,
             "/api/v1/property-dev/house-type-catalogue/",
-            Access::Permission(create),
+            named(create),
             State::On,
             create_entry,
         )
@@ -890,11 +890,13 @@ async fn add_item(ctx: Ctx, user: Principal, sent: NewItem, mut change: Change) 
     .execute(change.db())
     .await?;
     if !line.is_empty() && of_selection.is_empty() {
-        sqlx::query("UPDATE oe_property_dev_buyer_selection SET currency = $2 WHERE id = $1")
-            .bind(selection)
-            .bind(&line)
-            .execute(change.db())
-            .await?;
+        sqlx::query(
+            "UPDATE oe_property_dev_buyer_selection SET currency = $2, updated_at = clock_timestamp() WHERE id = $1",
+        )
+        .bind(selection)
+        .bind(&line)
+        .execute(change.db())
+        .await?;
     }
     total_up(&mut change, selection).await?;
     let mut row: Item = stored(&mut change, ITEM, &id).await?;

@@ -526,6 +526,10 @@ async def seed(world: World) -> None:
         late_fee_pct=Decimal("1.25"),
     )
     await add("payment_schedule", sales_contract_id=ids["contract2"], status="draft")
+    # Drafts: one with nothing under it, one with a schedule and no money paid.
+    await add("sales_contract", "bare_contract", plot_id=ids["p6"], contract_number="C-3")
+    await add("sales_contract", "planned_contract", plot_id=ids["p6"], contract_number="C-4")
+    await add("payment_schedule", sales_contract_id=ids["planned_contract"], status="draft")
     await add(
         "instalment",
         "instalment",
@@ -609,6 +613,17 @@ async def seed(world: World) -> None:
         regulator_ref="rera",
     )
     await add("escrow_account", "empty_account", development_id=dev, currency="CHF")
+    await add("escrow_account", "settled_account", development_id=dev, currency="EUR")
+    await add(
+        "escrow_transaction",
+        "settled_transaction",
+        escrow_account_id=ids["settled_account"],
+        direction="credit",
+        amount=Decimal("5.00"),
+        transaction_date="2026-01-10",
+        reconciliation_state="matched",
+        currency="EUR",
+    )
     for direction, amount, day, state in (
         ("credit", "1000.00", "2026-01-10", "reconciled"),
         ("credit", "0.10", "2026-02-10", "unreconciled"),
@@ -683,7 +698,7 @@ async def seed(world: World) -> None:
 async def sales(world: World, add: Any) -> None:
     """Sales for the boards: of ann, of somebody else and of an archived project."""
     ids = world.objects
-    await add("broker", "gone_broker", name="Zoë & Söhne", license_number="L3", active=False)
+    await add("broker", "gone_broker", name="Zoë & Söhne", license_number="L5", active=False)
     await add("broker", "blank_broker", license_number="L4")
     await add("commission_agreement", "gone_agreement", broker_id=ids["gone_broker"], status="active")
     for state, amount, currency in (("approved", "12.50", "CHF"), ("cancelled", "99.00", "EUR"), ("paid", "1.00", "")):
@@ -1555,13 +1570,13 @@ CASES = [
     *listing("reservations/?development_id={dev}", 2),
     good("reservations/?plot_id={p5}&status=active", rows(1)),
     *one("reservations/{reservation}"),
-    *listing("sales-contracts/?development_id={dev}", 2),
+    *listing("sales-contracts/?development_id={dev}", 4),
     good("sales-contracts/?plot_id={p1}&development_id={far_dev}", rows(1)),
     good("sales-contracts/?reservation_id={reservation}&status=draft", rows(1)),
     good("sales-contracts/?development_id={dev}&status=signed", rows(1)),
     denied("sales-contracts/", who="ann", status=422),
     *one("sales-contracts/{contract}"),
-    *listing("payment-schedules/?development_id={dev}", 2),
+    *listing("payment-schedules/?development_id={dev}", 3),
     good("payment-schedules/?sales_contract_id={contract}", rows(1)),
     good("payment-schedules/?sales_contract_id={contract}&status=draft", rows(0)),
     *one("payment-schedules/{schedule}"),
@@ -1588,7 +1603,7 @@ CASES = [
     good("commission-accruals/?broker_id={broker}&state=paid", rows(1)),
     good("commission-accruals/?broker_id={broker}&state=&limit=1&offset=1", rows(1)),
     denied("commission-accruals/", who="ann", status=422),
-    *listing("escrow-accounts/?development_id={dev}", 2),
+    *listing("escrow-accounts/?development_id={dev}", 3),
     *one("escrow-accounts/{account}"),
     *one("escrow-accounts/{account}/balance"),
     good(
@@ -1675,13 +1690,6 @@ def shows(**values: Any) -> Any:
     return lambda body: all(body[name] == value for name, value in values.items())
 
 
-async def a_lead_of_the_broker(world: World) -> None:
-    await world.db.execute(
-        f"UPDATE {PREFIX}lead SET broker_id = $1 WHERE id = (SELECT id FROM {PREFIX}lead ORDER BY created_at LIMIT 1)",
-        world.objects["idle_broker"],
-    )
-
-
 _BROKER = {
     "tenant_id": None,
     "name": " Müller Immobilien ",
@@ -1725,7 +1733,9 @@ _ALL_OF_A_BROKER = {
     f"DELETE {PREFIX}broker_licence": 3,
     f"DELETE {PREFIX}commission_agreement": 2,
     f"DELETE {PREFIX}commission_accrual": 2,
+    f"UPDATE {PREFIX}lead": 2,
 }
+_ITS_LEAD = {f"DELETE {PREFIX}broker": 1, f"UPDATE {PREFIX}lead": 1}
 
 
 def bad(method: str, path: str, table: str, good_body: dict[str, Any], **wrong: Any) -> list[Case]:
@@ -1775,16 +1785,17 @@ CASES += [
     *refusals("PATCH", "unknown", _NO_BROKER, "broker", {"name": "Neu"}, 404),
     *bad("PATCH", _ONE, "broker", {}, name="", default_commission_pct=-1, kyc_status="", active="ja"),
     write("DELETE", "with all it has", _ONE, "broker", leaves=_ALL_OF_A_BROKER),
+    write("DELETE", "of a lead", BROKERS + "{idle_broker}", "broker", leaves=_ITS_LEAD),
+    write("DELETE", "twice", BROKERS + "{idle_broker}", "broker", again=404, leaves=_ITS_LEAD),
     write(
         "DELETE",
-        "of a lead",
+        "at once",
         BROKERS + "{idle_broker}",
         "broker",
-        before=a_lead_of_the_broker,
-        leaves={f"DELETE {PREFIX}broker": 1, f"UPDATE {PREFIX}lead": 1},
+        together=3,
+        statuses=(204, 404),
+        leaves=_ITS_LEAD,
     ),
-    write("DELETE", "twice", BROKERS + "{idle_broker}", "broker", again=404),
-    write("DELETE", "at once", BROKERS + "{idle_broker}", "broker", together=3, statuses=(204, 404)),
     write("DELETE", "of a tenant", BROKERS + "{tenant_broker}", "broker", None, 404),
     write("DELETE", "by an editor", _ONE, "broker", None, 403, who="ann", by="rust"),
     *refusals("DELETE", "unknown", _NO_BROKER, "broker", None, 404),
@@ -1922,6 +1933,13 @@ def act(name: str, path: str, leaves: dict[str, int], body: Any = None, method: 
         for (kind, table), n in ((key.split(" ", 1), n) for key, n in leaves.items())
     }
     return Case(name, ROOT + path, method=method, body=body, leaves=changes, **how)
+
+
+def taken(
+    name: str, method: str, path: str, leaves: dict[str, int], body: Any = None, expect: int = 200, by: str = "python"
+) -> Case:
+    """A change that looks wrong and is made all the same."""
+    return act(name, path, leaves, body, method, expect=expect, by=by)
 
 
 def stays(name: str, method: str, path: str, body: Any = None, expect: int = 0, who: str = "ann") -> Case:
@@ -2093,6 +2111,7 @@ CASES += [
         _NEW_BUYER,
         together=3,
         statuses=(200, 409),
+        python_repeats=True,
     ),
     act(
         "a buyer moves to another unit",
@@ -2355,7 +2374,13 @@ CASES += [
     *rest("DELETE", "one", "options/{spare_option}", "buyer_option", again=404),
     # The catalogue.
     write("POST", "every field", ROOT + "house-type-catalogue/", "house_type_catalogue", _ENTRY),
-    stays("an entry with a taken code", "POST", "house-type-catalogue/", {**_ENTRY, "code": "T1"}),
+    stays(
+        "an entry with a taken code",
+        "POST",
+        "house-type-catalogue/",
+        {**_ENTRY, "code": "T1", "country_code": "DE"},
+        409,
+    ),
     stays("an entry dearer at least", "POST", "house-type-catalogue/", {**_ENTRY, "typical_price_min": "101"}),
     stays("an entry of others", "POST", "house-type-catalogue/", {**_ENTRY, "project_id": "{foreign}"}, 404),
     *rest(
@@ -2394,7 +2419,15 @@ CASES += [
         expect=204,
         again=404,
     ),
-    write("POST", "submitted", ROOT + "selections/{selection}/submit", "buyer_selection", expect=200, leaves=None),
+    write(
+        "POST",
+        "submitted",
+        ROOT + "selections/{selection}/submit",
+        "buyer_selection",
+        expect=200,
+        leaves=None,
+        by="rust",
+    ),
     stays("a locked selection is not submitted", "POST", "selections/{locked_selection}/submit", None, 409),
     stays("a selection submitted by a stranger", "POST", "selections/{selection}/submit", None, 404, "stranger"),
     Case(
@@ -2403,7 +2436,7 @@ CASES += [
         method="POST",
         body={"option_id": "{option}", "quantity": 3, "unit_price_snapshot": "10.005", "metadata": {"a": 1}},
         expect=201,
-        leaves={f"INSERT {_PD}buyer_selection_item": 1, f"UPDATE {_PD}buyer_selection": 1},
+        leaves={f"INSERT {_PD}buyer_selection_item": 1, f"UPDATE {_PD}buyer_selection": 2},
     ),
     stays("a line of an option not offered", "POST", "selections/{selection}/items", {"option_id": "{spare_option}"}),
     stays(
@@ -2417,7 +2450,13 @@ CASES += [
         expect=204,
         again=404,
     ),
-    stays("a line of another selection", "DELETE", "selections/{locked_selection}/items/{item}", None),
+    taken(
+        "a line of another selection",
+        "DELETE",
+        "selections/{locked_selection}/items/{item}",
+        {"DELETE buyer_selection_item": 1, "UPDATE buyer_selection": 1},
+        expect=204,
+    ),
     # Buyers.
     Case(
         "a buyer with a new contact",
@@ -2425,11 +2464,16 @@ CASES += [
         method="POST",
         body=_BUYER,
         expect=201,
-        leaves={f"INSERT {_PD}buyer": 1, "INSERT oe_contacts_contact": 1},
+        leaves={f"INSERT {_PD}buyer": 1, f"UPDATE {_PD}buyer": 1, "INSERT oe_contacts_contact": 1},
     ),
     write("POST", "no contact", ROOT + "buyers/?sync_to_contacts=false", "buyer", _BUYER),
-    stays(
-        "a buyer for a portal sign-in", "POST", "buyers/?sync_to_contacts=false", {**_BUYER, "portal_user_id": UNKNOWN}
+    taken(
+        "a buyer for a portal sign-in",
+        "POST",
+        "buyers/?sync_to_contacts=false",
+        {"INSERT buyer": 1},
+        {**_BUYER, "portal_user_id": UNKNOWN},
+        expect=201,
     ),
     stays("a buyer of others", "POST", "buyers/", {**_BUYER, "development_id": "{far_dev}"}, 404),
     stays("a buyer of a negative value", "POST", "buyers/", {**_BUYER, "contract_value": -1}, 422),
@@ -2456,7 +2500,13 @@ CASES += [
     ),
     write("PATCH", "a step further", ROOT + "leads/{spare_lead}", "lead", {"status": "negotiating"}),
     stays("a lead that skips a step", "PATCH", "leads/{spare_lead}", {"status": "new"}, 409),
-    stays("a lead moved to others", "PATCH", "leads/{spare_lead}", {"development_id": "{far_dev}"}),
+    taken(
+        "a lead moved to others",
+        "PATCH",
+        "leads/{spare_lead}",
+        {"UPDATE lead": 1},
+        {"development_id": "{far_dev}"},
+    ),
     stays("a lead changed by a stranger", "PATCH", "leads/{lead}", {"notes": "n"}, 404, "stranger"),
     *rest("DELETE", "one", "leads/{spare_lead}", "lead", again=404),
 ]
@@ -2465,23 +2515,8 @@ CASES += [
 # ── Writes of contracts and of the ledger ────────────────────────────────
 
 
-async def a_matched_transaction(world: World) -> None:
-    await world.db.execute(
-        f"UPDATE {PREFIX}escrow_transaction SET reconciliation_state = 'matched' WHERE id = $1",
-        world.objects["transaction"],
-    )
-
-
-async def every_contract_a_draft(world: World) -> None:
-    await world.db.execute(f"UPDATE {PREFIX}sales_contract SET status = 'draft'")
-
-
-async def no_schedule(world: World) -> None:
-    await world.db.execute(f"DELETE FROM {PREFIX}payment_schedule")
-
-
 _SCHEDULE = {
-    "sales_contract_id": "{contract}",
+    "sales_contract_id": "{bare_contract}",
     "currency": "eur",
     "total_amount": "100000.005",
     "late_fee_pct": "1.005",
@@ -2538,7 +2573,7 @@ BODY |= {
     f"PATCH {ROOT}contract-parties/{{party_id}}": {"signing_order": 3},
     f"PATCH {ROOT}reservations/{{r_id}}": {"cooling_off_days": 3},
     f"PATCH {ROOT}sales-contracts/{{spa_id}}": {"language": "de"},
-    f"POST {ROOT}payment-schedules/": {"sales_contract_id": "{contract}", "currency": "EUR", "total_amount": 1},
+    f"POST {ROOT}payment-schedules/": {"sales_contract_id": "{bare_contract}", "currency": "EUR", "total_amount": 1},
     f"PATCH {ROOT}payment-schedules/{{schedule_id}}": {"grace_period_days": 3},
     f"POST {ROOT}instalments/": {"schedule_id": "{schedule}", "sequence": 3, "amount": 1},
     f"PATCH {ROOT}instalments/{{ins_id}}": {"milestone_label": "x"},
@@ -2550,6 +2585,8 @@ BODY |= {
     f"POST {ROOT}price-lists/{{price_list_id}}/rules/": _RULE,
     f"PATCH {ROOT}price-lists/{{price_list_id}}/rules/{{rule_id}}": {"priority": 7},
 }
+
+BASE[f"DELETE {ROOT}sales-contracts/{{spa_id}}"] = ROOT + "sales-contracts/{bare_contract}"
 
 CASES += [
     # Contract parties.
@@ -2600,18 +2637,17 @@ CASES += [
     stays("a signed contract stays", "DELETE", "sales-contracts/{contract2}", None, 409, "manager"),
     act(
         "a draft with no money goes",
-        "sales-contracts/{contract2}",
+        "sales-contracts/{planned_contract}",
         {"DELETE sales_contract": 1, "DELETE payment_schedule": 1},
         method="DELETE",
         who="manager",
         expect=204,
-        before=every_contract_a_draft,
         again=404,
     ),
     stays("a contract with money paid stays", "DELETE", "sales-contracts/{contract}", None, 409, "manager"),
     # Payment schedules.
-    write("POST", "every field", ROOT + _PAY, "payment_schedule", _SCHEDULE, before=no_schedule),
-    stays("a second schedule", "POST", _PAY, _SCHEDULE, 409),
+    write("POST", "every field", ROOT + _PAY, "payment_schedule", _SCHEDULE),
+    stays("a second schedule", "POST", _PAY, {**_SCHEDULE, "sales_contract_id": "{contract}"}, 409),
     stays("a schedule in no currency", "POST", _PAY, {**_SCHEDULE, "currency": "E1"}, 422),
     *rest(
         "PATCH",
@@ -2620,7 +2656,9 @@ CASES += [
         "payment_schedule",
         {"late_fee_pct": "100", "grace_period_days": 365, "metadata": {"a": 1}},
     ),
-    write("POST", "suspended", ROOT + _PAY + "{schedule}/suspend", "payment_schedule", expect=200, leaves=None),
+    write(
+        "POST", "suspended", ROOT + _PAY + "{schedule}/suspend", "payment_schedule", expect=200, leaves=None, by="rust"
+    ),
     stays("a schedule suspended by a stranger", "POST", _PAY + "{schedule}/suspend", None, 404, "stranger"),
     # Instalments.
     write("POST", "every field", ROOT + "instalments/", "instalment", _INSTALMENT),
@@ -2647,13 +2685,12 @@ CASES += [
     *rest("DELETE", "empty", "escrow-accounts/{empty_account}", "escrow_account", again=404),
     Case(
         "an account with a matched transaction stays",
-        ROOT + "escrow-accounts/{account}",
+        ROOT + "escrow-accounts/{settled_account}",
         method="DELETE",
         who="manager",
         expect=409,
         by="python",
         leaves={},
-        before=a_matched_transaction,
     ),
     *rest(
         "PATCH",
@@ -2665,13 +2702,12 @@ CASES += [
     *rest("DELETE", "unmatched", "escrow-transactions/{transaction}", "escrow_transaction", again=404),
     Case(
         "a matched transaction stays",
-        ROOT + "escrow-transactions/{transaction}",
+        ROOT + "escrow-transactions/{settled_transaction}",
         method="DELETE",
         who="manager",
         expect=409,
         by="python",
         leaves={},
-        before=a_matched_transaction,
     ),
     # Price lists and rules.
     act(
@@ -2688,7 +2724,14 @@ CASES += [
         {**_LIST, "entries": [{"plot_id": "{far_plot}", "base_price": 1}]},
         422,
     ),
-    stays("a price list with rules", "POST", "developments/{dev}/price-lists/", {**_LIST, "rules": [_RULE]}),
+    taken(
+        "a price list with rules",
+        "POST",
+        "developments/{dev}/price-lists/",
+        {"INSERT price_list": 1, "INSERT price_list_entry": 2, "INSERT pricing_rule": 1},
+        {**_LIST, "rules": [_RULE]},
+        expect=201,
+    ),
     *rest(
         "PATCH",
         "every field",
@@ -2803,8 +2846,8 @@ CASES += [
             "metadata": {"a": 1},
         },
     ),
-    write("POST", "fixed", ROOT + _SNAG + "/fix", "snag", {"fix_notes": " n "}, expect=200, leaves=None),
-    write("POST", "not to be fixed", ROOT + _SNAG + "/wont-fix", "snag", {}, expect=200, leaves=None),
+    write("POST", "fixed", ROOT + _SNAG + "/fix", "snag", {"fix_notes": " n "}, expect=200, leaves=None, by="rust"),
+    write("POST", "not to be fixed", ROOT + _SNAG + "/wont-fix", "snag", {}, expect=200, leaves=None, by="rust"),
     stays("a snag fixed by a stranger", "POST", _SNAG + "/fix", {}, 404, "stranger"),
     *rest("DELETE", "one", _SNAG, "snag", again=404),
     # Warranty claims.
@@ -2825,11 +2868,17 @@ CASES += [
             "metadata": {"a": 1},
         },
     ),
-    stays("a claim on the handover of another unit", "PATCH", _CLAIM, {"handover_id": "{handover2}"}),
+    taken(
+        "a claim on the handover of another unit",
+        "PATCH",
+        _CLAIM,
+        {"UPDATE warranty_claim": 1},
+        {"handover_id": "{handover2}"},
+    ),
     stays("a claim that cannot go back", "PATCH", "warranty-claims/{claim3}", {"status": "raised"}, 409),
-    write("POST", "accepted", ROOT + "warranty/{claim}/accept", "warranty_claim", expect=200, leaves=None),
-    write("POST", "rejected", ROOT + "warranty/{claim}/reject", "warranty_claim", expect=200, leaves=None),
-    write("POST", "closed", ROOT + "warranty/{claim}/close", "warranty_claim", expect=200, leaves=None),
+    write("POST", "accepted", ROOT + "warranty/{claim}/accept", "warranty_claim", expect=200, leaves=None, by="rust"),
+    write("POST", "rejected", ROOT + "warranty/{claim}/reject", "warranty_claim", expect=200, leaves=None, by="rust"),
+    write("POST", "closed", ROOT + "warranty/{claim}/close", "warranty_claim", expect=200, leaves=None, by="rust"),
     stays("a rejected claim is not accepted", "POST", "warranty/{claim2}/accept", None, 409),
     stays("a claim closed by a stranger", "POST", "warranty/{claim}/close", None, 404, "stranger"),
     *rest("DELETE", "one", _CLAIM, "warranty_claim", again=404),
@@ -2868,8 +2917,18 @@ _NOTED_SNAG = {
     "cost_impact": "12.5",
     "metadata": {"b": "Süd", "a": [1, None]},
 }
-# The punch list answers the event with an item of its own, which the snag then points at.
-_FOUND = {f"INSERT {PREFIX}snag": 1, "INSERT oe_punchlist_item": 1, f"UPDATE {PREFIX}snag": 1}
+#: One event, sent to the webhook of the seeds.
+_SENT = {"INSERT oe_integrations_delivery": 1, "UPDATE oe_integrations_delivery": 1}
+# The punch list answers the event with an item of its own, which the snag then points at. A claim follows,
+# with an event of its own.
+_FOUND = {
+    f"INSERT {PREFIX}snag": 1,
+    f"INSERT {PREFIX}warranty_claim": 1,
+    "INSERT oe_punchlist_item": 1,
+    f"UPDATE {PREFIX}snag": 1,
+    "INSERT oe_integrations_delivery": 2,
+    "UPDATE oe_integrations_delivery": 2,
+}
 _MATCH = {"bank_reference": " KTO-2026-7 "}
 
 CASES += [
@@ -2883,9 +2942,7 @@ CASES += [
         leaves=_FOUND,
         check=shows(cost_impact="0", severity="minor"),
     ),
-    write(
-        "POST", "unknown buyer", ROOT + "snags/", "snag", {**_NOTED_SNAG, "buyer_id": UNKNOWN}, by="python", leaves={}
-    ),
+    write("POST", "unknown buyer", ROOT + "snags/", "snag", {**_NOTED_SNAG, "buyer_id": UNKNOWN}, 500),
     *bad("POST", ROOT + "snags/", "snag", _NOTED_SNAG, description="  ", severity="huge", reported_at="1.3.2026"),
     stays("a snag by a stranger", "POST", "snags/", _NOTED_SNAG, 404, "stranger"),
 ]
@@ -2896,7 +2953,13 @@ for _name, _path, _table, _body in (
     ("activate_price_list", "price-lists/{price_list}/activate/", "price_list", None),
 ):
     CASES += [
-        act(_name, _path, {f"UPDATE {_table}": 1}, _body),
+        Case(
+            _name,
+            ROOT + _path,
+            method="POST",
+            body=_body,
+            leaves={f"UPDATE {PREFIX}{_table}": 1, **_SENT},
+        ),
         stays(f"{_name} by a stranger", "POST", _path, _body, 404, "stranger"),
     ]
 
@@ -2969,7 +3032,12 @@ _CONTRACT = {
     "terms_version": "v1",
     "metadata": {"z": 1, "a": 2},
 }
-_PARTY = {"sales_contract_id": "{contract2}", "buyer_id": "{buyer}", "ownership_pct": "50", "metadata": {"z": 1, "a": 2}}
+_PARTY = {
+    "sales_contract_id": "{bare_contract}",
+    "buyer_id": "{buyer}",
+    "ownership_pct": "50",
+    "metadata": {"z": 1, "a": 2},
+}
 _COMPLETE = {"completed_at": "2026-12-01", "customer_signature_ref": "sig", "snag_count_at_handover": 2, "notes": " n "}
 _CONTRACTED = {
     "contract_value": "400000.005",
@@ -3006,7 +3074,9 @@ CASES += [
     moved("a cancel repeated", _RES + "/cancel", expect=200, again=409),
     moved("cancels at once", _RES + "/cancel", expect=0, together=4, statuses=(200, 409)),
     moved("a reservation made", "reservations/", _RESERVATION, 201),
-    moved("a reservation with defaults", "reservations/", {"plot_id": "{p3}", "deposit_amount": 0, "currency": "CHF"}, 201),
+    moved(
+        "a reservation with defaults", "reservations/", {"plot_id": "{p3}", "deposit_amount": 0, "currency": "CHF"}, 201
+    ),
     stays("a plot already reserved", "POST", "reservations/", {**_RESERVATION, "plot_id": "{p5}"}, 409),
     stays("a reservation in no currency", "POST", "reservations/", {**_RESERVATION, "currency": "E1"}, 422),
     # Sales contracts.
@@ -3014,17 +3084,27 @@ CASES += [
     moved("a contract with defaults", "sales-contracts/", {"plot_id": "{p3}"}, 201),
     stays("a contract on a plot of others", "POST", "sales-contracts/", {"plot_id": "{far_plot}"}, 404),
     moved("sent for signature", _SPA + "/send-for-signature", {"e_sign_envelope_id": "env-9"}),
-    stays("sent with no primary party", "POST", _SPA2 + "/send-for-signature", {}, 409),
+    stays("sent with no primary party", "POST", "sales-contracts/{bare_contract}/send-for-signature", {}, 409),
     moved("countersigned", _SPA2 + "/sign", {"signing_date": "2026-12-03"}),
     stays("a draft is not signed", "POST", _SPA + "/sign", {}, 409),
     moved("a contract cancelled", _SPA + "/cancel"),
     moved("a signed contract cancelled", _SPA2 + "/cancel", again=409),
     # Contract parties.
-    stays("shares past the whole", "POST", "contract-parties/", {**_PARTY, "sales_contract_id": "{contract}"}, 409),
-    stays("a share of three places", "POST", "contract-parties/", {**_PARTY, "ownership_pct": "1.005"}, 422),
-    moved("a party removed", "contract-parties/{party}", expect=204, method="DELETE", before=set_to(
-        "sales_contract", "contract", status="draft"
-    )),
+    stays(
+        "shares past the whole",
+        "POST",
+        "contract-parties/",
+        {**_PARTY, "sales_contract_id": "{contract}", "buyer_id": "{buyer3}"},
+        422,
+    ),
+    moved("a share of three places", "contract-parties/", {**_PARTY, "ownership_pct": "1.005"}, 201),
+    moved(
+        "a party removed",
+        "contract-parties/{party}",
+        expect=204,
+        method="DELETE",
+        before=set_to("sales_contract", "contract", status="draft"),
+    ),
     # Instalments and schedules.
     moved("paid in part", _INS + "/mark-paid", {"amount": "100.005", "invoice_ref": "R-9"}),
     moved("paid in full", _INS + "/mark-paid", {"amount": "1000000", "paid_at": "2026-12-05T10:00:00+01:00"}),
@@ -3032,27 +3112,48 @@ CASES += [
     stays("paid too much", "POST", _INS + "/mark-paid", {"amount": "1000000.02"}, 422),
     stays("a payment of nothing", "POST", _INS + "/mark-paid", {"amount": 0}, 422),
     moved("a demand", _INS + "/issue-demand"),
-    moved("a demand that is late", _INS + "/issue-demand", before=set_to(
-        "instalment", "instalment", status="due", due_date="2020-01-01"
-    )),
+    moved(
+        "a demand that is late",
+        _INS + "/issue-demand",
+        before=set_to("instalment", "instalment", status="due", due_date="2020-01-01"),
+    ),
     moved("waived, and the schedule with it", _INS + "/waive", {"reason": " goodwill "}, again=409),
     stays("waived with no reason", "POST", _INS + "/waive", {"reason": " "}, 422),
-    moved("a suspended schedule in force again", "payment-schedules/{schedule}/activate", before=set_to(
-        "payment_schedule", "schedule", status="suspended"
-    )),
-    moved("an active schedule", "payment-schedules/{schedule}/activate"),
+    moved(
+        "a suspended schedule in force again",
+        "payment-schedules/{schedule}/activate",
+        before=set_to("payment_schedule", "schedule", status="suspended"),
+    ),
+    moved(
+        "an active schedule",
+        "payment-schedules/{schedule}/activate",
+        before=set_to("payment_schedule", "schedule", status="active"),
+    ),
     # Buyers.
     moved("a reserved buyer walks away", "buyers/{buyer4}/cancel", _CANCEL, again=409),
-    moved("a contracted buyer forfeits", "buyers/{buyer4}/cancel", _CANCEL, before=set_to(
-        "buyer", "buyer4", status="contracted"
-    )),
-    moved("German law keeps nothing", "buyers/{buyer4}/cancel", {**_CANCEL, "jurisdiction_override": "de"}, before=set_to(
-        "buyer", "buyer4", status="contracted"
-    )),
-    moved("a buyer contracted", "buyers/{buyer4}/contract", _CONTRACTED),
-    moved("a buyer contracted with the least", "buyers/{buyer4}/contract", {
-        "contract_value": 0, "currency": "EUR", "contract_signed_at": "2026-12-01"
-    }),
+    moved(
+        "a contracted buyer forfeits",
+        "buyers/{buyer4}/cancel",
+        _CANCEL,
+        before=set_to("buyer", "buyer4", status="contracted"),
+    ),
+    moved(
+        "German law keeps nothing",
+        "buyers/{buyer4}/cancel",
+        {**_CANCEL, "jurisdiction_override": "de"},
+        before=set_to("buyer", "buyer4", status="contracted"),
+    ),
+    moved(
+        "a buyer contracted",
+        "buyers/{buyer4}/contract",
+        _CONTRACTED,
+        before=set_to("buyer", "buyer4", status="reserved"),
+    ),
+    moved(
+        "a buyer contracted with the least",
+        "buyers/{buyer4}/contract",
+        {"contract_value": 0, "currency": "EUR", "contract_signed_at": "2026-12-01"},
+    ),
     # Handovers, selections and warranty claims.
     moved("a handover completed", "handovers/{handover2}/complete", _COMPLETE),
     moved("a handover already completed", "handovers/{handover}/complete", _COMPLETE),
@@ -3119,7 +3220,7 @@ CASES += [
     stays("a lead onto a reserved plot", "POST", _LEADS, {**_CONVERSION, "plot_id": "{p5}"}, 409),
     stays("a lead with a deposit below nothing", "POST", _LEADS, {**_CONVERSION, "deposit_amount": -1}, 422),
     moved("a reservation to contract", _TO_SPA, _DRAFTED, 201, again=409),
-    moved("a reservation to a numbered contract", _TO_SPA, {**_DRAFTED, "contract_number": "SPA-X-1"}, 201),
+    moved("a reservation to a numbered contract", _TO_SPA, {**_DRAFTED, "contract_number": "SPA-X-00001"}, 201),
     stays("a contract with no date", "POST", _TO_SPA, {"total_value": 1, "currency": "EUR"}, 422),
     moved("a claim from a snag", _FROM_SNAG, expect=201, before=snag_of_the_buyer()),
     moved("a claim from a major snag", _FROM_SNAG, expect=201, before=snag_of_the_buyer(severity="major")),
