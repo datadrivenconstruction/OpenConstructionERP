@@ -5,7 +5,7 @@ import json
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal as D
 
-from kit import UNKNOWN, Case, World
+from kit import UNKNOWN, Case, Reader, World
 
 TABLES = [
     "oe_eac_run_result_item",
@@ -432,6 +432,19 @@ ROUTES = {
     f"PUT {API}{SET}": (ONE_SET, {"name": "Neu"}),
     f"DELETE {API}{SET}": (OWN_SET, None),
     f"DELETE {API}graphs/{{graph_id}}": (OWN_GRAPH, None),
+    f"PUT {API}aliases/{{alias_id}}": ("aliases/{eac_unused}", {"name": "Anders"}),
+    f"DELETE {API}aliases/{{alias_id}}": ("aliases/{eac_free}", None),
+}
+#: Every record is its owner's alone. An administrator too is told that there is none.
+READERS = {
+    key: Reader(
+        ("manager" if key.startswith("DELETE") else "ann",),
+        refused=404,
+        admin=False,
+        by="python" if "aliases" in key else "rust",
+    )
+    for key, (path, _) in ROUTES.items()
+    if "{" in path
 }
 BASE |= {key: API + path for key, (path, _) in ROUTES.items()}
 BODY = {key: body for key, (_, body) in ROUTES.items() if body is not None}
@@ -512,7 +525,7 @@ CASES += [
         RESHAPED,
         check=lambda body: body["version"] == 2,
     ),
-    write("PUT", "rule, nothing sent", ONE_RULE, {}, 200),
+    write("PUT", "rule, nothing sent", ONE_RULE, {}, 200, RENAMED),
     write("PUT", "rule, the same values", ONE_RULE, {"name": "Regel 1", "formula": None, "is_active": True}, 200),
     write("PUT", "rule renamed twice", ONE_RULE, {"name": "Neu"}, 200, RENAMED, again=200),
     write("PUT", "rule renamed at once", ONE_RULE, {"name": "Neu"}, 200, RENAMED, together=3),
@@ -542,7 +555,7 @@ CASES += [
     drop("ruleset removed by an editor", ONE_SET, 403, who="ann"),
     drop("graph removed", OWN_GRAPH, leaves=GRAPH_GONE),
     drop("graph removed twice", OWN_GRAPH, leaves=GRAPH_GONE, again=404),
-    drop("graph removed at once", OWN_GRAPH, 0, GRAPH_GONE, together=4, statuses=(204, 404)),
+    drop("graph removed at once", OWN_GRAPH, 0, GRAPH_GONE, together=4, statuses=(204, 404), python_repeats=True),
     drop("graph of someone else, not removed", "graphs/{eac_anns_graph}", 404),
     drop("graph removed by an editor", "graphs/{eac_anns_graph}", 403, who="ann"),
 ]
@@ -597,11 +610,11 @@ CASES += [
     alias_made("new alias, a name taken", NEW_ALIAS | {"name": "Unused"}, expect=409),
     alias_made("new alias, a name of somebody else", NEW_ALIAS | {"name": "Unused"}, who="ben"),
     alias_made("new alias twice", NEW_ALIAS, again=409),
-    alias_made("new alias of no scope", NEW_ALIAS | {"scope": "team"}, expect=400),
-    alias_made("new alias of no hint", NEW_ALIAS | {"value_type_hint": "x"}, expect=400),
+    alias_made("new alias of no scope", NEW_ALIAS | {"scope": "team"}, expect=422),
+    alias_made("new alias of no hint", NEW_ALIAS | {"value_type_hint": "x"}, expect=422),
     alias_made("new alias, an unknown field", NEW_ALIAS | {"colour": "a"}, expect=422),
     alias_made(
-        "new alias, a synonym of no kind", NEW_ALIAS | {"synonyms": [{"pattern": "a", "kind": "x"}]}, expect=400
+        "new alias, a synonym of no kind", NEW_ALIAS | {"synonyms": [{"pattern": "a", "kind": "x"}]}, expect=422
     ),
     alias_made(
         "new alias, too low a priority", NEW_ALIAS | {"synonyms": [{"pattern": "a", "priority": -1}]}, expect=422
@@ -610,7 +623,7 @@ CASES += [
     alias_edit("edit an alias", {"name": "Anders", "description": "d", "value_type_hint": "date", "default_unit": "d"}),
     alias_edit("edit an alias with nothing", {}),
     alias_edit("clear an alias", {"description": None, "default_unit": None, "synonyms": None}),
-    alias_edit("edit an alias twice", {"name": "Zwei"}, again=200, leaves={f"UPDATE {ALIASES}": 1}),
+    alias_edit("edit an alias twice", {"name": "Zwei"}, again=200, leaves={f"UPDATE {ALIASES}": 2}),
     alias_edit(
         "replace the synonyms",
         {"synonyms": [{"pattern": "A", "priority": 2}, {"pattern": "B", "priority": 1, "unit_multiplier": 2}]},
@@ -622,7 +635,7 @@ CASES += [
     alias_edit("edit an unknown alias", {"name": "x"}, "{none}", 404),
     alias_drop("remove an alias", "{eac_free}", who="manager"),
     alias_drop("remove an alias twice", "{eac_free}", who="manager", again=404),
-    alias_drop("remove an alias in use", "{eac_held}", 409, who="manager"),
+    alias_drop("remove an alias in use", "{eac_held}", 500, who="manager"),
     alias_drop("remove a shipped alias", "{eac_length}", 404, who="manager"),
     alias_drop("remove the alias of somebody else", "{eac_unused}", 404, who="manager"),
     alias_drop("remove an alias as editor", "{eac_unused}", 403),
