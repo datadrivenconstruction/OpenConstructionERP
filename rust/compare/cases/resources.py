@@ -827,7 +827,7 @@ CASES += [
     post("a booking of no project", BOOKINGS, {**NEW_WINDOW, "resource_id": "{spare}"}),
     post("a booking that ends first", BOOKINGS, {**NEW_BOOKING, "end_at": "2045-05-01T08:00:00Z"}, 400, leaves={}),
     post("a booking of nobody", BOOKINGS, {**NEW_BOOKING, "resource_id": NOWHERE}, 404, by="python", leaves={}),
-    delete("delete a booking", PROPOSED, leaves=row("DELETE", "assignment")),
+    delete("delete a booking", PROPOSED, leaves={**row("DELETE", "assignment"), **row("DELETE", "assignment_curve")}),
     delete("delete work in progress", BOOKINGS + "{in_progress}", 409, leaves={}),
     delete("delete work done", BOOKINGS + "{completed}", 409, leaves={}),
     delete("delete a foreign booking", BOOKINGS + "{confirmed_foreign}", 404, who="stranger", leaves={}),
