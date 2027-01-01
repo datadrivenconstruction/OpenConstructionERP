@@ -18,7 +18,7 @@ UNKNOWN = ID.format(9)
 ENTRY = LIST + "{correspondence_id}"
 RECORDS = {ENTRY: True}
 NEW = {"project_id": "{mine}", "direction": "outgoing", "subject": "New", "correspondence_type": "letter"}
-BODY = {"POST " + LIST: NEW, "PATCH " + ENTRY: {"subject": "Changed"}}
+BODY = {"POST " + LIST: NEW | {"project_id": "{project_id}"}, "PATCH " + ENTRY: {"subject": "Changed"}}
 
 _MANY = """
     INSERT INTO oe_correspondence_correspondence (id, created_at, updated_at, project_id, reference_number, direction,
@@ -162,10 +162,17 @@ CASES = [
 
 GERMAN = {"Accept-Language": "de"}
 MINE = LIST + "{correspondence_id_mine}"
-FILED, CHANGED = (
-    {"INSERT oe_correspondence_correspondence": 1},
-    {"UPDATE oe_correspondence_correspondence": 1},
-)
+CHANGED = {"UPDATE oe_correspondence_correspondence": 1}
+
+
+def heard(rows: dict[str, int], times: int = 1, updates: int | None = None) -> dict[str, int]:
+    """The rows of a change, and the event of it that the webhook is sent."""
+    updates = times if updates is None else updates
+    told = {"INSERT oe_integrations_delivery": times}
+    return rows | told | ({"UPDATE oe_integrations_delivery": updates} if updates else {})
+
+
+FILED = heard({"INSERT oe_correspondence_correspondence": 1})
 
 
 def filed(name: str, body: Any, expect: int = 201, **how: Any) -> Case:
@@ -239,8 +246,8 @@ CASES += [
     filed("by a viewer", {}, 403, who="viewer"),
     filed("in a foreign project", {"project_id": "{foreign}"}, 404, who="stranger"),
     filed("in no project", {"project_id": UNKNOWN}, 404),
-    filed("sent again", {}, again=201, leaves={"INSERT oe_correspondence_correspondence": 2}),
-    filed("at once", {}, together=3, leaves={"INSERT oe_correspondence_correspondence": 3}),
+    filed("sent again", {}, again=201, leaves=heard({"INSERT oe_correspondence_correspondence": 2}, 2)),
+    filed("at once", {}, together=3, leaves=heard({"INSERT oe_correspondence_correspondence": 3}, 3, 0)),
     edited(
         "every field",
         {
@@ -273,13 +280,13 @@ CASES += [
     edited("by a viewer", {"subject": "x"}, 403, who="viewer", path=LIST + FULL),
     edited("of a foreign project", {"subject": "x"}, 404, who="stranger", path=LIST + FOREIGN),
     edited("of no project", {"subject": "x"}, 404, path=LIST + UNKNOWN),
-    edited("twice", {"subject": "x"}, again=200, leaves={"UPDATE oe_correspondence_correspondence": 2}),
-    edited("at once", {"subject": "x"}, together=3),
+    edited("twice", {"subject": "x"}, again=200, leaves=heard({"UPDATE oe_correspondence_correspondence": 2}, 2)),
+    edited("at once", {"subject": "x"}, together=3, leaves=heard(CHANGED, 3, 0)),
 ]
 
 
 def removed(name: str, expect: int = 204, path: str = MINE, **how: Any) -> Case:
-    how.setdefault("leaves", {f"DELETE {TABLES[0]}": 1} if expect == 204 else {})
+    how.setdefault("leaves", heard({f"DELETE {TABLES[0]}": 1}) if expect == 204 else {})
     return Case(f"entry removed: {name}", path, method="DELETE", expect=expect, **how)
 
 
@@ -289,7 +296,7 @@ CASES += [
     removed("no such one", 404, LIST + UNKNOWN, who="manager", by="python"),
     removed("a foreign one", 404, LIST + FOREIGN, who="lead"),
     removed("twice", who="manager", again=404),
-    removed("at once", 0, who="manager", together=4, statuses=(204, 404), leaves={f"DELETE {TABLES[0]}": 1}),
+    removed("at once", 0, who="manager", together=4, statuses=(204, 404), leaves=heard({f"DELETE {TABLES[0]}": 1}, 1, 0)),
 ]
 
 # ── Attachments ──
