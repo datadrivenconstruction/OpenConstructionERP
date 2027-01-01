@@ -76,6 +76,9 @@ async def seed(world: World) -> None:
         ("open", OPEN, "shared"),
         ("theirs", THEIRS, "shared"),
         ("own", ID.format(6), "own"),
+        ("company", ID.format(7), "company"),
+        ("archived", ID.format(8), "archived"),
+        ("foreign", FOREIGN, "foreign"),
     ):
         world.objects[f"action_{key}"] = await world.add(
             ACTION,
@@ -88,6 +91,9 @@ async def seed(world: World) -> None:
             created_at=START,
             updated_at=START,
         )
+    for project in ("own", "company", "archived", "foreign"):
+        world.objects[f"action_id_{project}"] = world.objects[f"action_{project}"]
+    world.objects["action_id_shared"] = world.objects["action_open"]
     # What a link may not point at: rows of another project.
     for key, project in (("other", "foreign"),):
         schedule = await world.fill("oe_schedule_schedule", project_id=world.projects[project], name=f"IF {key}")
