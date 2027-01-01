@@ -149,7 +149,7 @@ _read_seed = seed
 async def seed(world: World) -> None:  # noqa: F811
     await _read_seed(world)
     released = datetime(2026, 4, 1, tzinfo=UTC)
-    for id, project, at in ((DRAFT, "mine", None), (OUT, "mine", released), (THEIRS, "foreign", None)):
+    for id, project, at in ((DRAFT, "shared", None), (OUT, "shared", released), (THEIRS, "foreign", None)):
         await world.add(
             REPORTS, id=id, project_id=world.projects[project], report_type="cost_report", title="W",
             generated_at="2026-03-01T08:00:00", format="pdf", metadata="{}", published_at=at,
@@ -201,7 +201,7 @@ async def fresh(world: World) -> None:
     await world.db.execute(
         "INSERT INTO oe_reporting_kpi_snapshot SELECT (json_populate_record(t, json_build_object('id', "
         "gen_random_uuid()::text, 'project_id', $1::text, 'snapshot_date', '2999-01-01'))).* "
-        "FROM oe_reporting_kpi_snapshot t LIMIT 1",
+        "FROM oe_reporting_kpi_snapshot t LIMIT 1 ON CONFLICT DO NOTHING",
         world.projects["shared"],
     )
 
