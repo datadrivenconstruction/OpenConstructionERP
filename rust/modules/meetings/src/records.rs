@@ -57,6 +57,16 @@ fn attendee(value: &Value) -> Option<Value> {
     ]))
 }
 
+/// The entry with the keys the request has: `model_dump(exclude_unset=True)` of a change.
+fn as_sent(read: fn(&Value) -> Option<Value>) -> impl Fn(&Value) -> Option<Value> {
+    move |value| {
+        let sent = value.as_object()?;
+        let mut entry = read(value)?;
+        entry.as_object_mut()?.retain(|name, _| sent.contains_key(name));
+        Some(entry)
+    }
+}
+
 fn topic(value: &Value) -> Option<Value> {
     let entry = value.as_object()?;
     Some(dumped([
@@ -366,9 +376,9 @@ impl Input for Changes {
             }
         }
         for (column, value) in [
-            ("attendees", kept(fields.get("attendees", list(0, usize::MAX, attendee))?.sent())?),
-            ("agenda_items", kept(fields.get("agenda_items", list(0, usize::MAX, topic))?.sent())?),
-            ("action_items", kept(fields.get("action_items", list(0, usize::MAX, action))?.sent())?),
+            ("attendees", kept(fields.get("attendees", list(0, usize::MAX, as_sent(attendee)))?.sent())?),
+            ("agenda_items", kept(fields.get("agenda_items", list(0, usize::MAX, as_sent(topic)))?.sent())?),
+            ("action_items", kept(fields.get("action_items", list(0, usize::MAX, as_sent(action)))?.sent())?),
         ] {
             if let Some(entries) = value {
                 columns.push((column, Some(dumps(&Value::Array(entries))), "::text::json"));
