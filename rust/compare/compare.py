@@ -321,6 +321,7 @@ class Run:
         self.watch = Watch(world.db)
         self.off = [route for route in routes if route["state"] == "off"]
         self.in_steps = [route for route in routes if route.get("in_steps")]
+        self.unordered = [route for route in routes if route.get("unordered")]
         self.timed = [route for route in routes if route.get("later")]
         self.refusing = [route for route in routes if route.get("always")]
         #: Failed cases of routes that are off by default.
@@ -438,6 +439,8 @@ class Run:
             raise Setup(f"{group} / {case.name}: an intended difference needs a check of the answer")
         if case.before and not case.borrowed and not again:
             await case.before(self.world)
+        if any(matching(route, [(case.method, case.path)]) for route in self.unordered):
+            case = replace(case, unordered=True)
         headers = request_headers(case, self.world)
         path = self.world.path(case.path, case.who)
         if case.alone:
@@ -502,7 +505,7 @@ class Run:
             if not wrong and case.check and not case.check([one.json() for one in answers]):
                 wrong.append(f"the answers are not what the case expects: {[one.text[:200] for one in answers]}")
             return wrong
-        rows = [self.watch.row(change) for change in changes]
+        rows = [self.watch.row(change) for change in changes if change.new]
         for body, answer in zip(sent, answers, strict=True):
             if answer.is_success:
                 if isinstance(body, list) or "version" not in answer.json():
@@ -1032,7 +1035,7 @@ HALVED = 1500
 #: What a case file may say per route.
 PER_ROUTE = (
     *("ALWAYS", "BASE", "BODY", "COUNTDOWNS", "MISSING", "MOMENTS", "QUERY", "READERS", "RECORDS", "SET_LATER"),
-    "TIMED_AS",
+    *("FORMS", "TIMED_AS"),
 )
 
 
@@ -1186,6 +1189,10 @@ async def compare(args: argparse.Namespace) -> int:
         route["later"] = named(file, "SET_LATER", route)
         # Python changes a row in several steps, so only the end counts.
         route["in_steps"] = key_of(route) in getattr(file, "IN_STEPS", ())
+        # Python reads the rows in no order, as `Case.unordered` says of one case.
+        route["unordered"] = key_of(route) in getattr(file, "UNORDERED", ())
+        # What Python answers to a form where no field of the body is needed.
+        route["form"] = named(file, "FORMS", route) or 422
         if record := named(file, "RECORDS", route):
             # The handler checks the project of the record in the path.
             route |= {"record": record, "project": "shared"}
@@ -1521,7 +1528,11 @@ def general_cases(route: dict[str, Any], path: str, permissions: set[str | None]
     cases, roles = standard_cases(path, route["anonymous"]), role_cases(path, route["permission"])
     if route["method"] != "GET":
         cases = [case for case in cases if not permissions or case.name in ESSENTIAL]
-        cases += write_cases(path, route["body"], isinstance(route.get("example"), list))
+        asked = write_cases(path, route["body"], isinstance(route.get("example"), list))
+        if route["anonymous"]:
+            # Answered without sign-in too, and by Python then.
+            asked = [replace(c, expect=0, by="python") if c.who is None else c for c in asked]
+        cases += [replace(c, expect=route.get("form", 422)) if c.name == "a form" else c for c in asked]
         if route["permission"] in permissions:
             roles = [case for case in roles if case.who in ("viewer", "admin", "nobody")]
         permissions.add(route["permission"])
