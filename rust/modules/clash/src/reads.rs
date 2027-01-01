@@ -283,12 +283,13 @@ struct Found {
 }
 
 /// Python reads them in no stated order; this is the order they were made in.
+/// In the order the table holds them: Python asks for none, and its counts and texts follow that order.
 async fn clashes(ctx: &Ctx, run: &str) -> Result<Vec<Found>, Stop> {
     sqlx::query_as(
         "SELECT id, a_name, b_name, a_discipline, b_discipline, a_element_system, b_element_system, a_storey, \
          b_storey, clash_type, severity, status, penetration_m::float8 AS penetration_m, \
          distance_m::float8 AS distance_m, assigned_to, signature, cluster_id, history::text AS history, \
-         meta::text AS meta FROM oe_clash_result WHERE run_id = $1 ORDER BY created_at, id",
+         meta::text AS meta FROM oe_clash_result WHERE run_id = $1",
     )
     .bind(run)
     .fetch_all(&ctx.pool)
