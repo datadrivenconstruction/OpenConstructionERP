@@ -487,8 +487,9 @@ async fn update_system(ctx: Ctx, _: Principal, new: SystemChange, mut change: Ch
         update.put("typical_reuses", value, "");
         system.typical_reuses = value;
     }
-    if let Some(at) = update.run(&row, change.db()).await? {
-        system.updated_at = at;
+    // Read again: a number answers with the places of its column.
+    if update.run(&row, change.db()).await?.is_some() {
+        system = system_row(&mut change, &row).await?;
     }
     let rate = Rate {
         unit_rate: num(&system.unit_rate)?,
@@ -961,7 +962,10 @@ async fn update_assignment(
         update.set("reuse_count", &row.reuse_count, count);
         row.reuse_count = count;
     }
-    let rate = rate_of(&mut change, &row.formwork_system_id).await?;
+    // An unknown system breaks the foreign key in Python before it is looked up.
+    let rate = rate_of(&mut change, &row.formwork_system_id)
+        .await
+        .map_err(|_| Stop::Forward("an assignment to an unknown system"))?;
     if row.reuse_count > rate.most {
         return Err(too_many_reuses(i64::from(row.reuse_count), rate.most));
     }
