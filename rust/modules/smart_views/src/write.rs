@@ -235,7 +235,11 @@ impl Input for Edit {
             name: fields.get("name", stripped(1, 255))?.optional(),
             description: fields.get("description", stripped(0, 4096))?.optional(),
             folder: fields.get("folder", stripped(0, 255))?.optional(),
-            rules: fields.get("rules", list(0, 64, |rule: &Value| Some(rule.clone())))?.optional().map(rules).transpose()?,
+            rules: fields
+                .get("rules", list(0, 64, |rule: &Value| Some(rule.clone())))?
+                .optional()
+                .map(rules)
+                .transpose()?,
             default_action: fields.get("default_action", one_of(&DEFAULTS))?.optional(),
         })
     }
