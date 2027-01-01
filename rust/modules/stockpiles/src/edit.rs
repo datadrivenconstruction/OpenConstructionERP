@@ -1,9 +1,10 @@
 //! Stockpiles and their surveys as they are typed. A survey measured from a surface, a point file and
 //! the booking into the inventory are Python's, and so is every refusal but those of the server.
 
-use http::Method;
+use http::{Method, StatusCode};
 use oe_core::{
-    Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Reply, Rule, State, Stop, Update, Written,
+    Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Refusal, Reply, Rule, State, Stop, Update,
+    Written,
     body::{amount, day, id, one_of, text},
     moment, new_id,
     num::Num,
