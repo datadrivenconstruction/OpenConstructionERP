@@ -1,7 +1,10 @@
 //! Who the open change records of a project wait on: how long each has been open, and what to act on
-//! first; the committed impact, the correspondence threads and the intake profiles (`reports.rs`).
+//! first; the committed impact, the correspondence threads and the intake profiles (`reports.rs`); what is owed across the modules (`owed.rs`); the
+//! contractual clocks (`notices.rs`).
 //! The other change reports stay with Python.
 
+mod notices;
+mod owed;
 mod reports;
 
 use oe_core::{
@@ -30,6 +33,20 @@ pub fn module() -> Module {
             read,
             State::On,
             coordination,
+        )
+        .get(
+            "get_commitment_register",
+            "/api/v1/change-intelligence/projects/{project_id}/commitments",
+            read,
+            State::On,
+            owed::commitments,
+        )
+        .get(
+            "get_notice_register",
+            "/api/v1/change-intelligence/projects/{project_id}/notice-register",
+            read,
+            State::On,
+            notices::register,
         )
         .get(
             "get_impact_projection",
