@@ -5,7 +5,7 @@ use http::{Method, StatusCode};
 use oe_core::{
     Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Refusal, Reply, Rule, State, Stop, Update,
     Written,
-    body::{id, record, stripped, whole},
+    body::{id, one_of, record, stripped, whole},
     json, moment, new_id, projects,
     stored::{Id, Record, Stored, failed},
 };
@@ -37,6 +37,14 @@ pub fn declare(module: Module) -> Module {
             attach,
             State::On,
             attach_project,
+        )
+        .write_body(
+            "create_cross_link",
+            Method::POST,
+            "/api/v1/portfolio/cross-links/",
+            Access::NoProject { permission: Some(manage), reason: "the handler checks the projects of both schedules" },
+            State::On,
+            create_cross_link,
         )
         .write(
             "delete_cross_link",
@@ -291,4 +299,115 @@ async fn delete_cross_link(ctx: Ctx, user: Principal, mut change: Change) -> Res
         .await
         .map_err(failed)?;
     done(change, Reply::empty())
+}
+
+struct NewLink {
+    before: (String, String),
+    after: (String, String),
+    dep_type: String,
+    lag_days: i32,
+}
+
+fn lag(value: &Value) -> Option<i32> {
+    value.as_i64().and_then(|days| i32::try_from(days).ok())
+}
+
+impl Input for NewLink {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        fields.only_known(&[
+            "predecessor_schedule_id",
+            "predecessor_activity_id",
+            "successor_schedule_id",
+            "successor_activity_id",
+            "dep_type",
+            "lag_days",
+        ])?;
+        let needed = |name: &'static str| -> Result<String, Stop> { fields.get(name, id)?.required() };
+        Ok(Self {
+            before: (needed("predecessor_schedule_id")?, needed("predecessor_activity_id")?),
+            after: (needed("successor_schedule_id")?, needed("successor_activity_id")?),
+            dep_type: fields.get("dep_type", one_of(&["FS", "SS", "FF", "SF"]))?.or("FS".to_owned())?,
+            lag_days: fields.get("lag_days", lag)?.or(0)?,
+        })
+    }
+}
+
+/// A new link, whose answer names none of its ends: the four names are null, as in Python.
+#[derive(Serialize)]
+struct NewlyLinked {
+    id: String,
+    predecessor_schedule_id: String,
+    predecessor_activity_id: String,
+    predecessor_schedule_name: Option<String>,
+    predecessor_activity_name: Option<String>,
+    successor_schedule_id: String,
+    successor_activity_id: String,
+    successor_schedule_name: Option<String>,
+    successor_activity_name: Option<String>,
+    dep_type: String,
+    lag_days: i32,
+    created_at: String,
+    updated_at: String,
+}
+
+/// Both schedules are looked up before either project is checked, and the activities come last.
+async fn create_cross_link(ctx: Ctx, user: Principal, new: NewLink, mut change: Change) -> Result<Written, Stop> {
+    let mut of = Vec::new();
+    for (schedule, _) in [&new.before, &new.after] {
+        let project: Option<String> = sqlx::query_scalar("SELECT project_id FROM oe_schedule_schedule WHERE id = $1")
+            .bind(schedule)
+            .fetch_optional(change.db())
+            .await
+            .map_err(failed)?;
+        of.push(project.ok_or_else(|| refused(StatusCode::NOT_FOUND, "Schedule not found"))?);
+    }
+    for project in &of {
+        projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
+    }
+    for (side, (schedule, activity)) in [("predecessor", &new.before), ("successor", &new.after)] {
+        let there: bool =
+            sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM oe_schedule_activity WHERE id = $1 AND schedule_id = $2)")
+                .bind(activity)
+                .bind(schedule)
+                .fetch_one(change.db())
+                .await?;
+        if !there {
+            let detail = format!("{side}_activity_id does not belong to {side}_schedule_id");
+            return Err(refused(StatusCode::UNPROCESSABLE_ENTITY, &detail));
+        }
+    }
+    let (row_id, now) = (new_id(), change.now().await?);
+    sqlx::query(
+        "INSERT INTO oe_portfolio_cross_link (id, created_at, updated_at, predecessor_schedule_id, \
+         predecessor_activity_id, successor_schedule_id, successor_activity_id, dep_type, lag_days, metadata) \
+         VALUES ($1, $2::text::timestamptz, $2::text::timestamptz, $3, $4, $5, $6, $7, $8, '{}')",
+    )
+    .bind(&row_id)
+    .bind(&now)
+    .bind(&new.before.0)
+    .bind(&new.before.1)
+    .bind(&new.after.0)
+    .bind(&new.after.1)
+    .bind(&new.dep_type)
+    .bind(new.lag_days)
+    .execute(change.db())
+    .await
+    .map_err(failed)?;
+    let reply = Reply::json(&NewlyLinked {
+        id: row_id,
+        predecessor_schedule_id: new.before.0,
+        predecessor_activity_id: new.before.1,
+        predecessor_schedule_name: None,
+        predecessor_activity_name: None,
+        successor_schedule_id: new.after.0,
+        successor_activity_id: new.after.1,
+        successor_schedule_name: None,
+        successor_activity_name: None,
+        dep_type: new.dep_type,
+        lag_days: new.lag_days,
+        created_at: now.clone(),
+        updated_at: now,
+    })?
+    .created();
+    done(change, reply)
 }
