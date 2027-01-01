@@ -897,7 +897,8 @@ jobs:
   timing:
     name: Time the routes and look at the memory, part ${{ matrix.part }} of 3
     needs: [build, cases]
-    if: ${{ !cancelled() && needs.build.outputs.built == 'success' }}
+    # While cases still differ, a push on a base branch leaves these runners to other branches.
+    if: ${{ !cancelled() && needs.build.outputs.built == 'success' && (needs.cases.result == 'success' || github.event_name != 'push' || !startsWith(github.ref_name, 'wip/rust-base-')) }}
     strategy:
       fail-fast: false
       matrix:
