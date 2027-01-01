@@ -18,7 +18,7 @@ use crate::{Request, Stake, owned, requests};
 
 const WRITE: &str = "survey.write";
 const MISSING: Stop = Stop::Forward("Python words this refusal");
-const OF_REQUEST: &str = "SELECT t.project_id FROM oe_setting_out_request t WHERE t.id = $1";
+pub(crate) const OF_REQUEST: &str = "SELECT t.project_id FROM oe_setting_out_request t WHERE t.id = $1";
 /// The plain text fields of a request, in the order Python lists them.
 const TEXTS: [(&str, usize, usize); 7] = [
     ("name", 1, 255),
@@ -59,7 +59,7 @@ pub(crate) fn routes(module: Module) -> Module {
         )
 }
 
-async fn audited(
+pub(crate) async fn audited(
     change: &mut Change,
     user: &Principal,
     action: &'static str,
@@ -81,7 +81,7 @@ async fn audited(
     change.audit(&entry).await
 }
 
-fn done(change: Change, reply: Reply) -> Written {
+pub(crate) fn done(change: Change, reply: Reply) -> Written {
     let history = History::Silent("the audit entry has written its own row");
     change.done(reply, history, Events::Silent("Python publishes no event"))
 }
@@ -97,7 +97,7 @@ fn millimetres(value: &Value) -> Option<f64> {
 }
 
 /// `Decimal(str(value)).quantize(places)`, half to even.
-fn quantized(value: f64, places: u32) -> Result<Num, Stop> {
+pub(crate) fn quantized(value: f64, places: u32) -> Result<Num, Stop> {
     Num::of_float(value)?.round_even(places)
 }
 
@@ -293,16 +293,17 @@ const ITEM_TYPES: [&str; 9] =
     ["column", "wall", "pile", "anchor_bolt", "kerb", "centreline", "grid_line", "boundary_corner", "other"];
 
 /// `RequestCreate` without a tolerance profile, which Python resolves.
+#[derive(Default)]
 pub struct NewRequest {
-    name: String,
-    item_type: String,
+    pub(crate) name: String,
+    pub(crate) item_type: String,
     tol_h_mm: Option<f64>,
     tol_v_mm: Option<f64>,
-    element_ref_type: String,
+    pub(crate) element_ref_type: String,
     element_ref_id: String,
-    element_ref_label: String,
-    instrument: String,
-    control_ref: String,
+    pub(crate) element_ref_label: String,
+    pub(crate) instrument: String,
+    pub(crate) control_ref: String,
     note: String,
 }
 
@@ -327,8 +328,35 @@ impl Input for NewRequest {
     }
 }
 
-async fn create_request(ctx: Ctx, user: Principal, new: NewRequest, mut change: Change) -> Result<Written, Stop> {
-    let project = ctx.project()?;
+/// What a tolerance profile gives to a request.
+#[derive(Default)]
+pub(crate) struct Tolerance {
+    key: &'static str,
+    label: &'static str,
+    source: &'static str,
+    reference: &'static str,
+    /// Across and up, in millimetres, where the request names none of its own.
+    both: Option<f64>,
+}
+
+impl Tolerance {
+    pub(crate) const DEMO: Self = Self {
+        key: "demo",
+        label: "Demo 10 mm",
+        source: "demo",
+        reference: "Demo values, not a standard",
+        both: Some(10.0),
+    };
+}
+
+/// Save a new request under the next free code and note it. Returns its id.
+pub(crate) async fn insert_request(
+    change: &mut Change,
+    user: &Principal,
+    project: &str,
+    new: &NewRequest,
+    tolerance: &Tolerance,
+) -> Result<String, Stop> {
     let codes: Vec<String> = sqlx::query_scalar("SELECT code FROM oe_setting_out_request WHERE project_id = $1")
         .bind(project)
         .fetch_all(change.db())
@@ -349,7 +377,7 @@ async fn create_request(ctx: Ctx, user: Principal, new: NewRequest, mut change: 
         "INSERT INTO oe_setting_out_request (id, created_at, updated_at, project_id, code, name, item_type, \
          tolerance_key, tolerance_label, tolerance_source, tolerance_reference, tol_h_mm, tol_v_mm, \
          element_ref_type, element_ref_id, element_ref_label, instrument, control_ref, source_filename, note, \
-         created_by) SELECT $1, t, t, $2, $3, $4, $5, '', '', '', '', $6::text::numeric, $7::text::numeric, \
+         created_by) SELECT $1, t, t, $2, $3, $4, $5, $15, $16, $17, $18, $6::text::numeric, $7::text::numeric, \
          $8, $9, $10, $11, $12, '', $13, $14 FROM clock_timestamp() t",
     )
     .bind(&id)
@@ -357,8 +385,8 @@ async fn create_request(ctx: Ctx, user: Principal, new: NewRequest, mut change: 
     .bind(&code)
     .bind(&new.name)
     .bind(&new.item_type)
-    .bind(fixed(new.tol_h_mm)?)
-    .bind(fixed(new.tol_v_mm)?)
+    .bind(fixed(new.tol_h_mm.or(tolerance.both))?)
+    .bind(fixed(new.tol_v_mm.or(tolerance.both))?)
     .bind(&new.element_ref_type)
     .bind(&new.element_ref_id)
     .bind(&new.element_ref_label)
@@ -366,17 +394,26 @@ async fn create_request(ctx: Ctx, user: Principal, new: NewRequest, mut change: 
     .bind(&new.control_ref)
     .bind(&new.note)
     .bind(&user.id)
+    .bind(tolerance.key)
+    .bind(tolerance.label)
+    .bind(tolerance.source)
+    .bind(tolerance.reference)
     .execute(change.db())
     .await?;
-    let row: Request =
-        sqlx::query_as(requests!("WHERE t.id = $1")).bind(&id).fetch_one(change.db()).await.map_err(failed)?;
     let body = json!({
-        "name": new.name, "item_type": new.item_type, "tolerance_key": "", "tol_h_mm": new.tol_h_mm,
+        "name": new.name, "item_type": new.item_type, "tolerance_key": tolerance.key, "tol_h_mm": new.tol_h_mm,
         "tol_v_mm": new.tol_v_mm, "element_ref_type": new.element_ref_type, "element_ref_id": new.element_ref_id,
         "element_ref_label": new.element_ref_label, "instrument": new.instrument, "control_ref": new.control_ref,
         "note": new.note,
     });
-    audited(&mut change, &user, "create", &id, json!({"request": body, "code": code})).await?;
+    audited(change, user, "create", &id, json!({"request": body, "code": code})).await?;
+    Ok(id)
+}
+
+async fn create_request(ctx: Ctx, user: Principal, new: NewRequest, mut change: Change) -> Result<Written, Stop> {
+    let id = insert_request(&mut change, &user, ctx.project()?, &new, &Tolerance::default()).await?;
+    let row: Request =
+        sqlx::query_as(requests!("WHERE t.id = $1")).bind(&id).fetch_one(change.db()).await.map_err(failed)?;
     let reply = Reply::json(&row)?.created();
     Ok(done(change, reply))
 }
