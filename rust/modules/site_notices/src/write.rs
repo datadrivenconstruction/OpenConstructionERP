@@ -227,6 +227,9 @@ async fn create_notice(ctx: Ctx, user: Principal, new: NewNotice, mut change: Ch
         Some(days) => days.as_i64().ok_or(Stop::Forward("a response time of another shape"))?,
         None => 7,
     };
+    if new.remarks.iter().any(|remark| py_strip(&remark.description).is_empty()) {
+        return Err(refused(StatusCode::UNPROCESSABLE_ENTITY, "A remark needs a description"));
+    }
     let mut sender = new.sender_name.unwrap_or_default();
     if sender.is_empty() {
         sender =
@@ -241,8 +244,10 @@ async fn create_notice(ctx: Ctx, user: Principal, new: NewNotice, mut change: Ch
     sqlx::query(
         "INSERT INTO oe_site_notices_notice (id, created_at, updated_at, project_id, kind, preset, language, \
          status, subject, recipient_name, recipient_email, recipient_contact_id, recipient_user_ids, sender_name, \
-         require_photo_evidence, escalation_level, created_by, metadata) SELECT $1, t, t, $2, $3, $4, $5, 'draft', \
-         $6, $7, $8, $9, $10::text::json, $11, $12, 0, $13, '{}'::json FROM clock_timestamp() t",
+         require_photo_evidence, escalation_level, created_by, metadata, response_due_date) SELECT $1, t, t, $2, $3, \
+         $4, $5, 'draft', $6, $7, $8, $9, $10::text::json, $11, $12, 0, $13, '{}'::json, \
+         (SELECT max(COALESCE(due::date, (now() AT TIME ZONE 'utc')::date + $14::int8::int4)) \
+         FROM unnest($15::text[]) AS due) FROM clock_timestamp() t",
     )
     .bind(&notice_id)
     .bind(&new.project)
@@ -257,6 +262,8 @@ async fn create_notice(ctx: Ctx, user: Principal, new: NewNotice, mut change: Ch
     .bind(&sender)
     .bind(photos)
     .bind(&user.id)
+    .bind(days)
+    .bind(new.remarks.iter().map(|remark| remark.due.clone()).collect::<Vec<Option<String>>>())
     .execute(change.db())
     .await?;
     for (ordinal, remark) in (1_i32..).zip(new.remarks) {
@@ -280,13 +287,6 @@ async fn create_notice(ctx: Ctx, user: Principal, new: NewNotice, mut change: Ch
         .execute(change.db())
         .await?;
     }
-    sqlx::query(
-        "UPDATE oe_site_notices_notice SET response_due_date = \
-         (SELECT max(due_date) FROM oe_site_notices_remark WHERE notice_id = $1) WHERE id = $1",
-    )
-    .bind(&notice_id)
-    .execute(change.db())
-    .await?;
     let row = notice(&mut change, &notice_id).await?.ok_or(Stop::Forward("no such notice"))?;
     let data = json!({
         "notice_id": notice_id,

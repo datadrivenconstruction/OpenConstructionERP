@@ -265,7 +265,7 @@ BASE = {
     "DELETE " + REMARK: SECOND,
 }
 BODY = {
-    "POST " + ROOT: {"project_id": "{project_id}", "kind": "defect_notice", "subject": "Neu"},
+    "POST " + ROOT: {"project_id": "{shared}", "kind": "defect_notice", "subject": "Neu"},
     "PATCH " + NOTICE: {"subject": "Neu"},
     "PATCH " + REMARK: {"description": "Neu"},
 }
@@ -348,8 +348,8 @@ EVERY = FULL | {
     "project_id": "{shared}",
     "remarks": [
         {"description": " Riss ", "location": "Süd", "norm_ref": "EN 206", "required_action": "Heilen"},
-        {"source_type": "manual", "due_date": "2026-03-01"},
-        {},
+        {"source_type": "manual", "description": "Fuge", "due_date": "2026-03-01"},
+        {"description": "Kante"},
     ],
 }
 
@@ -362,6 +362,7 @@ def created(name: str, body: dict[str, Any], expect: int = 201, **how: Any) -> C
 
 CASES += [
     created("", EVERY),
+    created(": a remark that says nothing", LEAST | {"remarks": [{"description": "Riss"}, {"location": "Süd"}]}, 422),
     created(": least, the form of the country", LEAST),
     created(": a form and no sender", LEAST | {"preset": " de ", "sender_name": " "}),
     created(": at once", LEAST, together=2),
@@ -369,6 +370,6 @@ CASES += [
     created(": an unknown kind", LEAST | {"kind": "odd"}, 422, by="python"),
     created(": no subject", LEAST | {"subject": "  "}, 422, by="python"),
     created(": outside", LEAST, 404, who="stranger"),
-    created(": an unknown project", LEAST | {"project_id": NOBODY}, 404, by="python"),
+    created(": an unknown project", LEAST | {"project_id": NOBODY}, 404),
     created(": no sign-in", LEAST, 401, who=None),
 ]
