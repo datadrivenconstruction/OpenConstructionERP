@@ -670,7 +670,10 @@ pub(crate) async fn twins(ctx: &Ctx, project: &str) -> Result<Vec<Twin>, Stop> {
     .map_err(failed)?;
     let claimed: BTreeSet<&str> = agreements.iter().filter_map(|a| a.contract_id.as_deref()).collect();
     let mut open = Vec::new();
-    for contract in contracts.iter().filter(|c| !claimed.contains(c.id.as_str()) && !ended(&c.status)) {
+    for contract in &contracts {
+        if claimed.contains(contract.id.as_str()) || ended(&contract.status) {
+            continue;
+        }
         let mut party = Party::default();
         for raw in [contract.counterparty_id.as_deref(), said(contract.contact.as_ref())?].into_iter().flatten() {
             party.add(ctx, raw).await?;

@@ -5,7 +5,7 @@ use oe_core::{
     Access, Change, Ctx, Fields, Input, Module, Principal, Reply, State, Stop, Update, Written, ask,
     body::{id, stripped},
     contact_book::{address, contact_at, contact_for, split_name},
-    json, new_id,
+    new_id,
     num::Num,
     stored::Record,
     text::py_strip,

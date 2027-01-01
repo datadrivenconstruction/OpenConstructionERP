@@ -304,13 +304,13 @@ pub(crate) async fn needs(db: &mut PgConnection, project: &str) -> Result<HashMa
 
 /// Rule 3: whatever the requirement waits for is granted, or filed where that is enough.
 async fn nothing_to_wait_for(db: &mut PgConnection, project: &str, requirement: &str) -> Result<bool, Stop> {
-    let edges = edges(db, project).await?;
-    let mut edges = edges.iter().filter(|edge| edge.requirement == requirement).peekable();
-    if edges.peek().is_none() {
+    let mut edges = edges(db, project).await?;
+    edges.retain(|edge| edge.requirement == requirement);
+    if edges.is_empty() {
         return Ok(true);
     }
     let needs = needs(db, project).await?;
-    Ok(edges.all(|edge| needs.get(&edge.other).is_some_and(|need| need.satisfies(&edge.on))))
+    Ok(edges.iter().all(|edge| needs.get(&edge.other).is_some_and(|need| need.satisfies(&edge.on))))
 }
 
 /// The internal release: an approval that has to be through, or the word of a manager.
@@ -331,7 +331,10 @@ async fn discharges(
     target: &str,
     history: &mut Vec<History>,
 ) -> Result<(), Stop> {
-    for named in row.discharges_condition_ids.0.iter().flatten().filter(|named| **named != json!("")) {
+    for named in row.discharges_condition_ids.0.iter().flatten() {
+        if *named == json!("") {
+            continue;
+        }
         let condition = id(named).ok_or(REFUSED)?;
         let status: Option<String> =
             sqlx::query_scalar("SELECT status FROM oe_permits_condition WHERE project_id = $1 AND id = $2 FOR UPDATE")

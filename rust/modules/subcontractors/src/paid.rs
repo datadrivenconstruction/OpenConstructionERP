@@ -6,8 +6,6 @@ use oe_core::{
     Access, Activity, Change, Ctx, Event, Events, History, Module, Principal, Refusal, Reply, State, Stop, Update,
     Written,
     finance::{budget_sync, id_of, in_turn, settle},
-    new_id,
-    num::Num,
     registry::Currencies,
     stored::Record,
 };
@@ -162,7 +160,8 @@ async fn settle_payable(
     }
     // The waiver of the application was looked at before; of another one, Python looks at it.
     let application = metadata.get("payment_application_id").filter(|_| metadata["source"] == payables::SOURCE);
-    if application.is_some_and(|other| other.as_str() != Some(ctx.id("payment_id")?)) {
+    let payment = ctx.id("payment_id")?;
+    if application.is_some_and(|other| other.as_str() != Some(payment)) {
         return Err(Stop::Forward("a payable of another pay application"));
     }
     match found.status.as_str() {
