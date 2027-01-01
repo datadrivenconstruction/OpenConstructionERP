@@ -58,7 +58,7 @@ impl Caller {
 }
 
 /// The steps a user may take an application to, in the order the work goes.
-const TARGETS: [&str; 7] =
+pub const TARGETS: [&str; 7] =
     ["preparing", "internal_review", "submitted", "validated", "under_review", "info_requested", "withdrawn"];
 
 /// Whether the life of an application has the step. `decided` only comes from a decision.
@@ -86,6 +86,11 @@ fn application_transition(status: &str, target: &str, internal_review: bool) -> 
         return never("internal_review_required");
     }
     Ok(())
+}
+
+/// Whether an application may take the step, before a query is asked.
+pub fn may_move(status: &str, target: &str, internal_review: bool) -> bool {
+    application_transition(status, target, internal_review).is_ok()
 }
 
 pub struct Transitions([Flag; 7]);

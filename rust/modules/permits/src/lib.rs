@@ -15,6 +15,7 @@ use serde_json::Value;
 use sqlx::{FromRow, PgConnection};
 use time::{Date, OffsetDateTime};
 
+mod applications;
 mod conditions;
 mod guards;
 mod own;
@@ -225,6 +226,30 @@ pub fn module() -> Module {
             conditions::PROJECT_EDIT,
             State::On,
             conditions::confirm,
+        )
+        .write_body(
+            "patch_application",
+            Method::PATCH,
+            "/api/v1/permits/projects/{project_id}/applications/{application_id}",
+            conditions::PROJECT_EDIT,
+            State::On,
+            applications::patch,
+        )
+        .write_body(
+            "transition_application",
+            Method::POST,
+            "/api/v1/permits/projects/{project_id}/applications/{application_id}/transition",
+            conditions::PROJECT_EDIT,
+            State::On,
+            applications::transition,
+        )
+        .write(
+            "escalate",
+            Method::POST,
+            "/api/v1/permits/projects/{project_id}/conditions/escalate",
+            conditions::PROJECT_MANAGE,
+            State::On,
+            applications::escalate,
         )
 }
 

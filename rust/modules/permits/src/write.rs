@@ -17,7 +17,7 @@ const REFUSED: Stop = Stop::Forward("a permit or a change of status Python refus
 
 /// The changes `PERMIT_FSM` allows from a status, with their descriptions. A lapsed permit that
 /// should be in force again needs a decision to extend it, which `permit_transition` says.
-fn step(from: &str, to: &str) -> Option<&'static str> {
+pub(crate) fn step(from: &str, to: &str) -> Option<&'static str> {
     Some(match (from, to) {
         ("in_force", "suspended") => "suspended by the authority",
         ("suspended", "in_force") => "suspension lifted",
@@ -113,7 +113,7 @@ pub async fn transition(ctx: Ctx, _: Principal, asked: Asked, mut change: Change
 }
 
 /// The day of a notice. Python takes none later than tomorrow.
-fn told(day: Option<Date>) -> Result<Option<Date>, Stop> {
+pub(crate) fn told(day: Option<Date>) -> Result<Option<Date>, Stop> {
     let last = OffsetDateTime::now_utc().date() + Duration::days(1);
     if day.is_some_and(|day| day > last) { Err(REFUSED) } else { Ok(day) }
 }
