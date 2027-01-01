@@ -1121,6 +1121,9 @@ def account(name: str, body: Any, expect: int = 201, **how: Any) -> Case:
 
 def chart(name: str, path: str, rows: int = 37, expect: int = 200, **how: Any) -> Case:
     how.setdefault("who", "admin")
+    if rows:
+        # The second pass hangs the accounts below their parents.
+        how.setdefault("leaves", {"INSERT oe_finance_ledger_account": rows, "UPDATE oe_finance_ledger_account": 11})
     return post(f"chart: {name}", path, None, "oe_finance_ledger_account", rows, expect, **how)
 
 

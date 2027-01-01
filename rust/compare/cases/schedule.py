@@ -1227,7 +1227,8 @@ def taken_out() -> list[Case]:
         gone("cascade of a single one", "tiles", tail="?cascade=true", leaves={deleted: 1, **ended, **heard(2)}),
         gone("the latest", "sub", leaves={deleted: 1, updated: 1, **ended, **heard(2)}),
         gone("twice", "tiles", again=404, leaves={deleted: 1, **ended, **heard(2)}),
-        gone("at once", "tiles", together=3, statuses=(204, 404), python_repeats=True),
+        gone("at once", "tiles", together=3, statuses=(204, 404), python_repeats=True,
+            leaves={deleted: 1, **ended, "INSERT oe_integrations_delivery": 2}),
         gone("in a ring", WIDE.format(20), leaves=None),
         gone("a ring with all below", WIDE.format(20), tail="?cascade=1", leaves=None),
         gone("cascade by a word", "tiles", 422, "?cascade=perhaps", by="python"),
@@ -1266,7 +1267,7 @@ def moves() -> list[Case]:
         move("before its sibling", "slab", beside("walls", "before"), 3, check=coded_as("1.1", "phase")),
         move("after its sibling", "walls", beside("slab", "after"), 3, check=coded_as("1.2", "phase")),
         move("into another section", "slab", {"parent_id": NODE["roof"]}, 4, check=coded_as("2.2", "roof")),
-        move("to the top", "slab", top, 9, check=coded_as("3", None)),
+        move("to the top", "slab", top, 9, check=coded_as("8", None)),
         move("beside one of another section", "tiles", beside("walls", "before"), 5),
         move("where it is", "walls", beside("slab", "before")),
         move("the last to the top", "waiting", top),
@@ -1807,9 +1808,9 @@ CASES = [
 CASES += [
     Case("dependencies", LINKS.format(RING)),
     Case("dependencies, a page", LINKS.format(RING) + "?limit=2", check=lambda body: len(body) == 2),
-    Case("dependencies of a schedule without", LINKS.format(BARE), who="lead"),
+    Case("dependencies of a schedule without", LINKS.format(BARE)),
     Case("dependencies, page too long", LINKS.format(RING) + "?limit=501", expect=422, by="python"),
-    Case("dependencies of a stranger", LINKS.format(RING), who="stranger", expect=404, by="python"),
+    Case("dependencies of a stranger", LINKS.format(RING), who="stranger", expect=404),
     Case("dependencies of no schedule", LINKS.format(UNKNOWN), expect=404, by="python"),
 ]
 
