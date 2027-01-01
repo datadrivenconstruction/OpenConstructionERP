@@ -103,7 +103,14 @@ BASE = {"POST " + ROOT + "{saved_id}/use": use(MINE), "DELETE " + ROOT + "{saved
 CASES += [
     Case("a use", use(MINE), method="POST", leaves=USE, check=lambda body: body["use_count"] == 1),
     Case("a use twice", use(TWICE), method="POST", leaves=USE, again=200),
-    Case("uses at once", use(TWICE), method="POST", together=4, statuses=(200,)),
+    Case(
+        "uses at once",
+        use(TWICE),
+        method="POST",
+        alone=(200,) * 4,
+        leaves=USE,
+        check=lambda answers: len({one["use_count"] for one in answers}) == 4,
+    ),
     Case("a use of someone else's search", use(BENS), method="POST", expect=404, leaves={}),
     Case("a use of no search", use(ID.format(99)), method="POST", expect=404, leaves={}),
     Case("a use of a search with findings", use(FLAGGED), method="POST", by="python"),

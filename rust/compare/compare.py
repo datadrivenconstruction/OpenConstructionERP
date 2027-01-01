@@ -475,11 +475,14 @@ class Run:
         """What is wrong when several people change one record at once and one of them may."""
         sent = [
             json.loads(self.world.path(json.dumps(case.body).replace("{nth}", str(nth)), case.who))
-            for nth in range(len(case.alone))
+            for nth in range(len(case.alone) if case.body is not None else 0)
         ]
         await self.watch.start()
         answers = await asyncio.gather(
-            *(self.rust.request(case.method, path, headers=headers, json=body) for body in sent)
+            *(
+                self.rust.request(case.method, path, headers=headers, json=body)
+                for body in sent or [None] * len(case.alone)
+            )
         )
         changes = self.watch.net(await self.watch.finish())
         wrong = [f"answered by {by}" for one in answers if (by := one.headers.get(MARK)) != "rust"]
@@ -487,6 +490,10 @@ class Run:
             wrong.append(f"expected the answers {sorted(case.alone)}, got {statuses}")
         if left(changes) != case.leaves:
             wrong.append(f"rust left {left(changes)}, expected {case.leaves}")
+        if case.body is None:
+            if not wrong and case.check and not case.check([one.json() for one in answers]):
+                wrong.append(f"the answers are not what the case expects: {[one.text[:200] for one in answers]}")
+            return wrong
         rows = [self.watch.row(change) for change in changes]
         for body, answer in zip(sent, answers, strict=True):
             if answer.is_success:
@@ -538,7 +545,9 @@ class Run:
                 if several[-1].status_code != status:
                     wrong.append(f"{name}: {method} {following}: expected {status}, got {several[-1].status_code}")
             done = any(one.is_success for one in several)
-            changes = await self.watch.finish(SOON if by_rust or not done else QUIET)
+            # A busy Python, slow to answer, is as slow to publish what it does after the answer.
+            slow = min(3.0, (datetime.now(UTC) - since).total_seconds())
+            changes = await self.watch.finish(SOON if by_rust or not done else max(QUIET, slow))
             if only_the_end:
                 net = self.watch.net([change for change in changes if change.table not in TOOLS])
                 changes = net + [change for change in changes if change.table in TOOLS]

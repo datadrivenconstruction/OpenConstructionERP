@@ -693,7 +693,14 @@ CASES += [
     patch("the first change of settings", NO_SETTINGS, {"mode": "auto"}, by="python", who="ben", before=unset),
     Case("match settings put back", RESET, method="POST", expect=200, leaves=AUDITED, before=CHANGED),
     Case("default settings put back", RESET, method="POST", expect=200, leaves=NOTED),
-    Case("settings put back at once", RESET, method="POST", expect=200, leaves=AUDITED, before=CHANGED, together=2),
+    Case(
+        "settings put back at once",
+        RESET,
+        method="POST",
+        leaves=AUDITED | dict.fromkeys(NOTED, 2),
+        before=CHANGED,
+        alone=(200, 200),
+    ),
     *(
         Case(f"{name}: settings put back", f"{LIST}{path}/match-settings/reset", method="POST", expect=expect, leaves={})
         for name, path, expect in (("an unknown project", UNKNOWN, 404), ("another's project", "{foreign}", 403))

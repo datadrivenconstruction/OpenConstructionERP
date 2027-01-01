@@ -1,5 +1,6 @@
 """The comparison of the two servers takes out what is new in every request, and nothing else."""
 
+import asyncio
 import json
 import os
 import sys
@@ -213,3 +214,28 @@ def test_a_drawn_key_is_named_only_in_the_columns_made_by_the_server() -> None:
     plain = watch.without_new(new, datetime.now(UTC), frozenset({known}))
     assert key not in plain(key)
     assert plain(known) == known
+
+
+@pytest.mark.parametrize(("counts", "wrong"), [((1, 2), False), ((1, 1), True)])
+def test_requests_at_once_without_a_body(counts: tuple[int, ...], wrong: bool) -> None:
+    class Watch:
+        async def start(self) -> None: ...
+
+        async def finish(self) -> list[writes.Change]:
+            return []
+
+        def net(self, changes: list[writes.Change]) -> list[writes.Change]:
+            return changes
+
+    left = iter(counts)
+
+    async def request(*_: object, json: object, **__: object) -> httpx.Response:
+        assert json is None
+        return httpx.Response(200, json={"count": next(left)}, headers={compare.MARK: "rust"})
+
+    run = compare.Run.__new__(compare.Run)
+    run.watch, run.rust = Watch(), SimpleNamespace(request=request)
+    case = kit.Case(
+        "x", "/x", method="POST", alone=(200, 200), leaves={}, check=lambda all_: len({a["count"] for a in all_}) == 2
+    )
+    assert bool(asyncio.run(run.only_rust(case, "/x", {}))) is wrong
