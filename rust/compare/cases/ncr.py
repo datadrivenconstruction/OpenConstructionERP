@@ -235,7 +235,7 @@ EVERY = {
     "due_date": "2999-01-31",
     "metadata": {"z": 1, "a": {"y": None}},
 }
-NOTHING = {name: None for name in ("root_cause", "preventive_action", "schedule_impact_days", "due_date")}
+NOTHING = dict.fromkeys(("root_cause", "preventive_action", "schedule_impact_days", "due_date"))
 CASES += [
     edit("every field", "{fixed}", EVERY, leaves=MOVED),
     edit("a place", "{open_own}", {"location_id": SPOT}, who="lead", leaves=EDITED),
