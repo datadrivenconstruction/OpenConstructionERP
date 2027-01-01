@@ -76,7 +76,7 @@ CASES = [
     delete("a foreign album deleted", THEIRS, 404),
     delete("an unknown album", UNKNOWN, 404, by="python"),
     delete("deleted twice", again=404),
-    delete("deleted at once", expect=0, together=4, statuses=(204, 404)),
+    delete("deleted at once", expect=0, leaves={"DELETE oe_photos_album": 1, "DELETE oe_photos_album_item": 2}, together=4, statuses=(204, 404)),
     remove("the cover taken out", [FIRST], check=lambda body: body == {"removed": 1, "photo_count": 1}),
     remove("all taken out", [FIRST, SECOND, UNKNOWN], check=lambda body: body["photo_count"] == 0),
     remove("a photo that is not in it", [UNKNOWN], leaves={}),
@@ -236,6 +236,7 @@ ALBUM_ONE = API + "/albums/{album_id}/"
 UNLINK = API + "/{photo_id}/links/?target_kind=punch_item&target_id=" + PUNCH
 PAIR = {"project_id": APART, "before_photo_id": "{second}", "after_photo_id": "{third}", "title": " Alt «Ü» "}
 
+QUERY = {API + "/by-target/": "&kind=punch_item&id=" + PUNCH}
 BODY |= {"PATCH " + ALBUM_ONE: {"name": "Neu"}, "POST " + API + "/compare/": PAIR}
 CASES += [
     Case("albums", ALBUMS),

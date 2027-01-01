@@ -1019,7 +1019,7 @@ CASES += [
     Case("cards as an administrator", CARDS, who="admin"),
     Case("cards on no day", CARDS + "?on_date=soon", expect=422, by="python"),
     card_write("draft changed", "draft card", "", 200, CARD_CHANGED, method="PUT", body=DRAFT),
-    card_write("draft changed twice", "draft card", "", 200, CARD_CHANGED, method="PUT", body=DRAFT, again=200),
+    card_write("draft changed twice", "draft card", "", 200, {"UPDATE oe_boq_rate_card": 2}, method="PUT", body=DRAFT, again=200),
     card_write("draft changed at once", "draft card", "", 200, CARD_CHANGED, method="PUT", body=DRAFT, together=3),
     card_write("reviewed card changed", "reviewed card", "", 409, {}, method="PUT", body=DRAFT, by="python"),
     card_write("card of nothing changed", "no card", "", 404, {}, method="PUT", body=DRAFT, by="python"),
