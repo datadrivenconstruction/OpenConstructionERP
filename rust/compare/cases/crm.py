@@ -170,7 +170,7 @@ async def forecasts_and_a_full_deal(world: World) -> None:
             "SELECT id FROM oe_contacts_contact WHERE company_name = 'Bau GmbH'"
         ),
         project_id=world.projects["mine"],
-        competitor_names=["A"],
+        competitor_names='["A"]',
         created_at=datetime(2024, 5, 30, tzinfo=UTC),
     )
     for code, wins in (("won_by_price", True), ("lost_only", False)):

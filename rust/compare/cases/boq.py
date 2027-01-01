@@ -1141,4 +1141,18 @@ READERS = dict.fromkeys(
         "DELETE /api/v1/boq/boq-layouts/{layout_id}/",
     ),
     Reader(("lead",), refused=404),
+) | dict.fromkeys(
+    # These records are in a project only ann may open.
+    (
+        "GET /api/v1/boq/boqs/{boq_id}/branches/compare/{other_id}",
+        "GET /api/v1/boq/boqs/{boq_id}/change-flags/",
+        "GET /api/v1/boq/boqs/{boq_id}/change-flags/summary/",
+        "GET /api/v1/boq/boqs/{boq_id}/client-view/",
+        "GET /api/v1/boq/boqs/{boq_id}/exchange-reports/",
+        "GET /api/v1/boq/boqs/{boq_id}/exchange-reports/{report_id}/",
+        "GET /api/v1/boq/boqs/{boq_id}/snapshots/",
+        "GET /api/v1/boq/boqs/{boq_id}/snapshots/{snapshot_id}",
+        "GET /api/v1/boq/positions/{position_id}/suggested-supplier",
+    ),
+    Reader(("ann",), refused=404),
 )

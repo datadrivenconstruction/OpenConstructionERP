@@ -148,7 +148,7 @@ async def arrive(world: World) -> None:
     await world.project_apart(APART)
     ann = world.people["ann"]
     for key, name in ((SMITH, "Müller"), (DIGGER, "Schmidt")):
-        await world.fill("oe_resources_resource", id=key, name=name, resource_type="person", status="active")
+        await world.fill("oe_resources_resource", id=key, code=key, name=name, resource_type="person", status="active")
     await batch(
         world, FULL, APART, "2026-03-02", "2026-03-06", status="posted", total_hours="24.5", total_amount="450.00",
         entry_count=5, notes="Prüfung", created_by=ann, submitted_at=START, submitted_by=ann,

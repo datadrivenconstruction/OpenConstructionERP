@@ -25,7 +25,7 @@ async def override(world: World, at: int, key: str, language: str, project: str 
         language=language,
         project_id=world.projects[project] if project else None,
         **{"subject": f"subject {at}", "heading": "", "body": "{package} {amount}", "closing": "", **text},
-        updated_at=datetime(2026, 1, 1, 0, at, tzinfo=UTC),
+        updated_at=datetime(2026, 1, 1, at // 60, at % 60, tzinfo=UTC),
     )
 
 

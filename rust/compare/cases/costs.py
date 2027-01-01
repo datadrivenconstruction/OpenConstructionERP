@@ -673,6 +673,7 @@ _ADDED = {
     "INSERT oe_integrations_delivery": 1,
     "UPDATE oe_integrations_delivery": 1,
 }
+_FROM_LINE = _ADDED | {"INSERT oe_cost_item_resource": 1}
 _FULL = {
     "description": " Stahl\u00adbeton ",
     "descriptions": {"en": "Concrete", "de": "Beton"},
@@ -696,7 +697,7 @@ def new_item(name: str, body: dict, expect: int = 201, **how) -> Case:  # noqa: 
 
 
 def from_line(name: str, body: dict | None = None, expect: int = 201, **how) -> Case:  # noqa: ANN003
-    how.setdefault("leaves", _ADDED if expect == 201 else {})
+    how.setdefault("leaves", _FROM_LINE if expect == 201 else {})
     path = f"{COSTS}/from-boq-position/{fixed(f'line {name}')}/"
     return Case(
         f"from the line {name}: {sorted(body or {})}", path, method="POST", body=body or {}, expect=expect, **how

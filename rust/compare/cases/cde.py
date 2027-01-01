@@ -225,7 +225,8 @@ BODY = {SETUP: {"setup_step": 2}, SETUP_BARE: {"setup_step": 2}}
 
 
 async def folder_mask(world: World) -> None:
-    """A mask of one folder of the shared project."""
+    """A mask of one folder of the shared project. One that a refused removal has left goes first."""
+    await world.db.execute("DELETE FROM oe_cde_naming_rule WHERE scope_key = $1", FOLDER)
     await world.add(
         "oe_cde_naming_rule",
         project_id=world.projects["shared"],

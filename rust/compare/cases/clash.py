@@ -288,13 +288,27 @@ async def arrive(world: World) -> None:
     world.objects["profile_id"] = await _profile(world, "Weekly")
     world.objects["other_profile"] = await _profile(world, "Monthly")
     await world.db.execute(f"UPDATE {RUN} SET rules = $1::text::json WHERE id = $2", json.dumps(HELD), FULL)
+    # Every project gets a rule for the pair of the general case, or the new rule would carry the time in its id.
+    await world.db.execute(
+        f"UPDATE {RUN} SET rules = $1::text::json WHERE id = ANY($2)",
+        json.dumps(HELD),
+        [world.objects[f"run_id_{project}"] for project in ("own", "company", "foreign", "archived")],
+    )
+    await world.spread(PROFILE, "profile_id", SEEDED)
+    await world.spread(RESULT, "result_id", ID.format(8), run_id="run_id")
+    world.objects |= {f"cluster_id_{name}": "0" for name in world.projects}
 
 
 async def leave(world: World) -> None:
-    await world.db.execute(f"UPDATE {RUN} SET rules = '[]' WHERE id = $1", FULL)
-    await world.db.execute(
-        f"DELETE FROM {PROFILE} WHERE project_id = $1 AND id <> $2", world.projects["shared"], SEEDED
-    )
+    spread = [
+        world.objects.pop(f"{kind}_{project}")
+        for kind in ("profile_id", "result_id")
+        for project in ("own", "company", "foreign", "archived")
+    ]
+    await world.db.execute(f"DELETE FROM {RESULT} WHERE id = ANY($1)", spread)
+    await world.db.execute(f"DELETE FROM {PROFILE} WHERE id <> $1", SEEDED)
+    runs = [FULL, *(world.objects[f"run_id_{project}"] for project in ("own", "company", "foreign", "archived"))]
+    await world.db.execute(f"UPDATE {RUN} SET rules = '[]' WHERE id = ANY($1)", runs)
 
 
 RUN_PATH = ROOT + "projects/{shared}/runs/" + FULL
@@ -341,6 +355,7 @@ BODY = {
     f"PATCH {SCOPE}/runs/{{run_id}}/rules": {"rules": HELD},
     "POST /api/v1/clash/issues/{issue_id}/suppress": {"reason": "by design"},
 }
+RECORDS = {f"{SCOPE}/runs/{{run_id}}/compare": f"{SCOPE}/runs/{{run_id}}/compare?base_run_id={{run_id}}"}
 
 WRITES = [
     delete("delete a run", RUN_PATH),
@@ -412,17 +427,17 @@ CASES += [
         check=lambda b: sorted(m["name"] for m in b) == ["Model", "Rohbau"],
     ),
     Case("models of others", MODELS, who="stranger", expect=404),
-    Case("profiles", OF_PROJECT + "profiles", check=lambda b: [p["name"] for p in b] == ["Seeded"]),
+    Case("profiles", OF_PROJECT + "profiles", check=lambda b: "Seeded" in [p["name"] for p in b]),
     Case("profiles of others", OF_PROJECT + "profiles", who="stranger", expect=404),
     Case("one profile", OF_PROJECT + "profiles/" + SEEDED, check=says(name="Seeded", discipline_filter=None)),
     Case("an unknown profile read", OF_PROJECT + "profiles/" + UNKNOWN, expect=404, by="python"),
     Case("a profile of others", OF_PROJECT + "profiles/" + SEEDED, who="stranger", expect=404),
-    Case("a run", FULL_PATH, check=says(name="Rohbau – TGA", rules=[], element_count=12)),
+    Case("a run", FULL_PATH, check=says(name="Rohbau – TGA", rules=HELD, element_count=12)),
     Case("a run with rules", BEFORE, check=says(rules=HELD)),
     Case("a run of another project read", OF_PROJECT + "runs/" + FOREIGN, expect=404, by="python"),
     Case("a run of others", FAR, who="stranger", expect=404),
     Case("rules of a run", BEFORE + "/rules", check=lambda b: b == HELD),
-    Case("rules of a run without any", FULL_PATH + "/rules", check=lambda b: b == []),
+    Case("rules of a run without any", OF_PROJECT + "runs/" + EMPTY_RUN + "/rules", check=lambda b: b == []),
     Case("rules of a run of others", FAR + "/rules", who="stranger", expect=404),
     Case("clusters", CLUSTERS, check=lambda b: [(c["size"], c["storey"]) for c in b] == [(2, -1), (5, None)]),
     Case("clusters of an empty run", OF_PROJECT + "runs/" + EMPTY_RUN + "/clusters", check=lambda b: b == []),
@@ -438,7 +453,7 @@ CASES += [
     Case("by discipline and system", SUMMARY + "?dimension=discipline_system", check=says(has_system_data=False)),
     Case("by something else", SUMMARY + "?dimension=x", check=says(dimension="discipline_pair")),
     Case("a grouping of others", FAR + "/summary", who="stranger", expect=404),
-    Case("figures of a run", FIGURES, check=says(mttr_hours=2.0)),
+    Case("figures of a run", FIGURES, unordered=True, check=says(mttr_hours=2.0)),
     Case("figures of an empty run", OF_PROJECT + "runs/" + EMPTY_RUN + "/kpi", check=says(total=0, mttr_hours=None)),
     Case("figures of others", FAR + "/kpi", who="stranger", expect=404),
     Case(

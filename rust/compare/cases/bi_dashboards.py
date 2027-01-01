@@ -8,6 +8,7 @@ import shipped
 from kit import (
     UNKNOWN,
     Case,
+    Reader,
     World,
     as_sent,
 )
@@ -277,6 +278,10 @@ def write(method: str, name: str, path: str, body=None, expect: int = 200, leave
 WIDGETS = ROOT + "widgets/"
 DASHBOARD = "oe_bi_dashboards_dashboard"
 MINE, BENS = ID.format(401), ID.format(404)
+READERS = {
+    "/api/v1/bi-dashboards/performance/benchmark-sets/{set_id}": Reader(("ann",), refused=404, admin=False),
+    "DELETE /api/v1/bi-dashboards/dashboards/{dashboard_id}": Reader(("ann",), refused=404),
+}
 
 
 def dashboard_writes() -> list[Case]:

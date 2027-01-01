@@ -18,6 +18,8 @@ ROUTES = API + "routes?project_id={shared}"
 INSTANCES = API + "instances?project_id={shared}"
 MOMENTS = {API + "analytics": ("generated_at", "started_after")}
 BASE = {
+    "PATCH " + API + "routes/{route_id}": API + "routes/{ap_rfi}",
+    "DELETE " + API + "routes/{route_id}": API + "routes/{ap_empty}",
     API + "routes/{route_id}": ROUTES,
     API + "instances/{instance_id}": INSTANCES,
     API + "instances/{instance_id}/timeline": INSTANCES,

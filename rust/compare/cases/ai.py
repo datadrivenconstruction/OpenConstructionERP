@@ -4,7 +4,7 @@ import json
 from datetime import UTC, datetime, timedelta
 
 import shipped
-from kit import Case, World
+from kit import Case, Reader, World
 
 JOBS, TENANT, ASSISTANT = "oe_ai_estimate_job", "oe_ai_tenant_settings", "oe_ai_assistant_settings"
 TABLES = [JOBS, TENANT, ASSISTANT]
@@ -138,6 +138,7 @@ CASES += shipped.cases(
 
 JOB = f"{API}/estimate/{{}}"
 BASE = {f"{API}/estimate/{{job_id}}": JOB.format(PRICED)}
+READERS = dict.fromkeys(BASE, Reader(("ann",), refused=404, admin=False))
 CASES += [
     Case("a priced job", JOB.format(PRICED), check=lambda body: body["grand_total"] == "1643.76"),
     Case("a job without a result", JOB.format(BARE), check=lambda body: body["grand_total"] == "0.00"),
