@@ -1,7 +1,7 @@
 //! Deleting a draft request for quotation that has no mirror. Every refusal is left to Python to
 //! word, and so is a line: after any change of one Python copies the request into `bid_management`.
 
-use http::Method;
+use http::{HeaderName, HeaderValue, Method, header::LINK};
 use oe_core::{Access, Change, Ctx, Events, History, Module, Principal, Reply, Rule, State, Stop, Written, projects};
 
 const SILENT: (History, Events) = (History::Silent("Python keeps none"), Events::Silent("and publishes no event"));
@@ -17,6 +17,16 @@ pub fn module() -> Module {
         State::On,
         delete_rfq,
     )
+}
+
+/// `deprecation_headers`: this route is an old name of the one in `Link`.
+fn deprecated(id: &str) -> Result<[(HeaderName, HeaderValue); 3], Stop> {
+    let link = format!("</api/v1/bid-management/tenders/rfq/{id}>; rel=\"successor-version\"");
+    Ok([
+        (HeaderName::from_static("deprecation"), HeaderValue::from_static("@1795132800")),
+        (HeaderName::from_static("sunset"), HeaderValue::from_static("Thu, 18 Feb 2027 00:00:00 GMT")),
+        (LINK, HeaderValue::try_from(link).map_err(|_| Stop::Forward("an id that fits no header"))?),
+    ])
 }
 
 /// The id of the request in the path, locked, if the user may open its project and it is a draft.
@@ -45,5 +55,7 @@ async fn delete_rfq(ctx: Ctx, user: Principal, mut change: Change) -> Result<Wri
     }
     // Its lines, bids and award go with it, by their foreign keys.
     sqlx::query("DELETE FROM oe_rfq_rfq WHERE id = $1").bind(id).execute(change.db()).await?;
-    Ok(change.done(Reply::nothing(), SILENT.0, SILENT.1))
+    let mut reply = Reply::nothing();
+    reply.headers.extend(deprecated(id)?);
+    Ok(change.done(reply, SILENT.0, SILENT.1))
 }
