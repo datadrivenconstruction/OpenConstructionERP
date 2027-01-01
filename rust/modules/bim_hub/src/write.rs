@@ -616,7 +616,7 @@ async fn restore_member(
         Some(_) => {
             "UPDATE oe_bim_federation_model SET discipline = $4, color_hint = $5, visible = $6, z_order = $7, \
              opacity = $8, pin_mode = $9, cde_container_id = $10, cde_revision_id = $11, cde_revision_code = $12, \
-             update_notice = CASE WHEN update_notice::text <> 'null' THEN 'null'::json ELSE update_notice END, \
+             update_notice = CASE WHEN update_notice::text <> 'null' THEN 'null' ELSE update_notice END, \
              updated_at = clock_timestamp() WHERE id = $1 AND federation_id = $2 AND bim_model_id = $3 \
              AND (discipline, color_hint, visible, z_order, opacity::float8, pin_mode, cde_container_id::text, \
              cde_revision_id::text, cde_revision_code, COALESCE(update_notice::text, 'null')) IS DISTINCT FROM \
@@ -692,7 +692,7 @@ async fn switch_member(ctx: Ctx, user: Principal, new: Switch, mut change: Chang
         }
         sqlx::query(
             "UPDATE oe_bim_federation_model SET bim_model_id = $2, \
-             update_notice = CASE WHEN update_notice::text <> 'null' THEN 'null'::json ELSE update_notice END, \
+             update_notice = CASE WHEN update_notice::text <> 'null' THEN 'null' ELSE update_notice END, \
              updated_at = clock_timestamp() WHERE id = $1",
         )
         .bind(&held.id)
@@ -1061,21 +1061,21 @@ async fn create_map(ctx: Ctx, user: Principal, new: MapBody, mut change: Change)
     let id = new_id();
     sqlx::query(
         "INSERT INTO oe_bim_quantity_map (id, created_at, updated_at, org_id, project_id, name, name_translations, \
-         element_type_filter, quantity_source, multiplier, unit, waste_factor_pct, boq_target, is_active, metadata) \
-         SELECT $1, t, t, $2, $3, $4, $5::text::json, $6, $7, $8, $9, $10, $11::text::json, $12, $13::text::json \
+         element_type_filter, property_filter, quantity_source, multiplier, unit, waste_factor_pct, boq_target, \
+         is_active, metadata) SELECT $1, t, t, $2, $3, $4, $5::text::json, $6, 'null'::json, $7, $8, $9, $10, $11::text::json, $12, $13::text::json \
          FROM clock_timestamp() t",
     )
     .bind(&id)
     .bind(new.org)
     .bind(new.project)
     .bind(name)
-    .bind(names.as_ref().map(dumps))
+    .bind(names.as_ref().map_or_else(none, dumps))
     .bind(new.element_type.flatten())
     .bind(source)
     .bind(new.multiplier.unwrap_or_else(|| "1".to_owned()))
     .bind(new.unit.flatten())
     .bind(new.waste.unwrap_or_else(|| "0".to_owned()))
-    .bind(target.as_ref().map(dumps))
+    .bind(target.as_ref().map_or_else(none, dumps))
     .bind(new.active.unwrap_or(true))
     .bind(dumps(&metadata))
     .execute(change.db())
@@ -1087,6 +1087,11 @@ async fn create_map(ctx: Ctx, user: Principal, new: MapBody, mut change: Change)
     row.metadata = Stored::sent(metadata)?;
     let reply = Reply::json(&row)?.created();
     Ok(done(change, reply))
+}
+
+/// Python stores nothing in such a column as the JSON value, not as NULL.
+fn none() -> String {
+    "null".to_owned()
 }
 
 /// `{**held, **sent}`: the held keys in their order, then the new ones.
@@ -1124,7 +1129,7 @@ async fn update_map(ctx: Ctx, user: Principal, new: MapBody, mut change: Change)
     }
     let names = new.names;
     if let Some(names) = &names {
-        update.put("name_translations", names.as_ref().map(dumps), "::text::json");
+        update.put("name_translations", names.as_ref().map_or_else(none, dumps), "::text::json");
     }
     if let Some(element_type) = new.element_type {
         update.put("element_type_filter", element_type, "");
@@ -1143,7 +1148,7 @@ async fn update_map(ctx: Ctx, user: Principal, new: MapBody, mut change: Change)
     }
     let target = new.target;
     if let Some(target) = &target {
-        update.put("boq_target", target.as_ref().map(dumps), "::text::json");
+        update.put("boq_target", target.as_ref().map_or_else(none, dumps), "::text::json");
     }
     if let Some(active) = new.active {
         update.put("is_active", active, "");
@@ -1302,7 +1307,7 @@ async fn create_model(ctx: Ctx, user: Principal, new: ModelBody, mut change: Cha
     .bind(new.version.unwrap_or_else(|| "1".to_owned()))
     .bind(new.imported.flatten())
     .bind(status)
-    .bind(bounds.as_ref().map(dumps))
+    .bind(bounds.as_ref().map_or_else(none, dumps))
     .bind(new.file.flatten())
     .bind(new.parent.flatten())
     .bind(&user.id)
@@ -1355,7 +1360,7 @@ async fn update_model(ctx: Ctx, user: Principal, new: ModelBody, mut change: Cha
     }
     let bounds = new.bounds;
     if let Some(bounds) = &bounds {
-        update.put("bounding_box", bounds.as_ref().map(dumps), "::text::json");
+        update.put("bounding_box", bounds.as_ref().map_or_else(none, dumps), "::text::json");
     }
     let all = new.metadata.map(|sent| {
         let mut sent = sent.unwrap_or_default();

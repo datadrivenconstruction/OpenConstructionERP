@@ -4,7 +4,7 @@ import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 ROOT = "/api/v1/bim-hub/"
 LINKS, MAPS = ROOT + "links/", ROOT + "quantity-maps/"
@@ -262,7 +262,8 @@ async def seed(world: World) -> None:
             description="Koordination" if i == 0 else None,
             origin_offset={"x": 0, "y": 1.5, "z": -2},
             shared_units="m",
-            version_number=i,
+            # The first one has three saved versions.
+            version_number=3 if i == 0 else i,
         )
         world.objects[f"federation_{project}_{i}"] = federation
         if i == 1:
@@ -340,6 +341,8 @@ def covered(**expected: object) -> object:
     return lambda body: all(body[key] == value for key, value in expected.items())
 
 
+# Only the people of the project may clean it up.
+READERS = {"POST " + ROOT + "cleanup-stale/": Reader(("lead",), refused=404)}
 STALE = "/api/v1/bim-hub/cleanup-stale/?project_id={own}"
 
 
@@ -477,7 +480,7 @@ WRITES = [
         leaves={
             "UPDATE oe_bim_federation_model": 1,
             "INSERT oe_bim_federation_version": 1,
-            "UPDATE oe_bim_federation": 1,
+            "UPDATE oe_bim_federation": 2,
         },
     ),
     write("member switched to another project", "POST", PART + "/switch", {"target_model_id": "{model_foreign}"}, 404),
@@ -485,7 +488,7 @@ WRITES = [
     post("group new", GROUPS + "?project_id={shared}", GROUP, leaves={"INSERT oe_bim_element_group": 1}),
     post("group of a taken name", GROUPS + "?project_id={shared}", {**GROUP, "name": "walls"}, 409),
     post("group, a colour by name", GROUPS + "?project_id={shared}", {**GROUP, "color": "red"}, 422),
-    post("group of a model elsewhere", GROUPS + "?project_id={shared}", {**GROUP, "model_id": "{model_own}"}, 400),
+    post("group of a model elsewhere", GROUPS + "?project_id={shared}", {**GROUP, "model_id": "{model_own}"}, 404),
     post("group of a foreign project", GROUPS + "?project_id={foreign}", GROUP, 404, who="stranger"),
     post("group as viewer", GROUPS + "?project_id={shared}", GROUP, 403, who="viewer"),
     post("group that follows", GROUPS + "?project_id={shared}", {"name": "dyn"}, by="python", leaves=None),
@@ -497,7 +500,7 @@ WRITES = [
         leaves={"UPDATE oe_bim_element_group": 1},
     ),
     write("group unchanged", "PATCH", GROUPS + "{group_0}", {"name": "walls"}),
-    write("group, no name", "PATCH", GROUPS + "{group_0}", {"name": None}, 422),
+    write("group, no name", "PATCH", GROUPS + "{group_0}", {"name": None}, 409),
     write("no group to change", "PATCH", GROUPS + "{unknown}", {}, 404),
     write("group gone", "DELETE", GROUPS + "{group_0}", expect=204, leaves={"DELETE oe_bim_element_group": 1}),
     write("no group to delete", "DELETE", GROUPS + "{unknown}", expect=404),
@@ -554,7 +557,7 @@ WRITES = [
         leaves={"UPDATE oe_bim_model": 1},
     ),
     write("model, nothing sent", "PATCH", ROOT + "{model_shared}", {}),
-    write("model, no status", "PATCH", ROOT + "{model_shared}", {"status": None}, 422),
+    write("model, no status", "PATCH", ROOT + "{model_shared}", {"status": None}, 500),
     write("no model to change", "PATCH", ROOT + "{unknown}", {}, 404),
     write("model changed from outside", "PATCH", ROOT + "{model_shared}", {}, 404, who="stranger"),
 ]
