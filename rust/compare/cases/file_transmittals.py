@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 API = "/api/v1/file-transmittals/"
 ID = "f70a0000-0000-4000-8000-{:012}"
@@ -69,6 +69,7 @@ async def seed(world: World) -> None:  # noqa: F811
 RECIPIENTS = API + "{transmittal_id}/recipients/"
 ITEMS = API + "{transmittal_id}/items/{item_id}/"
 BASE = {"POST " + RECIPIENTS: f"{API}{DRAFT}/recipients/", "DELETE " + ITEMS: f"{API}{DRAFT}/items/{ITEM}/"}
+READERS = dict.fromkeys(BASE, Reader(("ann",), refused=404, by="rust"))
 BODY = {"POST " + RECIPIENTS: {"email": "new@example.com"}}
 ADDED, GONE = {f"INSERT {ROW}": 1}, {"DELETE oe_file_transmittal_item": 1}
 
