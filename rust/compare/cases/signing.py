@@ -164,12 +164,13 @@ FULL_ONE = f"{LIST}{BARE}/"
 
 
 def opened(what: str, body: dict[str, Any], expect: int = 201, **how: Any) -> Case:
-    how.setdefault("leaves", {f"INSERT {SESSION}": 1} if expect == 201 else {})
+    how.setdefault("leaves", {f"INSERT {SESSION}": 1, f"UPDATE {SESSION}": 1} if expect == 201 else {})
     return Case(f"a new session, {what}", LIST, method="POST", body=NEW | body, expect=expect, **how)
 
 
 def altered(what: str, body: dict[str, Any], expect: int = 200, path: str = ONE, **how: Any) -> Case:
-    how.setdefault("leaves", {f"UPDATE {SESSION}": 1} if expect == 200 else {})
+    # The state of the session is worked out again after the change and written by itself.
+    how.setdefault("leaves", {f"UPDATE {SESSION}": 2} if expect == 200 else {})
     return Case(f"a session changed, {what}", path, method="PATCH", body=body, expect=expect, **how)
 
 
@@ -189,14 +190,14 @@ CASES += [
     opened("no document", {"document_ref": " "}, 422, by="python"),
     opened("by a viewer", {}, 403, who="viewer"),
     opened("by a stranger", {}, 404, who="stranger"),
-    opened("sent twice", {}, again=201, leaves={f"INSERT {SESSION}": 1}),
+    opened("sent twice", {}, again=201, leaves={f"INSERT {SESSION}": 2, f"UPDATE {SESSION}": 2}),
     altered("a new content", {"document_content_hash": "bb22"}),
     altered("back to the signed content", {"signatory_map": [{"name": "A", "role": "engineer"}]}),
     altered("metadata merged", {"metadata": {"b": 2, "c": "x"}}),
     altered("the expiry cleared", {"expires_at": None}),
     altered("expired", {"expires_at": "2020-01-01T00:00:00Z"}, path=FULL_ONE),
-    altered("the same name", {"document_ref": "doc 2"}, path=FULL_ONE, leaves={}),
-    altered("nothing sent", {}, path=FULL_ONE, leaves={}),
+    altered("the same name", {"document_ref": "doc 2"}, path=FULL_ONE, leaves={f"UPDATE {SESSION}": 1}),
+    altered("nothing sent", {}, path=FULL_ONE, leaves={f"UPDATE {SESSION}": 1}),
     altered("a null name", {"document_ref": None}, 500, by="python"),
     altered("unknown", {"document_ref": "x"}, 404, path=f"{LIST}{UNKNOWN}/"),
     altered("of a foreign project", {"document_ref": "x"}, 404, path=f"{LIST}{FOREIGN}/", who="stranger"),
