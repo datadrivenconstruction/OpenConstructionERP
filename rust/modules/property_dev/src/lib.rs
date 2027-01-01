@@ -186,6 +186,11 @@ const fn record(permission: &'static str) -> Access {
     Access::NoProject { permission: Some(permission), reason: "the handler checks the project of the record" }
 }
 
+/// A route whose body names the project.
+const fn named(permission: &'static str) -> Access {
+    Access::NoProject { permission: Some(permission), reason: "the handler checks the project the body names" }
+}
+
 /// The id in the query that says whose records are wanted.
 fn wanted<'a>(ctx: &'a Ctx, name: &str) -> Result<&'a str, Stop> {
     ask::required(ask::id(ctx, name)?)

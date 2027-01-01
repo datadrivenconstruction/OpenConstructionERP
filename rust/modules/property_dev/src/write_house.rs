@@ -12,7 +12,7 @@ use oe_core::{
 use crate::{
     allowed,
     common::*,
-    of, record,
+    named, of, record,
     records::*,
     registers::{DEVELOPMENT, HOUSE_TYPE, VARIANT},
     write_choices::code_of,
@@ -44,7 +44,7 @@ pub fn declare(module: Module) -> Module {
             "create_development",
             Method::POST,
             "/api/v1/property-dev/developments/",
-            Access::Permission(create),
+            named(create),
             State::On,
             create_development,
         )

@@ -128,9 +128,9 @@ async fn create_lead(ctx: Ctx, user: Principal, new: NewLead, mut change: Change
     sqlx::query(
         "INSERT INTO oe_property_dev_lead (id, created_at, updated_at, development_id, source, lead_score, \
          assigned_agent_user_id, status, nurture_stage, full_name, email, phone, language, budget_min, budget_max, \
-         currency, preferred_house_type_id, notes, contact_id, metadata) \
+         currency, preferred_house_type_id, notes, metadata) \
          SELECT $1, t, t, $2, $3, $4::text::numeric, $5, $6, $7, $8, $9, $10, $11, $12::text::numeric, \
-         $13::text::numeric, $14, $15, $16, $17, $18::text::json FROM clock_timestamp() t",
+         $13::text::numeric, $14, $15, $16, $17::text::json FROM clock_timestamp() t",
     )
     .bind(&key)
     .bind(&new.development)
@@ -148,10 +148,16 @@ async fn create_lead(ctx: Ctx, user: Principal, new: NewLead, mut change: Change
     .bind(&new.currency)
     .bind(&new.house_type)
     .bind(&new.notes)
-    .bind(&contact)
     .bind(dumped(new.metadata.clone()))
     .execute(change.db())
     .await?;
+    if let Some(contact) = &contact {
+        sqlx::query("UPDATE oe_property_dev_lead SET contact_id = $2, updated_at = clock_timestamp() WHERE id = $1")
+            .bind(&key)
+            .bind(contact)
+            .execute(change.db())
+            .await?;
+    }
     let mut row: LeadResponse = stored(&mut change, LEAD, &key).await?;
     row.lead_score = amounted(new.score)?;
     row.budget_min = shown(new.least)?;
@@ -452,7 +458,7 @@ async fn claim_from_snag(ctx: Ctx, user: Principal, mut change: Change) -> Resul
         "INSERT INTO oe_property_dev_warranty_claim (id, created_at, updated_at, plot_id, buyer_id, handover_id, \
          source_snag_id, raised_at, category, severity, description, photos, status, metadata) \
          SELECT $1, t, t, $2, $3, $4, $5, to_char(t AT TIME ZONE 'UTC', 'YYYY-MM-DD'), 'defect', $6, $7, \
-         COALESCE((SELECT photos FROM oe_property_dev_snag WHERE id = $5), '[]'::json), 'raised', '{}'::json \
+         COALESCE((SELECT photos::text FROM oe_property_dev_snag WHERE id = $5), '[]')::json, 'raised', '{}'::json \
          FROM clock_timestamp() t",
     )
     .bind(&key)

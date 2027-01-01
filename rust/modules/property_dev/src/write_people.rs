@@ -287,16 +287,15 @@ async fn create_buyer(ctx: Ctx, user: Principal, new: NewBuyer, mut change: Chan
     };
     let id = new_id();
     sqlx::query(
-        "INSERT INTO oe_property_dev_buyer (id, created_at, updated_at, development_id, plot_id, contact_id, \
+        "INSERT INTO oe_property_dev_buyer (id, created_at, updated_at, development_id, plot_id, \
          full_name, email, phone, language, status, contract_value, currency, deposit_amount, deposit_forfeited, \
          deposit_refunded, jurisdiction, cancelled_reason, metadata) \
-         SELECT $1, t, t, $2, $3, $4, $5, $6, $7, $8, $9, $10::text::numeric, $11, 0, 0, 0, '', '', \
-         $12::text::json FROM clock_timestamp() t",
+         SELECT $1, t, t, $2, $3, $4, $5, $6, $7, $8, $9::text::numeric, $10, 0, 0, 0, '', '', \
+         $11::text::json FROM clock_timestamp() t",
     )
     .bind(&id)
     .bind(&new.development)
     .bind(&new.plot)
-    .bind(&contact)
     .bind(&new.name)
     .bind(&new.email)
     .bind(&new.phone)
@@ -307,6 +306,13 @@ async fn create_buyer(ctx: Ctx, user: Principal, new: NewBuyer, mut change: Chan
     .bind(dumped(new.metadata.clone()))
     .execute(change.db())
     .await?;
+    if let Some(contact) = &contact {
+        sqlx::query("UPDATE oe_property_dev_buyer SET contact_id = $2, updated_at = clock_timestamp() WHERE id = $1")
+            .bind(&id)
+            .bind(contact)
+            .execute(change.db())
+            .await?;
+    }
     let mut row: BuyerResponse = stored(&mut change, BUYER, &id).await?;
     row.contract_value = amounted(new.value)?;
     row.deposit_amount = amounted(Num::ZERO)?;
