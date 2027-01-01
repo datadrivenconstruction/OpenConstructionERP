@@ -7,7 +7,7 @@ use oe_core::{
     Reply, Rule, State, Stop, Update, Written, approval,
     body::{flag, id, list, one_of, record, stripped, text, whole},
     json::{dumps, merged},
-    new_id, projects,
+    new_id, permissions, projects,
     stored::{Record, failed},
     text::{guid, is_id, py_strip},
 };
@@ -349,6 +349,7 @@ async fn create_submittal(ctx: Ctx, user: Principal, new: New, mut change: Chang
     if let Some(description) = rest.description.flatten().filter(|text| !text.is_empty()) {
         metadata.insert("description".to_owned(), description.into());
     }
+    let metadata = Value::Object(metadata);
     let number = next_number(&mut change, &project).await?;
     let submittal = new_id();
     sqlx::query(
@@ -389,11 +390,11 @@ async fn create_submittal(ctx: Ctx, user: Principal, new: New, mut change: Chang
     .bind(dumps(&json!(rest.linked_drawing_ids.unwrap_or_default())))
     .bind(dumps(&json!(people)))
     .bind(&user.id)
-    .bind(dumps(&Value::Object(metadata)))
+    .bind(dumps(&metadata))
     .execute(change.db())
     .await?;
     let row = read(&mut change, &submittal).await?;
-    let reply = answer(&ctx, row).await?.created();
+    let reply = answer(&ctx, row).await?.ordered_as(&metadata)?.created();
     let data = json!({"project_id": project, "submittal_id": submittal, "submittal_number": number});
     let events = Events::Send(vec![event("submittal.created", &submittal, data)]);
     Ok(change.done(reply, History::Silent("Python writes no history for a new submittal"), events))
@@ -618,8 +619,9 @@ impl Review {
 }
 
 async fn review_submittal(ctx: Ctx, user: Principal, review: Review, mut change: Change) -> Result<Written, Stop> {
-    if !matches!(user.role.as_str(), "admin" | "manager") || !ctx.holds(&user, "submittals.update")? {
-        return Err(Stop::Forward("a role that may not decide, which Python says"));
+    permissions::manager(&user.role, ctx.language)?;
+    if !ctx.holds(&user, "submittals.update")? {
+        return Err(Stop::Forward("Python words this refusal"));
     }
     let submittal = ctx.id("submittal_id")?;
     let old = opened(&ctx, &user, &mut change, submittal).await?;
