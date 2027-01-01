@@ -71,10 +71,11 @@ pub struct Reference {
 impl Input for Reference {
     fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
         fields.only_known(&["project_name", "client", "value", "currency", "year", "role", "contact", "verified"])?;
-        // Money as `_money` takes it without doubt: not negative, two decimals, within the column.
+        // Money as `_money` takes it without doubt: no float, not negative, two decimals, within the column.
         let money = |value: &serde_json::Value| {
             let limit = Num::new(10u128.pow(16), 0);
             amount(value)
+                .filter(|_| !value.is_f64())
                 .filter(|sum| !sum.is_negative() && sum.places() <= 2)
                 .filter(|sum| sum.compare(limit).is_ok_and(std::cmp::Ordering::is_lt))
         };

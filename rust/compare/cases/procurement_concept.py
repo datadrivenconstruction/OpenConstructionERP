@@ -202,6 +202,7 @@ READERS = dict.fromkeys(
 APART = ID.format(900)
 TOLD = ROOT + "{plan}/"
 AREA, FRAME, CHANGE, LIVE, GONE, USED, SPARE = (ID.format(i) for i in (901, 902, 903, 911, 912, 921, 922))
+OTHER_DOCUMENT = ID.format(904)
 
 
 async def agreements(world: World) -> None:
@@ -350,15 +351,16 @@ async def arrive(world: World) -> None:
         applicable=True,
         deputy_user_id=world.people["ann"],
     )
-    await world.fill(
-        "oe_governance_document",
-        id=FRAME,
-        project_id=APART,
-        area_id=AREA,
-        doc_type="procurement_strategy",
-        required_at_gates="[]",
-        status="draft",
-    )
+    for key, kind in ((FRAME, "procurement_strategy"), (OTHER_DOCUMENT, "cost_plan")):
+        await world.fill(
+            "oe_governance_document",
+            id=key,
+            project_id=APART,
+            area_id=AREA,
+            doc_type=kind,
+            required_at_gates="[]",
+            status="draft",
+        )
     for order, code, values in (
         (3, "detail_to_tender", {"from_phase": "detail", "to_phase": "tender", "target_date": "2026-05-01"}),
         (1, "strategy_to_brief", {"from_phase": "strategy", "to_phase": "brief", "status": "passed"}),
@@ -428,6 +430,27 @@ def order(number: int, column: str, value: str):
     return run(f"UPDATE oe_procurement_po SET {column} = $2 WHERE id = $1", ID.format(940 + number), value)
 
 
+async def in_two_currencies(world: World) -> None:
+    await order(3, "amount_subtotal", "")(world)
+    await order(0, "currency_code", "CHF")(world)
+
+
+async def concept_again(world: World) -> None:
+    """The cases of the pinned catalogue have taken the concept of "mine" away."""
+    mine = world.projects["mine"]
+    await world.db.execute("DELETE FROM oe_procurement_concept_concept WHERE project_id = $1", mine)
+    await world.fill(
+        "oe_procurement_concept_concept",
+        project_id=mine,
+        jurisdiction="neutral",
+        client_type="private",
+        state="draft",
+        catalogue_source="shipped",
+        catalogue_id="neutral",
+        catalogue_version=1,
+    )
+
+
 def concept(column: str, value: str):
     return run(f"UPDATE oe_procurement_concept_concept SET {column} = $2 WHERE project_id = $1", APART, value)
 
@@ -479,7 +502,7 @@ CASES += [
     Case(
         "ledger in two currencies",
         LEDGER,
-        before=order(0, "currency_code", "CHF"),
+        before=in_two_currencies,
         check=lambda b: b["unconverted_entries"] == 1 and b["remaining_value"] is None,
     ),
     Case(
@@ -528,7 +551,12 @@ CASES += [
         check=lambda b: b["resolved_release_gate_code"] is None and b["release_gate_code"] == "lost",
     ),
     Case("gates of the plan, stranger", TOLD + "gates", who="stranger", expect=404),
-    Case("gates of a project without", ROOT + "{mine}/gates", check=lambda b: b["gates_in_use"] is False),
+    Case(
+        "gates of a project without",
+        ROOT + "{mine}/gates",
+        before=concept_again,
+        check=lambda b: b["gates_in_use"] is False,
+    ),
     Case(
         "rule snapshots",
         SHOTS,
@@ -546,7 +574,7 @@ CASES += [
         expect=404,
         headers=GERMAN,
     ),
-    Case("rule snapshots of no such id", TOLD + "packages/x/rule-snapshots", expect=422, by="python"),
+    Case("rule snapshots of no such id", TOLD + "packages/x/rule-snapshots", expect=400, by="python"),
     Case(
         "bidder profiles, deputy of the area",
         PREQUAL,
@@ -567,7 +595,7 @@ CASES += [
     Case(
         "bidder profiles, in another document",
         PREQUAL,
-        before=concept("governance_document_id", UNKNOWN),
+        before=concept("governance_document_id", OTHER_DOCUMENT),
         check=may("concept_locked"),
     ),
     Case(
@@ -597,6 +625,15 @@ BASE |= {
     + A_REFERENCE,
     "DELETE " + ROOT + "{project_id}/market-soundings/{sounding_id}": SOUNDINGS + A_SOUNDING,
     "DELETE " + CONFIRMATIONS + "{confirmation_id}": CONFIRMATIONS + MINE,
+}
+#: What belongs to the manager's company is there for nobody else, and who steers may remove a candidate.
+THE_MANAGER = Reader(("manager",), refused=404, admin=False)
+READERS |= {
+    "DELETE " + CONFIRMATIONS + "{confirmation_id}": THE_MANAGER,
+    "POST " + AGREEMENTS + "/{framework_id}/state": THE_MANAGER,
+    "DELETE " + ROOT + "{project_id}/candidates/{candidate_id}": Reader(
+        ("manager", "lead", "clerk", "stranger", "superuser")
+    ),
 }
 
 rows_first = seed
@@ -633,6 +670,12 @@ async def seed(world: World) -> None:  # noqa: F811
             path=f"p.{who}",
             value_hash="a" * 64,
         )
+    for name in ("candidate_id", "reference_id", "sounding_id"):
+        for project in ("shared", "own", "company", "foreign", "archived"):
+            world.objects.pop(f"{name}_{project}", None)
+    await world.spread("oe_procurement_concept_candidate", "candidate_id", CANDIDATE)
+    await world.spread(REFERENCE, "reference_id", A_REFERENCE, candidate_id="candidate_id")
+    await world.spread(SOUNDING, "sounding_id", A_SOUNDING)
 
 
 def refer(name: str, path: str, body: dict, expect: int = 201, **how: Any) -> Case:
@@ -662,7 +705,8 @@ CASES += [
     refer("a reference with every field", REFERENCES, FULL, check=lambda b: b["verified"] is True),
     refer("a reference by name only", REFERENCES, {"project_name": "n"}),
     refer("no value and year", REFERENCES, {"project_name": "n", "value": None, "year": None}),
-    refer("a value as a number", REFERENCES, {"project_name": "n", "value": 12.5}),
+    refer("a value as a number", REFERENCES, {"project_name": "n", "value": 12}),
+    refer("a value as a number with a fraction", REFERENCES, {"project_name": "n", "value": 12.5}, 422, by="python"),
     refer("a negative value", REFERENCES, {"project_name": "n", "value": "-1"}, 422, by="python"),
     refer("three decimals", REFERENCES, {"project_name": "n", "value": "1.005"}, 422, by="python"),
     refer("an unknown field", REFERENCES, {"project_name": "n", "note": "x"}, 422, by="python"),
