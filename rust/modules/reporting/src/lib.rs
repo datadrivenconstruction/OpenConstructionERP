@@ -9,6 +9,7 @@ use oe_core::{
 use serde::Serialize;
 use sqlx::FromRow;
 
+mod cron;
 mod generated;
 mod retainage;
 
@@ -47,6 +48,33 @@ pub fn module() -> Module {
             Access::Project { permission: Some("reporting.read"), rule: Rule::Shared },
             State::On,
             retainage::reconciliation,
+        )
+        .write_body(
+            "create_kpi_snapshot",
+            Method::POST,
+            "/api/v1/reporting/kpi/snapshot/",
+            Access::ProjectInBody { permission: Some("reporting.create"), rule: Rule::Shared },
+            State::On,
+            create::create_kpi_snapshot,
+        )
+        .write_body(
+            "create_template",
+            Method::POST,
+            "/api/v1/reporting/templates/",
+            Access::Permission("reporting.create"),
+            State::On,
+            create::create_template,
+        )
+        .write_body(
+            "schedule_template",
+            Method::POST,
+            "/api/v1/reporting/templates/{template_id}/schedule/",
+            Access::NoProject {
+                permission: Some("reporting.distribute"),
+                reason: "the handler checks the project of the schedule",
+            },
+            State::On,
+            create::schedule_template,
         )
         .write(
             "delete_report",
@@ -206,4 +234,5 @@ async fn list_scheduled_templates(ctx: Ctx, user: Principal) -> Outcome {
 }
 
 // Last, so that the macros above are in scope.
+mod create;
 mod write;
