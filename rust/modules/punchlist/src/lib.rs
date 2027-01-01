@@ -1,5 +1,5 @@
 //! The punch list: the items of a project, one item, its merge audit, the summary of a project and the
-//! photo rules.
+//! photo rules. Items are raised, changed, moved and deleted here too.
 
 use http::StatusCode;
 use oe_core::{
@@ -19,7 +19,7 @@ pub fn module() -> Module {
     let permission = Some("punchlist.read");
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_id = Access::NoProject { permission, reason: "the handler checks the project the item belongs to" };
-    Module::new("punchlist")
+    write::routes(Module::new("punchlist"))
         .get("list", "/api/v1/punchlist/items/", of_project, State::On, list)
         .reading(|ctx| Filter::read(ctx).map(drop))
         .get("list_alias", "/api/v1/punchlist/", of_project, State::On, list)
@@ -193,3 +193,6 @@ async fn detail(ctx: Ctx, user: Principal) -> Outcome {
     projects::check(&ctx.pool, &row.project_id.0, &user, Rule::Shared).await?;
     Reply::json(&finished(&ctx, vec![row]).await?[0])
 }
+
+// Last, so that the macros above are in scope.
+mod write;
