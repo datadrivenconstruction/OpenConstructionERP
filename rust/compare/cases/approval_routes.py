@@ -4,7 +4,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal as D
 
-from kit import UNKNOWN, Case, World
+from kit import UNKNOWN, Case, Reader, World
 
 TABLES = [
     "oe_approval_routes_step_state",
@@ -25,6 +25,10 @@ BASE = {
     API + "instances/{instance_id}/timeline": INSTANCES,
     API + "instances/{instance_id}/escalation": INSTANCES,
 }
+#: Nobody asks the general cases as clerk, and nobody can hand off to themselves.
+BODY = {"POST " + API + "delegations": {"delegate_user_id": "{clerk}", "reason": "Urlaub"}}
+#: A hand-off belongs to the one who gave it, also for an administrator.
+READERS = {"DELETE " + API + "delegations/{delegation_id}": Reader(("ann",), refused=404, admin=False)}
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 
 
@@ -103,7 +107,8 @@ async def measured(world: World, ann: str) -> None:
             )
             for order, step in enumerate(steps[:done]):
                 # The first step has an earlier decision as well, and one still open.
-                for early, by in ((0, "ann"), (90, "ben"), (None, "lead")) if order == 0 else ((0, "ann"),):
+                decisions = ((0, "ann"), (90, "ben"), (None, "lead")) if order == 0 else ((0, "ann"),)
+                for place_in_step, (early, by) in enumerate(decisions):
                     await world.add(
                         "oe_approval_routes_step_state",
                         instance_id=row,
@@ -111,7 +116,7 @@ async def measured(world: World, ann: str) -> None:
                         approver_user_id=world.people[by],
                         decision="approved" if early is not None else "pending",
                         decided_at=None if early is None else at(start + (order + 1) * (1207 + 311 * run) - early),
-                        created_at=at(start + order),
+                        created_at=at(start + order, place_in_step),
                     )
 
 
@@ -361,7 +366,7 @@ CASES += [
     refused("POST", "hand off as viewer", HANDS, TO_BEN, 403, who="viewer"),
     write("DELETE", "revoke", HANDS + "/{ap_hand1}", expect=204, again=204, leaves=TAKEN),
     write("DELETE", "revoke a revoked one", HANDS + "/{ap_hand2}", expect=204),
-    write("DELETE", "revoke at once", HANDS + "/{ap_hand1}", expect=204, together=3, leaves=TAKEN),
+    write("DELETE", "revoke at once", HANDS + "/{ap_hand1}", expect=204, together=3, leaves=TAKEN, python_repeats=True),
     refused("DELETE", "revoke another's", HANDS + "/{ap_hand3}", None, 404),
     refused("DELETE", "revoke as the delegate", HANDS + "/{ap_hand1}", None, 404, who="ben"),
     refused("DELETE", "revoke nothing", HANDS + "/" + UNKNOWN, None, 404),
