@@ -26,7 +26,7 @@ async fn catalogue(ctx: Ctx, _: Principal) -> Outcome {
 
 /// An action every project has, and why the caller may not take it.
 fn action(reason: Option<&str>) -> Value {
-    json!({"applies": true, "allowed": reason.is_none(), "reason": reason})
+    json!({"applies": true, "allowed": reason.is_none(), "reason": reason, "violations": []})
 }
 
 /// What the project has pinned and what the caller may do. Who owns the area that hosts the plant is
