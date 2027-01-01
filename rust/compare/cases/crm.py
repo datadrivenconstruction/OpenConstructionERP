@@ -916,6 +916,7 @@ def deal_changes() -> list[Case]:
         *refused("won deal reopened", "PATCH", DEALS + "{crm_won}", 400, {"status": "open"}),
         *refused("deal won by a change", "PATCH", path, 400, {"status": "won"}),
         *refused("unknown deal rewritten", "PATCH", DEALS + UNKNOWN, 404, {"title": "x"}),
+        send("deal moved", "POST", path + "/move-stage", {"to_stage_id": "{crm_stage}"}, leaves=moved),
         send(
             "deal moved with a history",
             "POST",
@@ -924,7 +925,6 @@ def deal_changes() -> list[Case]:
             leaves=moved,
             random=SECONDS,
         ),
-        send("deal moved", "POST", path + "/move-stage", {"to_stage_id": "{crm_stage}"}, leaves=moved),
         send(
             "deal moved with a chance",
             "POST",
