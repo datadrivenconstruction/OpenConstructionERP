@@ -104,6 +104,8 @@ class Watch:
         self.restless: set[str] = set()
         #: Events Python publishes without a request.
         self.background: set[str] = set()
+        #: Webhooks of the seeds that are switched off for now.
+        self.quiet: list[str] = []
 
     async def install(self, admin: str) -> None:
         """Put the triggers in place and add the webhook."""
@@ -136,6 +138,20 @@ class Watch:
                 " WHEN (current_setting('oe.compare', true) IS DISTINCT FROM 'off')"
                 " EXECUTE FUNCTION oe_compare.note()"
             )
+
+    async def only_ours(self, only: bool) -> None:
+        """Switch the webhooks of the seeds off, or on again for the modules whose cases are about them.
+
+        Every event would reach them too, and a case counts what reaches the webhook of this script.
+        """
+        if only:
+            rows = await self.db.fetch(
+                f"UPDATE {WEBHOOK} SET is_active = false WHERE is_active AND name <> 'compare' RETURNING id::text"
+            )
+            self.quiet += [row["id"] for row in rows]
+        else:
+            await self.db.execute(f"UPDATE {WEBHOOK} SET is_active = true WHERE id::text = ANY($1)", self.quiet)
+            self.quiet = []
 
     async def remove(self) -> None:
         await self.db.execute("DROP SCHEMA IF EXISTS oe_compare CASCADE")
