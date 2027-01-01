@@ -10,6 +10,10 @@ use serde::Serialize;
 use serde_json::Value;
 use sqlx::FromRow;
 
+mod groups;
+mod labels;
+mod sessions;
+mod sources;
 mod symbols;
 mod write;
 
@@ -42,7 +46,7 @@ pub fn module() -> Module {
         State::On,
         list_prompt_templates,
     );
-    symbols::routes(writes(reads))
+    sessions::routes(symbols::routes(writes(reads)))
 }
 
 fn writes(module: Module) -> Module {
@@ -279,27 +283,31 @@ fn region(metadata: &str) -> Option<String> {
     (!region.is_empty()).then(|| region.to_owned())
 }
 
+const SESSION: &str = concat!(
+    "SELECT t.id, t.project_id, t.bim_model_id, t.source, t.name, ",
+    "COALESCE(NULLIF(t.group_by::text, 'null'), '[]') AS group_by, ",
+    "COALESCE(NULLIF(t.filters::text, 'null'), '{}') AS filters, ",
+    "COALESCE(NULLIF(t.excluded_categories::text, 'null'), '[]') AS excluded_categories, ",
+    "t.auto_confirm_threshold, t.use_net_quantities, t.catalogue_id, ",
+    "COALESCE(t.metadata::text, '{}') AS region, t.is_archived, ",
+    "NULLIF(t.construction_stage, '') AS construction_stage, ",
+    oe_core::moment!("t.last_active_at"),
+    " AS last_active_at, ",
+    oe_core::moment!("t.created_at"),
+    " AS created_at, ",
+    oe_core::moment!("t.updated_at"),
+    " AS updated_at FROM oe_match_elements_session t WHERE t.id = $1"
+);
+
 async fn get_session(ctx: Ctx, user: Principal) -> Outcome {
-    let row: Option<SessionRow> = sqlx::query_as(concat!(
-        "SELECT t.id, t.project_id, t.bim_model_id, t.source, t.name, ",
-        "COALESCE(NULLIF(t.group_by::text, 'null'), '[]') AS group_by, ",
-        "COALESCE(NULLIF(t.filters::text, 'null'), '{}') AS filters, ",
-        "COALESCE(NULLIF(t.excluded_categories::text, 'null'), '[]') AS excluded_categories, ",
-        "t.auto_confirm_threshold, t.use_net_quantities, t.catalogue_id, ",
-        "COALESCE(t.metadata::text, '{}') AS region, t.is_archived, ",
-        "NULLIF(t.construction_stage, '') AS construction_stage, ",
-        oe_core::moment!("t.last_active_at"),
-        " AS last_active_at, ",
-        oe_core::moment!("t.created_at"),
-        " AS created_at, ",
-        oe_core::moment!("t.updated_at"),
-        " AS updated_at FROM oe_match_elements_session t WHERE t.id = $1"
-    ))
-    .bind(ctx.id("session_id")?)
-    .fetch_optional(&ctx.pool)
-    .await?;
+    let row: Option<SessionRow> = sqlx::query_as(SESSION).bind(ctx.id("session_id")?).fetch_optional(&ctx.pool).await?;
     let row = row.ok_or(Stop::Forward("no such session"))?;
     projects::check(&ctx.pool, &row.project_id.0, &user, Rule::Shared).await?;
+    session_read(row)
+}
+
+/// `_to_session_read`
+fn session_read(row: SessionRow) -> Outcome {
     // Python refuses to write out a source or a stage it does not know.
     let known = |names: &[&str], name: &str| names.contains(&name);
     if !known(&SOURCES, &row.source) || row.construction_stage.as_deref().is_some_and(|name| !known(&STAGES, name)) {

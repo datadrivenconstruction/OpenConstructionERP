@@ -2395,7 +2395,9 @@ dependencies = [
  "oe-core",
  "serde",
  "serde_json",
+ "sha1",
  "sqlx",
+ "unicode-normalization",
 ]
 
 [[package]]
