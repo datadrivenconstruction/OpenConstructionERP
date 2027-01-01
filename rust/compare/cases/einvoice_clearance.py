@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -360,6 +361,9 @@ CASES += [
 ]
 PAYLOAD, PREVIEW = ONE + "/payload", ROOT + "consolidated/preview"
 
+BASE[PAYLOAD.format("{document_id}")] = PAYLOAD.format(ID.format(11))
+BODY = {"POST " + PREVIEW: {"project_id": "{shared}", "profile_id": ID.format(5), "period": "2026-02", "note": "x"}}
+
 
 def month(name: str, period: Any = "2026-02", profile: int = 5, project: str = "{mine}", **more: Any) -> Case:
     if more.get("by") != "python":
@@ -394,4 +398,5 @@ CASES += [
     month("a month of a week", before=sold_in_a_week, by="python"),
 ]
 
-CASES += changed_rules("einvoice_clearance", TERMS.format(ID.format(11)))
+# The checks of a document are the module's own; a pack changes only the set of the same name.
+CASES += [replace(case, by="rust") for case in changed_rules("einvoice_clearance", TERMS.format(ID.format(11)))]
