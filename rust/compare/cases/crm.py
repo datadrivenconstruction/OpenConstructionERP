@@ -294,6 +294,16 @@ async def people_and_leads(world: World) -> None:
             created_at=datetime(2025, 4, 1 + i, tzinfo=UTC),
         )
         world.objects[f"lead_{i}"] = lead
+    for name, owner, of in (("lead_ready", "ann", account), ("lead_homeless", None, None)):
+        world.objects[name] = await world.add(
+            "oe_crm_lead",
+            account_id=of,
+            contact_name=name,
+            source="event",
+            status="qualified",
+            assigned_to=world.people[owner] if owner else None,
+            created_at=datetime(2025, 4, 9, tzinfo=UTC),
+        )
 
 
 async def to_change(world: World) -> None:
@@ -496,6 +506,11 @@ BODY = {
         "title": "T",
         "stage_id": first("oe_crm_pipeline_stage", 1),
     },
+    f"PATCH {DEALS}{{opportunity_id}}": {"title": "Other"},
+    f"POST {DEALS}{{opportunity_id}}/move-stage": {"to_stage_id": "{crm_stage}"},
+    f"POST {DEALS}{{opportunity_id}}/lose": {"lost_reason_code": "lost_only"},
+    f"POST {DEALS}{{opportunity_id}}/score": {"budget": 50},
+    f"POST {LEAD_LIST}{{lead_id}}/convert": {"title": "T"},
     f"POST {TOUCHES}": {"subject": "x"},
     f"PATCH {TOUCHES}{{activity_id}}": {"subject": "y"},
     f"POST {STAGES}": {"code": "new-code", "name": "New"},
@@ -823,3 +838,164 @@ CASES += [
     ),
     Case("a sample name with a line break", SAMPLES, who="admin", before=add_odd_sample, by="python"),
 ]
+
+
+DEAL, STEP, TOUCH = ("oe_crm_opportunity", "oe_crm_opportunity_stage_history", "oe_crm_activity")
+#: The one event, as the webhook hears it.
+HEARD = {f"INSERT {TOLD}": 1, f"UPDATE {TOLD}": 1}
+#: The seconds since a step of last year, which the two servers count at different moments.
+SECONDS = r"^\d{7,9}$"
+
+
+def conversions() -> list[Case]:
+    path, lonely = (LEAD_LIST + "{lead_ready}/convert", LEAD_LIST + "{lead_homeless}/convert")
+    made = adds(DEAL, STEP) | changes("oe_crm_lead") | HEARD
+    full = {
+        "account_id": "{crm_free}",
+        "title": "  Halle  ",
+        "estimated_value": "1000.005",
+        "currency": " chf ",
+        "expected_close_date": "2026-02-31",
+        "stage_id": "{crm_stage}",
+        "probability_percent": 33,
+        "description": "Zwei Häuser",
+    }
+    return [
+        send("lead becomes a deal", "POST", path, {"title": "T"}, 201, leaves=made),
+        send("lead becomes a deal with every field", "POST", path, full, 201, leaves=made),
+        send("lead of no account becomes a deal", "POST", lonely, full, 201, leaves=made),
+        send("lead becomes a deal twice", "POST", path, {"title": "T"}, 201, again=400, leaves=made),
+        *refused("lead without an account becomes a deal", "POST", lonely, 400, {"title": "T"}),
+        *refused("new lead becomes a deal", "POST", LEAD_LIST + "{lead_0}/convert", 400, {"title": "T"}),
+        *refused("unknown lead becomes a deal", "POST", LEAD_LIST + UNKNOWN + "/convert", 404, {"title": "T"}),
+        *refused("lead becomes a deal of no stage", "POST", path, 400, {"title": "T", "stage_id": UNKNOWN}),
+        *refused("lead becomes a deal of no customer", "POST", path, 400, {"title": "T", "account_id": UNKNOWN}),
+        send(
+            "lead becomes a deal on a closing stage",
+            "POST",
+            path,
+            {"title": "T", "stage_id": first("oe_crm_pipeline_stage")},
+            400,
+            by="python",
+            leaves={},
+        ),
+        send("lead becomes a deal of no title", "POST", path, {"title": " "}, 422, by="python", leaves={}),
+    ]
+
+
+def deal_changes() -> list[Case]:
+    path, old = DEALS + "{crm_deal}", DEALS + first(DEAL)
+    every = {
+        "title": " Neu ",
+        "description": "",
+        "estimated_value": "10.005",
+        "currency": "usd",
+        "expected_close_date": None,
+        "probability_percent": 50,
+        "source": "event",
+        "owner_user_id": None,
+        "status": "open",
+        "notes": "n",
+        "primary_contact_id": None,
+        "project_id": None,
+        "competitor_names": ["B", " A "],
+    }
+    moved = adds(STEP) | changes(DEAL) | HEARD
+    return [
+        send("deal rewritten", "PATCH", path, every, leaves=changes(DEAL)),
+        send("deal of another value", "PATCH", path, {"estimated_value": "33.33"}, leaves=changes(DEAL)),
+        send("deal of another chance", "PATCH", path, {"probability_percent": 7}, leaves=changes(DEAL)),
+        send("deal left alone", "PATCH", path, {}, leaves={}),
+        send("deal given up", "PATCH", path, {"status": "abandoned"}, leaves=changes(DEAL)),
+        send("deal to another stage by a change", "PATCH", path, {"stage_id": "{crm_stage}"}, leaves=moved),
+        send("deal to its own stage by a change", "PATCH", path, {"stage_id": first("oe_crm_pipeline_stage", 1)}),
+        send("won deal renamed", "PATCH", DEALS + "{crm_won}", {"title": "Won"}, leaves=changes(DEAL)),
+        send("deal to no stage by a change", "PATCH", path, {"stage_id": UNKNOWN}, 400, by="python", leaves={}),
+        send("deal title null", "PATCH", path, {"title": None}, 0, by="python"),
+        *refused("won deal of another value", "PATCH", DEALS + "{crm_won}", 400, {"estimated_value": 1}),
+        *refused("won deal reopened", "PATCH", DEALS + "{crm_won}", 400, {"status": "open"}),
+        *refused("deal won by a change", "PATCH", path, 400, {"status": "won"}),
+        *refused("unknown deal rewritten", "PATCH", DEALS + UNKNOWN, 404, {"title": "x"}),
+        send(
+            "deal moved with a history",
+            "POST",
+            old + "/move-stage",
+            {"to_stage_id": "{crm_stage}"},
+            leaves=moved,
+            random=SECONDS,
+        ),
+        send("deal moved", "POST", path + "/move-stage", {"to_stage_id": "{crm_stage}"}, leaves=moved),
+        send(
+            "deal moved with a chance",
+            "POST",
+            path + "/move-stage",
+            {"to_stage_id": "{crm_stage}", "override_probability_percent": 55},
+            leaves=moved,
+        ),
+        send(
+            "deal moved nowhere",
+            "POST",
+            path + "/move-stage",
+            {"to_stage_id": first("oe_crm_pipeline_stage", 1)},
+            leaves={},
+        ),
+        send(
+            "deal moved at once",
+            "POST",
+            path + "/move-stage",
+            {"to_stage_id": "{crm_stage}"},
+            0,
+            together=3,
+            statuses=(200,),
+            python_repeats=True,
+            leaves=adds(STEP, TOLD) | changes(DEAL),
+        ),
+        *refused("deal moved to no stage", "POST", path + "/move-stage", 400, {"to_stage_id": UNKNOWN}),
+        *refused(
+            "deal moved to a closing stage",
+            "POST",
+            path + "/move-stage",
+            400,
+            {"to_stage_id": first("oe_crm_pipeline_stage")},
+        ),
+        *refused("won deal moved", "POST", DEALS + "{crm_won}/move-stage", 400, {"to_stage_id": "{crm_stage}"}),
+        *refused("unknown deal moved", "POST", DEALS + UNKNOWN + "/move-stage", 404, {"to_stage_id": "{crm_stage}"}),
+    ]
+
+
+def losses_and_scores() -> list[Case]:
+    path, score, quiet = (DEALS + "{crm_deal}/lose", DEALS + "{crm_deal}/score", DEALS + "{deal_2}/score")
+    lost, scored = changes(DEAL) | HEARD, adds(TOUCH) | changes(DEAL) | HEARD
+    four = {"budget": 90, "authority": 80, "need": 120, "timeline": -3}
+    return [
+        send("deal lost", "POST", path, {"lost_reason_code": "lost_only"}, leaves=lost),
+        send(
+            "deal lost on a day", "POST", path, {"lost_reason_code": "lost_only", "lost_at": "2026-02-31"}, leaves=lost
+        ),
+        send("deal lost twice", "POST", path, {"lost_reason_code": "lost_only"}, again=400, leaves=lost),
+        *refused("deal lost for no known reason", "POST", path, 400, {"lost_reason_code": "Glück"}),
+        *refused("deal lost for a reason to win", "POST", path, 400, {"lost_reason_code": "won_by_price"}),
+        *refused("won deal lost", "POST", DEALS + "{crm_won}/lose", 400, {"lost_reason_code": "lost_only"}),
+        *refused("unknown deal lost", "POST", DEALS + UNKNOWN + "/lose", 404, {"lost_reason_code": "lost_only"}),
+        send("deal lost for an empty reason", "POST", path, {"lost_reason_code": ""}, 422, by="python", leaves={}),
+        # The owner of this deal is told of the score.
+        send("deal scored", "POST", score, four, check=lambda body: body["total"] == 72.0 and body["band"] == "warm"),
+        send("deal of nobody scored", "POST", quiet, four, leaves=scored),
+        send("deal scored with nothing", "POST", quiet, {}, leaves=scored, check=lambda body: body["band"] == "cold"),
+        send(
+            "deal scored by own weights",
+            "POST",
+            quiet,
+            {**four, "weights": {"budget": 1, "authority": 3, "need": 4, "other": "x"}},
+            leaves=scored,
+            check=lambda body: body["weights"] == {"budget": 12, "authority": 38, "need": 50, "timeline": 0},
+        ),
+        send("deal scored in the middle", "POST", quiet, {"authority": 50, "weights": {}}, leaves=scored),
+        send("deal scored by words", "POST", quiet, {"budget": "much"}, 400, by="python", leaves={}),
+        send("deal scored by a text", "POST", quiet, {"budget": "7"}, by="python", leaves=scored),
+        send("deal scored by a list of weights", "POST", quiet, {"weights": [1]}, 400, by="python", leaves={}),
+        *refused("unknown deal scored", "POST", DEALS + UNKNOWN + "/score", 404, four),
+    ]
+
+
+CASES += [*conversions(), *deal_changes(), *losses_and_scores()]

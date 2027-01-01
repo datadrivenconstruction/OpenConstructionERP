@@ -15,6 +15,7 @@ mod accounts;
 mod deals;
 mod generated;
 mod leads;
+mod pipeline;
 mod samples;
 mod views;
 mod write;
@@ -30,7 +31,7 @@ use generated::{
 pub fn module() -> Module {
     let record = Access::NoProject { permission: Some("crm.read"), reason: "the record belongs to no project" };
     let all = Access::Permission("crm.read");
-    write::routes(generated::declare(Module::new("crm")))
+    pipeline::routes(write::routes(generated::declare(Module::new("crm"))))
         .get("get_activity", "/api/v1/crm/activities/{activity_id}", record, State::On, get_activity)
         .get("get_opportunity", "/api/v1/crm/opportunities/{opportunity_id}", record, State::On, get_opportunity)
         .get(

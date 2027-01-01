@@ -74,7 +74,7 @@ pub struct Win {
 }
 
 /// Four, two and two digits. The pattern does not ask for a day that exists.
-fn day(value: &Value) -> Option<String> {
+pub(crate) fn day(value: &Value) -> Option<String> {
     let text = value.as_str().filter(|text| text.len() == 10)?;
     let fits = text.bytes().enumerate().all(|(at, byte)| match at {
         4 | 7 => byte == b'-',
