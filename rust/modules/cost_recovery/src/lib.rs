@@ -145,6 +145,8 @@ impl BackCharge {
         self.traceability_band = match self.metadata.0.get("traceability_band") {
             None | Some(Value::Null) => String::new(),
             Some(Value::String(band)) => band.clone(),
+            Some(Value::Number(number)) if number.as_i64() == Some(0) => String::new(),
+            Some(Value::Number(number)) if number.is_i64() => number.to_string(),
             Some(_) => return Err(Stop::Forward("a stored value Python writes its own way")),
         };
         Ok(())
