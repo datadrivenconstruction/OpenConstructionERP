@@ -505,8 +505,8 @@ BODY = {
 }
 
 
-def adds(*tables: str) -> dict[str, int]:
-    return {f"INSERT {table}": 1 for table in tables}
+def adds(*tables: str, times: int = 1) -> dict[str, int]:
+    return {f"INSERT {table}": times for table in tables}
 
 
 def changes(*tables: str) -> dict[str, int]:
@@ -540,7 +540,7 @@ def removed(name: str, path: str, leaves: dict[str, int] | None = None, **how: A
 
 def account_writes() -> list[Case]:
     account, one_deal = "oe_crm_account", ACCOUNTS + first("oe_crm_account", 1)
-    plain, new = {"name": "Neu"}, adds(account)
+    plain, new, four = {"name": "Neu"}, adds(account), adds(account, times=4)
     parent = lambda value: {"parent_account_id": value}  # noqa: E731
     linked = {**adds("oe_crm_account_contact"), **changes(account)}
     cases = [
@@ -554,8 +554,8 @@ def account_writes() -> list[Case]:
             201,
             leaves=new,
         ),
-        send("two accounts of one name", "POST", ACCOUNTS, plain, 201, again=201, leaves=new),
-        send("accounts at once", "POST", ACCOUNTS, plain, 0, together=4, statuses=(201,), leaves=new),
+        send("two accounts of one name", "POST", ACCOUNTS, plain, 201, again=201, leaves=adds(account, times=2)),
+        send("accounts at once", "POST", ACCOUNTS, plain, 0, together=4, statuses=(201,), leaves=four),
         send("account of no kind", "POST", ACCOUNTS, {**plain, "account_type": "x"}, 422, by="python", leaves={}),
         send("account of no name", "POST", ACCOUNTS, {"name": " "}, 422, by="python", leaves={}),
         send("account of no owner", "POST", ACCOUNTS, {**plain, "owner_user_id": UNKNOWN}, 0, by="python"),
@@ -632,7 +632,7 @@ def lead_writes() -> list[Case]:
         send("lead with every field", "POST", LEAD_LIST, NEW_LEAD, 201, leaves=new),
         send("lead of defaults", "POST", LEAD_LIST, plain, 201, who="ann", leaves=new),
         send("lead of an empty email", "POST", LEAD_LIST, {**plain, "contact_email": " "}, 201, leaves=new),
-        send("leads at once", "POST", LEAD_LIST, plain, 0, together=4, statuses=(201,), leaves=new),
+        send("leads at once", "POST", LEAD_LIST, plain, 0, together=4, statuses=(201,), leaves=adds(lead, times=4)),
         *refused("lead of a taken email", "POST", LEAD_LIST, 409, {**plain, "contact_email": "JO@example.org"}),
         *refused("lead of a taken short email", "POST", LEAD_LIST, 409, {**plain, "contact_email": "@example.org"}),
         send("lead of no name", "POST", LEAD_LIST, {"contact_name": ""}, 422, by="python", leaves={}),
@@ -681,11 +681,12 @@ def lead_writes() -> list[Case]:
 def deal_writes() -> list[Case]:
     deal, plain = "oe_crm_opportunity", BODY[f"POST {DEALS}"]
     new = adds(deal, "oe_crm_opportunity_stage_history")
+    four = adds(deal, "oe_crm_opportunity_stage_history", times=4)
     closed = {**plain, "stage_id": first("oe_crm_pipeline_stage")}
     return [
         send("deal with every field and its history row", "POST", DEALS, NEW_DEAL, 201, leaves=new),
         send("deal of defaults and its history row", "POST", DEALS, plain, 201, leaves=new),
-        send("deals at once", "POST", DEALS, plain, 0, together=4, statuses=(201,), leaves=new),
+        send("deals at once", "POST", DEALS, plain, 0, together=4, statuses=(201,), leaves=four),
         send("deal born won", "POST", DEALS, {**plain, "status": "won"}, 400, by="python", leaves={}),
         send("deal born on a closing stage", "POST", DEALS, closed, 400, by="python", leaves={}),
         *refused("deal of no stage on file", "POST", DEALS, 400, {**plain, "stage_id": UNKNOWN}),
@@ -705,7 +706,7 @@ def touch_writes() -> list[Case]:
     return [
         send("touch with every field, owned by the sender", "POST", TOUCHES, NEW_TOUCH, 201, leaves=new),
         send("touch of defaults", "POST", TOUCHES, {}, 201, leaves=new),
-        send("touches at once", "POST", TOUCHES, {}, 0, together=4, statuses=(201,), leaves=new),
+        send("touches at once", "POST", TOUCHES, {}, 0, together=4, statuses=(201,), leaves=adds(touch, times=4)),
         send("touch of no kind", "POST", TOUCHES, {"kind": "x"}, 422, by="python", leaves={}),
         send("touch of no deal on file", "POST", TOUCHES, {"opportunity_id": UNKNOWN}, 0, by="python"),
         send("touch rewritten", "PATCH", one_of_them, {**NEW_TOUCH, "kind": "task"}, leaves=changes(touch)),
@@ -761,7 +762,7 @@ def forecast_writes() -> list[Case]:
         send("forecast of an owner", "POST", ahead + "&owner_user_id={ann}", leaves=new),
         send("forecast of a quarter with blank and two currencies", "POST", COMPUTE + "?period=2026-Q4", leaves=new),
         send("forecast of an empty quarter", "POST", COMPUTE + "?period=2001-Q2", leaves=new),
-        send("forecast computed twice", "POST", ahead, again=200, leaves=new),
+        send("forecast computed twice", "POST", ahead, again=200, leaves={**new, **changes("oe_crm_forecast")}),
         send("forecast of no quarter", "POST", COMPUTE + "?period=2027-Q5", expect=422, by="python", leaves={}),
         send("forecast of no period", "POST", COMPUTE, expect=422, by="python", leaves={}),
     ]
