@@ -266,10 +266,10 @@ fn value(row: &Applied) -> Result<Num, Stop> {
     let own = row.chosen_unit.as_deref().unwrap_or_default();
     let (many, unit) = multiple(row.unit.as_deref().filter(|unit| !unit.is_empty()).unwrap_or(own))?;
     let mut rate = Num::of_float(number_in(row.rate.as_deref())?)?.over(Num::of_float(many)?)?;
-    if let (Some(own), Some(unit)) = (dimension(own), dimension(unit)) {
-        if own != unit {
-            rate = Num::ZERO;
-        }
+    if let (Some(own), Some(unit)) = (dimension(own), dimension(unit))
+        && own != unit
+    {
+        rate = Num::ZERO;
     }
     let quantities: Value =
         serde_json::from_str(&row.quantities).map_err(|_| Stop::Forward("quantities of another shape"))?;

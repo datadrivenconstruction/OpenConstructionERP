@@ -278,10 +278,10 @@ impl<'a> Grid<'a> {
         self.ensure(last + 1)?;
         let row = self.rows.get_mut(booking.resource.as_str()).ok_or(FAR)?;
         let load = if before { &mut row.before } else { &mut row.after };
-        for at in place(first)?..=place(last)? {
-            if self.days[row.days].flags[at] {
-                load[at] += booking.percent;
-            }
+        let (first, last) = (place(first)?, place(last)?);
+        let days = self.days[row.days].flags.iter().zip(load.iter_mut());
+        for (_, load) in days.skip(first).take((last + 1).saturating_sub(first)).filter(|(works, _)| **works) {
+            *load += booking.percent;
         }
         Ok(())
     }

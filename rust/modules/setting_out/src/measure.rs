@@ -90,7 +90,6 @@ pub(crate) fn routes(module: Module) -> Module {
 #[derive(sqlx::FromRow)]
 struct Asking {
     id: String,
-    project_id: String,
     across: Option<Fraction>,
     up: Option<Fraction>,
     instrument: String,
@@ -103,7 +102,7 @@ struct Asking {
 
 async fn asking(change: &mut Change, user: &Principal, id: &str) -> Result<Asking, Stop> {
     let found: Option<Asking> = sqlx::query_as(
-        "SELECT t.id, t.project_id, t.tol_h_mm::float8 AS across, t.tol_v_mm::float8 AS up, t.instrument, \
+        "SELECT t.id, t.tol_h_mm::float8 AS across, t.tol_v_mm::float8 AS up, t.instrument, \
          t.control_ref, COALESCE((SELECT s.auto_ncr FROM oe_setting_out_settings s \
          WHERE s.project_id = t.project_id LIMIT 1), false) AS auto_ncr, \
          COALESCE((SELECT COALESCE(NULLIF(u.full_name, ''), u.email) FROM oe_users_user u WHERE u.id = $2), '') \
