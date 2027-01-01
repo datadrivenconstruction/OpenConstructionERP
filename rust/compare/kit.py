@@ -190,6 +190,8 @@ class Case:
     token: Callable[[str], str] | None = None
     #: Runs before the two requests, for example to change a row behind Python's back.
     before: Callable[[World], Awaitable[None]] | None = None
+    #: Take back what `before` has changed: a general case borrows it from a case of the module.
+    borrowed: bool = False
     intended: Intended | None = None
     #: Checks the JSON body, so that two servers that are wrong together do not pass.
     check: Callable[[Any], bool] | None = None
@@ -278,7 +280,7 @@ def standard_cases(path: str, anonymous: bool = False) -> list[Case]:
         case("refresh token, module switched off", who="shut_out", expect=0, by="python", claims={"type": "refresh"}),
         case("unknown user", expect=401, claims={"sub": str(uuid.uuid4())}),
         case("inactive user", who="inactive", expect=401),
-        case("password changed since", who="moved_on", expect=401, claims={"iat": now - 3000}),
+        case("password changed since", who="moved_on", expect=401, claims={"iat": now - 6 * 3600}),
         case("password changed before", who="moved_on", expect=0),
         case("signed-out session", expect=401, claims={"sid": "signed-out"}),
         case("live session", expect=0, claims={"sid": "live"}),
@@ -408,8 +410,8 @@ def for_route(route: dict[str, Any], cases: list[Case]) -> list[Case]:
             return case
         body = example(route, "{shared}") if case.body is None else case.body
         expect = SUCCESS if case.expect == 200 else case.expect
-        before = case.before or route.get("before")
-        return replace(case, method=route["method"], body=body, expect=expect, before=before)
+        how = {} if case.before else {"before": route.get("before"), "borrowed": True}
+        return replace(case, method=route["method"], body=body, expect=expect, **how)
 
     return [fit(case) for case in cases]
 
