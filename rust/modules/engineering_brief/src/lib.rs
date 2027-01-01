@@ -1,6 +1,7 @@
 //! Engineering brief: the catalogues, the requirements, the concept items, the space programme and the
 //! issues of the specification of a project.
 
+mod programme;
 mod requirements;
 mod specification;
 mod write;
@@ -65,7 +66,7 @@ pub fn module() -> Module {
             State::On,
             specification::issues,
         );
-    write::declare(module)
+    programme::declare(write::declare(module))
 }
 
 async fn list_catalogues(ctx: Ctx, user: Principal) -> Outcome {
