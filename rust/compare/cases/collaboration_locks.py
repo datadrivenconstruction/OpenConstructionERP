@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 TABLES = ["oe_collab_lock"]
 MINE = "/api/v1/collaboration-locks/my/"
@@ -71,7 +71,8 @@ CASES = [
 ONE = "/api/v1/collaboration-locks/{lock_ann_document}/"
 NOBODY = "00000000-0000-4000-8000-000000000000"
 RECORDS = {}
-BASE = {"DELETE /api/v1/collaboration-locks/{lock_id}/": "/api/v1/collaboration-locks/{lock_ben_document}/"}
+BASE = {"DELETE /api/v1/collaboration-locks/{lock_id}/": ONE}
+READERS = dict.fromkeys(BASE, Reader(("ann",), refused=403, admin=False, by="rust"))
 
 
 def release(name: str, path: str, expect: int = 204, **how) -> Case:  # noqa: ANN003
