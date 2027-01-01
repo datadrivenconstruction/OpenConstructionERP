@@ -26,9 +26,9 @@ async def seed(world: World) -> None:
 EMPTY = [Case("no factors", f"{API}/", check=lambda body: body == [])]
 
 CASES = [
-    Case("factors", f"{API}/", check=lambda body: [row["category"] for row in body] == ["brick", "tile", "x"]),
+    Case("factors", f"{API}/", check=lambda body: [row["category"] for row in body] == ["brick", "mine", "tile", "x"]),
     Case("one category", f"{API}/?category=tile", check=lambda body: len(body) == 1),
-    Case("an empty category", f"{API}/?category=", check=lambda body: len(body) == 3),
+    Case("an empty category", f"{API}/?category=", check=lambda body: len(body) == 4),
     Case("a page", f"{API}/?offset=1&limit=1"),
     Case("too many", f"{API}/?limit=501", expect=422, by="python"),
     Case("one factor", ONE, check=lambda body: body["factor"] == "1.1000"),
