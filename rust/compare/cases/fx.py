@@ -182,13 +182,13 @@ CASES += [
     refused("PUT", "pinned to no set", ONE_POLICY, {"rate_mode": "pinned", "pinned_rate_set_id": NOBODY}, 404),
     refused("PUT", "no such mode", ONE_POLICY, {"rate_mode": "spot"}, 422),
     refused("PUT", "a policy as editor", ONE_POLICY, {}, 403, who="ann"),
-    refused("PUT", "a policy from outside", ONE_POLICY, {}, 404, who="stranger"),
+    refused("PUT", "a policy from outside", ONE_POLICY, {}, 404, who="stranger", by="rust"),
     write("DELETE", "delete a policy", ONE_POLICY, expect=204, again=404, leaves={f"DELETE {P}": 1}),
     refused(
         "DELETE", "delete a policy that is not", "/api/v1/fx/policies/{own}/", None, 404, who="lead", before=no_policy
     ),
     refused("DELETE", "delete a policy as editor", ONE_POLICY, None, 403, who="ann"),
-    refused("DELETE", "delete a policy from outside", ONE_POLICY, None, 404, who="stranger"),
+    refused("DELETE", "delete a policy from outside", ONE_POLICY, None, 404, who="stranger", by="rust"),
 ]
 
 
