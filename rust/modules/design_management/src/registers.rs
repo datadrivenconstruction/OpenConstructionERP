@@ -67,8 +67,11 @@ const REPORT: Machine = &[
     ("not_required", "required", "required again"),
 ];
 
+/// `EntityFSM.allowed_from`, which sorts.
 fn targets(machine: Machine, from: &str) -> impl Iterator<Item = &'static str> {
-    machine.iter().filter(move |edge| edge.0 == from).map(|edge| edge.1)
+    let mut next: Vec<_> = machine.iter().filter(|edge| edge.0 == from).map(|edge| edge.1).collect();
+    next.sort_unstable();
+    next.into_iter()
 }
 
 fn edge(machine: Machine, from: &str, to: &str) -> Result<&'static str, Stop> {
@@ -608,7 +611,7 @@ async fn roles_delete(ctx: Ctx, _: Principal, mut change: Change) -> Result<Writ
     }
     sqlx::query("DELETE FROM oe_design_role WHERE id = $1").bind(id).execute(change.db()).await?;
     let history = audit("design_role", id, "deleted", Value::Null);
-    Ok(change.done(Reply::nothing(), history, quiet()))
+    Ok(change.done(Reply::empty(), history, quiet()))
 }
 
 // Approval points.

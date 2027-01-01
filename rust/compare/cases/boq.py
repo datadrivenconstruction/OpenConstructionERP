@@ -1400,16 +1400,40 @@ CASES += [
             "metadata": {"b": 2, "a": 1},
         },
     ),
-    change("a markup moved into a section", markup_path("plain"), 200, "PATCH", body={"scope_position_id": fixed("priced.head")}),
+    change(
+        "a markup moved into a section",
+        markup_path("plain"),
+        200,
+        "PATCH",
+        body={"scope_position_id": fixed("priced.head")},
+    ),
     change("a markup taken out of its section", markup_path("scoped"), 200, "PATCH", body={"scope_position_id": None}),
     change("a markup not changed", markup_path("plain"), 200, "PATCH", body={}, leaves={}),
     change("a markup changed to the same", markup_path("plain"), 200, "PATCH", body={"name": "plain"}, again=200),
-    change("a markup changed at once", markup_path("plain"), 200, "PATCH", body={"name": "n"}, together=3, statuses=(200,)),
+    change(
+        "a markup changed at once", markup_path("plain"), 200, "PATCH", body={"name": "n"}, together=3, statuses=(200,)
+    ),
     change("a banded markup changed", markup_path("banded"), 200, "PATCH", body={"metadata": {"note": "n"}}),
-    change("tiers of a line with a card", markup_path("carded"), 200, "PATCH", body={"metadata": {"bands": []}}, by="python"),
-    change("a markup overrides itself", markup_path("scoped"), 422, "PATCH", body={"overrides_id": fixed("scoped")}, by="rust"),
+    change(
+        "tiers of a line with a card",
+        markup_path("carded"),
+        200,
+        "PATCH",
+        body={"metadata": {"bands": []}},
+        by="python",
+    ),
+    change(
+        "a markup overrides itself",
+        markup_path("scoped"),
+        422,
+        "PATCH",
+        body={"overrides_id": fixed("scoped")},
+        by="rust",
+    ),
     change("a markup made negative", markup_path("plain"), 422, "PATCH", body={"percentage": -1}),
-    change("a markup of another bill changed", markup_path("plain", "moving"), 404, "PATCH", body={"name": "n"}, by="rust"),
+    change(
+        "a markup of another bill changed", markup_path("plain", "moving"), 404, "PATCH", body={"name": "n"}, by="rust"
+    ),
     change("no such markup changed", markup_path("no markup"), 404, "PATCH", body={"name": "n"}, by="rust"),
     change("a markup changed by a stranger", markup_path("plain"), 404, "PATCH", who="stranger", body={"name": "n"}),
     change("a markup removed", markup_path("plain"), 204, "DELETE"),
@@ -1485,7 +1509,9 @@ CASES += [
     post("duplicate with lines and markups", bill("issue 0", "/duplicate/"), 201, body={}, leaves=None),
     post("duplicate twice", bill("issue 0", "/duplicate/"), 201, body={}, again=201, leaves=None),
     post("duplicate of peers and odd lines", bill("issue 1", "/duplicate/"), 201, body={}, leaves=None),
-    post("duplicate from outside", bill("issue 0", "/duplicate/"), 404, who="stranger", body={}, by="python", leaves={}),
+    post(
+        "duplicate from outside", bill("issue 0", "/duplicate/"), 404, who="stranger", body={}, by="python", leaves={}
+    ),
     post("duplicate of nothing", f"{ROOT}/boqs/{NOTHING}/duplicate/", 404, body={}, by="python", leaves={}),
     post(
         "revision past a legacy member",
@@ -1498,6 +1524,14 @@ CASES += [
     post("revision of a revision", bill("issue 1", "/create-revision/"), 201, body={}, leaves=None),
     post("revision of a scenario", bill("issue what if", "/create-revision/"), 201, body={}, leaves=None),
     post("revision twice", bill("issue 0", "/create-revision/"), 201, body={}, again=201, leaves=None),
-    post("revision from outside", bill("issue 0", "/create-revision/"), 404, who="stranger", body={}, by="python", leaves={}),
+    post(
+        "revision from outside",
+        bill("issue 0", "/create-revision/"),
+        404,
+        who="stranger",
+        body={},
+        by="python",
+        leaves={},
+    ),
     post("revision of nothing", f"{ROOT}/boqs/{NOTHING}/create-revision/", 404, body={}, by="python", leaves={}),
 ]
