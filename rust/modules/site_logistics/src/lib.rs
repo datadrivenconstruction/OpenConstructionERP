@@ -12,6 +12,7 @@ use serde_json::{Map, Value, json};
 mod areas;
 mod bill;
 mod customs;
+mod deliveries;
 mod documents;
 mod lists;
 mod media;
@@ -71,7 +72,7 @@ pub fn module() -> Module {
         State::On,
         write::update_zone,
     );
-    module = module
+    module = bookings(module)
         .write(
             "plan_delete_demand",
             Method::DELETE,
@@ -136,6 +137,23 @@ pub fn module() -> Module {
         State::Off,
         delete_area,
     )
+}
+
+/// Booking a delivery and deciding about it.
+fn bookings(module: Module) -> Module {
+    let new = Access::ProjectInBody { permission: Some("site_logistics.write"), rule: Rule::Shared };
+    let reason = "the handler checks the project of the row";
+    let change = Access::NoProject { permission: Some("site_logistics.write"), reason };
+    let decide = Access::NoProject { permission: Some("site_logistics.approve"), reason };
+    let all = "/api/v1/site-logistics/deliveries/";
+    let one = "/api/v1/site-logistics/deliveries/{delivery_id}";
+    let approve = "/api/v1/site-logistics/deliveries/{delivery_id}/approve/";
+    let reject = "/api/v1/site-logistics/deliveries/{delivery_id}/reject/";
+    module
+        .write_body("create_delivery", Method::POST, all, new, State::On, deliveries::create_delivery)
+        .write_body("update_delivery", Method::PATCH, one, change, State::On, deliveries::update_delivery)
+        .write_body("approve_delivery", Method::POST, approve, decide, State::On, deliveries::approve_delivery)
+        .write_body("reject_delivery", Method::POST, reject, decide, State::On, deliveries::reject_delivery)
 }
 
 /// Writing areas, connections, demands, stages and the checklist of a customs case.

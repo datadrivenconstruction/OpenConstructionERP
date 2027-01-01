@@ -260,7 +260,12 @@ async def records(world: World) -> None:
         )
     for state in ("open", "documents_complete", "declared"):
         world.objects[f"customs_{state}"] = await world.fill(
-            "oe_site_logistics_customs_case", project_id=project, incoterm="DAP", state=state, direction="import", incoterm_version="2020"
+            "oe_site_logistics_customs_case",
+            project_id=project,
+            incoterm="DAP",
+            state=state,
+            direction="import",
+            incoterm_version="2020",
         )
     world.objects["booking"] = await world.fill(
         "oe_site_logistics_delivery",
@@ -394,7 +399,11 @@ async def record_of_each(world: World) -> None:
             ("stage", "stage", {"code": "S8", "state": "planned"}),
             ("demand", "media_demand", {"stage_id": stage, "media_kind": "gas"}),
             ("transport", "transport", {"transport_kind": "truck", "state": "planned"}),
-            ("permit", "transport_permit", {"transport_id": booked, "permit_kind": "oversize_permit", "state": "draft"}),
+            (
+                "permit",
+                "transport_permit",
+                {"transport_id": booked, "permit_kind": "oversize_permit", "state": "draft"},
+            ),
             ("case", "customs_case", {"incoterm": "DAP", "state": "open", **CHECKLIST}),
             ("issue", "neighbour_issue", {"kind": "noise", "reported_on": date(2026, 2, 2), "state": "received"}),
             ("entry", "coordination", {"entry_date": date(2026, 2, 2), "body": "police"}),
@@ -424,6 +433,15 @@ async def edited(world: World) -> None:
         )
         objects[f"line_id_{name}"] = await world.fill(
             "oe_site_logistics_customs_line", customs_case_id=case, hs_code="730890", **of
+        )
+        objects[f"delivery_id_{name}"] = await world.fill(
+            "oe_site_logistics_delivery",
+            supplier_name="Gefragt",
+            window_start=datetime(2026, 2, 3, 8, tzinfo=UTC),
+            window_end=datetime(2026, 2, 3, 9, tzinfo=UTC),
+            status="requested",
+            direction="inbound",
+            **of,
         )
 
 
@@ -480,7 +498,13 @@ PLAN_EDITS = [
 def shared_path(tail: str, key: str) -> str:
     """The path of the shared project, the record in braces replaced by the key of the seeded one."""
     return SHARED_PATH + "/".join(f"{{{key}}}" if part.startswith("{") else part for part in tail.split("/"))
+
+
+ONE_DELIVERY = "/api/v1/site-logistics/deliveries/{delivery_id}"
+DECISIONS = {f"POST {ONE_DELIVERY}/{step}/": step for step in ("approve", "reject")}
 RECORDS = {
+    "PATCH " + ONE_DELIVERY: True,
+    **dict.fromkeys(DECISIONS, True),
     "PATCH " + GATE: True,
     "DELETE " + GATE: True,
     "DELETE " + ZONE: True,
@@ -489,6 +513,8 @@ RECORDS = {
     **{f"{method} {PLAN_PATH}{tail}": True for method, tail, key, _ in PLAN_EDITS if key},
 }
 BASE = {
+    "PATCH " + ONE_DELIVERY: ROOT + "deliveries/{delivery_id_shared}",
+    **{route: ROOT + f"deliveries/{{delivery_id_shared}}/{step}/" for route, step in DECISIONS.items()},
     "PATCH " + GATE: GATES + "{gate_shared}",
     "DELETE " + GATE: GATES + "{gate_shared}",
     "DELETE " + ZONE: ZONES + "{zone_shared}",
@@ -500,6 +526,14 @@ BASE = {
     **{f"{method} {PLAN_PATH}{tail}": shared_path(tail, key) for method, tail, key, _ in PLAN_EDITS if key},
 }
 BODY = {
+    f"POST {ROOT}deliveries/": {
+        "project_id": "{project_id}",
+        "supplier_name": "Stahlbau",
+        "window_start": "2026-03-02T10:00:00Z",
+        "window_end": "2026-03-02T11:00:00Z",
+    },
+    "PATCH " + ONE_DELIVERY: {"notes": "Kran bereit"},
+    **{route: {"reason": "geprüft"} for route in DECISIONS},
     "POST " + GATES: {"project_id": "{project_id}", "name": "North", "max_gross_t": "40"},
     "PATCH " + GATE: {"name": "Renamed"},
     "POST " + ZONES: {"project_id": "{project_id}", "name": "Yard"},
@@ -542,7 +576,12 @@ def reads() -> list[Case]:
         cases.append(Case(f"{tail}, viewer", PLAN + tail, who="viewer", expect=0))
     for tail in ("stages", "permits", "customs", "concept"):
         cases.append(Case(f"nothing planned, {tail}", ROOT + "projects/{mine}/" + tail))
-    for tail in ("media/{nowhere}/demands", "customs/{nowhere}", "customs/{nowhere}/lines", "customs/{nowhere}/documents"):
+    for tail in (
+        "media/{nowhere}/demands",
+        "customs/{nowhere}",
+        "customs/{nowhere}/lines",
+        "customs/{nowhere}/documents",
+    ):
         cases.append(Case(f"unknown, {tail}", PLAN + tail, expect=404))
     for state in ("documents_complete", "declared"):
         for tail in ("", "/lines", "/documents"):
@@ -966,7 +1005,9 @@ CASES += [
     ),
     log("by a viewer", ENTRY, 403, who="viewer"),
     log("a foreign project", ENTRY, 404, who="stranger"),
-    log("together", ENTRY, together=3, leaves={"INSERT oe_site_logistics_coordination": 3, "INSERT oe_activity_log": 3}),
+    log(
+        "together", ENTRY, together=3, leaves={"INSERT oe_site_logistics_coordination": 3, "INSERT oe_activity_log": 3}
+    ),
     edit("every field", ENTRY),
     edit("the same again", {"body": "police"}, leaves=NOTED),
     edit("nothing sent", {}, leaves=NOTED),
@@ -1013,9 +1054,16 @@ for kind in ("activity", "takt_schedule", "takt_location", "purchase_order", "do
     ]
 CASES += [
     Case("link options: unknown kind", ROOT + "projects/{mine}/link-options/colour", expect=422, by="python"),
-    Case("link options: a limit too high", ROOT + "projects/{mine}/link-options/document?limit=501", expect=422, by="python"),
+    Case(
+        "link options: a limit too high",
+        ROOT + "projects/{mine}/link-options/document?limit=501",
+        expect=422,
+        by="python",
+    ),
     Case("link options: stranger", ROOT + "projects/{mine}/link-options/document", who="stranger", expect=404),
-    Case("link options: without the permission", ROOT + "projects/{mine}/link-options/document", who="nobody", expect=403),
+    Case(
+        "link options: without the permission", ROOT + "projects/{mine}/link-options/document", who="nobody", expect=403
+    ),
     Case("delete delivery", BOOKING, method="DELETE", expect=204, leaves={"DELETE oe_site_logistics_delivery": 1}),
     Case("delete delivery: unknown", ROOT + "deliveries/{nowhere}", method="DELETE", expect=404, leaves={}),
     Case("delete delivery: by a viewer", BOOKING, method="DELETE", who="viewer", expect=403, leaves={}),
@@ -1089,22 +1137,44 @@ CASES += [
     plan("stage, active", "POST", ONE_STAGE + "/transition", {"target": "active"}),
     plan("stage, closed", "POST", "stages/{stage_active}/transition", {"target": "closed"}),
     refused("stage, a step that is none", "POST", ONE_STAGE + "/transition", {"target": "closed"}, 409),
-    plan("area, every field", "POST", AREAS, {
-        "code": " B2 ", "name": "Hof", "area_kind": "laydown", "frame": "wgs84",
-        "area_m2_declared": "120.5", "owner_party": "GU",
-    }, 201),
+    plan(
+        "area, every field",
+        "POST",
+        AREAS,
+        {
+            "code": " B2 ",
+            "name": "Hof",
+            "area_kind": "laydown",
+            "frame": "wgs84",
+            "area_m2_declared": "120.5",
+            "owner_party": "GU",
+        },
+        201,
+    ),
     plan("area, a code in use", "POST", AREAS, {"code": "A1", "area_kind": "storage"}, 409),
     refused("area, an unknown kind", "POST", AREAS, {"code": "B3", "area_kind": "moat"}, 422),
-    refused("area, too many decimals", "POST", AREAS, {"code": "B3", "area_kind": "laydown",
-                                                      "area_m2_declared": "1.005"}, 422),
+    refused(
+        "area, too many decimals",
+        "POST",
+        AREAS,
+        {"code": "B3", "area_kind": "laydown", "area_m2_declared": "1.005"},
+        422,
+    ),
     plan("area edit", "PATCH", ONE_BARE, {"name": " Lager ", "area_m2_declared": 80, "frame": "local"}),
     plan("area edit, nothing", "PATCH", ONE_BARE, {}),
     plan("area edit, unknown, German", "PATCH", "areas/{nowhere}", {"name": "x"}, 404, headers=GERMAN),
     refused("area edit, smaller than allocated", "PATCH", "areas/{area_id_shared}", {"area_m2_declared": 1}, 422),
-    plan("shares, two stages", "PUT", SHARES, {"items": [
-        {"stage_id": "{stage}", "allocated_m2": "12.5", "use_note": " Kran "},
-        {"stage_id": "{stage_active}", "area_kind": "laydown", "allocated_m2": None},
-    ]}),
+    plan(
+        "shares, two stages",
+        "PUT",
+        SHARES,
+        {
+            "items": [
+                {"stage_id": "{stage}", "allocated_m2": "12.5", "use_note": " Kran "},
+                {"stage_id": "{stage_active}", "area_kind": "laydown", "allocated_m2": None},
+            ]
+        },
+    ),
     plan("shares, none", "PUT", SHARES, {}),
     plan("shares, one stage twice", "PUT", SHARES, {"items": [{"stage_id": "{stage}"}, {"stage_id": "{stage}"}]}, 422),
     plan("shares, unknown stage", "PUT", SHARES, {"items": [{"stage_id": "{nowhere}"}]}, 404),
@@ -1168,12 +1238,30 @@ LINE_BODY = {
 
 CASES += [
     plan("permit, every field", "POST", "permits", PERMIT_BODY, 201),
-    plan("permit, the kind alone, first write", "POST", "permits", {"permit_kind": "oversize_permit"}, 201, before=None),
-    plan("permit, ends before it starts", "POST", "permits",
-         {"permit_kind": "oversize_permit", "valid_from": "2026-04-01", "valid_to": "2026-03-01"}, 422),
-    plan("permit, a day that is none", "POST", "permits",
-         {"permit_kind": "oversize_permit", "allowed_windows": [{"from": "08:00", "to": "09:00", "weekdays": [7]}]}, 422),
-    plan("permit, unknown transport", "POST", "permits", {"permit_kind": "oversize_permit", "transport_id": "{nowhere}"}, 404),
+    plan(
+        "permit, the kind alone, first write", "POST", "permits", {"permit_kind": "oversize_permit"}, 201, before=None
+    ),
+    plan(
+        "permit, ends before it starts",
+        "POST",
+        "permits",
+        {"permit_kind": "oversize_permit", "valid_from": "2026-04-01", "valid_to": "2026-03-01"},
+        422,
+    ),
+    plan(
+        "permit, a day that is none",
+        "POST",
+        "permits",
+        {"permit_kind": "oversize_permit", "allowed_windows": [{"from": "08:00", "to": "09:00", "weekdays": [7]}]},
+        422,
+    ),
+    plan(
+        "permit, unknown transport",
+        "POST",
+        "permits",
+        {"permit_kind": "oversize_permit", "transport_id": "{nowhere}"},
+        404,
+    ),
     refused("permit, unknown kind", "POST", "permits", {"permit_kind": "moat"}, 422),
     plan("permit edit, every field", "PATCH", ONE_PERMIT, PERMIT_BODY),
     plan("permit edit, nothing", "PATCH", ONE_PERMIT, {}),
@@ -1187,8 +1275,13 @@ CASES += [
     plan("case, no incoterm", "POST", "customs", {"title": "x"}, 422),
     plan("case, a value without currency", "POST", "customs", {"incoterm": "DAP", "customs_value": "1"}, 422),
     plan("case, unknown order", "POST", "customs", {"incoterm": "DAP", "po_id": "{nowhere}"}, 404),
-    refused("case, too many decimals", "POST", "customs",
-            {"incoterm": "DAP", "customs_value": "1.005", "currency": "EUR"}, 422),
+    refused(
+        "case, too many decimals",
+        "POST",
+        "customs",
+        {"incoterm": "DAP", "customs_value": "1.005", "currency": "EUR"},
+        422,
+    ),
     plan("case, an editor sends a value", "POST", "customs", CASE_BODY, 201, who="ann"),
     plan("case edit, every field", "PATCH", ONE_CASE, CASE_BODY),
     plan("case edit, nothing", "PATCH", ONE_CASE, {}),
@@ -1197,8 +1290,13 @@ CASES += [
     refused("case edit, declared, the incoterm", "PATCH", "customs/{customs_declared}", {"incoterm": "EXW"}, 409),
     plan("case edit, unknown", "PATCH", "customs/{nowhere}", {"title": "x"}, 404),
     plan("case complete", "POST", ONE_CASE + "/transition", {"target": "documents_complete"}),
-    plan("case complete, no lines", "POST", "customs/{customs_documents_complete}/transition",
-         {"target": "declared"}, 422),
+    plan(
+        "case complete, no lines",
+        "POST",
+        "customs/{customs_documents_complete}/transition",
+        {"target": "declared"},
+        422,
+    ),
     plan("case held", "POST", "customs/{customs_declared}/transition", {"target": "held"}),
     plan("case cleared", "POST", "customs/{customs_declared}/transition", {"target": "cleared"}),
     plan("case, a step that is none", "POST", ONE_CASE + "/transition", {"target": "closed"}, 409),
@@ -1212,4 +1310,305 @@ CASES += [
     plan("line edit, unknown", "PATCH", "customs-lines/{nowhere}", {"unit": "t"}, 404),
     plan("line gone", "DELETE", ONE_LINE, expect=204),
     plan("line gone, unknown", "DELETE", "customs-lines/{nowhere}", expect=404),
+]
+
+
+DELIVERIES = ROOT + "deliveries/"
+BOOKED, BOOKED_LINES = "oe_site_logistics_delivery", "oe_site_logistics_delivery_line"
+
+
+def told(times: int = 1, **rows: int) -> dict[str, int]:
+    """The rows a booking leaves: those of the delivery itself and of its events."""
+    names = {"new": f"INSERT {BOOKED}", "changed": f"UPDATE {BOOKED}", "lines": f"INSERT {BOOKED_LINES}"}
+    events = {"INSERT oe_integrations_delivery": times, "UPDATE oe_integrations_delivery": times} if times else {}
+    return {names[key]: count for key, count in rows.items()} | events
+
+
+def at(hour: str, until: str, day: str = "2026-03-02") -> dict[str, str]:
+    return {"window_start": f"{day}T{hour}:00Z", "window_end": f"{day}T{until}:00Z"}
+
+
+async def slots(world: World) -> None:
+    """A site in Berlin whose gate is open from 6 to 20, with deliveries in every state around noon."""
+    project = world.projects["shared"]
+    await world.add(
+        CONCEPT,
+        project_id=project,
+        catalogue_source="shipped",
+        catalogue_id="neutral",
+        catalogue_version=1,
+        strategy='[{"flow_code": "F1", "label": "Stahl"}]',
+        rules_text="",
+        site_timezone="Europe/Berlin",
+        delivery_open="05:00",
+        delivery_close="18:00",
+        max_deliveries_per_hour=2,
+    )
+    gate = await world.add(
+        "oe_site_logistics_gate",
+        project_id=project,
+        name="Tor D",
+        open_time="06:00",
+        close_time="20:00",
+        capacity_per_slot=1,
+        max_gross_t=40,
+        metadata="{}",
+    )
+    world.objects["gate_slots"] = gate
+    for name, status, hour, more in (
+        ("asked", "requested", 10, {"metadata": '{"z": 1, "last_decision": 0, "a": 2}'}),
+        ("holds", "approved", 12, {}),
+        ("clashes", "requested", 12, {}),
+        ("heavy", "requested", 14, {"gross_weight_t": Decimal("40.01")}),
+        ("early", "requested", 3, {}),
+        ("night", "requested", 22, {}),
+        ("there", "arrived", 8, {}),
+        ("over", "rejected", 15, {}),
+    ):
+        world.objects[name] = await world.fill(
+            BOOKED,
+            project_id=project,
+            gate_id=gate,
+            supplier_name=f"Firma {name}",
+            window_start=datetime(2026, 3, 2, hour, 30, tzinfo=UTC),
+            window_end=datetime(2026, 3, 2, hour + 1, 30, tzinfo=UTC),
+            status=status,
+            direction="inbound",
+            **more,
+        )
+    for of in ("shared", "foreign"):
+        world.objects[f"position_{of}"] = await world.db.fetchval(
+            "SELECT p.id FROM oe_boq_position p JOIN oe_boq_boq b ON b.id = p.boq_id "
+            "WHERE b.project_id = $1 AND p.ordinal = '01.0'",
+            world.projects[of],
+        )
+    await world.add(
+        BOOKED_LINES, delivery_id=world.objects["asked"], description="Alt", quantity=1, unit="t", sort_order=0
+    )
+
+
+async def no_zone(world: World) -> None:
+    await slots(world)
+    await world.db.execute(
+        f"UPDATE {CONCEPT} SET site_timezone = NULL, max_deliveries_per_hour = NULL WHERE project_id = $1",
+        world.projects["shared"],
+    )
+
+
+async def no_zone_but_a_limit(world: World) -> None:
+    await slots(world)
+    await world.db.execute(f"UPDATE {CONCEPT} SET site_timezone = NULL WHERE project_id = $1", world.projects["shared"])
+
+
+async def busy(world: World) -> None:
+    """Two more approved deliveries in the hour of the one that is asked for, at no gate."""
+    await slots(world)
+    for minute in (0, 59):
+        await world.fill(
+            BOOKED,
+            project_id=world.projects["shared"],
+            window_start=datetime(2026, 3, 2, 10, minute, tzinfo=UTC),
+            window_end=datetime(2026, 3, 2, 11, minute, tzinfo=UTC),
+            status="approved",
+            direction="inbound",
+        )
+
+
+def booking(name: str, expect: int = 201, **how: Any) -> Case:
+    """A new booking. What is no part of a case goes into the body."""
+    names = ("by", "who", "check", "leaves", "again", "headers", "before", "project")
+    case = {key: how.pop(key) for key in names if key in how}
+    body = {"project_id": case.pop("project", "{shared}"), "supplier_name": "Stahlbau", **at("10:00", "11:00"), **how}
+    case.setdefault("leaves", told(new=1) if expect == 201 else {})
+    case.setdefault("before", slots)
+    case.setdefault("who", "manager")
+    return Case(f"booking: {name}", DELIVERIES, method="POST", expect=expect, body=body, **case)
+
+
+def decision(name: str, tail: str, expect: int = 200, body: Any = None, **how: Any) -> Case:
+    how.setdefault("leaves", told(changed=1) if expect == 200 else {})
+    how.setdefault("before", slots)
+    how.setdefault("who", "manager")
+    return Case(f"decision: {name}", DELIVERIES + tail, method="POST", expect=expect, body=body or {}, **how)
+
+
+def rebook(name: str, body: Any, expect: int = 200, key: str = "asked", **how: Any) -> Case:
+    how.setdefault("leaves", told(0, changed=1) if expect == 200 else {})
+    how.setdefault("before", slots)
+    how.setdefault("who", "manager")
+    return Case(f"rebook: {name}", f"{DELIVERIES}{{{key}}}", method="PATCH", expect=expect, body=body, **how)
+
+
+ITEMS = [
+    {"boq_position_id": "{position_shared}", "description": "ignored", "quantity": "2.50", "unit": "kg", "note": " x "},
+    {"description": " Container ", "position_ordinal": "07"},
+]
+EVERY_FIELD = {
+    "gate_id": "{gate_slots}",
+    "supplier_name": " Stahl & Söhne ",
+    "contact_name": "Büro",
+    "contact_phone": "+49 1",
+    "vehicle_type": "LKW",
+    "materials_desc": "Träger",
+    "po_ref": "PO-1",
+    "notes": "hinten",
+    "transport_id": "{transport_planned}",
+    "direction": "outbound",
+    "gross_weight_t": "39.5",
+    "flow_code": "F1",
+}
+
+
+def may(body: Any, step: str) -> Any:
+    return body["can"][step]["reason"]
+
+
+CASES += [
+    booking("the least", before=None, check=lambda body: body["can"]["approve"]["allowed"] and not body["warnings"]),
+    booking(
+        "every field",
+        **EVERY_FIELD,
+        lines=ITEMS,
+        metadata={"z": 1, "a": [None, 0.5]},
+        leaves=told(new=1, lines=2),
+        check=lambda body: (
+            [line["description"] for line in body["lines"]] == ["Beton", "Container"]
+            and body["gross_weight_t"] == "39.50"
+            and may(body, "approve") is None
+        ),
+    ),
+    booking("approved at once", gate_id="{gate_slots}", status="approved", leaves=told(2, new=1)),
+    booking(
+        "by an editor, who decides nothing", who="ann", check=lambda body: may(body, "reject") == "permission_denied"
+    ),
+    booking(
+        "the clock of the site",
+        gate_id="{gate_slots}",
+        window_start="2026-03-02T10:00:00",
+        window_end="2026-03-02T11:30:00.250000",
+        check=lambda body: body["window_start"] == "2026-03-02T09:00:00Z",
+    ),
+    booking(
+        "no time zone on the site",
+        gate_id="{gate_slots}",
+        window_start="2026-03-02T01:00:00",
+        window_end="2026-03-02T02:00:00",
+        before=no_zone,
+        check=lambda body: body["warnings"][0]["code"] == "gate_hours_unchecked",
+    ),
+    booking("another offset", window_start="2026-03-02T10:00:00+05:30", window_end="2026-03-02T11:00:00+05:30"),
+    booking(
+        "a slot that only touches",
+        gate_id="{gate_slots}",
+        status="approved",
+        **at("11:30", "12:30"),
+        leaves=told(2, new=1),
+    ),
+    booking(
+        "a slot asked for that is taken",
+        gate_id="{gate_slots}",
+        **at("12:00", "13:00"),
+        check=lambda body: may(body, "approve") == "slot_taken",
+    ),
+    booking("sent twice", again=201, leaves=told(2, new=2)),
+    booking(
+        "over midnight",
+        400,
+        gate_id="{gate_slots}",
+        window_start="2026-03-02T22:00:00Z",
+        window_end="2026-03-03T07:00:00Z",
+    ),
+    booking("before the gate opens", 400, gate_id="{gate_slots}", by="python", **at("04:30", "08:00")),
+    booking("after the concept closes", 400, gate_id="{gate_slots}", by="python", **at("16:30", "17:30")),
+    booking(
+        "approved into a taken slot",
+        400,
+        gate_id="{gate_slots}",
+        status="approved",
+        by="python",
+        **at("12:00", "13:00"),
+    ),
+    booking("approved too heavy", 400, gate_id="{gate_slots}", status="approved", by="python", gross_weight_t=41),
+    booking("approved without a time zone", 400, status="approved", before=no_zone_but_a_limit),
+    booking("approved in a busy hour", 400, status="approved", before=busy, by="python", **at("10:15", "11:00")),
+    booking("an unknown gate", 404, gate_id="{nowhere}"),
+    booking("an unknown gate, German", 404, gate_id="{nowhere}", headers=GERMAN),
+    booking("a gate of another project", 400, gate_id="{gate_foreign}"),
+    booking("an unknown transport", 404, transport_id="{nowhere}"),
+    booking("an unknown flow", 400, flow_code="F9", by="python"),
+    booking("an unknown place of the takt", 404, takt_location_id="{nowhere}", by="python"),
+    booking("a bill position of another project", 400, lines=[{"boq_position_id": "{position_foreign}"}]),
+    booking("an unknown bill position", 400, lines=[{"boq_position_id": "{nowhere}"}], by="python"),
+    booking("a line that says nothing", 422, lines=[{"quantity": "1"}], by="python"),
+    booking("a line of nothing", 422, lines=[{"description": "x", "quantity": "0"}], by="python"),
+    booking("ends before it starts", 422, by="python", **at("11:00", "10:00")),
+    booking("an unknown state", 422, status="lost", by="python"),
+    booking("a foreign project", 404, project="{foreign}", who="stranger"),
+    booking("by a viewer", 403, who="viewer"),
+    decision(
+        "approve",
+        "{asked}/approve/",
+        body={"reason": " passt "},
+        check=lambda body: (
+            body["metadata"]["last_decision"]["reason"] == "passt"
+            and list(body["metadata"]) == ["z", "last_decision", "a"]
+            and may(body, "approve") == "invalid_transition"
+        ),
+    ),
+    decision("approve without a reason", "{asked}/approve/"),
+    decision("approve twice", "{asked}/approve/", again=200),
+    decision("approve what is approved", "{holds}/approve/", leaves={}),
+    decision("approve what was rejected", "{over}/approve/"),
+    decision("approve what has arrived", "{there}/approve/", 400, by="python"),
+    decision("approve into a taken slot", "{clashes}/approve/", 400, by="python"),
+    decision("approve what is too heavy", "{heavy}/approve/", 400, by="python"),
+    decision("approve before the gate opens", "{early}/approve/", 400, by="python"),
+    decision("approve over midnight", "{night}/approve/", 400),
+    decision("approve in a busy hour", "{asked}/approve/", 400, before=busy, by="python"),
+    decision("approve, unknown", "{nowhere}/approve/", 404),
+    decision("approve, by an editor", "{asked}/approve/", 403, who="ann"),
+    decision("approve, a foreign project", "{asked}/approve/", 404, who="stranger"),
+    decision("reject", "{asked}/reject/", body={"reason": "zu spät"}, check=lambda body: may(body, "approve") is None),
+    decision("reject what holds a slot", "{holds}/reject/", check=lambda body: body["status"] == "rejected"),
+    decision(
+        "reject what is too heavy", "{heavy}/reject/", check=lambda body: may(body, "approve") == "gate_load_exceeded"
+    ),
+    decision(
+        "reject what comes early", "{early}/reject/", check=lambda body: may(body, "approve") == "outside_gate_hours"
+    ),
+    decision("reject what is rejected", "{over}/reject/", leaves={}),
+    decision("reject what has arrived", "{there}/reject/", 400, by="python"),
+    decision("reject, unknown, German", "{nowhere}/reject/", 404, headers=GERMAN),
+    decision("reject, by an editor", "{asked}/reject/", 403, who="ann"),
+    rebook(
+        "every field",
+        {**EVERY_FIELD, **at("13:30", "14:30"), "lines": ITEMS, "metadata": {"a": 3, "n": None}},
+        leaves=told(0, changed=1, lines=2) | {f"DELETE {BOOKED_LINES}": 1},
+        check=lambda body: list(body["metadata"].items()) == [("z", 1), ("last_decision", 0), ("a", 3), ("n", None)],
+    ),
+    rebook("nothing", {}, leaves={}),
+    rebook("lines that are null", {"lines": None}, leaves={}),
+    rebook("no lines", {"lines": []}, leaves={f"DELETE {BOOKED_LINES}": 1}, check=lambda body: body["lines"] == []),
+    rebook("nulls", {"gate_id": None, "contact_name": None, "gross_weight_t": None, "flow_code": None}),
+    rebook("approved", {"status": "approved"}, leaves=told(changed=1)),
+    rebook("approved as it was", {"status": "approved", "notes": "x"}, key="holds"),
+    rebook("an approved one, later", at("12:45", "13:45"), key="holds"),
+    rebook(
+        "arrived",
+        {"status": "arrived"},
+        key="holds",
+        check=lambda body: may(body, "reject") == "delivery_already_on_site",
+    ),
+    rebook("the clock of the site", {"window_end": "2026-03-02T13:00:00"}),
+    rebook("a window that ends before it starts", {"window_end": "2026-03-02T10:00:00Z"}, 400),
+    rebook("over midnight", {"window_end": "2026-03-03T10:00:00Z"}, 400),
+    rebook("no start", {"window_start": None}, 422, by="python"),
+    rebook("approved into a taken slot", {"status": "approved"}, 400, key="clashes", by="python"),
+    rebook("an approved one, too heavy now", {"gross_weight_t": "50"}, 400, key="holds", by="python"),
+    rebook("an unknown transport", {"transport_id": "{nowhere}"}, 404),
+    rebook("a gate of another project", {"gate_id": "{gate_foreign}"}, 400),
+    rebook("a bill position of another project", {"lines": [{"boq_position_id": "{position_foreign}"}]}, 400),
+    rebook("unknown, German", {"notes": "x"}, 404, key="nowhere", headers=GERMAN),
+    rebook("by a viewer", {"notes": "x"}, 403, who="viewer"),
+    rebook("a foreign project", {"notes": "x"}, 404, who="stranger"),
 ]
