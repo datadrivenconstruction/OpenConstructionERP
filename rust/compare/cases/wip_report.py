@@ -175,20 +175,14 @@ async def costs(world: World) -> None:
         )
 
 
-#: Nothing here can be asked before there are rows to name.
-EMPTY: list[Case] = []
+OF_OWN = "/api/v1/wip-report/projects/{own}/periods"
+EMPTY = [Case("no periods", OF_OWN, who="lead", check=lambda body: body["total"] == 0)]
 
 CASES = [
     Case("newest first", PERIODS, check=lambda body: body["total"] == 3 and body["items"][0]["period"] == "2026-03"),
     Case("one page", PERIODS + "?limit=1&offset=1", check=lambda body: len(body["items"]) == 1),
     Case("behind the end", PERIODS + "?offset=10", check=lambda body: body["items"] == [] and body["total"] == 3),
     Case("too large a page", PERIODS + "?limit=101", expect=422, by="python"),
-    Case(
-        "no periods",
-        "/api/v1/wip-report/projects/{own}/periods",
-        who="lead",
-        check=lambda body: body["total"] == 0,
-    ),
     Case(
         "live at the end of March",
         LIVE + "?as_of=2026-03-31",
@@ -236,6 +230,11 @@ async def seed(world: World) -> None:  # noqa: F811
     await world.fill(FORECAST, project_id=world.projects["mine"], estimated_cost=Decimal("100.5"), note="n")
     for period in ("2026-01", "2026-02"):
         await world.fill(PERIOD, project_id=world.projects["mine"], period=period)
+    # Only the latest month of a project can be reopened.
+    world.objects["period_shared"] = "2026-03"
+    for place in ("own", "company", "foreign", "archived"):
+        world.objects[f"period_{place}"] = "2026-12"
+        await world.fill(PERIOD, project_id=world.projects[place], period="2026-12")
 
 
 SET = API_PROJECTS + "{project_id}/forecast"
