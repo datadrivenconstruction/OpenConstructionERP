@@ -254,6 +254,11 @@ ISSUE = ROOT + "issues/{issue_id}"
 RESULT = ITEM + "/result/"
 NEW_ISSUE = SYSTEMS + "/{system_id}/issues/"
 
+# Python words these two refusals in the language of the reader.
+MISSING = {
+    "GET /api/v1/commissioning/checklists/{checklist_id}/items/": "python",
+    "GET /api/v1/commissioning/systems/{system_id}/issues/": "python",
+}
 RECORDS = {CHECKLIST: True, NEW_ITEM: True, ITEM: True, ISSUE: True, RESULT: True, NEW_ISSUE: True}
 BODY = {
     "PATCH " + CHECKLIST: {"title": "Renamed"},
