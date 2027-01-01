@@ -281,8 +281,7 @@ _WRITES: dict[str, tuple[str | None, Any]] = {
     "PUT " + STATE: (None, {"team_ids": []}),
     "POST " + ENTER: (None, {"members": [{"display_name": "Nina"}]}),
 }
-#: The project {shared} is ben's. Lead owns {own} and {archived}.
-_OWNERS = Reader(("ben", "lead"), by="rust")
+_OWNERS = Reader(("ben",), by="rust", owner=True)
 BASE: dict[str, str] = {}
 BODY: dict[str, Any] = {}
 READERS: dict[str, Reader] = {}
