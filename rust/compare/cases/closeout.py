@@ -81,10 +81,12 @@ async def seed(world: World) -> None:
         co_bare=await package(world, "mine", None),
         co_junk=await package(world, "own", ["not", "a", "mapping"]),
     )
+    for project in ("company", "foreign", "archived"):
+        await package(world, project, None)
     await checklist(world)
 
 
-async def slot(world: World, key: str, order: int, **values: Any) -> str:
+async def slot(world: World, key: str, order: int, of: str = "co_bare", **values: Any) -> str:
     row = {
         "title": key,
         "category": "other",
@@ -93,7 +95,7 @@ async def slot(world: World, key: str, order: int, **values: Any) -> str:
     }
     return await world.fill(
         "oe_closeout_slot",
-        package_id=world.objects["co_bare"],
+        package_id=world.objects[of],
         slot_key=key,
         ordinal=order,
         **row | {"metadata": json.dumps({"z": 1, "a": 2})} | values,
@@ -125,6 +127,14 @@ async def checklist(world: World) -> None:
         sl_empty=empty,
         sl_bound=bound,
         sl_signed=signed,
+        # In a project the manager may open, for the cases every route gets.
+        sl_shared=await slot(world, "shared", 0, of="co_stored"),
+    )
+    await world.fill(
+        "oe_closeout_binding",
+        slot_id=world.objects["sl_shared"],
+        external_url="https://example.test/manual",
+        is_verified=False,
     )
 
 
@@ -140,6 +150,8 @@ SLOTS = API + "packages/{co_bare}/slots"
 NEW_SLOT = {"slot_key": " fire ", "title": "Brandschutz", "metadata": {"z": 1, "a": 2}}
 EDITED = {"UPDATE oe_closeout_slot": 1, "UPDATE oe_closeout_package": 1}
 COUNTED = {"UPDATE oe_closeout_package": 1}
+#: A package that was issued is counted and then put back in progress.
+REOPENED = {"UPDATE oe_closeout_package": 2}
 
 
 def add(label: str, expect: int = 201, sent: Any = None, path: str = SLOTS, **how) -> Case:
@@ -178,7 +190,8 @@ WRITE_CASES = [
     add(
         "built package",
         before=built,
-        leaves={"INSERT oe_closeout_slot": 1, "UPDATE oe_closeout_package": 1},
+        borrowed=True,
+        leaves={"INSERT oe_closeout_slot": 1, **REOPENED},
     ),
     add(
         "generated",
@@ -224,7 +237,16 @@ WRITE_CASES = [
         body={"title": "bound", "metadata": {"a": 2}},
         leaves=COUNTED,
     ),
-    act("edit built", "PATCH", "{sl_signed}", body={"is_required": False}, before=built, leaves=EDITED, by="python"),
+    act(
+        "edit built",
+        "PATCH",
+        "{sl_signed}",
+        body={"is_required": False},
+        before=built,
+        borrowed=True,
+        leaves={"UPDATE oe_closeout_slot": 1, **REOPENED},
+        by="python",
+    ),
     act("edit viewer", "PATCH", "{sl_empty}", expect=403, body={}, who="viewer"),
     act("edit someone else", "PATCH", "{sl_empty}", expect=404, body={}, who="stranger"),
     act("edit unknown", "PATCH", UNKNOWN, expect=404, body={}),
@@ -259,7 +281,8 @@ WRITE_CASES = [
     bind("foreign document", {"document_id": "{co_elsewhere}"}, 404, by="python"),
     bind("unknown document", {"document_id": UNKNOWN}, 404, by="python"),
     bind("viewer", {"document_id": "{co_doc}"}, 403, who="viewer"),
-    bind("unknown slot", {"document_id": "{co_doc}"}, 404, record=UNKNOWN),
+    bind("unknown slot", {"document_id": "{co_doc}"}, 404, record=UNKNOWN, by="python"),
+    bind("unknown slot, a link", {"external_url": "https://example.test/x"}, 404, record=UNKNOWN),
     act(
         "unbind",
         "POST",
@@ -317,6 +340,10 @@ CASES = [
     *WRITE_CASES,
 ]
 
+BASE |= {
+    "DELETE " + API + "slots/{slot_id}": API + "slots/{sl_shared}",
+    "POST " + API + "slots/{slot_id}/verify": API + "slots/{sl_shared}/verify",
+}
 PACKAGE = API + "packages/{package_id}/download"
 BASE[PACKAGE] = PACKAGE.replace("{package_id}", "{co_stored}")
 
@@ -332,6 +359,10 @@ async def archived(world: World) -> None:
             file = resolve_data_dir() / key
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_bytes(b"PK\x05\x06" + bytes(18) + b"compare" * 20000)
+
+
+async def arrive(world: World) -> None:
+    await archived(world)
 
 
 def archive(label: str, record: str, expect: int = 200, **how) -> Case:
@@ -369,14 +400,16 @@ def put(label: str, sent: Any, expect: int = 200, record: str = "{co_stored}", *
 
 
 CASES += [
-    view("no slots", "{co_stored}"),
-    view("a checklist", "{co_bare}"),
-    view("built and issued", "{co_bare}", before=built),
+    view("a slot with a link", "{co_stored}", check=lambda body: len(body["slots"]) == 1),
+    # One slot shows a document, and Python says who may see it.
+    view("a checklist", "{co_bare}", by="python"),
+    view("built and issued", "{co_bare}", before=built, borrowed=True, by="python"),
     view("someone else", "{co_stored}", 404, who="stranger"),
     view("no sign-in", "{co_stored}", 401, who=None),
     view("unknown", UNKNOWN, 404, by="python"),
     view("no id", "nothing", 0, by="python"),
-    of_project("a checklist", "{mine}"),
+    of_project("a checklist", "{mine}", by="python"),
+    of_project("no slots", "{own}", who="lead", check=lambda body: body["slots"] == []),
     of_project("someone else", "{shared}", 404, who="stranger"),
     of_project("unknown", UNKNOWN, 404),
     put("one field", {"require_punch_photos": True, "share_expires_in_days": 30}, leaves=COUNTED),
