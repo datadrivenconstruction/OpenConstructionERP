@@ -151,3 +151,4 @@ FIELD_CLOCK_RULES: list[ValidationRule] = [
     FieldClockOverlappingShifts(),
     FieldClockMissingClockOut(),
 ]
+FIELD_CLOCK_RULE_CLASSES: tuple[type[ValidationRule], ...] = tuple(type(rule) for rule in FIELD_CLOCK_RULES)
