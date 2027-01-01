@@ -640,7 +640,7 @@ impl Input for Entries {
     }
 }
 
-/// `_limit_ref`, with its keys in the order Python holds them.
+/// `_limit_ref`. The matrix is answered from the stored rows, so the database orders its keys.
 fn limit_of(framework: &Framework, kind: &str) -> Option<Map<String, Value>> {
     let commitment = framework.decision(kind)?.commitment_type.as_deref().filter(|kind| !kind.is_empty())?;
     let mut out = Map::new();
@@ -706,10 +706,7 @@ async fn put_mandates(ctx: Ctx, _: Principal, sent: Entries, mut change: Change)
             .await?;
     }
     enforced(&ctx, change.db(), framework, today_utc()).await?;
-    let mut view = matrix(change.db(), project, &found, today(&ctx)?).await?;
-    for row in &mut view.rows {
-        row.limit_ref = limit_of(framework, &row.decision_type);
-    }
+    let view = matrix(change.db(), project, &found, today(&ctx)?).await?;
     let warnings = binding(&ctx, change.db(), "organisation").await?;
     let reply = Reply::json(&MatrixPut { view, warnings })?;
     let mut metadata = Map::new();
