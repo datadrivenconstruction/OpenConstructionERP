@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 TABLES = ["oe_cost_match_decision", "oe_cost_match_result", "oe_cost_match_run"]
 ROOT = "/api/v1/cost-match/"
@@ -227,6 +227,7 @@ async def seed(world: World) -> None:  # noqa: F811
 ONE_RUN = ROOT + "runs/{run_id}"
 BASE |= {"PATCH " + ONE_RUN: ROOT + "runs/" + MINE_RUN, "DELETE " + ONE_RUN: ROOT + "runs/" + MINE_RUN}
 BODY = {"PATCH " + ONE_RUN: {"name": "After"}}
+READERS = {f"{method} {ONE_RUN}": Reader(("ann",), refused=404, by="rust") for method in ("PATCH", "DELETE")}
 
 
 def on_run(name: str, method: str, expect: int, id: str = MINE_RUN, **how: Any) -> Case:
