@@ -24,7 +24,7 @@ fn done(change: Change, reply: Reply) -> Written {
     change.done(reply, History::Silent("Python keeps none"), Events::Silent("nor publishes an event"))
 }
 
-fn refusal(status: StatusCode, detail: impl Into<Value>) -> Stop {
+pub(crate) fn refusal(status: StatusCode, detail: impl Into<Value>) -> Stop {
     Refusal::new(status, detail).into()
 }
 
@@ -40,15 +40,15 @@ fn kept<T>(field: Field<T>) -> Result<Option<T>, Stop> {
 // ── Site fences ──────────────────────────────────────────────────────────────
 
 /// `float` with bounds, of a number both sides write alike.
-fn within(least: f64, most: f64) -> impl Fn(&Value) -> Option<f64> {
+pub(crate) fn within(least: f64, most: f64) -> impl Fn(&Value) -> Option<f64> {
     move |value| value.as_f64().filter(|number| plain(*number) && (least..=most).contains(number))
 }
 
-fn latitude(value: &Value) -> Option<f64> {
+pub(crate) fn latitude(value: &Value) -> Option<f64> {
     within(-90.0, 90.0)(value)
 }
 
-fn longitude(value: &Value) -> Option<f64> {
+pub(crate) fn longitude(value: &Value) -> Option<f64> {
     within(-180.0, 180.0)(value)
 }
 
@@ -491,21 +491,27 @@ pub(crate) async fn set_clock_consent(
     Ok(done(change, reply))
 }
 
+/// The start of the day that lies the retention window of the project `$1` behind today, in UTC.
+macro_rules! cutoff {
+    () => {
+        "(((now() AT TIME ZONE 'UTC')::date - GREATEST(1, LEAST(3650, COALESCE( \
+         (SELECT retention_days FROM oe_field_time_clock_settings WHERE project_id = $1), 90))))::timestamp \
+         AT TIME ZONE 'UTC')"
+    };
+}
+pub(crate) use cutoff;
+
+/// Erase the positions captured before that day.
+pub(crate) const PURGE: &str = concat!(
+    "UPDATE oe_field_time_clock_event SET latitude = NULL, longitude = NULL, accuracy_m = NULL, \
+     position_purged_at = clock_timestamp(), updated_at = clock_timestamp() \
+     WHERE project_id = $1 AND position_purged_at IS NULL AND occurred_at < ",
+    cutoff!()
+);
+
 pub(crate) async fn purge_clock_positions(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {
     let project = ctx.project()?;
-    // Everything captured before the day that lies the retention window behind today, in UTC.
-    let purged = sqlx::query(
-        "UPDATE oe_field_time_clock_event SET latitude = NULL, longitude = NULL, accuracy_m = NULL, \
-         position_purged_at = clock_timestamp(), updated_at = clock_timestamp() \
-         WHERE project_id = $1 AND position_purged_at IS NULL AND occurred_at < \
-         (((now() AT TIME ZONE 'UTC')::date - GREATEST(1, LEAST(3650, COALESCE( \
-         (SELECT retention_days FROM oe_field_time_clock_settings WHERE project_id = $1), 90))))::timestamp \
-         AT TIME ZONE 'UTC')",
-    )
-    .bind(project)
-    .execute(change.db())
-    .await?
-    .rows_affected();
+    let purged = sqlx::query(PURGE).bind(project).execute(change.db()).await?.rows_affected();
     let reply = Reply::json(&json!({ "purged": purged }))?;
     Ok(done(change, reply))
 }
