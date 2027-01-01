@@ -13,7 +13,7 @@ use oe_core::{
 use serde::Serialize;
 use serde_json::json;
 
-const STATUSES: [&str; 8] =
+pub const STATUSES: [&str; 8] =
     ["identified", "assessed", "mitigating", "monitoring", "mitigated", "open", "closed", "occurred"];
 const UNKNOWN_STATUS: &str = "Invalid status. Allowed: ['assessed', 'closed', 'identified', 'mitigated', \
      'mitigating', 'monitoring', 'occurred', 'open']";

@@ -7,11 +7,12 @@ from typing import Any
 
 from kit import Case, World
 
-TABLES = ["oe_risk_register", "oe_finance_budget"]
+TABLES = ["oe_risk_register", "oe_finance_budget", "oe_commitment_matrix"]
 LIST = "/api/v1/risk/"
 SUMMARY, MATRIX = LIST + "summary/", LIST + "matrix/"
 LAST = LIST + "projects/{}/simulate/last"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
+OLD = datetime(2020, 1, 2, 3, 4, 5, 678, tzinfo=UTC)
 ID = "7c2e0000-0000-4000-8004-00000000000{}"
 FULL, BLANK, FOREIGN, HALF, HUGE = (ID.format(i) for i in range(5))
 UNKNOWN = ID.format(9)
@@ -56,6 +57,11 @@ def add_late(row: str, **values: Any):  # noqa: ANN201
         await world.add(TABLES[0], **{**PLAIN, "id": row, "project_id": world.projects["own"], **values})
 
     return add
+
+
+#: The projects with a line of contingency, and the ids of the lines.
+APART = ("shared", "own", "foreign", "company", "archived")
+LINES = {name: UNKNOWN[:-2] + f"c{at}" for at, name in enumerate((*APART, "a", "b"))}
 
 
 async def seed(world: World) -> None:
@@ -138,11 +144,26 @@ async def seed(world: World) -> None:
     budget = {"project_id": world.projects["mine"], "original_budget": 0, "revised_budget": 5, "currency_code": "EUR"}
     budget |= {"committed": 0, "actual": 0, "forecast_final": 0}
     drawdowns = {f"contingency_drawdown:risk:{drawn[0]}": {"amount": "50.00"}, "note": 1}
-    await world.add(TABLES[1], **budget, wbs_id="a", category="Contingency", metadata=json.dumps(drawdowns))
+    await world.add(
+        TABLES[1], **budget, id=LINES["a"], wbs_id="a", category="Contingency", metadata=json.dumps(drawdowns)
+    )
     drawdowns = {f"contingency_drawdown:risk:{drawn[1]}": {"amount": "0"}}
-    await world.add(TABLES[1], **budget, wbs_id="b", category="contingency", metadata=json.dumps(drawdowns))
+    await world.add(
+        TABLES[1], **budget, id=LINES["b"], wbs_id="b", category="contingency", metadata=json.dumps(drawdowns)
+    )
     drawdowns = {f"contingency_drawdown:risk:{drawn[2]}": {"amount": "5"}}
     await world.add(TABLES[1], **budget, wbs_id="c", category="works", metadata=json.dumps(drawdowns))
+
+    # In every project a risk that has drawn on its one line of contingency, see arrive. Older than all others.
+    for name in APART:
+        values = {"impact_cost": "100.01", "impact_schedule_days": -11, "probability": "0.7777", "risk_score": "1.5"}
+        values |= {"title": "drawn", "created_at": OLD, "status": "occurred"}
+        world.objects[f"risk_id_{name}"] = await risk(900, name, **values)
+    for name in ("foreign", "company"):
+        values = {"impact_cost": "333.335", "title": "to confirm", "created_at": OLD + timedelta(minutes=1)}
+        world.objects[f"occurred_{name}"] = await risk(901, name, **values, status=" Occurred", risk_score="1.6")
+    world.objects |= {f"line_{name}": id for name, id in LINES.items()}
+    world.objects["occurred_mine"] = drawn[1]
 
     entry = {"lower": 0.0, "upper": 10.5, "count": 3}
     bar = {"risk_id": FULL, "code": "R-001", "contribution": 12.25}
@@ -167,6 +188,29 @@ async def seed(world: World) -> None:
     await risk(3, "archived", last_simulation=json.dumps(simulated))
     await risk(4, "archived", last_simulation=json.dumps({"iterations": 5}))
     await risk(5, "foreign", last_simulation=json.dumps({"iterations": 5, "risk_count": 0, "mode": "cost"}))
+
+
+async def arrive(world: World) -> None:
+    """Lines of a budget that the cases of finance must not see."""
+    for name in APART:
+        one = world.objects[f"risk_id_{name}"]
+        record = {"amount": "50.00", "currency": "EUR", "risk_id": one, "risk_code": "R-900", "risk_title": "drawn"}
+        record |= {"confirmed_by": world.people["ben"], "confirmed_at": OLD.isoformat(), "note": "first"}
+        await world.fill(
+            TABLES[1],
+            id=LINES[name],
+            project_id=world.projects[name],
+            revised_budget=1000,
+            wbs_id="z",
+            currency_code="EUR",
+            category="Contingency",
+            metadata=json.dumps({"kept": [1, "a"], f"contingency_drawdown:risk:{one}": record}),
+        )
+
+
+async def leave(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_finance_budget WHERE id = ANY($1)", [LINES[name] for name in APART])
+    await world.db.execute("DELETE FROM oe_commitment_matrix WHERE project_id = $1", world.projects["company"])
 
 
 def titles(*wanted: str):  # noqa: ANN201
@@ -216,7 +260,7 @@ CASES = [
         "scores of every kind",
         LIST + "?project_id={company}",
         who="lead",
-        check=lambda body: [item["risk_score"] for item in body["items"]] == [0.0, 1.05, 0.34, 5.0, 0.0],
+        check=lambda body: [item["risk_score"] for item in body["items"]] == [0.0, 1.05, 0.34, 5.0, 0.0, 1.5, 2.33],
     ),
     Case("German", SHARED + "&limit=5", headers={"Accept-Language": "de"}),
     *(
@@ -271,7 +315,18 @@ CASES = [
 
 
 REMOVE, MOVE = LIST + "batch/delete/", LIST + "batch/status/"
-BODY = {"POST " + REMOVE: {"ids": [FULL]}, "PATCH " + MOVE: {"ids": [FULL], "status": "closed"}}
+PROJECT = LIST + "projects/{}/"
+SWEEP, SIMULATE, CARD = PROJECT + "escalate", PROJECT + "simulate", PROJECT + "contingency"
+DRAW = CARD + "/drawdowns/{}"
+BODY = {
+    "POST " + REMOVE: {"ids": [FULL]},
+    "PATCH " + MOVE: {"ids": [FULL], "status": "closed"},
+    "PATCH " + LIST + "{risk_id}": {"title": "renamed"},
+    "POST " + SWEEP.format("{project_id}"): {"threshold": None},
+    "POST " + SIMULATE.format("{project_id}"): {"iterations": 1000},
+    "POST " + DRAW.format("{project_id}", "{risk_id}"): {"amount": "60.505", "note": " a note "},
+}
+BASE = {"POST " + SIMULATE.format("{project_id}"): SIMULATE.format("{mine}")}
 
 
 def left(changed: str, wanted: int, removed: int) -> Callable[[Any], bool]:
@@ -336,4 +391,277 @@ CASES += [
     remove("a risk removed from outside the project", FULL, 404, "stranger", by="python"),
     remove("a foreign risk removed", FOREIGN, 404, by="python"),
     remove("an unknown risk removed", UNKNOWN, 404, by="python"),
+]
+
+
+def told(events: int, **rows: int) -> dict[str, int]:
+    """The rows of a change that publishes so many events without a subscriber of their own."""
+    changed = {f"UPDATE {table}": count for table, count in rows.items()}
+    return changed | {f"{kind} oe_integrations_delivery": events for kind in ("INSERT", "UPDATE") if events}
+
+
+def edit(name: str, body: Any, id: str = FULL, expect: int = 200, **how: Any) -> Case:
+    if expect >= 400:
+        how.setdefault("leaves", {})
+    elif "leaves" not in how:
+        how["leaves"] = told(1, oe_risk_register=1)
+    return Case(f"risk {name}", LIST + id, method="PATCH", body=body, expect=expect, **how)
+
+
+ALL = {
+    "metadata": {"b": 1, "new": {"y": 1, "x": None}},
+    "escalation_threshold": None,
+    "currency": " USD ",
+    "response_cost": "12.50",
+    "owner_name": "  Bo ",
+    "contingency_plan": "",
+    "mitigation_strategy": "walls",
+    "status": "monitoring",
+    "impact_severity": "major",
+    "impact_schedule_days": 36500,
+    "impact_cost": 1000.25,
+    "probability": 0.85,
+    "category": "safety",
+    "description": "Gr\u00fcn",
+    "title": " new ",
+}
+CASES += [
+    edit("renamed", {"title": " renamed "}, check=lambda body: body["title"] == "renamed"),
+    edit(
+        "with every field", ALL, check=lambda body: (body["risk_tier"], body["impact_cost"]) == ("critical", "1000.25")
+    ),
+    edit("with nothing", {}, leaves={}, check=full),
+    edit("with an unknown field", {"code": "X"}, leaves={}, check=full),
+    edit(
+        "no longer severe", {"probability": 0.2}, leaves=told(1, oe_risk_register=2), check=lambda b: not b["escalated"]
+    ),
+    edit("still severe", {"probability": 1}, check=lambda body: body["probability_score"] == 5 and body["escalated"]),
+    edit("without an owner", {"owner_user_id": None}, check=lambda body: body["owner_user_id"] is None),
+    edit("with the owner it has", {"owner_user_id": "{ann}"}),
+    # leaves=None: the rows of the notice
+    edit("with a new owner", {"owner_user_id": "{ben}"}, leaves=None),
+    edit("with an owner nobody knows", {"owner_user_id": UNKNOWN}, expect=0, by="python"),
+    edit(
+        "that got severe",
+        {"probability": 0.9, "impact_severity": "critical"},
+        BLANK,
+        leaves=told(2, oe_risk_register=2),
+        check=lambda body: body["escalation_trigger"] == "severity" and body["risk_score"] == 4.5,
+    ),
+    edit(
+        "with a review that is overdue",
+        {"metadata": {"next_review_date": "2020-01-02"}},
+        BLANK,
+        leaves=told(2, oe_risk_register=2),
+        check=lambda body: body["escalation_trigger"] == "review_lapsed",
+    ),
+    edit(
+        "with an overdue moment",
+        {"metadata": {"next_review_at": None, "review_due_date": "2020-01-02T03:04:05+02:00"}},
+        BLANK,
+        leaves=told(2, oe_risk_register=2),
+    ),
+    edit("with a review to come", {"metadata": {"next_review_at": "2999-01-02T03:04:05Z"}}, BLANK),
+    edit("with a review at no time", {"metadata": {"next_review_at": "soon"}}, BLANK, by="python"),
+    edit("with its own threshold", {"escalation_threshold": 1}, BLANK, check=lambda body: not body["escalated"]),
+    edit("mitigated without words", {"status": "mitigating"}, BLANK, 422),
+    edit("mitigated without words, German", {"status": "mitigated"}, BLANK, 422, headers={"Accept-Language": "de"}),
+    edit("mitigated with words", {"status": "mitigated", "mitigation_strategy": "a"}, BLANK),
+    edit("without its mitigation", {"mitigation_strategy": " "}, expect=422),
+    edit(
+        "assessed without an owner",
+        {"status": "assessed", "impact_severity": "high"},
+        BLANK,
+        check=lambda body: [found["rule_id"] for found in body["validation_warnings"]] == ["risk.owner_named"],
+    ),
+    edit(
+        "dearer than the loss",
+        {"impact_cost": "10", "response_cost": "10.01"},
+        check=lambda b: b["validation_warnings"],
+    ),
+    edit("dearer, German", {"impact_cost": 10, "response_cost": 10.5}, headers={"Accept-Language": "de"}),
+    edit("closed unexamined", {"status": "closed", "impact_severity": "major"}, BLANK),
+    edit("without a title", {"title": " "}, expect=422, by="python"),
+    edit("without a title at all", {"title": None}, expect=0, by="python"),
+    edit("of no such severity", {"impact_severity": "huge"}, expect=422, by="python"),
+    edit("more than certain", {"probability": 1.01}, expect=422, by="python"),
+    edit("with a gain", {"impact_cost": -1}, expect=422, by="python"),
+    edit("of an absurd size", {"impact_cost": "1000000000000000"}, expect=422, by="python"),
+    edit("with a threshold of none", {"escalation_threshold": 0}, expect=422, by="python"),
+    edit("changed by a reader", {"title": "a"}, expect=403, who="viewer"),
+    edit("changed from outside the project", {"title": "a"}, expect=404, who="stranger"),
+    edit("of a foreign project changed", {"title": "a"}, FOREIGN, 404),
+    edit("of a foreign project changed by an administrator", {"title": "a"}, FOREIGN, who="admin"),
+    edit("unknown changed", {"title": "a"}, UNKNOWN, 404),
+    edit("changed twice", {"probability": 0.9, "impact_severity": "critical"}, BLANK, leaves=None, again=200),
+    edit("changed four times at once", {"title": "b"}, leaves=None, together=4, expect=0),
+]
+
+
+async def sweepable(world: World) -> None:
+    for at, values in enumerate(
+        (
+            {"probability_score": 4, "impact_score_cost": 4},
+            {"probability_score": 3, "impact_score_cost": 5},
+            {"probability_score": 1, "impact_score_cost": 2, "escalation_threshold": 2},
+            {"metadata": json.dumps({"next_review_at": "2020-01-02T03:04:05"}), "owner_user_id": world.people["ben"]},
+            {"probability_score": 5, "impact_score_cost": 5, "escalated": True},
+            {
+                "probability_score": 5,
+                "impact_score_cost": 5,
+                "mitigation_actions": json.dumps([{"description": "kept", "auto_escalation": True}]),
+            },
+        )
+    ):
+        row = {**PLAIN, "project_id": world.projects["foreign"], "code": f"E-{at}", "title": f"swept {at}"}
+        await world.add(TABLES[0], **{**row, "created_at": OLD - timedelta(minutes=at + 1), **values})
+
+
+def sweep(name: str, body: Any, project: str = "foreign", expect: int = 200, who: str = "admin", **how: Any) -> Case:
+    how.setdefault("leaves", {})
+    path = SWEEP.format(f"{{{project}}}")
+    return Case(f"sweep {name}", path, method="POST", body=body, expect=expect, who=who, **how)
+
+
+def swept(escalated: int, **triggers: int) -> Callable[[Any], bool]:
+    return lambda body: (body["escalated"], body["triggers"]) == (escalated, triggers)
+
+
+CASES += [
+    sweep("that finds nothing", {}, "shared", who="manager", check=swept(0)),
+    sweep(
+        "of severe risks",
+        {},
+        before=sweepable,
+        unordered=True,
+        leaves=told(4, oe_risk_register=4),
+        check=swept(4, severity=3, review_lapsed=1),
+    ),
+    sweep(
+        "with a lower threshold",
+        {"threshold": 15},
+        unordered=True,
+        leaves=told(5, oe_risk_register=5),
+        check=swept(5, severity=4, review_lapsed=1),
+    ),
+    sweep("twice", {}, unordered=True, leaves=None, again=200),
+    sweep("with a threshold beyond the scale", {"threshold": 26}, expect=422, by="python"),
+    sweep("without the right", {}, "shared", 403, "ann"),
+    sweep("from outside the project", {}, "foreign", 404, "stranger"),
+]
+
+
+def simulate(name: str, body: Any, project: str = "mine", expect: int = 200, **how: Any) -> Case:
+    if expect >= 400:
+        how.setdefault("leaves", {})
+    path = SIMULATE.format(f"{{{project}}}")
+    return Case(f"simulation {name}", path, method="POST", body=body, expect=expect, **how)
+
+
+async def spread(world: World) -> None:
+    """One risk with a range. Every other one of the project is closed, so it is the only one that is drawn."""
+    await world.db.execute(
+        "UPDATE oe_risk_register SET status = 'closed' WHERE project_id = $1", world.projects["mine"]
+    )
+    row = {**PLAIN, "project_id": world.projects["mine"], "title": "spread", "created_at": OLD, "probability_score": 5}
+    row |= {"cost_p10": 100, "cost_p50": 200, "cost_p90": 400, "schedule_p10": 9, "schedule_p90": 2}
+    await world.add(TABLES[0], **{**row, "impact_cost": "1", "impact_schedule_days": 5})
+
+
+NUMBER = r"\b\d+(?:\.\d+)?\b"
+CASES += [
+    simulate(
+        "of several currencies", {"iterations": 1000}, check=lambda b: b["mixed_currency"] and b["p50_cost"] is None
+    ),
+    simulate(
+        "of the costs of several currencies", {"iterations": 1000, "mode": "cost"}, check=lambda b: not b["tornado"]
+    ),
+    simulate("of the days", {"iterations": 1234, "mode": "schedule", "confidence": 99}),
+    simulate(
+        "of one currency",
+        {"iterations": 1000, "confidence": 50, "range_low_pct": 0, "range_high_pct": 0.0},
+        "foreign",
+        who="admin",
+        check=lambda body: body["p50_cost"] == body["target_cost"] and len(body["histogram_bins"]) == 1,
+    ),
+    simulate("of costs alone", {"mode": "cost", "iterations": 1000}, "company", who="lead"),
+    simulate("with a range of nothing", {"iterations": 1000, "range_low_pct": 91}, expect=422, by="python"),
+    simulate("of few runs", {"iterations": 999}, expect=422, by="python"),
+    simulate("of no such kind", {"mode": "money"}, expect=422, by="python"),
+    simulate("by a reader", {}, "shared", 403, who="viewer"),
+    simulate("from outside the project", {"iterations": 1000}, "foreign", 404, who="stranger"),
+    simulate("of an unknown project", {"iterations": 1000}, "unknown", 404),
+]
+
+
+def draw(name: str, body: Any, project: str = "foreign", risk: str = "", expect: int = 200, **how: Any) -> Case:
+    """A drawdown is confirmed, or taken back where there is no body."""
+    how = {"who": "admin", "method": "DELETE" if body is None else "POST"} | how
+    how.setdefault("leaves", {} if expect >= 400 else told(1, oe_finance_budget=1))
+    path = DRAW.format(f"{{{project}}}", risk or f"{{occurred_{project}}}")
+    return Case(f"drawdown {name}", path, body=body, expect=expect, **how)
+
+
+def card(name: str, project: str, **how: Any) -> Case:
+    return Case(f"contingency {name}", CARD.format(f"{{{project}}}"), **how)
+
+
+async def rates(world: World) -> None:
+    await world.db.execute(
+        "UPDATE oe_projects_project SET currency = 'EUR', fx_rates = "
+        """'[{"code": "jpy", "rate": "0.0061"}, {"code": "KWD", "rate": 3.05}, {"code": "CHF", "rate": 0}]' """
+        "WHERE id = $1",
+        world.projects["mine"],
+    )
+
+
+async def matrix_on(world: World) -> None:
+    await world.fill("oe_commitment_matrix", project_id=world.projects["company"], enforcement="block")
+
+
+DRAWN, AMOUNT = "{risk_id_foreign}", {"amount": "60.505", "note": " a note "}
+CASES += [
+    draw("confirmed", AMOUNT, "shared", "{risk_id_shared}", who="manager", check=lambda b: b["drawn"] == "60.51"),
+    draw("of a second risk", AMOUNT, check=lambda body: body["drawn"] == "110.51" and body["pending"] == []),
+    draw("of the same amount again", {"amount": 50, "note": "first"}, risk=DRAWN, leaves={}),
+    draw("of another amount", {"amount": 50.5}, risk=DRAWN, check=lambda body: body["drawn"] == "50.50"),
+    draw("of more than there is", {"amount": "99999"}, check=lambda body: body["state"] == "overdrawn"),
+    draw("from a chosen line", {"amount": 1, "budget_id": "{line_foreign}"}),
+    draw("from a line of another project", {"amount": 1, "budget_id": "{line_own}"}, expect=404),
+    draw("from one of several lines", {"amount": 1}, "mine", expect=422),
+    draw("from the second line", {"amount": "1.005", "budget_id": "{line_b}"}, "mine"),
+    draw("for an open risk", {"amount": 1}, risk=FOREIGN, expect=409),
+    draw("for an open risk, German", {"amount": 1}, risk=FOREIGN, expect=409, headers={"Accept-Language": "de"}),
+    draw("for a risk of another project", {"amount": 1}, risk=FULL, expect=404),
+    draw("for an unknown risk", {"amount": 1}, risk=UNKNOWN, expect=404),
+    draw("of nothing", {"amount": 0}, expect=422, by="python"),
+    draw("without the right", {"amount": 1}, "shared", FULL, 403, who="ann"),
+    draw("from outside the project", {"amount": 1}, expect=404, who="stranger"),
+    draw("confirmed twice", {"amount": 3}, leaves=told(1, oe_finance_budget=1), again=200),
+    draw("taken back", None, risk=DRAWN, check=lambda body: body["drawn"] == "0.00" and len(body["pending"]) == 2),
+    draw("taken back twice", None, risk=DRAWN, again=404),
+    draw("taken back that was never made", None, expect=404),
+    draw("taken back without the right", None, "shared", "{risk_id_shared}", 403, who="ann"),
+    draw("taken back from outside the project", None, risk=DRAWN, expect=404, who="stranger"),
+    card("of one currency", "foreign", who="admin", check=lambda body: body["percentile_method"] == "exact"),
+    card("of a few risks", "company", who="lead", check=lambda body: body["state"] == "covered"),
+    card("of many risks", "shared"),
+    card("of several currencies", "mine", check=lambda body: body["currency"] == ""),
+    card("from outside the project", "foreign", who="stranger", expect=404),
+    # From here on the rows of the seed are changed.
+    draw("that the release matrix has a say on", {"amount": 1}, "company", before=matrix_on, expect=409, by="python"),
+    card(
+        "with rates",
+        "mine",
+        before=rates,
+        check=lambda body: body["currency"] == "EUR" and not body["missing_fx_rates"],
+    ),
+    draw("in a project with rates", {"amount": "1.005", "budget_id": "{line_a}"}, "mine"),
+    simulate(
+        "with a range",
+        {"iterations": 1000},
+        before=spread,
+        random=NUMBER,
+        check=lambda body: 100 <= float(body["p50_cost"]) < float(body["p95_cost"]) <= 400,
+    ),
 ]
