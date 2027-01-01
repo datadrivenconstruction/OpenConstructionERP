@@ -99,7 +99,7 @@ NEW = {
     "expires_at": "2099-05-06",
 }  # fmt: skip
 ONE_DOC = ROOT + "/{doc_id}/"
-BODY = {"POST " + ROOT + "/": NEW, "PATCH " + ONE_DOC: {"name": "Changed"}}
+BODY = {"POST " + ROOT + "/": NEW | {"project_id": "{project_id}"}, "PATCH " + ONE_DOC: {"name": "Changed"}}
 ADDED = {f"INSERT {TABLES[0]}": 1}
 EDITED = {f"UPDATE {TABLES[0]}": 1}
 EVERY = {
