@@ -1,5 +1,7 @@
-//! Settlement and movement monitoring: adding a project's own threshold profile. Its change is kept
-//! in the audit log, and Python publishes no event.
+//! Settlement and movement monitoring: adding a project's own threshold profile, adding and removing
+//! points. The changes are kept in the audit log, and Python publishes no event.
+
+mod points;
 
 use http::Method;
 use oe_core::{
@@ -12,14 +14,26 @@ use serde_json::{Map, Value};
 #[must_use]
 pub fn module() -> Module {
     let write = Access::Project { permission: Some("survey.write"), rule: Rule::Shared };
-    Module::new("monitoring").write_body(
-        "create_profile",
-        Method::POST,
-        "/api/v1/monitoring/projects/{project_id}/profiles",
-        write,
-        State::On,
-        create_profile,
-    )
+    let by_id =
+        Access::NoProject { permission: Some("survey.write"), reason: "the handler checks the project of the point" };
+    Module::new("monitoring")
+        .write_body(
+            "create_profile",
+            Method::POST,
+            "/api/v1/monitoring/projects/{project_id}/profiles",
+            write,
+            State::On,
+            create_profile,
+        )
+        .write_body(
+            "create_point",
+            Method::POST,
+            "/api/v1/monitoring/projects/{project_id}/points",
+            write,
+            State::On,
+            points::create,
+        )
+        .write("delete_point", Method::DELETE, "/api/v1/monitoring/points/{point_id}", by_id, State::On, points::delete)
 }
 
 /// The limits of a profile, in the order of the schema.
