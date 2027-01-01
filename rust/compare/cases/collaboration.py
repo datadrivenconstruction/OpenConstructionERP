@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 TABLES = ["oe_collaboration_comment"]
 ROOT = "/api/v1/collaboration/comments/"
@@ -24,6 +24,7 @@ def drop(name: str, at: int, expect: int = 204, **how: Any) -> Case:
 
 ONE = {"UPDATE oe_collaboration_comment": 1}
 BASE = {"DELETE " + ROOT + "{comment_id}": ROOT + ID.format(1)}
+READERS = dict.fromkeys(BASE, Reader(("ann",), refused=403, admin=False, by="rust"))
 EMPTY: list[Case] = []
 CASES = [
     drop("delete a comment", 1, leaves=ONE, again=204),
