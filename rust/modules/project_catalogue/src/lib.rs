@@ -3,6 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment,
     num::{Num, Plain},
@@ -14,6 +15,7 @@ use serde::Serialize;
 
 const READ: &str = "project_catalogue.read";
 
+mod checks;
 mod write;
 
 #[must_use]
@@ -31,6 +33,14 @@ pub fn module() -> Module {
             search_sources,
         )
         .reading(|ctx| SourceQuery::read(ctx).map(drop))
+        .write(
+            "validate_catalogue",
+            Method::POST,
+            "/api/v1/project-catalogue/projects/{project_id}/validate",
+            of_project,
+            State::On,
+            checks::validate,
+        )
         .get(
             "position_candidates",
             "/api/v1/project-catalogue/items/{item_id}/positions",

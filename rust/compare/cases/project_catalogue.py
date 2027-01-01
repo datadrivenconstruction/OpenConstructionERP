@@ -252,3 +252,57 @@ CASES += [
     ),
 ]
 MOMENTS = {OWN_ITEMS: ("created_at", "updated_at"), ONE_ITEM.format(FOREIGN): ("updated_at",)}
+
+CHECKS = ROOT + "projects/{}/validate"
+_rated = seed
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    """Also, in the project mine, a rate for every rule to find."""
+    await _rated(world)
+    plain = {"description": "x", "unit": "m2", "currency": "EUR", "source_type": "manual"}
+    source = {"source_type": "catalog_resource", "source_id": STEEL, "source_label": "", "source_code": "Q"}
+    for at, (code, rate, more) in enumerate(
+        (
+            ("A-1", "-4.5", {}),
+            ("A-2", "2000000000000", {"unit": " "}),
+            ("A-3", "10", {"currency": ""}),
+            ("A-3", "10", {"currency": "chf"}),
+            ("a-3 ", "0", {"currency": ""}),
+            (" ", "3", {"unit": ""}),
+            ("A-4", "50", {**source, "source_rate": Decimal("12.5"), "source_currency": "EUR"}),
+            ("A-5", "4.00", {**source, "source_id": SAND, "source_rate": Decimal("8.10"), "source_currency": "EUR"}),
+        )
+    ):
+        row = {"id": ID.format(20 + at), "project_id": world.projects["mine"], "code": code, "rate": Decimal(rate)}
+        await world.add("oe_project_catalogue_item", **{**plain, **row, **more})
+
+
+def judged(status: str, *rules: str) -> Any:
+    def check(body: dict) -> bool:
+        return body["status"] == status and {one["rule_id"].split(".")[1] for one in body["findings"]} >= set(rules)
+
+    return check
+
+
+def _judge(name: str, project: str, **how: Any) -> Case:
+    return Case(name, CHECKS.format(project), method="POST", leaves={}, **how)
+
+
+EVERY_RULE = (
+    "rate_in_range",
+    "unit_present",
+    "currency_stated",
+    "duplicate_code",
+    "override_plausible",
+    "source_current",
+)
+CASES += [
+    _judge("rules", "{shared}", check=judged("errors", "unit_present", "source_current")),
+    _judge("rules, all of them", "{mine}", check=judged("errors", *EVERY_RULE)),
+    _judge("rules, all of them, German", "{mine}", headers={"Accept-Language": "de"}),
+    _judge("rules that only tell", "{own}", who="lead", check=judged("info", "source_current")),
+    _judge("rules, a viewer", "{shared}", who="viewer"),
+    _judge("rules of a foreign project", "{foreign}", who="stranger", expect=404),
+    _judge("rules, a role that is none", "{shared}", who="nobody", expect=403),
+]
