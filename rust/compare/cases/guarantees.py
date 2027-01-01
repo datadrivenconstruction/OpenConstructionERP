@@ -28,15 +28,20 @@ TODAY = datetime.now(UTC).date()
 
 PLACES: dict[str, str] = {}
 BEFORE: dict[str, str | None] = {}
+#: A document of each project that is not linked yet. Only there while these cases run.
+LOOSE_PAPERS: dict[str, str] = {}
 
 
 async def arrive(world: World) -> None:
     """Other modules have records under the same names, so these are named while these cases run."""
     BEFORE.update({name: world.objects.get(name) for name in PLACES})
     world.objects.update(PLACES)
+    for project, ident in LOOSE_PAPERS.items():
+        await world.fill("oe_documents_document", id=ident, project_id=world.projects[project], name="Bürgschaft.pdf")
 
 
 async def leave(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_documents_document WHERE id = ANY($1)", list(LOOSE_PAPERS.values()))
     for name, before in BEFORE.items():
         world.objects.pop(name, None)
         if before:
@@ -242,6 +247,7 @@ async def seed(world: World) -> None:
         live = 1100 + 10 * i
         await bond(live, project, "advance_payment", "issued", "1000", 300, advance_amount=money("1000"))
         PLACES[f"live_id_{project}"] = ID.format(live)
+        PLACES[f"paper_id_{project}"] = LOOSE_PAPERS[project] = ID.format(1200 + 10 * i)
 
 
 def of(project: str, tail: str) -> str:
@@ -311,7 +317,8 @@ RECORDS = {
     f"POST {LIFE}{tail}": f"{API}projects/{{project_id}}/guarantees/{{live_id}}/{tail}"
     for tail in ("transition", "advance-recovery")
 }
-BODY = {f"POST {LIFE}transition": {"status": "released"}, f"POST {LIFE}advance-recovery": {"recovered_amount": "1"}}
+BODY = {f"POST {LIFE}documents": {"document_id": "{paper_id}"}}
+BODY |= {f"POST {LIFE}transition": {"status": "released"}, f"POST {LIFE}advance-recovery": {"recovered_amount": "1"}}
 EMPTY = [Case("no credit lines", API + "facilities", check=lambda body: body["total"] == 0)]
 LARGE = [API + "projects/{guarantees_case}/guarantees"]
 
@@ -375,6 +382,34 @@ CASES += [
     delete("a document that is not linked, German,", PAPER + LINE, 404, headers=GERMAN),
     delete("a document of an unknown guarantee", BONDS + UNKNOWN + "/documents/" + UNKNOWN, 404),
     delete("a document, by a viewer,", PAPER + "{document_id_shared}", 403, who="viewer"),
+]
+
+PAPERS = ISSUED + "/documents"
+LOOSE = {"document_id": "{paper_id_shared}"}
+KEPT = {"INSERT oe_guarantees_document": 1, "INSERT oe_guarantees_event": 1}
+
+
+def link(name: str, sent: dict[str, Any], expect: int = 201, path: str = PAPERS, **how: Any) -> Case:
+    how = {"leaves": KEPT if expect == 201 else {}, **how}
+    return Case(f"a document is linked, {name}", path, method="POST", body=sent, expect=expect, **how)
+
+
+CASES += [
+    link("under its own name", LOOSE, check=lambda body: body["title"] == "Bürgschaft.pdf"),
+    link(
+        "with a kind and a title",
+        {**LOOSE, "kind": "release", "title": " Rückgabe "},
+        check=lambda body: (body["kind"], body["title"]) == ("release", " Rückgabe "),
+    ),
+    link("twice", LOOSE, again=409),
+    link("of another project", {"document_id": "{paper_id_own}"}, 404),
+    link("that is none", {"document_id": UNKNOWN}, 404),
+    link("to no guarantee", LOOSE, 404, BONDS + UNKNOWN + "/documents"),
+    link("of no known kind", {**LOOSE, "kind": "draft"}, 422, by="python"),
+    link("without an id", {}, 422, by="python"),
+    link("with a long title", {**LOOSE, "title": "x" * 256}, 422, by="python"),
+    link("by a viewer", LOOSE, 403, who="viewer"),
+    link("by a stranger", LOOSE, 404, who="stranger"),
 ]
 
 # The register and its life.

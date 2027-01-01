@@ -13,7 +13,7 @@ fn done(change: Change) -> Written {
     change.done(Reply::nothing(), history, Events::Silent("and publishes no event for a removal"))
 }
 
-fn missing(text: &'static str) -> Stop {
+pub(crate) fn missing(text: &'static str) -> Stop {
     Refusal::new(StatusCode::NOT_FOUND, text).into()
 }
 
@@ -37,7 +37,7 @@ pub(crate) async fn delete_facility(ctx: Ctx, _: Principal, mut change: Change) 
 }
 
 /// The guarantee in the path, locked until the change is done: its status and its contract security.
-async fn locked(ctx: &Ctx, change: &mut Change) -> Result<(String, Option<Id>), Stop> {
+pub(crate) async fn locked(ctx: &Ctx, change: &mut Change) -> Result<(String, Option<Id>), Stop> {
     sqlx::query_as(
         "SELECT status, contract_security_id FROM oe_guarantees_guarantee WHERE id = $1 AND project_id = $2 \
          FOR UPDATE",
