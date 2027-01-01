@@ -153,3 +153,63 @@ def test_the_owner_of_the_project_in_the_path_is_a_reader() -> None:
     cases = [kit.Case("x", f"/p/{{{project}}}/entity", who=who) for who, project in asked]
     assert [case.expect for case in kit.for_readers(cases, reader)] == [200, 403, 403, 200, 200]
     assert not kit.Reader(()).allows("lead", "/p/{own}")
+
+
+def test_a_countdown_may_be_a_second_apart() -> None:
+    case = kit.Case("x", "/x")
+
+    def found(python: str, rust: str) -> list[tuple[str, str]]:
+        answers = (httpx.Response(200, content=text, headers={"content-length": "9"}) for text in (python, rust))
+        return compare.differences(case, *answers, countdown="left")
+
+    assert found('[{"left":9},{"left":5}]', '[{"left":8},{"left":5}]') == []
+    assert found('[{"left":9},{"left":5}]', '[{"left":8},{"left":3}]')
+    assert found('[{"left":9}]', '[{"left":9},{"left":9}]')
+    assert found('{"right":9}', '{"right":8}')
+
+
+def test_the_moment_of_an_object_inside_the_answer() -> None:
+    now = datetime.now(UTC).replace(microsecond=5).isoformat()
+    old = "2026-01-01T00:00:00+00:00"
+    body = '{"layers":[{"created_at":"%s"}],"anchor":{"meta":{"a":1},"created_at":"%s","updated_at":"%s"}}'
+    plain = compare.without_moment((body % (now, now, now)).encode(), "anchor.created_at", "updated_at").decode()
+    assert plain.count(now) == 1
+    assert plain.startswith('{"layers":[{"created_at":"' + now)
+    aged = (body % (old, old, old)).encode()
+    assert compare.without_moment(aged, "anchor.created_at", "updated_at") == aged
+
+
+def test_a_drawn_value_may_change_the_length_of_a_body_and_nothing_else() -> None:
+    def found(python: str, rust: str, random: str, length: int | None = None) -> list[tuple[str, str]]:
+        case = kit.Case("x", "/x", random=random)
+        sent = [httpx.Response(200, content=text) for text in (python, rust)]
+        if length:
+            sent[1].headers["content-length"] = str(length)
+        plain = [compare.blurred(str, random or "nothing")] * 2
+        return compare.differences(case, *sent, without_new=plain)
+
+    drawn = r'(?<="ms":)[0-9.]+'
+    assert found('{"ms":0.2,"a":1}', '{"ms":0.17,"a":1}', drawn) == []
+    assert found('{"ms":0.2,"a":1}', '{"ms":0.17,"a":2}', drawn)
+    assert found('{"ms":0.2,"a":1}', '{"ms":0.17,"a":1}', "")
+    assert found('{"ms":0.2,"a":1}', '{"ms":0.17,"a":1}', drawn, length=3)
+
+
+def test_only_the_columns_of_a_job_are_not_the_requests() -> None:
+    watch = writes.Watch(None)
+    table, columns = "oe_finance_invoice_mailbox", ["id", "enabled", "last_polled_at", "last_error", "updated_at"]
+    watch.tables[table] = writes.Table(columns, columns, {"id": "uuid"})
+    old = row("m", "t", "1", None, "1")
+    assert watch.is_background(writes.Change(table, "UPDATE", old, row("m", "t", "2", "down", "2")))
+    assert not watch.is_background(writes.Change(table, "UPDATE", old, row("m", "f", "2", None, "2")))
+    assert not watch.is_background(writes.Change(table, "DELETE", old, None))
+
+
+def test_a_drawn_key_is_named_only_in_the_columns_made_by_the_server() -> None:
+    watch = writes.Watch(None)
+    key, known = "ab" * 16, "cd" * 16
+    watch.tables["oe_photos_site_walk"] = writes.Table(["id", "route_key"], [], {"id": "uuid"})
+    new = [writes.Change("oe_photos_site_walk", "INSERT", None, row(str(i), k)) for i, k in ((8, key), (9, known))]
+    plain = watch.without_new(new, datetime.now(UTC), frozenset({known}))
+    assert key not in plain(key)
+    assert plain(known) == known

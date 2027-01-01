@@ -217,7 +217,7 @@ class Case:
     alone: tuple[int, ...] = ()
     #: A pattern of what each server draws at random, such as a part of a stored file name.
     random: str = ""
-    #: How far from now a write sets a time in whole seconds of its own.
+    #: How far from now a write sets a time of its own. `SET_LATER` in the case file says it for a whole route.
     later: timedelta | None = None
 
 

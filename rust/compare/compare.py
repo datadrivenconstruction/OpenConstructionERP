@@ -56,6 +56,7 @@ from kit import (  # noqa: E402
     PEOPLE,
     SUCCESS,
     Case,
+    Reader,
     World,
     allowed,
     for_readers,
@@ -188,7 +189,15 @@ def without_moment(body: bytes, field: str, *others: str) -> bytes:
     """The body with "(now)" for the moment it was written, if that is well formed and was just now.
 
     The other fields become their distance to it, if they were counted from it in whole seconds.
+    "anchor.created_at" is the field of the object `anchor`, and every field named with it is looked for there.
     """
+    if "." in field:
+        place, field = field.split(".")
+        inside = re.search(rf'"{place}":(\{{(?:[^{{}}]|\{{[^{{}}]*\}})*\}})'.encode(), body)
+        if inside is None:
+            return body
+        start, end = inside.span(1)
+        return body[:start] + without_moment(inside[1], field, *others) + body[end:]
     pattern = f'"{field}":"({MOMENT})"'.encode()
     found = re.findall(pattern, body)
     if len(found) != 1 or abs(datetime.now(UTC) - datetime.fromisoformat(found[0].decode())) > timedelta(minutes=1):
@@ -208,16 +217,31 @@ def without_moment(body: bytes, field: str, *others: str) -> bytes:
     return body
 
 
+def same_countdown(python: bytes, rust: bytes, field: str) -> bytes:
+    """The body of Rust with the whole seconds Python counted in this field, where they are one apart at most."""
+    pattern = re.compile(rf'("{field}":)(\d+)'.encode())
+    counted = iter([int(found[2]) for found in pattern.finditer(python)])
+
+    def taken(found: re.Match[bytes]) -> bytes:
+        theirs = next(counted, None)
+        near = theirs is not None and abs(theirs - int(found[2])) <= 1
+        return found[1] + str(theirs).encode() if near else found[0]
+
+    return pattern.sub(taken, rust)
+
+
 def differences(
     case: Case,
     python: httpx.Response,
     rust: httpx.Response,
     moment: str | tuple[str, ...] | None = None,
     without_new: list[Callable[[str], str]] | None = None,
+    countdown: str | None = None,
 ) -> list[tuple[str, str]]:
     """What differs, as pairs of a field and a text.
 
     `moment` names the field with the time of the answer, `without_new` makes the bodies of a write comparable.
+    `countdown` names a field with the whole seconds that are left.
     """
     found = []
     if python.status_code != rust.status_code:
@@ -230,6 +254,8 @@ def differences(
             return "(well formed)"
         if name == "content-length" and "content-encoding" in response.headers:
             return "(compressed)"
+        if name == "content-length" and case.random and value == str(len(response.content)):
+            return "(as long as the body)"
         return GENERATED_ID.sub("(id)", value) if generated and name == "x-request-id" else value
 
     for name in sorted({*python.headers, *rust.headers} - {MARK, REASON}):
@@ -237,6 +263,8 @@ def differences(
         if ours != theirs:
             found.append((name, f"header {name}: python {theirs[:120]!r}, rust {ours[:120]!r}"))
     bodies = [response.content for response in (python, rust)]
+    if countdown:
+        bodies[1] = same_countdown(*bodies, countdown)
     if generated:
         bodies = [GENERATED_ID.sub("(id)", body.decode()).encode() for body in bodies]
     if moment:
@@ -292,6 +320,7 @@ class Run:
         self.watch = Watch(world.db)
         self.off = [route for route in routes if route["state"] == "off"]
         self.in_steps = [route for route in routes if route.get("in_steps")]
+        self.timed = [route for route in routes if route.get("later")]
         self.refusing = [route for route in routes if route.get("always")]
         #: Failed cases of routes that are off by default.
         self.off_different: list[str] = []
@@ -302,6 +331,8 @@ class Run:
         #: Per module: the ids its seed has named. Another module may use the same name.
         self.objects: dict[str, dict[str, str]] = {}
         #: Per path: the field that carries the time of the answer, and those counted from it, from
+        #: COUNTDOWNS in the case files: by path, the field with the seconds that are left.
+        self.countdowns: dict[str, str] = {}
         #: MOMENTS in the case files.
         self.moments: dict[str, str | tuple[str, ...]] = {}
         self.files: dict[str, Any] = {}
@@ -390,6 +421,10 @@ class Run:
         """The refusal that is the only answer of the route, if it has one."""
         return next((route["always"] for route in self.refusing if matching(route, [(case.method, case.path)])), None)
 
+    def later(self, case: Case) -> timedelta | None:
+        """How far from now the route sets a time, if its case file says so."""
+        return next((route["later"] for route in self.timed if matching(route, [(case.method, case.path)])), None)
+
     async def compare(self, group: str, case: Case, again: bool = False) -> None:
         if case.intended and not case.check:
             raise Setup(f"{group} / {case.name}: an intended difference needs a check of the answer")
@@ -423,7 +458,8 @@ class Run:
             self.by_rust[path] += 1
             self.answered[case.method, path] += rust.is_success or self.always(case) == rust.status_code
         moment = self.moments.get(case.path.split("?")[0])
-        found = changed if writes(case) else differences(case, python, rust, moment)
+        countdown = self.countdowns.get(case.path.split("?")[0])
+        found = changed if writes(case) else differences(case, python, rust, moment, countdown=countdown)
         wrong += expectations(case, rust)
         if case.intended and found:
             named = [text for name, text in found if name in case.intended.fields]
@@ -454,8 +490,8 @@ class Run:
         rows = [self.watch.row(change) for change in changes]
         for body, answer in zip(sent, answers, strict=True):
             if answer.is_success:
-                if isinstance(body, list):
-                    # New rows and no version: what is left behind tells.
+                if isinstance(body, list) or "version" not in answer.json():
+                    # New rows or no version: what is left behind tells.
                     continue
                 accepted = body | {"version": answer.json()["version"]}
                 held = [{name: row.get(name) for name in accepted} for row in rows]
@@ -506,7 +542,7 @@ class Run:
             if only_the_end:
                 net = self.watch.net([change for change in changes if change.table not in TOOLS])
                 changes = net + [change for change in changes if change.table in TOOLS]
-            without_new = self.watch.without_new(changes, since, known, case.later)
+            without_new = self.watch.without_new(changes, since, known, case.later or self.later(case))
             if case.random:
                 without_new = blurred(without_new, case.random)
             if case.together > 1:
@@ -972,7 +1008,10 @@ SECONDS = HERE / "seconds.json"
 #: A module of more seconds is compared in two pieces, which two workers may take.
 HALVED = 1500
 #: What a case file may say per route.
-PER_ROUTE = ("BASE", "BODY", "MISSING", "MOMENTS", "QUERY", "READERS", "RECORDS", "TIMED_AS")
+PER_ROUTE = (
+    *("ALWAYS", "BASE", "BODY", "COUNTDOWNS", "MISSING", "MOMENTS", "QUERY", "READERS", "RECORDS", "SET_LATER"),
+    "TIMED_AS",
+)
 
 
 def case_files(modules: list[str]) -> tuple[dict[str, ModuleType], dict[str, str]]:
@@ -983,6 +1022,8 @@ def case_files(modules: list[str]) -> tuple[dict[str, ModuleType], dict[str, str
             file = importlib.import_module(f"cases.{name}")
             if odd := [table for table in PER_ROUTE if not isinstance(getattr(file, table, {}), dict)]:
                 raise TypeError(f"{', '.join(odd)} is a name of the comparison and has to be a dict")
+            if odd := [key for key, who in getattr(file, "READERS", {}).items() if not isinstance(who, Reader)]:
+                raise TypeError(f"READERS of {', '.join(odd)} has to be a Reader")
             files[name] = file
         except Exception as exc:
             faults[name] = f"no usable case file rust/compare/cases/{name}.py: {type(exc).__name__}: {exc}"
@@ -1120,6 +1161,7 @@ async def compare(args: argparse.Namespace) -> int:
         route["missing"] = named(file, "MISSING", route)
         # What the route answers to everybody who gets as far, such as 409 where nothing may be changed.
         route["always"] = named(file, "ALWAYS", route)
+        route["later"] = named(file, "SET_LATER", route)
         # Python changes a row in several steps, so only the end counts.
         route["in_steps"] = key_of(route) in getattr(file, "IN_STEPS", ())
         if record := named(file, "RECORDS", route):
@@ -1176,6 +1218,7 @@ async def compare(args: argparse.Namespace) -> int:
             run.pid = process.pid
             for file in files.values():
                 run.moments |= getattr(file, "MOMENTS", {})
+                run.countdowns |= getattr(file, "COUNTDOWNS", {})
             run.files = files
             # The comparison takes longer than a token lasts.
             refresher = Case("refresh", "/", who="admin", claims={"exp": int(time.time()) + 4 * 3600})

@@ -30,11 +30,15 @@ MADE = {
     "oe_bcf_comment": ("guid",),
     "oe_bcf_topic": ("guid",),
     "oe_bcf_viewpoint": ("guid",),
+    "oe_boq_rate_card": ("family_id",),
     "oe_equipment_rate_catalogue": ("family_id",),
+    "oe_photos_site_walk": ("route_key",),
 }
 #: The same inside a JSON column: the list whose entries get an `id` when they are added, by table and column.
 MADE_INSIDE = {"oe_tendering_package": {"metadata": "addenda"}}
-UUID = re.compile(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}")
+UUID = re.compile(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}|[0-9a-f]{32}")
+#: Columns that a job of Python writes on its own. A change of these alone is not the request's.
+BY_JOBS = {"oe_finance_invoice_mailbox": {"last_polled_at", "last_error", "updated_at"}}
 #: How long nothing may happen before a request counts as finished: with events on their way, after a
 #: success of Python, and when all is done with the answer. What comes later shows as a difference.
 EVENTS, QUIET, SOON = 0.7, 0.4, 0.15
@@ -208,6 +212,11 @@ class Watch:
         return [change for change in changes if not self.is_background(change)]
 
     def is_background(self, change: Change) -> bool:
+        if change.table in BY_JOBS and change.kind == "UPDATE":
+            pairs = zip(
+                self.tables[change.table].columns, fields(change.old or ""), fields(change.new or ""), strict=True
+            )
+            return {name for name, old, new in pairs if old != new} <= BY_JOBS[change.table]
         if change.table != DELIVERY:
             return False
         row = fields(change.new or change.old or "")
@@ -269,7 +278,7 @@ class Watch:
         """Takes out of a text what is new in every request: the ids of new rows and the time.
 
         An id of MADE is named by the order of its first appearance, so that one value in two places
-        stays one value, and two stay two. `later`: a time in whole seconds this far from now is new as well.
+        stays one value, and two stay two. `later`: a time this far from now is new as well.
         """
         fresh: dict[str, str] = {}
         for change in changes:
@@ -301,7 +310,7 @@ class Watch:
             now = datetime.now(UTC)
             if since - cut <= at <= now + timedelta(seconds=1):
                 return f"(now{match[2]})"
-            if later and match[4] is None and since + later - timedelta(seconds=1) <= at <= now + later:
+            if later and since + later - min(cut, timedelta(seconds=1)) <= at <= now + later:
                 return f"(now + {later}{match[2]})"
             return match[0]
 
