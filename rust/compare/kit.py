@@ -557,6 +557,11 @@ def owner_cases(route: dict[str, Any]) -> list[Case]:
     def case(name: str, who: str | None, project: str, expect: int, **how: Any) -> Case:
         return Case(name, project_path(route, project), who=who, expect=expect, **how)
 
+    answer, by = 404, "python"
+    if isinstance(route.get("missing"), int):
+        answer = route["missing"]
+    elif route.get("missing"):
+        by = route["missing"]
     return [
         case("own project", "lead", "{own}", 200),
         case("administrator", "admin", "{foreign}", 200),
@@ -567,8 +572,8 @@ def owner_cases(route: dict[str, Any]) -> list[Case]:
         case("foreign project", "stranger", "{foreign}", 403),
         case("archived project", "lead", "{archived}", 404, by="python"),
         case("archived project of someone else", "stranger", "{archived}", 404, by="python"),
-        case("unknown project", "lead", "{unknown}", 404, by="python"),
-        case("unknown project, administrator", "admin", "{unknown}", 404, by="python"),
+        case("unknown project", "lead", "{unknown}", answer, by=by),
+        case("unknown project, administrator", "admin", "{unknown}", answer, by=by),
         case("no token for a foreign project", None, "{foreign}", 401),
         case("project id in capitals", "lead", "0B9D0C52-6F0B-4B38-8B1E-0D8A3F0D9A11", 0, by="python"),
         case("project id that is none", "lead", "nothing", 0, by="python"),
