@@ -619,7 +619,8 @@ async fn cancel_adjustment(ctx: Ctx, user: Principal, mut change: Change) -> Res
     .bind(&adjustment_id)
     .fetch_optional(change.db())
     .await?;
-    let (project, pile_id, survey_id, status) = found.ok_or(Stop::Forward("no such adjustment"))?;
+    let (project, pile_id, survey_id, status) =
+        found.ok_or_else(|| Refusal::new(StatusCode::NOT_FOUND, "Adjustment not found"))?;
     projects::check(&ctx.pool, &project, &user, Rule::Shared).await?;
     if status != "proposed" {
         return Err(Stop::Forward("an adjustment that is no proposal any more"));

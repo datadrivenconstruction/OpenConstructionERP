@@ -174,7 +174,7 @@ async def seed(world: World) -> None:
         density_source="supplier",
     )
     await survey(world, SURVEYS[4], GRAVEL, "shared", 6, 0, **compared("150.000", "9.75", "6.50"))
-    await survey(world, SURVEYS[5], FOREIGN, "foreign", 6, 0)
+    await survey(world, SURVEYS[5], FOREIGN, "foreign", 6, 0, **compared("150.000", "10.00", "6.67"))
     await survey(
         world,
         SURVEYS[6],
@@ -202,7 +202,6 @@ async def seed(world: World) -> None:
         project_id=world.projects["foreign"],
     )
     await adjustment(world, SURVEYS[2], SAND, 1, id=DROPPED, status="cancelled")
-    await adjustment(world, SURVEYS[4], GRAVEL, 1, id=ID.format(81))
     for number in range(200):
         id = ID.replace("5a5d5a5d", f"{number:08x}")
         await pile(world, id.format(70), "foreign", f"M-{number}", book_tonnes=Decimal("1.500"))
@@ -217,17 +216,20 @@ async def seed(world: World) -> None:
         )
     world.objects |= {"survey_id_shared": SURVEYS[2], "survey_id_foreign": SURVEYS[5]}
     world.objects |= {"stockpile_id_shared": BARE, "stockpile_id_foreign": FOREIGN}
-    world.objects |= {"adjustment_id_shared": ID.format(81), "adjustment_id_foreign": ELSEWHERE}
+    world.objects |= {"adjustment_id_shared": OPEN, "adjustment_id_foreign": ELSEWHERE}
     for number, place in enumerate(("own", "company", "archived"), 60):
         await pile(world, ID.format(number), place, "SP-900")
         world.objects[f"survey_id_{place}"] = ID.format(number + 10)
         world.objects[f"stockpile_id_{place}"] = ID.format(number)
-        await survey(world, ID.format(number + 10), ID.format(number), place, 5, number)
+        await survey(
+            world, ID.format(number + 10), ID.format(number), place, 5, number, **compared("150.000", "10.00", "6.67")
+        )
         world.objects[f"adjustment_id_{place}"] = proposal_id = ID.format(number + 25)
         of = {"id": proposal_id, "project_id": world.projects[place]}
         await adjustment(world, ID.format(number + 10), ID.format(number), 1, **of)
     # A measured tonnage that is the book stock, for "nothing to adjust".
     await pile(world, ID.format(80), "own", "SP-901")
+    await survey(world, ID.format(91), ID.format(80), "own", 5, 89)
     await survey(world, ID.format(90), ID.format(80), "own", 5, 90, **compared("158.500", "0.00", "0.00"))
 
 
@@ -369,7 +371,7 @@ CASES += [
     proposal("made twice", SURVEYS[3], 201, again=201),
     proposal("that was open", SURVEYS[4], 201),
     proposal("of a booked survey", SURVEYS[1], 409),
-    proposal("without a book stock", "{survey_id_own}", 422, who="lead"),
+    proposal("without a book stock", ID.format(91), 422, who="lead"),
     proposal("of a survey that matches", ID.format(90), 422, who="lead"),
     proposal("of a foreign survey", SURVEYS[5], 404),
     proposal("of nothing", ID.format(99), 404),
@@ -552,11 +554,11 @@ CASES += [
     cancelling("a viewer", OPEN, 403, who="viewer"),
     cancelling("a stranger", OPEN, 404, who="stranger"),
     cancelling("of another project", ELSEWHERE, 404),
-    cancelling("unknown", ID.format(99), 404, by="python"),
+    cancelling("unknown", ID.format(99), 404),
 ]
 CANCEL = ROOT + "/adjustments/{}/cancel"
 RECORDS["POST " + ROOT + "/adjustments/{adjustment_id}/cancel"] = True
-BASE["POST " + ROOT + "/adjustments/{adjustment_id}/cancel"] = CANCEL.format(ID.format(81))
+BASE["POST " + ROOT + "/adjustments/{adjustment_id}/cancel"] = CANCEL.format(OPEN)
 
 
 def cancel(name: str, adjustment_id: str, expect: int, **how: Any) -> Case:
@@ -567,10 +569,10 @@ def cancel(name: str, adjustment_id: str, expect: int, **how: Any) -> Case:
 
 
 CASES += [
-    cancel("an open proposal", ID.format(81), 200),
-    cancel("an open proposal, German", ID.format(81), 200, headers={"Accept-Language": "de"}),
-    cancel("twice", ID.format(81), 200, again=409),
-    cancel("of nothing", ID.format(99), 404, by="python"),
-    cancel("by a viewer", ID.format(81), 403, who="viewer"),
-    cancel("by a stranger", ID.format(81), 404, who="stranger"),
+    cancel("an open proposal", OPEN, 200),
+    cancel("an open proposal, German", OPEN, 200, headers={"Accept-Language": "de"}),
+    cancel("twice", OPEN, 200, again=409),
+    cancel("of nothing", ID.format(99), 404),
+    cancel("by a viewer", OPEN, 403, who="viewer"),
+    cancel("by a stranger", OPEN, 404, who="stranger"),
 ]
