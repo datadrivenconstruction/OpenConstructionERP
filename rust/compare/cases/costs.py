@@ -599,7 +599,7 @@ RECORD = f"{COSTS}/{fixed('variants')}/record-usage/"
 _APPLIED = {"project_id": "{mine}", "unit_rate_at_use": "1.50"}
 RECORDS = {f"POST {USAGE}": True}
 BASE = {f"POST {BADGES}": BADGES, f"POST {USAGE}": RECORD}
-BODY |= {f"POST {BADGES}": {"ids": [fixed("full")]}, f"POST {USAGE}": _APPLIED}
+BODY |= {f"POST {BADGES}": {"ids": [fixed("full")]}, f"POST {USAGE}": _APPLIED | {"project_id": "{project_id}"}}
 
 
 def badges(name: str, ids: list[str], expect: int = 200, **how) -> Case:  # noqa: ANN003
