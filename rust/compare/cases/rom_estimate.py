@@ -14,28 +14,32 @@ START = datetime(2026, 5, 6, 7, 8, 9, 120000, tzinfo=UTC)
 ELEMENT = {"key": "shell", "label": "Rohbau", "cost_share_pct": "40.00", "rate_per_m2": "0.0000001", "amount": "1200"}
 
 
+PLAIN = {
+    "building_type": "office",
+    "quality": "standard",
+    "region": "DE",
+    "currency": "EUR",
+    "gross_floor_area": "1200.50",
+    "gfa_unit": "m2",
+    "cost_per_m2": "2500",
+    "total_cost": "3001250.00",
+    "estimate_class": "Class 5",
+    "accuracy_low_pct": "-30",
+    "accuracy_high_pct": "50.0",
+    "accuracy_low_amount": "2100875.00",
+    "accuracy_high_amount": "4501875.00",
+    "breakdown": json.dumps([ELEMENT]),
+}
+
+
 async def seed(world: World) -> None:
     async def estimate(at: int, project: str = "shared", **values: Any) -> None:
         row = {
             "project_id": world.projects[project],
             "name": f"estimate {at}",
-            "building_type": "office",
-            "quality": "standard",
-            "region": "DE",
-            "currency": "EUR",
-            "gross_floor_area": "1200.50",
-            "gfa_unit": "m2",
-            "cost_per_m2": "2500",
-            "total_cost": "3001250.00",
-            "estimate_class": "Class 5",
-            "accuracy_low_pct": "-30",
-            "accuracy_high_pct": "50.0",
-            "accuracy_low_amount": "2100875.00",
-            "accuracy_high_amount": "4501875.00",
-            "breakdown": json.dumps([ELEMENT]),
             "created_at": START + timedelta(minutes=at),
         }
-        await world.add("oe_rom_estimate_estimate", **{**row, **values})
+        await world.add("oe_rom_estimate_estimate", **{**PLAIN, **row, **values})
 
     await estimate(1, name="Büro Süd", created_by=world.people["ann"])
     await estimate(2, building_type="something_else", breakdown="[]", currency="")
@@ -51,7 +55,7 @@ CASES = [
         "newest first",
         LIST,
         check=lambda body: (
-            [row["name"] for row in body] == ["estimate 2", "Büro Süd", "estimate 3"]
+            [row["name"] for row in body] == ["estimate 2", "Büro Süd", "estimate 3", "gone"]
             and body[0]["building_type_label"] == "something_else"
             and body[1]["elements"][0]["rate_per_m2"] == "0.0000001"
         ),
@@ -64,14 +68,14 @@ CASES = [
 
 
 async def arrive(world: World) -> None:
-    """A row that only the delete removes."""
-    world.objects["gone"] = await world.fill(
-        "oe_rom_estimate_estimate", project_id=world.projects["shared"], name="gone"
-    )
+    """A row that only the delete removes, and a copy of it in every other project."""
+    place = {"project_id": world.projects["shared"], "name": "gone", "created_at": START - timedelta(days=1)}
+    world.objects["gone"] = gone = await world.fill("oe_rom_estimate_estimate", **PLAIN | place)
+    await world.spread("oe_rom_estimate_estimate", "estimate_id", gone)
 
 
 async def leave(world: World) -> None:
-    await world.db.execute("DELETE FROM oe_rom_estimate_estimate WHERE id = $1", world.objects["gone"])
+    await world.db.execute("DELETE FROM oe_rom_estimate_estimate WHERE name = 'gone'")
 
 
 CASES += [
@@ -95,7 +99,6 @@ CASES += [
         who="stranger",
         method="DELETE",
         expect=404,
-        by="python",
         leaves={},
     ),
     Case(
