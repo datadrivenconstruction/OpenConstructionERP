@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from kit import (
     UNKNOWN,
     Case,
+    Reader,
     World,
     as_sent,
 )
@@ -140,7 +141,7 @@ CASES = [
     patch("cleared", OURS, {"caption": None, "location_id": None}),
     patch("nothing", OURS, {}, leaves={}),
     patch("in an archived project", ARCHIVED, {"caption": "x"}, 404, by="python"),
-    patch("placed", OURS, {"location_id": UNKNOWN}, 404, by="python"),
+    patch("placed", OURS, {"location_id": UNKNOWN}, 422, by="python"),
     patch("another category", OURS, {"category": "party"}, 422, by="python"),
     patch("of a foreign project", THEIRS, {"caption": "x"}, 404, by="python"),
     patch("unknown", UNKNOWN, {"caption": "x"}, 404, by="python"),
@@ -288,3 +289,13 @@ EMPTY = [
 CASES += [
     as_sent(CASES, "link, bare", "metadata"),
 ]
+
+# Their records are in projects of ann. Python refuses the others in its own words.
+READERS = dict.fromkeys(
+    (
+        LINKS,
+        FIRST + "folders/{folder_id}/share-links/",
+        FIRST + "share-links/by-id/{link_id}/events/",
+    ),
+    Reader(("ann",), refused=404),
+)
