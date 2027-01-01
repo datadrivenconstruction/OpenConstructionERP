@@ -36,7 +36,9 @@ pub fn module() -> Module {
         )
         .get("period_dashboard", "/api/v1/payroll/dashboard/", named, State::On, period_dashboard)
         .get("list_batches", "/api/v1/payroll/projects/{project_id}/batches/", project, State::On, list_batches)
+        .reading(|ctx| batch_page(ctx).map(drop))
         .get("list_periods", "/api/v1/payroll/projects/{project_id}/periods/", project, State::On, list_periods)
+        .reading(|ctx| period_page(ctx).map(drop))
         .get(
             "get_period",
             "/api/v1/payroll/periods/{period_id}",
@@ -208,9 +210,13 @@ async fn get_batch(ctx: Ctx, user: Principal) -> Outcome {
     Reply::json(&detailed(batch, entries, deductions))
 }
 
+fn batch_page(ctx: &Ctx) -> Result<(i64, i64), Stop> {
+    let offset = ask::whole(ctx, "offset", 0, i64::MAX)?.unwrap_or(0);
+    Ok((offset, ask::whole(ctx, "limit", 1, 500)?.unwrap_or(100)))
+}
+
 async fn list_batches(ctx: Ctx, _: Principal) -> Outcome {
-    let offset = ask::whole(&ctx, "offset", 0, i64::MAX)?.unwrap_or(0);
-    let limit = ask::whole(&ctx, "limit", 1, 500)?.unwrap_or(100);
+    let (offset, limit) = batch_page(&ctx)?;
     let batches: Vec<Batch> =
         sqlx::query_as(batches!("b.project_id = $1 ORDER BY b.created_at DESC OFFSET $2 LIMIT $3"))
             .bind(ctx.project()?)
@@ -312,12 +318,16 @@ struct Periods {
     limit: usize,
 }
 
-async fn list_periods(ctx: Ctx, _: Principal) -> Outcome {
+fn period_page(ctx: &Ctx) -> Result<(usize, usize), Stop> {
     let whole = |name, least, most, usual| -> Result<usize, Stop> {
-        let asked = ask::whole(&ctx, name, least, most)?.map(usize::try_from);
+        let asked = ask::whole(ctx, name, least, most)?.map(usize::try_from);
         asked.transpose().map_err(|_| Stop::Forward("a page out of reach")).map(|number| number.unwrap_or(usual))
     };
-    let (offset, limit) = (whole("offset", 0, i64::MAX, 0)?, whole("limit", 1, 100, 50)?);
+    Ok((whole("offset", 0, i64::MAX, 0)?, whole("limit", 1, 100, 50)?))
+}
+
+async fn list_periods(ctx: Ctx, _: Principal) -> Outcome {
+    let (offset, limit) = period_page(&ctx)?;
     let rows = periods(&ctx, ctx.project()?).await?;
     let total = rows.len();
     let items = rows.into_iter().skip(offset).take(limit).map(header).collect::<Result<_, _>>()?;
