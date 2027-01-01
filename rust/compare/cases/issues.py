@@ -32,8 +32,8 @@ BASE = {API + "/share-links/{link_id}/events/": VIEWS}
 VIEW = f"{API}/views/{{view_id}}/"
 ACKNOWLEDGE = f"{API}/guest-responses/{{response_id}}/acknowledge/"
 RECORDS = {ACKNOWLEDGE: True}
-# Only the owner changes a view, an administrator too is refused.
-READERS = {VIEW: Reader(("ann",), 403, admin=False, by="rust")}
+# Only the owner changes a view. A private one is unknown to everybody else, an administrator included.
+READERS = {VIEW: Reader(("ann",), 404, admin=False, by="rust")}
 BODY = {
     f"POST {API}/views/": {"project_id": "{project_id}", "name": "Offen"},
     VIEW: {"name": "Neu"},
