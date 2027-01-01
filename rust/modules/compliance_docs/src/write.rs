@@ -344,10 +344,10 @@ pub(crate) async fn update(
     .bind(new.attachment.is_some())
     .bind(new.attachment.flatten())
     .bind(&new.notes)
-    .bind(json::dumps(&Value::Object(metadata)))
+    .bind(json::dumps(&json!(metadata)))
     .execute(change.db())
     .await
     .map_err(failed)?;
     let (row, events) = finished(&mut change, &doc, new.amount, Some(&held.status)).await?;
-    Ok(change.done(Reply::json(&row)?, HISTORY, events))
+    Ok(change.done(Reply::json(&row)?.ordered_as(&metadata)?, HISTORY, events))
 }
