@@ -159,6 +159,10 @@ async fn add(mut change: Change, new: New, of_catalog: Option<String>) -> Result
         return Err(Stop::Forward("a currency that Python takes from the region"));
     }
     let id = new_id();
+    let descriptions = Value::Object(new.descriptions);
+    let classification = Value::Object(new.classification);
+    let components: Vec<Value> = new.components.into_iter().map(Value::Object).collect();
+    let metadata = Value::Object(new.metadata);
     sqlx::query(
         "INSERT INTO oe_costs_item (id, created_at, updated_at, code, description, descriptions, unit, rate, \
          currency, source, classification, components, tags, region, mass_per_unit, mass_basis, catalog_id, \
@@ -169,22 +173,25 @@ async fn add(mut change: Change, new: New, of_catalog: Option<String>) -> Result
     .bind(&id)
     .bind(&new.code)
     .bind(new.description)
-    .bind(dumps(&Value::Object(new.descriptions)))
+    .bind(dumps(&descriptions))
     .bind(new.unit)
     .bind(new.rate.to_string())
     .bind(if blank { "" } else { currency.as_str() })
     .bind(new.source)
-    .bind(dumps(&Value::Object(new.classification)))
-    .bind(dumps(&new.components.into_iter().map(Value::Object).collect()))
+    .bind(dumps(&classification))
+    .bind(dumps(&json!(components)))
     .bind(dumps(&json!(new.tags)))
     .bind(new.region)
     .bind(new.mass_per_unit)
     .bind(new.mass_basis)
     .bind(new.catalog)
-    .bind(dumps(&Value::Object(new.metadata)))
+    .bind(dumps(&metadata))
     .execute(change.db())
     .await?;
-    let reply = Reply::json(&item::fresh(change.db(), &id).await?)?.created();
+    let mut reply = Reply::json(&item::fresh(change.db(), &id).await?)?.created();
+    for written in [&descriptions, &classification, &metadata].into_iter().chain(&components) {
+        reply = reply.ordered_as(written)?;
+    }
     let data = json!({"item_id": id, "code": new.code});
     let object = format!("cost_item:{id}");
     let sent = vec![Event { name: "costs.item.created", source_module: "oe_costs", object, data }];

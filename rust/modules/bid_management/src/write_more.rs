@@ -301,7 +301,7 @@ async fn create_package(_: Ctx, user: Principal, new: NewPackage, mut change: Ch
     .bind(&new.confidentiality)
     .bind(&new.kind)
     .bind(&user.id)
-    .bind(object(new.metadata))
+    .bind(object(new.metadata.clone()))
     .bind(&new.boq)
     .bind(&new.entity)
     .bind(optional_list(new.cost_lines))
@@ -315,7 +315,7 @@ async fn create_package(_: Ctx, user: Principal, new: NewPackage, mut change: Ch
     }
     let mut row = packages::value(change.db(), &package).await?;
     as_sent(&mut row, "total_budget_estimate", new.budget);
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
     Ok(done(change, reply))
 }
 
@@ -482,9 +482,7 @@ async fn add_line(change: &mut Change, package: &str, new: &NewLine) -> Result<V
     .bind(new.mandatory)
     .execute(change.db())
     .await?;
-    let mut row = records::line(change.db(), &line).await?;
-    as_sent(&mut row, "quantity", new.quantity);
-    Ok(row)
+    records::line(change.db(), &line).await
 }
 
 async fn create_line_item(ctx: Ctx, user: Principal, new: NewLine, mut change: Change) -> Result<Written, Stop> {
@@ -1082,13 +1080,18 @@ async fn compare(
         )
         .bind(new_id())
         .bind(&new.package)
-        .bind(object(new.rule))
+        .bind(object(new.rule.clone()))
         .bind(new.commercial)
         .bind(new.technical)
         .execute(change.db())
         .await?;
     }
-    let mut reply = leveling::reread(change.db(), &new.package).await?;
+    let mut reply = if there.is_some() {
+        leveling::reread(change.db(), &new.package).await?
+    } else {
+        // Python answers a new sheet from memory: nothing was levelled, so the figures have no places yet.
+        leveling::unlevelled(change.db(), &new.package).await?.ordered_as(&new.rule)?
+    };
     // The plain create answers 201, the one that may find the sheet there answers 200.
     if !again {
         reply = reply.created();

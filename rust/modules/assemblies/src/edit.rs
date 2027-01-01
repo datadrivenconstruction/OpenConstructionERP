@@ -393,6 +393,8 @@ async fn update_assembly(ctx: Ctx, user: Principal, new: Patch, mut change: Chan
         };
     }
     let object = |fields: Map<String, Value>| dumps(&Value::Object(fields));
+    let mut written: Vec<Value> =
+        [&new.classification, &new.regional_factors].into_iter().flatten().cloned().map(Value::Object).collect();
     put!("code", new.code, "");
     put!("name", new.name, "");
     put!("description", new.description, "");
@@ -408,6 +410,7 @@ async fn update_assembly(ctx: Ctx, user: Principal, new: Patch, mut change: Chan
     put!("is_active", new.is_active, "");
     if new.metadata.is_some() || new.tags.is_some() {
         let metadata = noted(old.metadata.0, new.metadata.flatten().unwrap_or_default(), new.tags.flatten());
+        written.push(Value::Object(metadata.clone()));
         update.put("metadata", object(metadata), "::text::json");
         fields.push("metadata_");
     }
@@ -419,7 +422,10 @@ async fn update_assembly(ctx: Ctx, user: Principal, new: Patch, mut change: Chan
     if let Some(bid_factor) = bid_factor {
         recalculate(&mut change, assembly, &bid_factor).await?;
     }
-    let reply = answer(&mut change, assembly).await?;
+    let mut reply = answer(&mut change, assembly).await?;
+    for value in &written {
+        reply = reply.ordered_as(value)?;
+    }
     let sent = event("assemblies.assembly.updated", assembly, json!({"assembly_id": assembly, "fields": fields}));
     Ok(change.done(reply, NO_HISTORY, sent))
 }
@@ -447,9 +453,10 @@ async fn update_tags(ctx: Ctx, user: Principal, new: Tags, mut change: Change) -
     let mut metadata = old.metadata.0;
     metadata.insert("tags".to_owned(), json!(tags));
     let mut update = Update::new("oe_assemblies_assembly");
-    update.put("metadata", dumps(&Value::Object(metadata)), "::text::json");
+    let metadata = Value::Object(metadata);
+    update.put("metadata", dumps(&metadata), "::text::json");
     update.run(assembly, change.db()).await?;
-    let reply = answer(&mut change, assembly).await?;
+    let reply = answer(&mut change, assembly).await?.ordered_as(&metadata)?;
     let sent = event("assemblies.assembly.tags_updated", assembly, json!({"assembly_id": assembly, "tags": tags}));
     Ok(change.done(reply, NO_HISTORY, sent))
 }
@@ -666,6 +673,7 @@ async fn add_component(ctx: Ctx, user: Principal, new: Part, mut change: Change)
         metadata.insert("resource_type".to_owned(), kind.as_str().into());
     }
     let total = total(new.kind.as_deref(), (new.factor, new.quantity), new.unit_cost, &metadata)?;
+    let metadata = Value::Object(metadata);
     let rows = components(&mut change, assembly).await?;
     let place = rows.iter().map(|row| row.sort_order).max().unwrap_or(-1);
     let stored = judged(&row, &rows);
@@ -705,11 +713,11 @@ async fn add_component(ctx: Ctx, user: Principal, new: Part, mut change: Change)
     .bind(new.tax.included.flatten())
     .bind(new.tax.treatment.flatten())
     .bind(place.checked_add(1).ok_or(Stop::Forward("no place left"))?)
-    .bind(dumps(&Value::Object(metadata)))
+    .bind(dumps(&metadata))
     .execute(change.db())
     .await?;
     let rows = recalculate(&mut change, assembly, &row.bid_factor).await?;
-    let reply = component(rows, &id)?.created();
+    let reply = component(rows, &id)?.ordered_as(&metadata)?.created();
     let data = json!({"component_id": id, "assembly_id": assembly});
     Ok(change.done(reply, NO_HISTORY, event("assemblies.component.created", assembly, data)))
 }
@@ -801,15 +809,19 @@ async fn update_component(ctx: Ctx, user: Principal, new: PartPatch, mut change:
     put!("unit_cost", new.unit_cost.map(|_| unit_cost));
     put!("resource_type", new.resource_type.clone());
     put!("sort_order", new.sort_order);
-    if let Some(metadata) = new.metadata {
-        update.put("metadata", dumps(&Value::Object(metadata)), "::text::json");
+    let metadata = new.metadata.map(Value::Object);
+    if let Some(metadata) = &metadata {
+        update.put("metadata", dumps(metadata), "::text::json");
         fields.push("metadata_");
     }
     update.put("total", total, "");
     fields.push("total");
     update.run(id, change.db()).await?;
     let rows = recalculate(&mut change, assembly, &row.bid_factor).await?;
-    let reply = component(rows, id)?;
+    let mut reply = component(rows, id)?;
+    if let Some(metadata) = &metadata {
+        reply = reply.ordered_as(metadata)?;
+    }
     let data = json!({"component_id": id, "assembly_id": assembly, "fields": fields});
     Ok(change.done(reply, NO_HISTORY, event("assemblies.component.updated", assembly, data)))
 }
