@@ -458,3 +458,5 @@ CASES += [
     open_package("someone else", "{shared}", {}, 404, who="stranger"),
     open_package("unknown project", UNKNOWN, {}, 404),
 ]
+
+BODY = {"POST " + OF_PROJECT: {}}
