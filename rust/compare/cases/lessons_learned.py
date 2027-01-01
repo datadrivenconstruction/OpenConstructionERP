@@ -35,6 +35,14 @@ async def seed(world: World) -> None:
             confirmed_at=START if status == "confirmed" else None,
             created_at=START + timedelta(minutes=at if at < 5 else -at),
         )  # fmt: skip
+    world.objects |= {"draft_shared": ID.format(5), "draft_foreign": ID.format(7)}
+    for at, project in enumerate(("own", "company", "archived"), 20):
+        world.objects[f"draft_{project}"] = ID.format(at)
+        await world.add(
+            "oe_lessons_learned_lesson", id=ID.format(at), project_id=world.projects[project], title="Kran",
+            description="d", recommendation="r", trade="", cost_code="", risk_category="", impact="low",
+            status="draft", confirmed_by=None, confirmed_at=None, created_at=START - timedelta(hours=at),
+        )  # fmt: skip
 
 
 EMPTY = [
@@ -61,9 +69,12 @@ CASES = [
 
 
 async def arrive(world: World) -> None:
-    """A row that only the delete removes."""
+    """A row that only the delete removes, in a project and at a time that no list above looks for."""
     world.objects["gone"] = await world.fill(
-        "oe_lessons_learned_lesson", project_id=world.projects["shared"], title="gone"
+        "oe_lessons_learned_lesson",
+        project_id=world.projects["mine"],
+        title="gone",
+        created_at=START - timedelta(days=9),
     )
 
 
@@ -86,7 +97,6 @@ CASES += [
         who="stranger",
         method="DELETE",
         expect=404,
-        by="python",
         leaves={},
     ),
     Case(
