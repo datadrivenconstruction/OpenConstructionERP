@@ -237,7 +237,24 @@ QUERY = {"/api/v1/progress/zones/entries": ZONES}
 UPSERT = "/api/v1/progress/zones/plan"
 ZONE_PLAN = {"project_id": "{company}", "location_id": PLACE.format(1), "period_label": " 2027-W09 ", "planned_pct": 40}
 
-BODY = {"POST " + UPSERT: ZONE_PLAN | {"project_id": "{project_id}"}}
+BODY = {"POST " + UPSERT: ZONE_PLAN | {"project_id": "{project_id}", "location_id": "{location_id}"}}
+#: A zone of every other project the general cases plan in, only while this module is compared.
+OWN_ZONES = {"shared": PLACE.format(10), "own": PLACE.format(11), "archived": PLACE.format(12)}
+
+
+async def arrive(world: World) -> None:
+    await leave(world)
+    for project, zone in OWN_ZONES.items():
+        await world.add(
+            "oe_locations_location", id=zone, project_id=world.projects[project], kind="zone", code=zone[-3:],
+            name="Zone", description="",
+        )  # fmt: skip
+    zones = OWN_ZONES | {"company": PLACE.format(1), "foreign": PLACE.format(2)}
+    world.objects.update({f"location_id_{project}": zone for project, zone in zones.items()})
+
+
+async def leave(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_locations_location WHERE id = ANY($1)", list(OWN_ZONES.values()))
 
 
 def plan(name: str, sent: dict, expect: int = 200, who: str | None = "lead", **how) -> Case:  # noqa: ANN003
@@ -247,7 +264,12 @@ def plan(name: str, sent: dict, expect: int = 200, who: str | None = "lead", **h
 CHANGED = {"UPDATE oe_progress_plan": 1}
 CASES += [
     plan("plan a zone", {}, leaves={"INSERT oe_progress_plan": 1}),
-    plan("plan it again", {"period_label": "2027-W01", "planned_pct": 75.0005}, leaves=CHANGED, again=200),
+    plan(
+        "plan it again",
+        {"period_label": "2027-W01", "planned_pct": 75.0005},
+        leaves={"UPDATE oe_progress_plan": 2},
+        again=200,
+    ),
     plan("the same figure", {"period_label": "2027-W01", "planned_pct": 12.5}, leaves={}),
     plan("the same rounded figure", {"period_label": "2027-W02", "planned_pct": 33.333}, leaves=CHANGED),
     plan("above 100", {"planned_pct": 101}, 422, by="python"),
