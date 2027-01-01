@@ -2916,19 +2916,19 @@ def ids(*names: str) -> object:
 
 
 async def no_country(world: World) -> None:
-    await world.db.execute(
-        "UPDATE oe_projects_project SET country_code = NULL WHERE id = $1", world.projects["mine"]
-    )
+    await world.db.execute("UPDATE oe_projects_project SET country_code = NULL WHERE id = $1", world.projects["mine"])
 
 
 CASES += [
     asked(
         "insurance of a firm that lacks it",
         of(STATUS, "lapsed"),
-        check=lambda b: b["status"] == "non_compliant"
-        and b["payment_blocked"]
-        and len(b["reasons"]) == 3
-        and len(b["findings"]) == 6,
+        check=lambda b: (
+            b["status"] == "non_compliant"
+            and b["payment_blocked"]
+            and len(b["reasons"]) == 3
+            and len(b["findings"]) == 6
+        ),
     ),
     asked("insurance findings, German", of(STATUS, "lapsed"), headers=GERMAN),
     asked("insurance that ends soon", of(STATUS, "sound"), check=is_(status="expiring", payment_blocked=False)),
@@ -2945,8 +2945,10 @@ CASES += [
     asked(
         "insurance of a project",
         BOARD,
-        check=lambda b: b["counts"] == {"compliant": 0, "expiring": 1, "awaiting_review": 1, "non_compliant": 1}
-        and [row["blocked"] for row in b["gated_payments"]] == [True, False],
+        check=lambda b: (
+            b["counts"] == {"compliant": 0, "expiring": 1, "awaiting_review": 1, "non_compliant": 1}
+            and [row["blocked"] for row in b["gated_payments"]] == [True, False]
+        ),
     ),
     asked(
         "deductions of an application",
@@ -2961,10 +2963,12 @@ CASES += [
     asked(
         "deductions of a final account",
         of(DEDUCTIONS, "ilapsed") + "?work_value=1234.565&final_account=true&invoice_date=2026-01-25",
-        check=lambda b: b["work_value"] == "1234.57"
-        and len(b["levies"]) == 4
-        and b["discount_due_date"] == "2026-02-04"
-        and b["discount_applies"] is None,
+        check=lambda b: (
+            b["work_value"] == "1234.57"
+            and len(b["levies"]) == 4
+            and b["discount_due_date"] == "2026-02-04"
+            and b["discount_applies"] is None
+        ),
     ),
     asked(
         "deductions, paid too late",
@@ -3000,11 +3004,13 @@ CASES += [
     asked(
         "bidders near a site",
         FACADE,
-        check=lambda b: ids("sent", "lapsed", "sound")(b)
-        and b["site_has_coordinates"]
-        and b["without_coordinates"] == 1
-        and b["items"][2]["city"] == "Köln"
-        and b["items"][0]["city"] is None,
+        check=lambda b: (
+            ids("sent", "lapsed", "sound")(b)
+            and b["site_has_coordinates"]
+            and b["without_coordinates"] == 1
+            and b["items"][2]["city"] == "Köln"
+            and b["items"][0]["city"] is None
+        ),
     ),
     asked("bidders within a radius", FACADE + "&radius_km=100.50", check=ids("sent", "lapsed")),
     asked(

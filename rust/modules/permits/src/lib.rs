@@ -19,6 +19,7 @@ mod conditions;
 mod guards;
 mod own;
 mod register;
+mod requirements;
 mod schema;
 mod write;
 
@@ -104,6 +105,39 @@ pub fn module() -> Module {
             State::On,
             write::transition,
         )
+        .write_body(
+            "start_notice",
+            Method::POST,
+            "/api/v1/permits/projects/{project_id}/permits/{permit_id}/start-notice",
+            conditions::PROJECT_EDIT,
+            State::On,
+            write::start,
+        )
+        .write_body(
+            "resumption_notice",
+            Method::POST,
+            "/api/v1/permits/projects/{project_id}/permits/{permit_id}/resumption",
+            conditions::PROJECT_EDIT,
+            State::On,
+            write::resume,
+        )
+        .write_body(
+            "put_dependencies",
+            Method::PUT,
+            "/api/v1/permits/projects/{project_id}/requirements/{requirement_id}/dependencies",
+            conditions::PROJECT_MANAGE,
+            State::On,
+            requirements::depend,
+        )
+        .write(
+            "delete_requirement",
+            Method::DELETE,
+            "/api/v1/permits/projects/{project_id}/requirements/{requirement_id}",
+            conditions::PROJECT_MANAGE,
+            State::On,
+            requirements::delete,
+        )
+        .reading(|ctx| ask::id(ctx, "change_request_id").map(|_| ()))
         .write_body(
             "create_condition",
             Method::POST,
