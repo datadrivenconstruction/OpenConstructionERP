@@ -333,3 +333,73 @@ CASES += WRITES
 
 # Python changes the row once for what was sent and once for what follows from it.
 IN_STEPS = {"PATCH /api/v1/formwork/assignments/{assignment_id}"}
+
+async def doubtful(world: World) -> None:
+    """A tied assignment that breaks every rule of its own, and a bill line that two of them charge."""
+    await world.db.execute(
+        "UPDATE oe_formwork_system SET erect_strike_rate = 0, reuses_max = 4, strip_time_days = 9 WHERE id = $1", TIMBER
+    )
+    await world.db.execute(
+        "UPDATE oe_formwork_assignment SET reuse_count = 5, waste_pct = 15.5, notes = ' «Kante» ' WHERE id = $1", TIED
+    )
+    await world.db.execute(
+        "UPDATE oe_formwork_assignment SET boq_position_id = $2 WHERE id = ANY($1)", [MAIN, HIRED], NOWHERE
+    )
+    for at, (number, day) in enumerate(((1, 1), (1, 3), (2, 20))):
+        await world.add(
+            "oe_formwork_schedule_line", id=ID.format(50 + at), assignment_id=TIED, pour_no=number, level_label="",
+            project_id=world.projects["shared"], pour_date=date(2026, 4, day), area_m2=Decimal("20.00"),
+        )  # fmt: skip
+
+
+def checked(name: str, path: str, expect: int = 200, **how: Any) -> Case:
+    return Case("rules, " + name, API + path, method="POST", expect=expect, leaves={}, **how)
+
+
+def broken(status: str, *rules: str) -> Any:
+    wanted = ["formwork." + rule for rule in rules]
+    return lambda body: body["status"] == status and [one["rule_id"] for one in body["findings"]] == wanted
+
+
+ONE = "/assignments/{}/validate"
+BASE[f"POST {API}/assignments/{{assignment_id}}/validate"] = API + ONE.format(MAIN)
+CASES += [
+    checked("an assignment", ONE.format(MAIN)),
+    checked("hired panels", ONE.format(HIRED)),
+    checked(
+        "everything wrong",
+        ONE.format(TIED),
+        before=doubtful,
+        check=broken(
+            "errors",
+            "rate_present",
+            "reuse_within_limit",
+            "reuse_supported_by_schedule",
+            "schedule_area_matches",
+            "pour_numbers_unique",
+            "strip_time_respected",
+            "waste_within_band",
+            "boq_position_linked",
+        ),
+    ),
+    checked("everything wrong, German", ONE.format(TIED), before=doubtful, headers={"Accept-Language": "de"}),
+    checked("everything wrong, another locale asked for", ONE.format(TIED) + "?locale=fr", before=doubtful),
+    checked("linked", ONE.format(MAIN), before=doubtful),
+    checked("no area", ONE.format(BARE), check=broken("info", "boq_position_linked")),
+    checked("someone else's", ONE.format(FOREIGN), 404),
+    checked("unknown", ONE.format(NOWHERE), 404, by="python"),
+    checked("a project", "/validate?project_id={shared}", check=broken("errors", "currency_consistent")),
+    checked(
+        "a project with a line charged twice",
+        "/validate?project_id={shared}",
+        before=doubtful,
+        check=broken("errors", "currency_consistent", "boq_position_unique"),
+    ),
+    checked("a project in one currency", "/validate?project_id={mine}", check=broken("passed")),
+    checked("a foreign project", "/validate?project_id={foreign}", 404),
+]
+EMPTY.append(
+    checked(
+        "a project without formwork", "/validate?project_id={shared}", check=lambda body: body["status"] == "skipped"
+    )
+)

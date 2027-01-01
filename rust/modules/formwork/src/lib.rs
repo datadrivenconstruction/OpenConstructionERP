@@ -1,9 +1,11 @@
 //! Formwork catalogue, priced assignments, their pour cycles and the project totals.
 
+mod checks;
 mod records;
 mod summary;
 mod write;
 
+use http::Method;
 use oe_core::{Access, Module, Rule, State};
 
 #[must_use]
@@ -37,6 +39,15 @@ pub fn module() -> Module {
             State::On,
             records::list_schedule_lines,
         )
-        .get("get_project_summary", "/api/v1/formwork/summary", by_query, State::On, summary::project);
+        .get("get_project_summary", "/api/v1/formwork/summary", by_query, State::On, summary::project)
+        .write(
+            "validate_assignment",
+            Method::POST,
+            "/api/v1/formwork/assignments/{assignment_id}/validate",
+            by_record,
+            State::On,
+            checks::assignment,
+        )
+        .write("validate_project", Method::POST, "/api/v1/formwork/validate", by_query, State::On, checks::project);
     write::declare(module)
 }
