@@ -88,10 +88,14 @@ async fn log(
     params: Value,
 ) -> Result<Written, Stop> {
     let id = ctx.id("board_id")?;
-    sqlx::query("UPDATE oe_bid_day_board SET version = version + 1, updated_at = clock_timestamp() WHERE id = $1")
-        .bind(id)
-        .execute(change.db())
-        .await?;
+    sqlx::query(
+        "UPDATE oe_bid_day_board SET version = version + 1, updated_at = clock_timestamp(), \
+         status = CASE WHEN $2 = 'reopened' THEN 'open' ELSE status END WHERE id = $1",
+    )
+    .bind(id)
+    .bind(kind)
+    .execute(change.db())
+    .await?;
     let head = board::head(change.db(), id, false).await?.ok_or_else(|| missing("Board"))?;
     let board = board::load(change.db(), head).await?;
     let after = total(&board)?;
@@ -602,9 +606,5 @@ pub async fn reopen(ctx: Ctx, user: Principal, mut change: Change) -> Result<Wri
         return answer(&ctx, change, &board).await;
     }
     let before = total(&board)?;
-    sqlx::query("UPDATE oe_bid_day_board SET status = 'open' WHERE id = $1")
-        .bind(&board.head.id)
-        .execute(change.db())
-        .await?;
     log(&ctx, &user, change, before, "reopened", "Board reopened after submission", json!({})).await
 }

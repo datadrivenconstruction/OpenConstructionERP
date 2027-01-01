@@ -145,6 +145,8 @@ ROWS = f"{ONE}/rows"
 QUOTES = f"{ROWS}/{STEEL}/quotes"
 MARKUPS = f"{ONE}/markups"
 LOG = {"UPDATE oe_bid_day_board": 1, "INSERT oe_bid_day_event": 1}
+# The percentages are written first, the raised version after them.
+MARKED = {"UPDATE oe_bid_day_board": 2, "INSERT oe_bid_day_event": 1}
 ROW_SET = {"UPDATE oe_bid_day_row": 1, **LOG}
 QUOTE_SET = {"UPDATE oe_bid_day_quote": 1, **LOG}
 QUOTE_NEW = {"INSERT oe_bid_day_quote": 1, **ROW_SET}
@@ -186,8 +188,7 @@ CASES = [
     write("a late quote with exclusions", QUOTES,
           {**NEW_QUOTE, "currency": "eur", "channel": "email", "note": "n", "received_at": "2026-05-07T10:00:00Z",
            "exclusions": [{"text": "lift", "status": "plugged", "plug_amount": "12.5"}, {"id": "k"}]}, QUOTE_NEW),
-    write("a late quote in another currency", QUOTES, {**NEW_QUOTE, "currency": "XTS"}, QUOTE_NEW, by="python",
-          expect=422),
+    write("a late quote in another currency", QUOTES, {**NEW_QUOTE, "currency": "XTS"}, by="python", expect=422),
     write("a late quote in a currency the project has a rate for", QUOTES, {**NEW_QUOTE, "currency": "usd"}, QUOTE_NEW),
     write("edit a quote into a currency of the project", f"{ONE}/quotes/{HIGH}", {"currency": "USD", "rev": 1},
           QUOTE_SET, "PATCH"),
@@ -201,12 +202,14 @@ CASES = [
           {"DELETE oe_bid_day_quote": 1, **ROW_SET}, "DELETE", again=404),
     write("remove a portal quote", f"{ONE}/quotes/{PORTAL}", None, method="DELETE", expect=409),
     write("markups", MARKUPS, {"overhead_pct": "10", "risk_pct": "2.50", "profit_pct": 120, "stale_days": 14,
-          "deviation_pct_limit": "3.5", "rev": 1}, LOG, "PATCH", again=409),
-    write("markups of nothing", MARKUPS, {}, LOG, "PATCH"),
+          "deviation_pct_limit": "3.5", "rev": 1}, MARKED, "PATCH", again=409),
+    write("markups of nothing", MARKUPS, {}, MARKED, "PATCH"),
     write("markups out of range", MARKUPS, {"risk_pct": "1001"}, method="PATCH", expect=422, by="python"),
     write("markups stranger", MARKUPS, {}, method="PATCH", who="stranger", expect=404),
     write("reopen", f"{API}{FROZEN}/reopen", None, LOG, who="admin", again=200),
     write("reopen an open board", f"{ONE}/reopen", None, who="admin"),
     write("reopen viewer", f"{API}{FROZEN}/reopen", None, who="viewer", expect=403),
 ]
+# Python writes the new currency of a quote before its rate.
+IN_STEPS = {"PATCH /api/v1/bid-day/boards/{board_id}/quotes/{quote_id}"}
 EMPTY: list[Case] = []
