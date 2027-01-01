@@ -365,6 +365,8 @@ BODY = {
     f"PATCH {API}allocations/{{allocation_id}}": {"reason": "checked"},
 }
 QUERY = {f"POST {API}proofs/{{proof_id}}/accept": "?accepted_on=2026-10-01"}
+# Python writes the record, then once more what follows from it.
+IN_STEPS = {f"POST {API}disbursements/{{disbursement_id}}/receipt", f"POST {API}proofs/{{proof_id}}/accept"}
 
 
 def write(

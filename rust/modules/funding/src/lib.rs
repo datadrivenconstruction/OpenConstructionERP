@@ -696,10 +696,6 @@ async fn project_summary(ctx: Ctx, _: Principal) -> Outcome {
     let today = today(&ctx)?;
     let heads: Vec<Head> =
         sqlx::query_as(heads!("project_id = $1 ORDER BY code")).bind(project).fetch_all(&ctx.pool).await?;
-    // One amount over applications of several currencies means nothing: Python's to answer.
-    if heads.windows(2).any(|pair| pair[0].currency != pair[1].currency) {
-        return Err(Stop::Forward("applications of several currencies"));
-    }
     let received: Vec<String> = rows(
         &ctx,
         "SELECT d.amount_received::text FROM oe_funding_disbursement d \
