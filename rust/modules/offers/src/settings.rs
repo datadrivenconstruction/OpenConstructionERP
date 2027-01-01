@@ -9,7 +9,7 @@ use oe_core::{
 use serde::Serialize;
 use serde_json::{Value, json};
 use sqlx::FromRow;
-use time::{Month, OffsetDateTime};
+use time::{Duration, OffsetDateTime};
 
 const PRESENTATIONS: [&str; 3] = ["spread", "lines", "section"];
 
@@ -152,13 +152,14 @@ fn next_number(pattern: &str, year: i32, numbers: &[String]) -> Result<String, S
     })
 }
 
-/// The year of the server's date; around the new year the servers' clocks decide.
-fn year() -> Result<i32, Stop> {
-    let today = OffsetDateTime::now_utc().date();
-    match (today.month(), today.day()) {
-        (Month::December, 31) | (Month::January, 1) => Err(Stop::Forward("the year turns by the server's clock")),
-        _ => Ok(today.year()),
+/// The year a pattern is filled with, by the server's own date. A pattern without one takes any; while the
+/// year is not the same in every time zone, Python's clock decides.
+fn year(pattern: &str, now: OffsetDateTime) -> Result<i32, Stop> {
+    let (first, last) = ((now - Duration::hours(12)).year(), (now + Duration::hours(14)).year());
+    if first != last && (pattern.contains("{YYYY}") || pattern.contains("{YY}")) {
+        return Err(Stop::Forward("the year turns by the server's clock"));
     }
+    Ok(first)
 }
 
 async fn update_settings(_: Ctx, _: Principal, sent: Sent, mut change: Change) -> Result<Written, Stop> {
@@ -201,7 +202,8 @@ async fn update_settings(_: Ctx, _: Principal, sent: Sent, mut change: Change) -
         .fetch_all(change.db())
         .await
         .map_err(failed)?;
-    let next_number = next_number(&answer.number_pattern, year()?, &numbers)?;
+    let year = year(&answer.number_pattern, OffsetDateTime::now_utc())?;
+    let next_number = next_number(&answer.number_pattern, year, &numbers)?;
     let reply = Reply::json(&Answer { next_number, ..answer })?;
     let history = History::Silent("Python writes no history for this change");
     Ok(change.done(reply, history, Events::Silent("nor does it publish an event")))
@@ -218,5 +220,14 @@ mod tests {
         assert_eq!(next("OF-{YYYY}-{seq:3}"), "OF-2026-008");
         assert_eq!(next("A{YY}/{seq}"), "A26/1");
         assert_eq!(next("{seqx}"), "{seqx}");
+    }
+
+    #[test]
+    fn only_a_pattern_with_a_year_waits_for_the_new_one() {
+        // 31.12.2026 16:00 and 30.12.2026 16:00 in UTC.
+        let eve = OffsetDateTime::from_unix_timestamp(1_798_732_800).unwrap();
+        assert!(year("OF-{YYYY}-{seq}", eve).is_err() && year("A{YY}/{seq}", eve).is_err());
+        assert!(year("A-{seq:3}", eve).is_ok());
+        assert!(year("OF-{YYYY}-{seq}", eve - Duration::days(1)).is_ok_and(|year| year == 2026));
     }
 }
