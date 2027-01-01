@@ -439,7 +439,7 @@ const BONDED: &str = "SELECT b.reference, b.expiry_date::text AS expiry_date, \
      b.bid_validity_until::text AS bid_validity_until, b.release_status = 'released_confirmed' AS released, \
      COALESCE(b.expiry_date BETWEEN t.day AND t.day + s.bond_notice_days AND s.bond_notice_days <> 0, false) AS soon, \
      COALESCE(s.bond_notice_days <> 0, false) AS noticed \
-     FROM oe_solicitation_bond b JOIN oe_solicitation s ON s.id = b.solicitation_id, \
+     FROM oe_pursuit_bond b JOIN oe_solicitation s ON s.id = b.solicitation_id, \
      (SELECT (now() AT TIME ZONE 'UTC')::date AS day) t WHERE b.solicitation_id = $1 ORDER BY b.created_at DESC";
 
 const CHECKED: &str = "SELECT r.title, r.mandatory, r.status, \
