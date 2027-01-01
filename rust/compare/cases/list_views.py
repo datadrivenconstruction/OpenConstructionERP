@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 API = "/api/v1/list-views/"
 SCOPE = f"{API}?scope_key=rfi.list"
@@ -36,6 +36,7 @@ CASES = [
 ]
 
 QUERY = {API: "?scope_key=rfi.list"}
+READERS = {"DELETE /api/v1/list-views/{view_id}": Reader(("ann",), refused=404, admin=False)}
 
 
 async def arrive(world: World) -> None:
@@ -44,7 +45,7 @@ async def arrive(world: World) -> None:
         "oe_list_views_view",
         user_id=world.people["ann"],
         tenant_id="workspace",
-        scope_key="rfi.list",
+        scope_key="rfi.gone",
         name="gone",
         state="{}",
     )
