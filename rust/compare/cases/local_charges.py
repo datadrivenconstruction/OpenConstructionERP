@@ -34,6 +34,7 @@ async def rule(world: World, chain: int, version: int, code: str, **values: obje
 
 
 async def seed(world: World) -> None:
+    await versions(world)
     gone = {"withdrawn_at": datetime(2026, 2, 1, tzinfo=UTC), "withdrawn_reason": "x"}
     brackets = [{"up_to": "1000.50", "rate_pct": "0.5"}, {"up_to": None, "rate_pct": 2.5}, {}]
     await rule(world, 2, 2, "own_fee", base="area")
@@ -45,6 +46,10 @@ async def seed(world: World) -> None:
 
 def named(count: int, *bases: str) -> object:
     return lambda body: len(body["names"]) == count and body["bases"] == list(bases)
+
+
+async def readable(world: World) -> None:
+    await world.db.execute(f"UPDATE {RULE} SET brackets = '[]' WHERE country = 'DE'")
 
 
 async def unreadable(world: World) -> None:
@@ -68,6 +73,7 @@ CASES = [
     Case("names, a role without the permission", NAMES + "?country=PR", who="nobody", expect=403),
     Case("names, no sign-in", NAMES + "?country=PR", who=None, expect=401),
     Case("names, a limit that is none", NAMES + "?country=DE", before=unreadable, expect=0, by="python"),
+    Case("names, the limit put right", NAMES + "?country=DE", before=readable, check=named(1, "area")),
 ]
 
 # The register.
@@ -76,7 +82,9 @@ CHARGES = "/api/v1/local-charges/charges/"
 
 
 async def versions(world: World) -> None:
-    """A chain with a reviewed version and a waiting one, an ended one and two that collide."""
+    """A chain with a reviewed version and a waiting one, an ended one and two that collide. Those of an earlier case go first."""
+    chains = [ID.format(chain) for chain in range(21, 26)]
+    await world.db.execute(f"DELETE FROM {RULE} WHERE chain_id = ANY($1)", chains)
     someone = world.people["viewer"]
     seen = {"reviewed_at": datetime(2026, 3, 1, tzinfo=UTC), "reviewed_by": someone, "entered_by": someone}
     flat = {"method": "flat", "rate_pct": 2.5, "source_title": "Ordinance", "country": "QA"}
@@ -180,6 +188,7 @@ SAVED_PATH = "/api/v1/local-charges/calculations/"
 
 async def calculations(world: World) -> None:
     await versions(world)
+    await world.db.execute(f"DELETE FROM {SAVED}")
     for at, project in enumerate(("shared", "shared", "foreign"), 1):
         charge = {"charge_code": "site_fee", "status": "reviewed", "rule_id": ID.format(2101), "amount": "25.00"}
         await world.add(
