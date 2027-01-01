@@ -954,7 +954,9 @@ async def to_move(world: World) -> None:
             )
 
 
-R_BARE, R_PARTIED, R_CLAIMED, R_SENT_ON, R_BILLED, R_RUNNING = (f"c0417ac7-0000-4000-8000-0000000009{i:02}" for i in range(1, 7))
+R_BARE, R_PARTIED, R_CLAIMED, R_SENT_ON, R_BILLED, R_RUNNING = (
+    f"c0417ac7-0000-4000-8000-0000000009{i:02}" for i in range(1, 7)
+)
 
 
 async def to_remove(world: World) -> None:
@@ -973,9 +975,19 @@ async def to_remove(world: World) -> None:
     await world.add("oe_contracts_party", contract_id=R_PARTIED, party_role="other", display_name="Weg")
     money = dict.fromkeys(("gross_amount", "retention_amount", "prior_claims_total", "net_due"), Decimal("0"))
     for of, status in ((R_CLAIMED, "draft"), (R_SENT_ON, "rejected")):
-        await world.add("oe_contracts_progress_claim", contract_id=of, claim_number="R-1", status=status, currency="EUR", **money)
+        await world.add(
+            "oe_contracts_progress_claim", contract_id=of, claim_number="R-1", status=status, currency="EUR", **money
+        )
     figures = dict.fromkeys(("quantity", "unit_rate", "total_value"), Decimal("1"))
-    line = await world.add("oe_contracts_contract_line", contract_id=R_BILLED, code="1", description="x", line_type="work", order_index=0, **figures)
+    line = await world.add(
+        "oe_contracts_contract_line",
+        contract_id=R_BILLED,
+        code="1",
+        description="x",
+        line_type="work",
+        order_index=0,
+        **figures,
+    )
     claim = await world.add(
         "oe_contracts_progress_claim", contract_id=R_BILLED, claim_number="R-2", status="draft", currency="EUR", **money
     )
@@ -1706,7 +1718,9 @@ PLAN_WRITES = [
     # Lines of the schedule of values.
     delete("line: deleted", f"{_LINES}/{{line_id_shared}}", "contract_line"),
     delete("line: deleted twice", f"{_LINES}/{{line_id_shared}}", "contract_line", again=404),
-    delete("line: of a contract in force", f"{_LINES}/{{line_in_force}}", "contract_line", 409, who="lead", by="python"),
+    delete(
+        "line: of a contract in force", f"{_LINES}/{{line_in_force}}", "contract_line", 409, who="lead", by="python"
+    ),
     delete("line: billed", f"{_LINES}/{BILLED_LINE}", "contract_line", 409, by="python"),
     delete("line: unknown", f"{_LINES}/{UNKNOWN}", "contract_line", 404, by="python"),
     delete("line: unknown, German", f"{_LINES}/{UNKNOWN}", "contract_line", 404, by="python", headers=GERMAN),
@@ -2415,9 +2429,7 @@ BODY |= {f"PUT {_NOTE}": {"note": "Aufmaß berichtigt"}}
 _LEFT = {"UPDATE oe_contracts_progress_claim": 1, "INSERT oe_activity_log": 1}
 
 
-def note(
-    name: str, body: Any, expect: int = 200, path: str = _NOTED, **how: Any
-) -> Case:
+def note(name: str, body: Any, expect: int = 200, path: str = _NOTED, **how: Any) -> Case:
     how = {"who": "manager", "leaves": _LEFT if expect == 200 else {}, **how}
     return Case(name, path, method="PUT", body=body, expect=expect, **how)
 
@@ -2439,12 +2451,8 @@ CASES += [
     note("clear a note", {"note": ""}, check=shows(note="")),
     note("a note left out", {}, check=shows(note="")),
     note("the longest note", {"note": "x" * 2000}),
-    note(
-        "note a claim that had one", {"note": "neu"}, path=f"{_C}/{FELL}/valuation-note"
-    ),
-    note(
-        "note the first claim", {"note": "erste"}, path=f"{_C}/{PRIOR}/valuation-note"
-    ),
+    note("note a claim that had one", {"note": "neu"}, path=f"{_C}/{FELL}/valuation-note"),
+    note("note the first claim", {"note": "erste"}, path=f"{_C}/{PRIOR}/valuation-note"),
     note("note twice", {"note": "neu"}, again=200, leaves=dict.fromkeys(_LEFT, 2)),
     # The note is there before, so every one of the three logs the same change whoever comes first.
     note(
@@ -2556,7 +2564,9 @@ CASES += [
     remove("remove without the right", R_BARE, 403, who="viewer"),
 ]
 
+
 async def sign_up(world: World) -> None:
+    await unsigned(world)
     await world.fill(
         "oe_signing_session",
         project_id=world.projects["shared"],
@@ -2565,8 +2575,22 @@ async def sign_up(world: World) -> None:
     )
 
 
+async def unsigned(world: World) -> None:
+    """Without the session of `sign_up`."""
+    await world.db.execute("DELETE FROM oe_signing_session WHERE document_ref = $1", f"contract:{WC['shared']}")
+
+
 CASES += [
-    post("a party of a contract to be signed", _NEW_PARTIES, {"contract_id": _WC}, "party", by="python", before=sign_up),
+    # Python first moves the session to the new hash and then sets its status.
+    post(
+        "a party of a contract to be signed",
+        _NEW_PARTIES,
+        {"contract_id": _WC},
+        "party",
+        by="python",
+        before=sign_up,
+        leaves={"INSERT oe_contracts_party": 1, "UPDATE oe_signing_session": 2},
+    ),
 ]
 
 # -- changing a line --------------------------------------------------------------------------------------------------
@@ -2591,6 +2615,7 @@ BODY |= {f"PATCH {CONTRACTS}/lines/{{line_id}}": {"description": "neu"}}
 async def put_in_force(world: World) -> None:
     await world.db.execute("UPDATE oe_contracts_contract SET status = 'active' WHERE id = $1", WC["shared"])
 
+
 async def link_line(world: World) -> None:
     await world.db.execute(
         "UPDATE oe_contracts_contract_line SET metadata = $2::text::json, cost_line_id = NULL WHERE id = $1",
@@ -2603,7 +2628,14 @@ async def link_line(world: World) -> None:
 CASES += [
     patch("line: every field", _LINE_ONE, _LINE, "contract_line"),
     patch("line: the quantity alone", _LINE_ONE, {"quantity": -2}, "contract_line"),
-    patch("line: the same twice", _LINE_ONE, _LINE, "contract_line", again=200, leaves={"UPDATE oe_contracts_contract_line": 2}),
+    patch(
+        "line: the same twice",
+        _LINE_ONE,
+        _LINE,
+        "contract_line",
+        again=200,
+        leaves={"UPDATE oe_contracts_contract_line": 2},
+    ),
     patch("line: at once", _LINE_ONE, _LINE, "contract_line", together=3),
     patch("line: nothing sent", _LINE_ONE, {}, "contract_line", 0, by="python", leaves=None),
     patch("line: a code of null", _LINE_ONE, {"code": None}, "contract_line", 0, by="python", leaves={}),
@@ -2614,7 +2646,15 @@ CASES += [
     patch("line: of someone else", _LINE_ONE, _LINE, "contract_line", 404, who="stranger"),
     patch("line: by a viewer", _LINE_ONE, _LINE, "contract_line", 403, who="viewer", by="python"),
     patch("line: of a contract in force", _LINE_ONE, _LINE, "contract_line", 409, by="python", before=put_in_force),
-    patch("line: linked and without a cost line", _LINE_ONE, _LINE, "contract_line", by="python", leaves=None, before=link_line),
+    patch(
+        "line: linked and without a cost line",
+        _LINE_ONE,
+        _LINE,
+        "contract_line",
+        by="python",
+        leaves=None,
+        before=link_line,
+    ),
 ]
 
 
@@ -2683,7 +2723,7 @@ CASES += [
         for name, id, how in (
             ("a full contract", FULL, {}),
             ("a bare contract", BARE, {}),
-            ("a draft", WC["shared"], {}),
+            ("a draft", WC["shared"], {"before": unsigned}),
             ("an unknown contract", UNKNOWN, {"expect": 404, "by": "python"}),
             ("someone else", FOREIGN, {"expect": 404, "who": "stranger"}),
         )
