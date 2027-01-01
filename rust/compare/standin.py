@@ -114,10 +114,21 @@ class StandIns:
                 row[free[-1]] = value + 1000 if isinstance(value, int) else f"{value[:-4]}{new[:4]}"
         raise LookupError(f"no copy of {id} in {table}")
 
+    def project(self, place: str) -> str:
+        """The project a place means now: "{shared}" is a project apart in some modules."""
+        return self.world.path(f"{{{place}}}")
+
+    async def projects_in(self, text: str) -> list[str]:
+        """The ids of projects in a text, also of one that only the case file knows."""
+        known = {*self.world.projects.values(), self.project("shared")}
+        asked = f"SELECT 1 FROM {PROJECTS} WHERE id::text = $1"
+        return [id for id in UUID.findall(text) if id in known or await self.world.db.fetchval(asked, id)]
+
     async def moved(self, text: str, target: str) -> str:
         """The text with every row of a project exchanged for the one in `target`."""
+        projects = await self.projects_in(text)
         for id in dict.fromkeys(UUID.findall(text)):
-            if id in self.world.projects.values() or id in self.world.people.values():
+            if id in projects or id in self.world.people.values():
                 continue
             if (table := await self.find(id)) and (source := await self.home(table, id)):
                 text = text.replace(id, await self.copy(table, id, source, target))
@@ -144,7 +155,8 @@ class StandIns:
             )
             if route.get("project_in_body"):
                 # The body says the project, so each project case puts in its own.
-                projects = [id for id in UUID.findall(sent) if id in self.world.projects.values()]
+                named = [f"{{{name}}}" for name in re.findall(r"{(\w+)}", sent) if name in self.world.projects]
+                projects = [] if "{project_id}" in sent else [*named, *await self.projects_in(sent)]
                 sent = sent.replace(projects[0], "{project_id}") if projects else sent
             route["example"] = json.loads(sent)
         return good[0].path
@@ -181,7 +193,8 @@ class StandIns:
         if not route["project"] or not (lacking or named or "?" in path) or not UUID.search(source + sent):
             return cases
         here = re.fullmatch(re.sub(r"\\{(\w+)\\}", r"(?P<\1>[^/]+)", re.escape(route["path"])), source.split("?")[0])
-        start = next((id for id in UUID.findall(source) if id in world.projects.values()), world.projects["shared"])
+        shared = self.project("shared")
+        start = next(iter(await self.projects_in(source)), shared)
         if here and "project_id" in here.groupdict():
             start = here["project_id"]
 
@@ -190,20 +203,21 @@ class StandIns:
 
         async def put(place: str, target: str) -> tuple[str, Any]:
             at = (await self.moved(source, target)).replace(start, target)
-            body = (await self.moved(self.told(route, place), target)).replace(world.projects["shared"], target)
+            body = await self.moved(self.told(route, place), target)
+            body = body.replace(world.projects["shared"], target).replace(shared, target)
             return at, json.loads(body.replace(start, target))
 
         placed = {}
         for place in PLACES:
             key = asked(project_path(route, f"{{{place}}}"), example(route, f"{{{place}}}"))
-            placed[key] = await put(place, world.projects[place])
+            placed[key] = await put(place, self.project(place))
         # The cases that ask nothing about projects send the same body, on the path every case of the route has.
         usual = usual_project(route).strip("{}")
         general = asked(path, example(route, f"{{{usual}}}"))
         if general not in placed:
             # Where the body says the project, the rows it names go with it. Otherwise the path has settled it.
             own = json.loads(self.told(route, usual))
-            placed[general] = await put(usual, world.projects[usual]) if route.get("project_in_body") else (path, own)
+            placed[general] = await put(usual, self.project(usual)) if route.get("project_in_body") else (path, own)
         # A case about the body itself, such as one that is no JSON, keeps its own.
         return [
             replace(case, path=found[0], body=found[1]) if (found := placed.get(asked(case.path, case.body))) else case

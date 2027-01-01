@@ -30,12 +30,17 @@ MADE = {
     "oe_bcf_comment": ("guid",),
     "oe_bcf_topic": ("guid",),
     "oe_bcf_viewpoint": ("guid",),
+    "oe_boq_position": ("link_group_id",),
     "oe_boq_rate_card": ("family_id",),
     "oe_equipment_rate_catalogue": ("family_id",),
     "oe_photos_site_walk": ("route_key",),
 }
 #: The same inside a JSON column: the list whose entries get an `id` when they are added, by table and column.
-MADE_INSIDE = {"oe_tendering_package": {"metadata": "addenda"}}
+#: None: the column is that list.
+MADE_INSIDE: dict[str, dict[str, str | None]] = {
+    "oe_design_permit": {"conditions": None},
+    "oe_tendering_package": {"metadata": "addenda"},
+}
 UUID = re.compile(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}|[0-9a-f]{32}")
 #: Columns that a job of Python writes on its own. A change of these alone is not the request's.
 BY_JOBS = {"oe_finance_invoice_mailbox": {"last_polled_at", "last_error", "updated_at"}}
@@ -317,7 +322,13 @@ class Watch:
                     if UUID.fullmatch(value) and value not in known and value not in fresh:
                         count += 1
                         fresh[value] = f"(made {change.table}.{column} {count})"
-        before = " ".join(change.old for change in changes if change.old)
+        # What a row held before its first change here. A delivery just made and then updated was not there before.
+        first: dict[tuple[str, str], str] = {}
+        for change in changes:
+            columns = self.tables[change.table].columns
+            key = dict(zip(columns, fields(change.old or change.new or ""), strict=True)).get("id")
+            first.setdefault((change.table, str(key)), change.old or "")
+        before = " ".join(first.values())
         for change in changes:
             for column, entries in MADE_INSIDE.get(change.table, {}).items() if change.new else ():
                 for value in entry_ids(self.row(change)[column], entries):
@@ -387,11 +398,11 @@ class Watch:
         return found
 
 
-def entry_ids(text: str | None, entries: str) -> list[str]:
+def entry_ids(text: str | None, entries: str | None) -> list[str]:
     """The ids of the entries of one list in a JSON column."""
     held = json.loads(text) if text else None
-    rows = held.get(entries) if isinstance(held, dict) else None
-    return [str(row.get("id")) for row in rows or () if isinstance(row, dict)]
+    rows = held if entries is None else held.get(entries) if isinstance(held, dict) else None
+    return [str(row.get("id")) for row in (rows if isinstance(rows, list) else ()) if isinstance(row, dict)]
 
 
 def not_delivered(changes: list[Change], succeeded: bool) -> list[str]:

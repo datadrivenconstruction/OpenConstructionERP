@@ -564,6 +564,9 @@ class Run:
                 without_new = blurred(without_new, case.random)
             if case.together > 1:
                 several.sort(key=lambda one: (one.status_code, without_new(one.text)))
+                if case.statuses:
+                    # One that lost the race may be worded by Python. Its like from Rust tells who answers this route.
+                    several.sort(key=lambda one: (one.status_code, one.headers.get(MARK) != "rust"))
                 answer = several[0]
                 if case.statuses and (odd := {one.status_code for one in several} - {*case.statuses}):
                     wrong.append(f"{name}: unexpected status {sorted(odd)}")
@@ -1197,6 +1200,14 @@ async def compare(args: argparse.Namespace) -> int:
                     route |= {"example": body, "before": case.before}
                     ready_first = [case]
                     break
+        if route["method"] != "GET" and not route["body"] and not route["project"]:
+            # A write without a body needs its rows as well, on the path the general cases use.
+            plain, readied = (
+                [case for case in good_cases(route, file.CASES, prepared=first) if route["base"] in (None, case.path)]
+                for first in (False, True)
+            )
+            if readied and not plain:
+                route["before"], ready_first = readied[0].before, readied[:1]
         if route["body"] and route["example"] is None:
             extra.append(f"{key_of(route)}: no BODY in rust/compare/cases/{route['module']}.py")
         if not (route["query"] or route["base"] or route["project"]):
