@@ -6,8 +6,9 @@ use oe_core::{
     Access, Activity, Change, Ctx, Events, Fields, History, Input, Module, Principal, Refusal, Reply, Rule, State,
     Stop, Written,
     body::{id, stripped},
-    json::merged,
+    json::dumps,
     permissions, projects,
+    stored::{self, Record},
 };
 use serde::Serialize;
 use serde_json::{Map, Value, json};
@@ -19,7 +20,7 @@ const UNSURE: Stop = Stop::Forward("a list of attachments of another shape");
 
 /// The submittal of the path, locked, for who may open its project: the text of its metadata and
 /// the entries of its list.
-async fn linked(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<(String, String, Vec<Value>), Stop> {
+async fn linked(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<(String, Record, Vec<Value>), Stop> {
     let row: Option<(String, String)> = sqlx::query_as(
         "SELECT project_id, COALESCE(NULLIF(metadata::text, 'null'), '{}') FROM oe_submittals_submittal \
           WHERE id = $1 FOR UPDATE",
@@ -29,22 +30,22 @@ async fn linked(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<(Str
     .await?;
     let (project, stored) = row.ok_or_else(|| Refusal::new(StatusCode::NOT_FOUND, "Submittal not found"))?;
     projects::check(&ctx.pool, &project, user, Rule::Shared).await?;
-    let metadata: Map<String, Value> = serde_json::from_str(&stored).map_err(|_| UNSURE)?;
+    let metadata: Record = stored::read(&stored).ok_or(UNSURE)?;
     let entries = match metadata.get("attachments") {
         None | Some(Value::Null) => Vec::new(),
         Some(Value::Array(entries)) => entries.clone(),
         Some(_) => return Err(UNSURE),
     };
-    Ok((project, stored, entries))
+    Ok((project, metadata, entries))
 }
 
-async fn store(ctx: &Ctx, change: &mut Change, stored: &str, entries: Vec<Value>) -> Result<(), Stop> {
-    let metadata = merged(stored, Map::from_iter([("attachments".to_owned(), Value::Array(entries))]))?;
+async fn store(ctx: &Ctx, change: &mut Change, mut metadata: Record, entries: Vec<Value>) -> Result<(), Stop> {
+    metadata.insert("attachments".to_owned(), Value::Array(entries));
     sqlx::query(
         "UPDATE oe_submittals_submittal SET metadata = $2::text::json, updated_at = clock_timestamp() WHERE id = $1",
     )
     .bind(ctx.id("submittal_id")?)
-    .bind(metadata)
+    .bind(dumps(&Value::Object(metadata)))
     .execute(change.db())
     .await?;
     Ok(())
@@ -106,7 +107,7 @@ async fn add_attachment(ctx: Ctx, user: Principal, sent: Link, mut change: Chang
     .fetch_one(change.db())
     .await?;
     entries.push(json!({"document_id": sent.document, "label": label, "added_by": user.id, "added_at": now}));
-    store(&ctx, &mut change, &stored, entries).await?;
+    store(&ctx, &mut change, stored, entries).await?;
     let reply = Reply::json(&Added {
         document_id: &sent.document,
         label: &label,
@@ -127,7 +128,7 @@ async fn remove_attachment(ctx: Ctx, user: Principal, mut change: Change) -> Res
     if kept.len() == before {
         return Err(Refusal::new(StatusCode::NOT_FOUND, "Attachment not found").into());
     }
-    store(&ctx, &mut change, &stored, kept).await?;
+    store(&ctx, &mut change, stored, kept).await?;
     Ok(done(change, Reply::nothing()))
 }
 

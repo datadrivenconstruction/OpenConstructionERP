@@ -155,13 +155,6 @@ impl Input for NewResource {
     }
 }
 
-#[derive(Serialize)]
-struct Sent<'a> {
-    specifications: &'a Map<String, Value>,
-    #[serde(rename = "metadata_")]
-    metadata: &'a Map<String, Value>,
-}
-
 pub async fn create_resource(_: Ctx, _: Principal, new: NewResource, mut change: Change) -> Result<Written, Stop> {
     let id_made = new_id();
     let added = sqlx::query(
@@ -205,7 +198,6 @@ pub async fn create_resource(_: Ctx, _: Principal, new: NewResource, mut change:
         object: format!("catalog_resource:{id_made}"),
         data: json!({"resource_id": id_made, "code": new.code}),
     }]);
-    let written = Sent { specifications: &new.specifications, metadata: &new.metadata };
-    let reply = Reply::json(&row.ready()?)?.ordered_as(&written)?.created();
+    let reply = Reply::json(&row.ready()?)?.ordered_as(&new.specifications)?.ordered_as(&new.metadata)?.created();
     Ok(change.done(reply, SILENT.0, events))
 }

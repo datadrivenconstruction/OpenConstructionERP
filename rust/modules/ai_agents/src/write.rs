@@ -339,11 +339,13 @@ pub(crate) async fn review_draft(
         return Err(MISSING);
     }
     let mut update = Update::new("oe_ai_agents_draft");
+    let mut edited = Value::Null;
     if let Some(edits) = new.edits.filter(|edits| !edits.is_empty()) {
         let mut payload = envelope(Some(&payload))?;
         payload.extend(edits);
         payload.insert("edited_by_reviewer".to_owned(), Value::from(true));
-        update.put("payload", json::dumps(&Value::Object(payload)), "::text::json");
+        edited = Value::Object(payload);
+        update.put("payload", json::dumps(&edited), "::text::json");
     }
     let at: String = sqlx::query_scalar(NOW).fetch_one(change.db()).await?;
     update.put("status", new.decision, "");
@@ -359,6 +361,6 @@ pub(crate) async fn review_draft(
         " AS created_at FROM oe_ai_agents_draft d WHERE d.id = $1"
     );
     let draft: runs::Draft = sqlx::query_as(sql).bind(&draft_id).fetch_one(change.db()).await.map_err(failed)?;
-    let reply = Reply::json(&draft)?;
+    let reply = Reply::json(&draft)?.ordered_as(&edited)?;
     Ok(done(change, reply))
 }

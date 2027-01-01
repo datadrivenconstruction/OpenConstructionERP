@@ -717,7 +717,8 @@ async fn add_component(ctx: Ctx, user: Principal, new: Part, mut change: Change)
     .execute(change.db())
     .await?;
     let rows = recalculate(&mut change, assembly, &row.bid_factor).await?;
-    let reply = component(rows, &id)?.ordered_as(&metadata)?.created();
+    // Python reads the component again after the total, so its metadata is in the order of the column.
+    let reply = component(rows, &id)?.created();
     let data = json!({"component_id": id, "assembly_id": assembly});
     Ok(change.done(reply, NO_HISTORY, event("assemblies.component.created", assembly, data)))
 }

@@ -234,6 +234,7 @@ pub(crate) async fn update(ctx: Ctx, user: Principal, new: LineChanges, mut chan
     }
     let mut sql = QueryBuilder::new("UPDATE oe_costmodel_budget_line SET updated_at = clock_timestamp()");
     let mut names = Vec::new();
+    let mut metadata = Record::new();
     for (name, value) in [("boq_position_id", new.position), ("activity_id", new.activity)] {
         if let Some(value) = value {
             column(&mut sql, &mut names, name, value);
@@ -262,7 +263,9 @@ pub(crate) async fn update(ctx: Ctx, user: Principal, new: LineChanges, mut chan
         column(&mut sql, &mut names, "overrun_alert_threshold_pct", new.threshold);
     }
     if let Some(sent) = new.metadata {
-        sql.push(", metadata = ").push_bind(json::merged(&old.metadata, sent)?).push("::text::json");
+        let merged = json::merged(&old.metadata, sent)?;
+        metadata = json::record(&merged)?;
+        sql.push(", metadata = ").push_bind(merged).push("::text::json");
         names.push("metadata_");
     }
     if names.is_empty() {
@@ -272,7 +275,7 @@ pub(crate) async fn update(ctx: Ctx, user: Principal, new: LineChanges, mut chan
     }
     sql.push(" WHERE id = ").push_bind(id.clone());
     sql.build().execute(change.db()).await.map_err(failed)?;
-    let reply = Reply::json(&stored(&mut change, &id).await?)?;
+    let reply = Reply::json(&stored(&mut change, &id).await?)?.ordered_as(&metadata)?;
     let data = json!({ "line_id": id, "project_id": old.project, "fields": names });
     Ok(told(change, reply, "costmodel.budget_line.updated", &id, data))
 }

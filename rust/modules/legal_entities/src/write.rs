@@ -344,6 +344,14 @@ fn tax_ids(value: &Value) -> Option<Value> {
 
 const FINDING: Stop = Stop::Forward("a company with a finding, which Python words");
 
+/// The answer with every JSON column in the order Python holds it in.
+fn as_sent(mut reply: Reply, columns: &Value) -> Result<Reply, Stop> {
+    for value in columns.as_object().into_iter().flat_map(Map::values) {
+        reply = reply.ordered_as(value)?;
+    }
+    Ok(reply)
+}
+
 fn currency(value: &str) -> bool {
     value.len() == 3 && value.bytes().all(|b| b.is_ascii_uppercase())
 }
@@ -464,7 +472,7 @@ pub async fn create_entity(_: Ctx, _: Principal, new: NewEntity, mut change: Cha
     .execute(change.db())
     .await?;
     let body = one(change.db(), &id).await?.ok_or(FINDING)?;
-    Ok(done(change, Reply::json(&body)?.ordered_as(&sent)?.created()))
+    Ok(done(change, as_sent(Reply::json(&body)?, &sent)?.created()))
 }
 
 pub struct ChangedEntity {
@@ -559,5 +567,5 @@ pub async fn update_entity(ctx: Ctx, _: Principal, new: ChangedEntity, mut chang
     .execute(change.db())
     .await?;
     let body = one(change.db(), id).await?.ok_or(FINDING)?;
-    Ok(done(change, Reply::json(&body)?.ordered_as(&Value::Object(columns))?))
+    Ok(done(change, as_sent(Reply::json(&body)?, &Value::Object(columns))?))
 }

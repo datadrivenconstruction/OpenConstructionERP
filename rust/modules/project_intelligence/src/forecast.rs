@@ -270,9 +270,7 @@ fn slip(activities: &[Activity], baseline: Option<String>, data_date: Option<&st
         slip.reason = Some("insufficient_progress_or_no_baseline_finish");
         return Ok(slip);
     };
-    // Without a data date Python counts from the day of its own clock.
-    let as_of = dated.ok_or(Stop::Forward("the day of the Python server"))?;
-    let remaining = (finish - as_of).whole_days().max(0);
+    let remaining = (finish - now).whole_days().max(0);
     let pace = actual_mean.over(planned_mean)?;
     let projected: i64 = if !pace.is_positive() {
         remaining * 2
@@ -280,11 +278,11 @@ fn slip(activities: &[Activity], baseline: Option<String>, data_date: Option<&st
         let days = Num::new(remaining.unsigned_abs().into(), 0).over(pace)?.round(0)?;
         Plain(days).to_string().parse().map_err(|_| FINDING)?
     };
-    let variance = (as_of - finish).whole_days().saturating_add(projected);
+    let variance = (now - finish).whole_days().saturating_add(projected);
     if variance.unsigned_abs() > 3650 {
         return Err(FINDING);
     }
-    let forecast = as_of.checked_add(Duration::days(projected)).ok_or(FINDING)?;
+    let forecast = now.checked_add(Duration::days(projected)).ok_or(FINDING)?;
     slip.forecast_finish = Some(forecast.to_string());
     slip.finish_variance_days = Some(variance);
     Ok(slip)

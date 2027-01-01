@@ -122,7 +122,7 @@ pub async fn create_report(_: Ctx, user: Principal, new: NewReport, mut change: 
     .await?;
     let row: ReportRow =
         sqlx::query_as(report_sql!("WHERE id = $1")).bind(&id).fetch_one(change.db()).await.map_err(failed)?;
-    let reply = Reply::json(&row.out()?)?.created();
+    let reply = Reply::json(&row.out()?)?.ordered_as(&new.metadata)?.created();
     let event = Event {
         name: "cvr.report.created",
         source_module: "cvr",
@@ -341,7 +341,7 @@ pub async fn create_point(_: Ctx, _: Principal, new: NewPoint, mut change: Chang
     let mut row = point_row(&mut change, &id).await?;
     row.cash_in = new.cash_in;
     row.cash_out = new.cash_out;
-    let reply = Reply::json(&row.out()?)?.created();
+    let reply = Reply::json(&row.out()?)?.ordered_as(&new.metadata)?.created();
     Ok(quiet(change, reply))
 }
 

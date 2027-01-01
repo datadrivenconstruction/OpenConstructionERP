@@ -197,6 +197,7 @@ async fn create_development(
     let (latitude, longitude) = (sheet.latitude.flatten(), sheet.longitude.flatten());
     let area = sheet.area.unwrap_or(Num::ZERO);
     let target = sheet.target.unwrap_or(Num::ZERO);
+    let metadata = sheet.metadata.unwrap_or_default();
     let id = new_id();
     sqlx::query(
         "INSERT INTO oe_property_dev_development (id, created_at, updated_at, project_id, code, name, description, \
@@ -236,7 +237,7 @@ async fn create_development(
     .bind(sheet.cover.flatten())
     .bind(sheet.brochure.flatten())
     .bind(sheet.website.flatten())
-    .bind(dumped(sheet.metadata.unwrap_or_default()))
+    .bind(dumped(metadata.clone()))
     .execute(change.db())
     .await?;
     let mut row: DevelopmentResponse = stored(&mut change, DEVELOPMENT, &id).await?;
@@ -244,7 +245,7 @@ async fn create_development(
     row.longitude = shown(longitude)?;
     row.total_area_m2 = amounted(area)?;
     row.sales_target_amount = amounted(target)?;
-    let reply = Reply::json(&row)?.created();
+    let reply = Reply::json(&row)?.ordered_as(&metadata)?.created();
     Ok(done(change, reply))
 }
 
