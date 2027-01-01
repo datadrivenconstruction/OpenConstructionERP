@@ -168,6 +168,8 @@ ACCEPTED, REVIEWED = extra(21), extra(22)
 RECORDED = extra(31)
 SURVEYED, OUT, VERIFIED, SEALED_ASBUILT, IN_RANGE = (extra(n) for n in range(41, 46))
 ISSUED, GATED = extra(51), extra(52)
+#: A criterion nothing was judged against, with metadata that Rust reads.
+PLAIN = extra(72)
 
 
 async def seed_states(world: World) -> None:
@@ -178,6 +180,7 @@ async def seed_states(world: World) -> None:
     bounds = {"acceptance_rule": "range", "tolerance_lower": "1", "tolerance_upper": "3"}
     await world.add(CRITERION, id=RANGE, code="R-1", **criterion, **bounds)
     await world.add(CRITERION, id=JUDGED, code="R-2", **criterion, **bounds)
+    await world.add(CRITERION, id=PLAIN, code="R-3", **criterion, **bounds)
 
     async def inspection(row: str, state: str, **values: Any) -> None:
         await world.add(
@@ -376,7 +379,7 @@ def common(what: str, base: str, table: str, row: str, small: dict[str, Any]) ->
         edit(f"{what}, a foreign project", one, table, small, 404, who="stranger"),
         edit(f"{what}, no sign-in", one, table, small, 401, who=None),
         edit(f"{what}, a viewer", one, table, small, 403, who="viewer"),
-        edit(f"{what}, twice", one, table, small, again=200, leaves={f"UPDATE {table}": 1}),
+        edit(f"{what}, twice", one, table, small, again=200, leaves={f"UPDATE {table}": 2}),
         edit(f"{what}, at once", one, table, small, together=4, leaves=changed(table)),
         delete(f"{what}, unknown", unknown, table, 404),
         delete(f"{what}, a foreign project", one, table, 404, who="stranger"),
@@ -434,9 +437,9 @@ WRITES = [
     a_criterion("no title", {"title": "  "}, 422, by="python"),
     a_criterion("a foreign project", {"project_id": "{foreign}"}, 404, who="stranger"),
     a_criterion("a viewer", {}, 403, who="viewer"),
-    a_criterion("sent twice", {}, again=0),
+    a_criterion("sent twice", {}, again=0, leaves={f"INSERT {CRITERION}": 1}),
     *common("a criterion", CRITERIA, CRITERION, RANGE, {"title": "T"}),
-    edit("a criterion, every field", CRIT_AT, CRITERION, {"code": "R-9", "title": "T", **EVERY_CRITERION}),
+    edit("a criterion, every field", f"{CRITERIA}/{PLAIN}", CRITERION, {"code": "R-9", "title": "T", **EVERY_CRITERION}),
     edit("a criterion, nulls", CRIT_AT, CRITERION, {"description": None, "tolerance_upper": None, "metadata": None}),
     edit("a criterion, only a null metadata", CRIT_AT, CRITERION, {"metadata": None}, leaves={}),
     edit("a criterion, a null title", CRIT_AT, CRITERION, {"title": None}, 0, by="python"),
@@ -760,7 +763,7 @@ WRITES += [
     ),
     post("a survey, the surveyor", f"{AB_AT}/record-survey", ASBUILT, {}),
     post("a survey, a number in another form", SURVEY, ASBUILT, {"measured_value": "2,5"}, by="python", leaves=None),
-    post("a survey, twice", SURVEY, ASBUILT, {"measured_value": "2"}, again=200, leaves=changed(ASBUILT)),
+    post("a survey, twice", SURVEY, ASBUILT, {"measured_value": "2"}, again=200, leaves={f"UPDATE {ASBUILT}": 2}),
     post("a survey, verified", f"{ASBUILTS}/{VERIFIED}/record-survey", ASBUILT, {}, 400),
     post("a survey, verified, German", f"{ASBUILTS}/{VERIFIED}/record-survey", ASBUILT, {}, 400, headers=GERMAN),
     post("a survey, unknown", f"{ASBUILTS}/{UNKNOWN}/record-survey", ASBUILT, {}, 404),
