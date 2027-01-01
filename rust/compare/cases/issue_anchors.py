@@ -4,7 +4,7 @@ import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 ROOT = "/api/v1/issue-anchors/"
 RECORD = ROOT + "records/{kind}/{record_id}"
@@ -97,6 +97,8 @@ BASE = {
     "PUT " + RECORD: of("rfi", BARE),
     "DELETE " + RECORD: of("rfi"),
 }
+# The records are in ann's own project, and no team is asked for.
+READERS = dict.fromkeys((RECORD, "PUT " + RECORD, "DELETE " + RECORD), Reader(("ann",), refused=404, by="rust"))
 BODY = {
     "PUT " + RECORD: GOOD,
     "POST " + VALIDATE: {"project_id": "{project_id}", "anchor": {"sheet": ON_SHEET}},
@@ -107,6 +109,12 @@ GERMAN = {"Accept-Language": "de"}
 def ask(name: str, anchor: Any, expect: int = 200, project: str = "{mine}", **how: Any) -> Case:
     body = {"project_id": project, "anchor": anchor}
     return Case(f"points at: {name}", VALIDATE, method="POST", expect=expect, body=body, leaves={}, **how)
+
+
+def placed(table: str, times: int = 1) -> dict[str, int]:
+    """A record with its place changed, and the event of each request."""
+    told = ("INSERT oe_integrations_delivery", "UPDATE oe_integrations_delivery")
+    return {f"UPDATE {table}": 1, **dict.fromkeys(told, times)}
 
 
 def put(name: str, body: Any, expect: int = 200, path: str = "", kind: str = "rfi", **how: Any) -> Case:
@@ -144,10 +152,10 @@ CASES = [
     ask("nothing", {}, 422, by="python"),
     ask("a place off the sheet", {"sheet": {**ON_SHEET, "x": 1.5}}, 422, by="python"),
     ask("a foreign project", {"sheet": ON_SHEET}, 404, project="{foreign}", who="stranger"),
-    put("a place", GOOD, leaves={"UPDATE oe_rfi_rfi": 1}),
-    put("a sheet only", {"sheet": ON_SHEET, "origin": "manual"}, leaves={"UPDATE oe_rfi_rfi": 1}),
-    put("another place", {"sheet": {**ON_SHEET, "x": 1, "page": 1}}, kind="ncr", leaves={"UPDATE oe_ncr_ncr": 1}),
-    put("a pin of a punch item", GOOD, kind="punch", leaves={"UPDATE oe_punchlist_item": 1}),
+    put("a place", GOOD, leaves=placed("oe_rfi_rfi")),
+    put("a sheet only", {"sheet": ON_SHEET, "origin": "manual"}, leaves=placed("oe_rfi_rfi")),
+    put("another place", {"sheet": {**ON_SHEET, "x": 1, "page": 1}}, kind="ncr", leaves=placed("oe_ncr_ncr")),
+    put("a pin of a punch item", GOOD, kind="punch", leaves=placed("oe_punchlist_item")),
     put("a model only for a punch item", {"model": {"bim_model_id": MODEL}}, kind="punch"),
     put("elements that are gone", PLACE, 422),
     put("elements that are gone, German", PLACE, 422, headers=GERMAN),
@@ -159,14 +167,14 @@ CASES = [
     put("a record nobody has", GOOD, 404, of("rfi", UNKNOWN), by="python"),
     put("a topic", GOOD, 404, of("bcf", UNKNOWN), by="python"),
     put("by a viewer", GOOD, 403, who="viewer"),
-    put("twice", GOOD, again=200, leaves={"UPDATE oe_rfi_rfi": 1}),
-    clear("a place", of("rfi"), leaves={"UPDATE oe_rfi_rfi": 1}),
-    clear("the pin of a punch item", of("punch"), leaves={"UPDATE oe_punchlist_item": 1}),
+    put("twice", GOOD, again=200, leaves=placed("oe_rfi_rfi", 2)),
+    clear("a place", of("rfi"), leaves=placed("oe_rfi_rfi")),
+    clear("the pin of a punch item", of("punch"), leaves=placed("oe_punchlist_item")),
     clear("a place that is not there", of("rfi", BARE), leaves={}),
     clear("an empty place", of("ncr", CLOSED), leaves={"UPDATE oe_ncr_ncr": 1}),
     clear("a foreign one", of("rfi", THEIRS), 404, who="stranger"),
     clear("by a viewer", of("rfi"), 403, who="viewer"),
-    clear("twice", of("rfi"), again=204, leaves={"UPDATE oe_rfi_rfi": 1}),
+    clear("twice", of("rfi"), again=204, leaves=placed("oe_rfi_rfi")),
 ]
 
 FORWARDS_MISSING = True
