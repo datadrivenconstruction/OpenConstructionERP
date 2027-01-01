@@ -100,9 +100,12 @@ BODY = {
 BASE = {
     "PATCH " + LIST + "{workflow_id}": LIST + "{flow}",
     "DELETE " + LIST + "{workflow_id}": LIST + "{flow}",
+    # A step that names nobody and no role.
+    "POST " + REQUESTS + "{request_id}/approve/": REQUESTS + "{stepped}/approve/",
+    "POST " + REQUESTS + "{request_id}/reject/": REQUESTS + "{stepped}/reject/",
 }
 # Only who asked and an administrator withdraw a request.
-READERS = {"POST " + REQUESTS + "{request_id}/cancel/": Reader(("ben",), refused=403)}
+READERS = {"POST " + REQUESTS + "{request_id}/cancel/": Reader(("ben", "superuser"), refused=403)}
 
 
 async def seed_writes(world: World) -> None:
@@ -237,18 +240,19 @@ CASES += [
 
 def _decide(name: str, action: str, flow: str, expect: int = 200, body: dict | None = None, **how) -> Case:  # noqa: ANN003
     how.setdefault("leaves", {f"UPDATE {ASKED}": 1} if expect == 200 else {})
+    asked = flow if flow == NOTHING else f"{{{flow}}}"
     return Case(
-        name, LIST + f"requests/{{{flow}}}/{action}/", method="POST", body=body or {}, expect=expect, **how
+        name, LIST + f"requests/{asked}/{action}/", method="POST", body=body or {}, expect=expect, **how
     )
 
 
 _OPEN = {"decision_notes": "  geprüft  "}
 
 CASES += [
-    _decide("approve the only step", "approve", "open_0", body=_OPEN),
-    _decide("approve without notes", "approve", "open_0"),
+    _decide("approve the only step", "approve", "open_0", body=_OPEN, who="manager"),
+    _decide("approve without notes", "approve", "open_0", who="manager"),
     _decide("approve the first of two steps", "approve", "stepped"),
-    _decide("approve by the named reviewer", "approve", "named"),
+    _decide("approve by the named reviewer", "approve", "named", who="manager"),
     _decide("approve a step of another reviewer", "approve", "named", 403, who="admin"),
     _decide("approve below the role", "approve", "ranked", 403),
     _decide("approve with the role", "approve", "ranked", who="admin"),
@@ -256,9 +260,9 @@ CASES += [
     _decide("approve past the last step allowed", "approve", "beyond", 400),
     _decide("approve, a foreign project", "approve", "open_1", 404, who="stranger"),
     _decide("approve, viewer", "approve", "open_0", 403, who="viewer"),
-    _decide("approve an unknown request", "approve", NOTHING.strip("{}"), 404),
-    _decide("approve twice", "approve", "open_0", again=400),
-    _decide("reject with notes", "reject", "open_0", body=_OPEN),
+    _decide("approve an unknown request", "approve", NOTHING, 404),
+    _decide("approve twice", "approve", "open_0", again=400, who="manager"),
+    _decide("reject with notes", "reject", "open_0", body=_OPEN, who="manager"),
     _decide("reject a step of another reviewer", "reject", "named", 403, who="admin"),
     _decide("reject what is decided", "reject", "closed_0", 400),
     _decide("reject, a foreign project", "reject", "open_1", 404, who="stranger"),

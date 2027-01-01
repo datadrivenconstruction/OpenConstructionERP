@@ -39,6 +39,8 @@ async def seed(world: World) -> None:
     people, projects = world.people, world.projects
     for project in ("shared", "own", "company", "foreign", "archived"):
         gate = {"go_live_gate_enabled": True, "min_readiness_level": "forming"} if project == "company" else {}
+        if project == "shared":
+            gate = {"go_live_gate_enabled": False}
         await world.add("oe_cde_settings", project_id=projects[project], role_assignments="{}", **gate)
 
     async def org(

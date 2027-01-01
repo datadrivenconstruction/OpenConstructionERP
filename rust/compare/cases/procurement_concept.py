@@ -845,7 +845,12 @@ CASES += [
     Case("soundings", LOGGED, check=lambda body: body["total"] > 0),
     Case("soundings of a viewer", LOGGED, who="viewer"),
     Case("soundings of a foreign project", ROOT + "{foreign}/market-soundings", who="stranger", expect=404),
-    Case("conditions without permits", PERMITTED, check=lambda body: body["available"] and body["items"] == []),
+    Case("conditions of the permits", PERMITTED, check=lambda body: body["available"]),
+    Case(
+        "conditions without permits",
+        ROOT + "{mine}/permit-conditions",
+        check=lambda body: body["available"] and body["items"] == [],
+    ),
     Case("conditions of a foreign project", ROOT + "{foreign}/permit-conditions", who="stranger", expect=404),
 ]
 

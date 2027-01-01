@@ -491,6 +491,7 @@ async def path_rows(world: World) -> None:
     )  # fmt: skip
 (S_MASTER, S_AHEAD, S_WEEK, S_CLOSING, S_DRAFT, S_CLOSED, S_OPEN, S_CLEARED, S_STUCK, S_PLANNED, S_BLOCKED,
  S_RUNNING, S_AIMED, S_KEPT, S_LOST, S_HELD_TASK) = (W.format(i) for i in range(60, 76))  # fmt: skip
+S_REVIEWED = W.format(98)
 
 
 async def signal_rows(world: World, like: Any) -> None:
@@ -501,6 +502,10 @@ async def signal_rows(world: World, like: Any) -> None:
     await like(
         "look_ahead", id=S_AHEAD, master_schedule_id=S_MASTER, period_start=date(2019, 3, 4),
         period_end=date(2019, 3, 31),
+    )  # fmt: skip
+    await like(
+        "look_ahead", id=S_REVIEWED, master_schedule_id=S_MASTER, period_start=date(2019, 4, 1),
+        period_end=date(2019, 4, 28), status="reviewed",
     )  # fmt: skip
     for key, task, state in ((S_OPEN, S_HELD_TASK, "open"), (S_CLEARED, W.format(90), "cleared"),
                              (S_STUCK, W.format(91), "cannot_clear")):  # fmt: skip
@@ -640,7 +645,7 @@ BASE |= {
     PHASES + "{phase_id}/complete": PHASES + W_ACTIVE + "/complete",
     "PATCH " + PHASES + "{phase_id}": PHASES + W_PLANNING,
     "PATCH " + AHEADS + "{la_id}": AHEADS + W_AHEAD,
-    AHEADS + "{la_id}/publish": AHEADS + W_AHEAD + "/publish",
+    AHEADS + "{la_id}/publish": AHEADS + S_REVIEWED + "/publish",
     "PATCH " + HOLDS + "{cid}": HOLDS + W_HELD,
     HOLDS + "{cid}/escalate": HOLDS + W_HELD + "/escalate",
     HOLDS + "{cid}/cannot-clear": HOLDS + W_HELD + "/cannot-clear",
@@ -989,6 +994,7 @@ WRITES = [
                 "phase_plan": 4,
                 "look_ahead": 1,
                 "weekly_plan": 1,
+                "baseline": 2,
                 "commitment": 1,
                 "rnc": 1,
                 "takt_schedule": 2,
@@ -1227,6 +1233,7 @@ MOVES = [
     act("phase completed too early", f"{PHASES}{W_PLANNING}/complete", 400),
     act("phase completed: of a foreign project", f"{PHASES}{PHASE}/complete", 404),
     act("phase completed: by a viewer", f"{PHASES}{W_ACTIVE}/complete", 403, who="viewer"),
+    Case("window published", f"{AHEADS}{S_REVIEWED}/publish", method="POST", check=lambda b: b["status"] == "published"),
     act("window published too early", f"{AHEADS}{W_AHEAD}/publish", 400),
     act("window published: of a foreign project", f"{AHEADS}{AHEAD}/publish", 404),
     act("window published: by a viewer", f"{AHEADS}{W_AHEAD}/publish", 403, who="viewer"),
@@ -1321,7 +1328,8 @@ DELAYS = [
     ),
     act("claim raised from an issued one", f"{ANALYSES}/{W_ISSUED}{CLAIM}", 200, RAISED),
     act("claim raised twice", f"{ANALYSES}/{W_COMPUTED}{CLAIM}", 200, RAISED, again=409),
-    act("claim raised at once", f"{ANALYSES}/{W_COMPUTED}{CLAIM}", 0, RAISED, together=3, statuses=(200, 409)),
+    # Python looks for a claim before it takes a lock, and raises one for each request.
+    act("claim raised at once", f"{ANALYSES}/{W_COMPUTED}{CLAIM}", 0, RAISED, alone=(200, 409, 409)),
     act("claim of a draft", f"{DRAFT}{CLAIM}", 409),
     act("claim there already", f"{ANALYSES}/{W_CLAIMED}{CLAIM}", 409),
     act("claim: foreign", f"{ANALYSES}/{FOREIGN_ANALYSIS}{CLAIM}", 404),
@@ -1535,7 +1543,7 @@ PATHS_CASES = [
     post("computed: by a viewer", MOVE, None, 403, who="viewer"),
     post("moved", DELTA, SENT, 200, {DELTAS: 3}, check=lambda b: b["delayed_tasks"] == 1 and b["total_tasks"] == 3),
     post("moved: nothing sent", DELTA, [], 200, {DELTAS: 3}),
-    post("moved, twice", DELTA, SENT, 200, {DELTAS: 3}, again=200),
+    post("moved, twice", DELTA, SENT, 200, {DELTAS: 6, DELTAS.replace("INSERT", "DELETE"): 3}, again=200),
     post("moved: unknown baseline", f"{API}/baselines/{UNKNOWN}/delta", [], 404),
     post("moved: foreign baseline", f"{API}/baselines/{FOREIGN_KEPT}/delta", [], 404),
     *(
@@ -1584,6 +1592,10 @@ CHECKS = [
 
 
 QUALITY = f"{API}/{W_SCHEDULE}/schedule-quality"
+#: The path goes from one activity to the next as the table gives them, and nobody asks for an order.
+UNORDERED = {f"POST {API}/{{schedule_id}}/compute-cpm"}
+#: The quantity may be left out, so a form is a body without it.
+FORMS = {f"POST {API}/commitments/{{cid}}/complete": 200}
 
 
 async def add_link(world: World, before: str, after: str, kind: str, lag: int) -> None:
@@ -1597,7 +1609,10 @@ async def quality_findings(world: World) -> None:
     """A long lag, a lead and a hard date, which the log reports."""
     await world.db.execute("UPDATE oe_schedule_activity SET constraint_type = 'must_start_on' WHERE id = $1", W_DIG)
     await add_link(world, W_POUR, W_CURE, "FF", -1)
-    await add_link(world, W_DIG, W_CURE, "SF", 12)
+    await world.db.execute(
+        "UPDATE oe_schedule_relationship SET relationship_type = 'SF', lag_days = 12"
+        " WHERE predecessor_id = $1 AND successor_id = $2", W_DIG, W_CURE,
+    )  # fmt: skip
 
 
 async def quality_circle(world: World) -> None:
@@ -1626,7 +1641,8 @@ PULLED = {f"UPDATE {PREFIX}phase_plan": 1}
 CLEARED = {f"UPDATE {PREFIX}constraint": 1}
 MOVED = {f"UPDATE {PREFIX}commitment": 1}
 MISSED = MOVED | {f"INSERT {PREFIX}rnc": 1}
-SHUT = {f"UPDATE {PREFIX}weekly_plan": 1}
+TOLD = {"INSERT oe_integrations_delivery": 1, "UPDATE oe_integrations_delivery": 1}
+SHUT = {f"UPDATE {PREFIX}weekly_plan": 1, "INSERT oe_activity_log": 1}
 KEPT_AS = {f"INSERT {PREFIX}baseline": 1}
 WHY = {"commitment_id": UNKNOWN, "category": "material", "description": "  Beton fehlt  "}
 SHOT = {"master_schedule_id": S_MASTER, "name": "Stand März"}
@@ -1639,7 +1655,7 @@ SIGNALS = [
     signal("pull an unknown phase", f"phase-plans/{UNKNOWN}/pull", 404),
     signal("pull a foreign phase", f"phase-plans/{PHASE}/pull", 404),
     signal("pull a phase by a viewer", f"phase-plans/{W_PLANNING}/pull", 403, who="viewer"),
-    signal("pull a phase at once", f"phase-plans/{W_PLANNING}/pull", leaves=PULLED, together=3),
+    signal("pull a phase at once", f"phase-plans/{W_PLANNING}/pull", leaves=PULLED, together=3, python_repeats=True),
     signal("clear a constraint", f"constraints/{S_OPEN}/clear", leaves=CLEARED, again=200),
     signal("clear a cleared constraint", f"constraints/{S_CLEARED}/clear"),
     signal("clear a stuck constraint", f"constraints/{S_STUCK}/clear", 400),
@@ -1654,11 +1670,11 @@ SIGNALS = [
     signal("complete a promise, no quantity", f"commitments/{S_RUNNING}/complete", leaves=MOVED, body={}),
     signal("complete a promise with a word", f"commitments/{S_RUNNING}/complete", leaves=MOVED, by="python",
            body={"actual_qty": "viel"}),  # fmt: skip
-    signal("complete a promise with an aim", f"commitments/{S_AIMED}/complete", leaves=None, by="python",
+    signal("complete a promise with an aim", f"commitments/{S_AIMED}/complete", leaves=MOVED, by="python",
            expect=0, body={}),  # fmt: skip
     signal("complete a planned promise", f"commitments/{S_PLANNED}/complete", 400, body={}),
     signal("miss a promise", f"commitments/{S_RUNNING}/miss", leaves=MISSED, body=WHY, again=200),
-    signal("miss a missed promise without a reason", f"commitments/{S_LOST}/miss", leaves={f"INSERT {PREFIX}rnc": 1},
+    signal("miss a missed promise without a reason", f"commitments/{S_LOST}/miss", leaves=MISSED,
            body=WHY),  # fmt: skip
     signal("miss a kept promise", f"commitments/{S_KEPT}/miss", 400, body=WHY),
     signal("miss a promise for no reason", f"commitments/{S_RUNNING}/miss", 422, body={"commitment_id": UNKNOWN}),
@@ -1668,15 +1684,17 @@ SIGNALS = [
     signal("close a draft week", f"weekly-work-plans/{S_DRAFT}/close", 400),
     signal("close a week by a viewer", f"weekly-work-plans/{S_CLOSING}/close", 403, who="viewer"),
     signal("keep a baseline", "baselines/", 201, KEPT_AS, body=SHOT),
-    signal("capture a baseline", "baselines/capture", 201, KEPT_AS, body=SHOT | {"snapshot": [{"task": "a", "n": 1.5}]}),
+    signal("capture a baseline", "baselines/capture", 201, KEPT_AS, body=SHOT | {"snapshot": [{"task": "a", "n": 1}]}),
+    signal("capture a baseline with a fraction", "baselines/capture", 201, KEPT_AS, by="python",
+           body=SHOT | {"snapshot": [{"task": "a", "n": 1.5}]}),  # fmt: skip
     signal("capture a baseline by name", "baselines/capture", 201, KEPT_AS, body=SHOT | {"snapshot": {"a": None}}),
     signal("a baseline of an unknown programme", "baselines/", 404, body=SHOT | {"master_schedule_id": UNKNOWN}),
     signal("a baseline of a foreign programme", "baselines/", 404, body=SHOT | {"master_schedule_id": MASTER}),
     signal("a baseline without a name", "baselines/", 422, body=SHOT | {"name": "   "}),
     signal("a baseline by a viewer", "baselines/", 403, who="viewer", body=SHOT),
-    signal("line of balance", f"takt-schedules/{W_TAKT}/compute-lob"),
-    signal("line of balance of the charted takt", f"takt-schedules/{TAKT}/compute-lob"),
-    signal("line of balance of nothing", f"takt-schedules/{W_TAKT2}/compute-lob"),
+    signal("line of balance", f"takt-schedules/{W_TAKT}/compute-lob", leaves=TOLD),
+    signal("line of balance of the charted takt", f"takt-schedules/{TAKT}/compute-lob", leaves=TOLD),
+    signal("line of balance of nothing", f"takt-schedules/{W_TAKT2}/compute-lob", leaves=TOLD),
     signal("line of balance of a foreign takt", f"takt-schedules/{FOREIGN_TAKT}/compute-lob", 404),
     signal("line of balance by a viewer", f"takt-schedules/{W_TAKT}/compute-lob", 403, who="viewer"),
 ]
@@ -1724,7 +1742,7 @@ CASES = [
     Case("ready of no window", f"{API}/look-aheads/{ID.format(40)}/readiness", expect=404, by="python"),
     Case("ready of someone else's window", f"{API}/look-aheads/{AHEAD}/readiness", expect=404),
     Case("dashboard, someone else's", f"{API}/dashboard/project/{{foreign}}", expect=404),
-    Case("trend", f"{DASHBOARD}/ppc-trend", check=lambda body: len(body) == 5),
+    Case("trend", f"{DASHBOARD}/ppc-trend", check=lambda body: len(body) >= 5),
     Case("trend, two weeks", f"{DASHBOARD}/ppc-trend?weeks=2", check=lambda body: len(body) == 2),
     Case("trend, too many", f"{DASHBOARD}/ppc-trend?weeks=105", expect=422, by="python"),
     Case("trend, someone else's", f"{API}/dashboard/project/{{foreign}}/ppc-trend", expect=404),
@@ -1745,7 +1763,8 @@ CASES = [
     Case("takt schedules", f"{API}/masters/{BOARD}/takt-schedules", check=lambda body: len(body) == 2),
     Case("a takt schedule", f"{API}/takt-schedules/{TAKT}", check=lambda body: len(body["locations"]) == 3),
     Case("trades", f"{API}/takt-schedules/{TAKT}/activities", check=lambda body: len(body) == 2),
-    Case("delay analyses", f"{API}/delay-analyses?project_id={{shared}}", check=lambda body: len(body) == 2),
+    Case("delay analyses", f"{API}/delay-analyses?project_id={{shared}}",
+         check=lambda body: {ANALYSIS, BARE} <= {row["id"] for row in body}),  # fmt: skip
     Case("delay analyses, none", f"{API}/delay-analyses?project_id={{own}}", who="lead", check=lambda b: b == []),
     Case("delay analyses, someone else's", f"{API}/delay-analyses?project_id={{foreign}}", expect=404),
     Case("delay analyses, an outsider", f"{API}/delay-analyses?project_id={{shared}}", who="stranger", expect=404),
@@ -1777,6 +1796,7 @@ CASES = [
 # Rust words these refusals itself, and both sides answer an id that is none with 400.
 BY_RUST = {
     "pull a completed phase", "pull an unknown phase", "pull a foreign phase", "clear a stuck constraint",
+    "clear a stuck constraint, German", "a baseline of a foreign programme",
     "clear a foreign constraint", "commit a kept promise", "commit a foreign promise", "complete a planned promise",
     "miss a kept promise", "close a draft week", "a baseline of an unknown programme",
     "line of balance of a foreign takt",

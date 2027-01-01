@@ -211,7 +211,7 @@ BASE = {
     f"DELETE {SCALE_LIST}{{config_id}}": MY_SCALE,
 }
 READERS = {
-    f"DELETE {ONE}/comments/{{comment_id}}/": Reader(("ann",), admin=False),
+    f"DELETE {ONE}/comments/{{comment_id}}/": Reader(("ann", "ben"), admin=False, by="rust"),
 }
 # Reads go before the changes, which alter the same rows.
 CASES[:0] = [
@@ -259,7 +259,7 @@ def altered(name: str, body, expect: int = 200, path: str = OPEN, **how) -> Case
 
 
 SENT = {**NEW, "project_id": "{project_id}"}
-BODY |= {f"POST {LIST}": SENT, f"POST {BULK}": {"markups": [SENT]}, f"PATCH {ONE}": {"label": "l"}}
+BODY |= {f"POST {LIST}": SENT, f"POST {BULK}": {"markups": [NEW]}, f"PATCH {ONE}": {"label": "l"}}
 
 CASES += [
     entered("a new markup", NEW),

@@ -187,7 +187,8 @@ CASES += [
     refused("POST", "a requirement for a personnel document", DEMANDS, WANTED | {"credential_type": "visa"}, 400),
     refused("POST", "a requirement of no type", DEMANDS, WANTED | {"credential_type": "nothing"}, 422),
     refused("POST", "new requirement as viewer", DEMANDS, WANTED, 403, who="viewer"),
-    refused("POST", "new requirement from outside", DEMANDS, WANTED | {"project_id": "{foreign}"}, 404, who="stranger"),
+    refused("POST", "new requirement from outside", DEMANDS, WANTED | {"project_id": "{foreign}"}, 404, who="stranger",
+            by="rust"),  # fmt: skip
     write("PATCH", "amend a requirement", DEMAND, {"grace_days": 14, "metadata": {"b": 1}}, leaves=CHANGED),
     write("PATCH", "amend nothing", DEMAND, {}, leaves=CHANGED),
     write("PATCH", "move a requirement", DEMAND, {"applies_to": "crane"}, leaves=CHANGED),
@@ -238,11 +239,10 @@ ONE_HELD = "/api/v1/credentials/{credential_id}/"
 NEW = {"project_id": "{shared}", "holder_name": " Greta Ü ", "credential_type": "certification"}
 BASE["PATCH " + ONE_HELD] = ONE.format(CREDENTIALS[0])
 BODY = {"POST " + ROOT: NEW | {"project_id": "{project_id}"}, "PATCH " + ONE_HELD: {"holder_name": "Changed"}}
-QUERY = {"POST " + BRING_UP: "project_id={shared}"}
 ADDED = {f"INSERT {CREDENTIAL}": 1}
 EDITED = {f"UPDATE {CREDENTIAL}": 1}
 FULL = {
-    "holder_kind": "company", "holder_user_id": UNKNOWN, "discipline": "crane", "authority": "TÜV",
+    "holder_kind": "company", "holder_user_id": "{ann}", "discipline": "crane", "authority": "TÜV",
     "identifier": "N 1", "jurisdiction": "DE", "issued_at": "2026-01-01", "valid_until": "2099-05-06",
     "notify_days_before": 0, "notification_obligation_days": 5, "notification_trigger": "lapse",
     "status": "suspended", "notes": "ü", "metadata": {"z": 1, "a": 2},
@@ -257,7 +257,8 @@ CASES += [
     refused("POST", "new credential of no status", ROOT, NEW | {"status": "expired"}, 422),
     refused("POST", "new credential that ends before it starts", ROOT, NEW | RUN_OUT | {"issued_at": "2021-01-01"}, 422),
     refused("POST", "new credential as viewer", ROOT, NEW, 403, who="viewer"),
-    refused("POST", "new credential from outside", ROOT, NEW | {"project_id": "{foreign}"}, 404, who="stranger"),
+    refused("POST", "new credential from outside", ROOT, NEW | {"project_id": "{foreign}"}, 404, who="stranger",
+            by="rust"),  # fmt: skip
     write("PATCH", "amend a credential", ONE.format(CREDENTIALS[0]), {"holder_name": "N", "metadata": {"b": 1}},
           leaves=EDITED),  # fmt: skip
     write("PATCH", "amend no field", ONE.format(CREDENTIALS[0]), {}, leaves=EDITED),
@@ -271,5 +272,6 @@ CASES += [
     write("POST", "statuses brought up to date", BRING_UP + "?project_id={shared}", leaves=None),
     write("POST", "nothing left to bring up", BRING_UP + "?project_id={shared}", again=200, leaves=None),
     refused("POST", "statuses as viewer", BRING_UP + "?project_id={shared}", None, 403, who="viewer"),
-    refused("POST", "statuses of a foreign project", BRING_UP + "?project_id={foreign}", None, 404, who="stranger"),
+    refused("POST", "statuses of a foreign project", BRING_UP + "?project_id={foreign}", None, 404, who="stranger",
+            by="rust"),  # fmt: skip
 ]

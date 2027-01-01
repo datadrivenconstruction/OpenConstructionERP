@@ -36,7 +36,7 @@ async def rule(world: World, chain: int, version: int, code: str, **values: obje
 async def seed(world: World) -> None:
     await versions(world)
     gone = {"withdrawn_at": datetime(2026, 2, 1, tzinfo=UTC), "withdrawn_reason": "x"}
-    brackets = [{"up_to": "1000.50", "rate_pct": "0.5"}, {"up_to": None, "rate_pct": 2.5}, {}]
+    brackets = [{"up_to": "1000.50", "rate_pct": "0.5"}, {"up_to": None, "rate_pct": "2.5"}, {}]
     await rule(world, 2, 2, "own_fee", base="area")
     await rule(world, 2, 1, "own_fee", base="Volume", brackets=json.dumps(brackets))
     await rule(world, 1, 1, "patente_municipal", charge_name="Another name")
@@ -157,7 +157,8 @@ CASES += [
     post("a review of brackets without a source", FULL + "/review", expect=409, before=versions),
     post("a review of two rules for one day", RULES + ID.format(2301) + "/review", expect=409, before=versions),
     post("a review of a reviewed one", RULES + ID.format(2101) + "/review", expect=409, before=versions),
-    post("a review, German", FULL + "/review", expect=409, before=versions, headers={"Accept-Language": "de"}),
+    post("a review, German", FULL + "/review", expect=409, before=versions, headers={"Accept-Language": "de"},
+        who="manager"),  # fmt: skip
     post("a review of an unknown charge", RULES + ID.format(9999) + "/review", expect=404),
     post("a review, by a viewer", WAITING + "/review", expect=403, who="viewer", before=versions),
     post(

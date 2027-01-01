@@ -3072,7 +3072,7 @@ CASES += [
     moved("a reservation cancelled", _RES + "/cancel", before=_HELD_PLOT),
     moved("a reservation expired", _RES + "/expire", before=_HELD_PLOT),
     moved("a cancel repeated", _RES + "/cancel", expect=200, again=409),
-    moved("cancels at once", _RES + "/cancel", expect=0, together=4, statuses=(200, 409)),
+    moved("cancels at once", _RES + "/cancel", expect=0, together=4, statuses=(200, 409), python_repeats=True),
     moved("a reservation made", "reservations/", _RESERVATION, 201),
     moved(
         "a reservation with defaults", "reservations/", {"plot_id": "{p3}", "deposit_amount": 0, "currency": "CHF"}, 201
@@ -3097,7 +3097,7 @@ CASES += [
         {**_PARTY, "sales_contract_id": "{contract}", "buyer_id": "{buyer3}"},
         422,
     ),
-    moved("a share of three places", "contract-parties/", {**_PARTY, "ownership_pct": "1.005"}, 201),
+    moved("a share of three places", "contract-parties/", {**_PARTY, "ownership_pct": "1.005"}, 201, by="python"),
     moved(
         "a party removed",
         "contract-parties/{party}",
@@ -3118,7 +3118,7 @@ CASES += [
         before=set_to("instalment", "instalment", status="due", due_date="2020-01-01"),
     ),
     moved("waived, and the schedule with it", _INS + "/waive", {"reason": " goodwill "}, again=409),
-    stays("waived with no reason", "POST", _INS + "/waive", {"reason": " "}, 422),
+    moved("waived with no reason", _INS + "/waive", {"reason": " "}),
     moved(
         "a suspended schedule in force again",
         "payment-schedules/{schedule}/activate",

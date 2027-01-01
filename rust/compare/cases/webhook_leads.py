@@ -180,7 +180,7 @@ WRITES = [
         by="python"),
     filed("a time map of a hidden source", RULES, 404, who="stranger", by="python"),
     filed("a time map without the permission", RULES, 403, who="nobody"),
-    filed("a time map four times at once", RULES, together=4),
+    filed("a time map four times at once", RULES, together=4, unordered=True),
     delete("a time map", FILE, leaves={f"DELETE {FILED}": 1}),
     delete("a time map that is not filed", SOURCES + "{src_mine}/time-map/", 404, by="python", who="admin"),
     delete("a time map of a hidden source", FILE, 404, who="stranger", by="python"),

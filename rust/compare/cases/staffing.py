@@ -2,6 +2,7 @@
 
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
+from uuid import NAMESPACE_URL, uuid5
 
 import catalogues
 from kit import Case, World
@@ -98,6 +99,11 @@ def resolvable(some: bool) -> object:
     return lambda body: any(option["resolvable"] for option in body["required_before_options"]) == some
 
 
+def fixed(name: str) -> str:
+    """The same id each time the rows are made, for the general cases keep the one they have read."""
+    return str(uuid5(NAMESPACE_URL, f"compare/staffing/{name}"))
+
+
 async def seed_states(world: World) -> None:
     """Records the writes ask for: no case reads them back in a list it counts."""
     # Every plan starts as a draft, as the standard cases of each project need it. A case about another
@@ -121,6 +127,7 @@ async def seed_states(world: World) -> None:
         for name in ("giver", "taker", "spare"):
             world.objects[f"{name}_{project}"] = await world.add(
                 "oe_staffing_position",
+                id=fixed(f"{name} {project}"),
                 plan_id=plan,
                 role_code="site_manager",
                 organisation="owner",
@@ -139,6 +146,7 @@ async def seed_states(world: World) -> None:
         for name, state in (("fill", "proposed"), ("confirmed", "confirmed")):
             world.objects[f"{name}_{project}"] = await world.add(
                 "oe_staffing_fill",
+                id=fixed(f"{name} {project}"),
                 position_id=world.objects[f"giver_{project}"],
                 from_date=date(2026, 1, 1),
                 fte_share=1,
@@ -175,6 +183,7 @@ BODY = {f"POST {ROOT}/{{project_id}}/handovers": {"from_fill_id": "{fill}", "to_
 GERMAN = {"Accept-Language": "de"}
 UNKNOWN = "00000000-0000-4000-8000-000000000000"
 HANDOVER = "oe_staffing_handover"
+NOTED = "INSERT oe_activity_log"
 
 
 def write(method: str, name: str, path: str, expect: int, body: object = None, **how: Any) -> Case:
@@ -190,7 +199,7 @@ def body(project: str, **over: object) -> dict[str, object]:
 
 def creations() -> list[Case]:
     path = f"{ROOT}/{{shared}}/handovers"
-    new = {"leaves": {f"INSERT {HANDOVER}": 1}}
+    new = {"leaves": {f"INSERT {HANDOVER}": 1, NOTED: 1}}
     full = body(
         "shared",
         overlap_days=10,
@@ -242,12 +251,13 @@ def creations() -> list[Case]:
 def changes() -> list[Case]:
     mine = f"{ROOT}/{{mine}}/handovers/{{handover_mine}}"
     open_path = f"{ROOT}/{{shared}}/handovers/{{handover_shared}}"
-    once = {"leaves": {f"UPDATE {HANDOVER}": 1}}
+    once = {"leaves": {f"UPDATE {HANDOVER}": 1, NOTED: 1}}
     return [
         write("PATCH", "handover", open_path, 200, {"overlap_days": 9, "scope": " neu ", "status": "done"}, **once),
-        write("PATCH", "handover, nothing", open_path, 200, {}),
-        write("PATCH", "handover, the same", open_path, 200, {"status": "planned"}),
-        write("PATCH", "handover, twice", open_path, 200, {"status": "done"}, again=200, **once),
+        write("PATCH", "handover, nothing", open_path, 200, {}, leaves={NOTED: 1}),
+        write("PATCH", "handover, the same", open_path, 200, {"status": "planned"}, leaves={NOTED: 1}),
+        write("PATCH", "handover, twice", open_path, 200, {"status": "done"}, again=200,
+              leaves={f"UPDATE {HANDOVER}": 1, NOTED: 2}),  # fmt: skip
         write("PATCH", "handover, a null", open_path, 422, {"status": None, "overlap_days": None}),
         write("PATCH", "handover, a null, German", open_path, 422, {"scope": None}, headers=GERMAN),
         write("PATCH", "handover, unknown", f"{ROOT}/{{shared}}/handovers/{UNKNOWN}", 404, {"status": "done"}),
@@ -267,7 +277,7 @@ def changes() -> list[Case]:
 
 def removals(what: str, segment: str, table: str, row: str, **taken: Any) -> list[Case]:
     path = f"{ROOT}/{{shared}}/{segment}/{{{row}_shared}}"
-    gone = {"leaves": {f"DELETE {table}": 1}}
+    gone = {"leaves": {f"DELETE {table}": 1, NOTED: 1}}
     return [
         write("DELETE", what, path, 204, **gone, **taken),
         write("DELETE", f"{what}, twice", path, 204, again=404, **gone),
@@ -288,7 +298,7 @@ WRITES = [
         "handover",
         f"{ROOT}/{{shared}}/handovers/{{handover_shared}}",
         204,
-        leaves={f"DELETE {HANDOVER}": 1},
+        leaves={f"DELETE {HANDOVER}": 1, NOTED: 1},
     ),
     write("DELETE", "handover, unknown", f"{ROOT}/{{shared}}/handovers/{UNKNOWN}", 404),
     write("DELETE", "handover of another project", f"{ROOT}/{{shared}}/handovers/{{handover_own}}", 404),
@@ -310,8 +320,9 @@ WRITES = [
     write(
         "DELETE",
         "position, approved plan",
-        f"{ROOT}/{{company}}/positions/{{spare_company}}",
+        f"{ROOT}/{{mine}}/positions/{{spare_mine}}",
         204,
+        **APPROVED,
         by="python",
         leaves=None,
     ),
@@ -329,8 +340,9 @@ CASES = [
     Case("handovers of an own project", f"{ROOT}/{{own}}/handovers", who="lead"),
     Case("handovers of a foreign project", f"{ROOT}/{{foreign}}/handovers", who="lead", expect=404),
     *catalogues.listed(CATALOGUES, 4),
-    *catalogues.pinned("oe_staffing_plan", f"{ROOT}/{{}}/catalogue", 404),
     *WRITES,
+    # Last, for it takes the plan of "mine" away.
+    *catalogues.pinned("oe_staffing_plan", f"{ROOT}/{{}}/catalogue", 404),
 ]
 EMPTY = [
     Case("no handovers", PATH, check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 0}),

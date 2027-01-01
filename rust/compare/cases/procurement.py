@@ -52,6 +52,8 @@ FOR_ROLE, ELSEWHERE = ID.format(86), ID.format(87)
 WITH_A_LINE = (DRAFT, APPROVED, ISSUED, RECEIVED, REQ, WAITING, READY, ORDERED, FOR_ROLE, ELSEWHERE)
 LINE = {id: id[:-3] + "9" + id[-2:] for id in WITH_A_LINE}
 
+# Python writes the decision first and the state it leads to after it.
+IN_STEPS = {f"POST {ROOT}/requisitions/{{requisition_id}}/{verb}" for verb in ("approve", "reject")}
 BASE = {
     ROOT + "/{po_id}": f"{ROOT}/{FULL}",
     ROOT + "/{po_id}/retainage-releases/": f"{ROOT}/{FULL}/retainage-releases/",

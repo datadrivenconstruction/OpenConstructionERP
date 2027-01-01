@@ -17,6 +17,8 @@ FULL, FOREIGN, FRACTION, ODD_DATE = (ID.format(i) for i in range(4))
 UNKNOWN = ID.format(9)
 ENTRY = LIST + "{correspondence_id}"
 RECORDS = {ENTRY: True}
+# Python words in the language of the reader that there is nothing to remove.
+MISSING = {"DELETE " + ENTRY: "python"}
 NEW = {"project_id": "{mine}", "direction": "outgoing", "subject": "New", "correspondence_type": "letter"}
 BODY = {"POST " + LIST: NEW | {"project_id": "{project_id}"}, "PATCH " + ENTRY: {"subject": "Changed"}}
 
@@ -103,6 +105,7 @@ async def seed(world: World) -> None:
             response_required_by="2026-03-17",
             metadata=json.dumps({"b": 1, "a": None}),
         )
+    await stored(world)
 
 
 def subjects(*wanted: str):  # noqa: ANN201
@@ -285,7 +288,7 @@ CASES += [
 ]
 
 
-def removed(name: str, expect: int = 204, path: str = MINE, **how: Any) -> Case:
+def removed(name: str, expect: int = 204, path: str = LIST + "{correspondence_id_shared}", **how: Any) -> Case:
     how.setdefault("leaves", heard({f"DELETE {TABLES[0]}": 1}) if expect == 204 else {})
     return Case(f"entry removed: {name}", path, method="DELETE", expect=expect, **how)
 
