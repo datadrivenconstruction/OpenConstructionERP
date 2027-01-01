@@ -184,6 +184,33 @@ async def seed(world: World) -> None:
             enabled=True,
             metadata="{}",
         )
+    world.objects["contract_late"] = await add(
+        "oe_service_contract",
+        customer_id=CUSTOMER,
+        project_id=world.projects["shared"],
+        contract_number="SC-late",
+        title="Wartung late",
+        description="",
+        period_start="2026-01-01",
+        period_end="2027-03-01",
+        sla_tier="standard",
+        status="active",
+        value=Decimal("0"),
+        currency="EUR",
+        auto_renew=False,
+        metadata="{}",
+    )
+    await add(
+        "oe_service_ticket",
+        contract_id=world.objects["contract_late"],
+        ticket_number="T-late",
+        title="Late",
+        description="",
+        priority="low",
+        reported_at=moment(-90),
+        sla_due_at=moment(-1),
+        status="new",
+    )
     world.objects["sla_a"] = await add(
         "oe_service_sla_definition",
         name="Gold",
@@ -216,7 +243,8 @@ def numbers(key: str, *wanted: str) -> object:
 #: So is a look for late tickets across contracts.
 BASE = {
     "GET " + RECURRING: RECURRING + "?project_id={shared}",
-    "POST " + TICKETS + "check-breaches": TICKETS + "check-breaches?contract_id={contract_shared}",
+    # One late ticket, since Python names several in no order.
+    "POST " + TICKETS + "check-breaches": TICKETS + "check-breaches?contract_id={contract_late}",
 }
 
 EMPTY = [
@@ -254,14 +282,18 @@ CASES = [
         for what, path in (ONE | LISTS).items()
     ),
     *(Case(f"{what}: unknown", path % "nothing", expect=404, by="python") for what, path in ONE.items()),
-    Case("contracts of everything open", CONTRACTS, check=numbers("contract_number", "SC-shared", "SC-none")),
+    Case("contracts of everything open", CONTRACTS, check=numbers("contract_number", "SC-shared", "SC-late", "SC-none")),
     Case(
         "contracts, administrator, nothing archived",
         CONTRACTS,
         who="admin",
-        check=numbers("contract_number", "SC-shared", "SC-own", "SC-foreign", "SC-company", "SC-none"),
+        check=numbers("contract_number", "SC-shared", "SC-late", "SC-own", "SC-foreign", "SC-company", "SC-none"),
     ),
-    Case("contracts of a project", CONTRACTS + "?project_id={shared}", check=numbers("contract_number", "SC-shared")),
+    Case(
+        "contracts of a project",
+        CONTRACTS + "?project_id={shared}",
+        check=numbers("contract_number", "SC-shared", "SC-late"),
+    ),
     Case("contracts of a project, status left out", CONTRACTS + "?project_id={shared}&status=draft"),
     Case(
         "contracts of a foreign project", CONTRACTS + "?project_id={foreign}", who="stranger", expect=404, by="python"
@@ -679,7 +711,7 @@ CASES += [
     ticket("a ticket resolved", {"status": "resolved"}, path=RUNNING),
     ticket("a ticket closed", {"status": "closed"}, path=TICKETS + "{resolved_shared}"),
     ticket("a cancelled ticket back", {"status": "new"}, 409, path=TICKETS + "{cancelled_shared}"),
-    ticket("a status that is null", {"status": None}, 0, by="python"),
+    ticket("a status that is null", {"status": None}, 0, by="python", leaves={}),
     ticket("a title that is too long", {"title": "x" * 501}, 422, by="python"),
     ticket("a ticket of nobody", {"title": "x"}, 404, path=TICKETS + UNKNOWN),
     ticket("a foreign ticket", {"title": "x"}, 404, path=TICKETS + "{ticket_foreign}"),
@@ -840,13 +872,20 @@ CASES += [
     act(
         "late tickets of a contract",
         CHECK + "?contract_id={contract_shared}",
+        unordered=True,
         leaves=one("UPDATE", "ticket", 2) | heard(2),
         check=is_(newly_breached=2, total_breached=2),
     ),
-    act("late tickets of no project", CHECK + "?contract_id={contract_none}", check=is_(newly_breached=2)),
+    act(
+        "late tickets of no project",
+        CHECK + "?contract_id={contract_none}",
+        unordered=True,
+        check=is_(newly_breached=2),
+    ),
     act(
         "late tickets twice",
         CHECK + "?contract_id={contract_shared}",
+        unordered=True,
         again=200,
         leaves=one("UPDATE", "ticket", 2) | heard(2),
     ),

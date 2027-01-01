@@ -2,8 +2,8 @@
 
 use http::{Method, StatusCode};
 use oe_core::{
-    Access, Activity, Change, Ctx, Event, Events, Fields, History, Input, Module, Principal, Refusal, Reply, Rule,
-    State, Stop, Written, ask,
+    Access, Activity, Change, Ctx, Entry, Event, Events, Fields, History, Input, Module, Principal, Refusal, Reply,
+    Rule, State, Stop, Written, ask,
     body::{decimal, flag, id, list, one_of, record, stripped, text},
     json::dumps,
     new_id,
@@ -322,9 +322,16 @@ async fn ended(ctx: Ctx, user: Principal, mut change: Change, end: End) -> Resul
         metadata: Map::from_iter([("ticket_number".to_owned(), Value::String(found.ticket_number))]),
     };
     let (before, after) = (json!({"status": from}), json!({"status": end.to}));
-    let history = History::Moved { row: moved, from, to: end.to.to_owned() }
-        .because(end.reason)
-        .between(Some(before), Some(after));
+    // Python names nobody as the one who moved the ticket.
+    let history = History::Full(Box::new(Entry {
+        from: Some(from),
+        to: Some(end.to.to_owned()),
+        reason: Some(end.reason.to_owned()),
+        before: Some(before),
+        after: Some(after),
+        actor: Some(String::new()),
+        ..Entry::of(moved)
+    }));
     Ok(change.done(reply, history, Events::Send(events)))
 }
 

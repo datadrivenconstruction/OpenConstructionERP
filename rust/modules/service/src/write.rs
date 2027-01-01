@@ -183,13 +183,26 @@ pub(crate) async fn locked(ctx: &Ctx, user: &Principal, change: &mut Change, kin
 /// Children go with the record through the foreign keys, which is what Python's cascade leaves.
 async fn remove(ctx: Ctx, user: Principal, mut change: Change, kind: Kind) -> Result<Written, Stop> {
     let id = locked(&ctx, &user, &mut change, kind).await?;
+    drop_row(change, kind, &id).await
+}
+
+async fn drop_row(mut change: Change, kind: Kind, id: &str) -> Result<Written, Stop> {
     let sql = format!("DELETE FROM {} WHERE id = $1", kind.table);
-    sqlx::query(sqlx::AssertSqlSafe(sql)).bind(&id).execute(change.db()).await?;
+    sqlx::query(sqlx::AssertSqlSafe(sql)).bind(id).execute(change.db()).await?;
     done(change, Reply::nothing())
 }
 
-async fn delete_contract(ctx: Ctx, user: Principal, change: Change) -> Result<Written, Stop> {
-    remove(ctx, user, change, CONTRACTS).await
+async fn delete_contract(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let id = locked(&ctx, &user, &mut change, CONTRACTS).await?;
+    // The assets go first in Python, so a deleted ticket no longer names one.
+    sqlx::query(
+        "UPDATE oe_service_ticket SET asset_id = NULL WHERE contract_id = $1 \
+         AND asset_id IN (SELECT id FROM oe_service_asset WHERE contract_id = $1)",
+    )
+    .bind(&id)
+    .execute(change.db())
+    .await?;
+    drop_row(change, CONTRACTS, &id).await
 }
 
 async fn delete_asset(ctx: Ctx, user: Principal, change: Change) -> Result<Written, Stop> {
