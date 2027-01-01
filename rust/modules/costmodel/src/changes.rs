@@ -144,6 +144,7 @@ pub async fn put_settings(ctx: Ctx, user: Principal, new: NewSettings, mut chang
             .bind(project)
             .fetch_optional(change.db())
             .await?;
+    // A new row without a percentage gets the default of the column, as Python stores it.
     let sql = if held.is_some() {
         "UPDATE oe_costmodel_cost_control_settings SET forecast_method = $3, \
          evidence_threshold_amount = $4::text::numeric, evidence_threshold_pct = $5::text::numeric, \
@@ -153,7 +154,8 @@ pub async fn put_settings(ctx: Ctx, user: Principal, new: NewSettings, mut chang
     } else {
         "INSERT INTO oe_costmodel_cost_control_settings (id, created_at, updated_at, project_id, \
          forecast_method, evidence_threshold_amount, evidence_threshold_pct, updated_by) \
-         VALUES ($1, clock_timestamp(), clock_timestamp(), $2, $3, $4::text::numeric, $5::text::numeric, $6) \
+         VALUES ($1, clock_timestamp(), clock_timestamp(), $2, $3, $4::text::numeric, \
+         COALESCE($5::text::numeric, 10), $6) \
          ON CONFLICT DO NOTHING"
     };
     let new_row = held.is_none();
