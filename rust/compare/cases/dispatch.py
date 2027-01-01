@@ -190,7 +190,7 @@ def copy(name: str, rows: dict[str, int], expect: int = 200, source: str = "2026
 
 def book(name: str, expect: int = 201, **values: Any) -> Case:
     how = {key: values.pop(key) for key in ("who", "again", "together", "by", "headers") if key in values}
-    rows = {"INSERT oe_dispatch_scheduled_move": 1}
+    rows = {"INSERT oe_dispatch_scheduled_move": 2 if "again" in how else 1}
     return write("POST", f"book: {name}", MOVES, {**BOOKING, **values}, expect, rows, **how)
 
 
@@ -298,7 +298,7 @@ WRITES = [
     book("a foreign column", 404, to_location_id="{location_id_foreign}"),
     book("a closed column", 404, to_location_id="{closed}"),
     book("off a foreign column", 404, card_ref=ID.format(203), effective_date="2026-04-06"),
-    book("twice", again=201, leaves={"INSERT oe_dispatch_scheduled_move": 2}),
+    book("twice", again=201),
     cancel("a booking"),
     cancel("an applied one", 409, MOVES + "/" + ID.format(111) + "/cancel"),
     cancel("of a foreign column", 404, MOVES + "/{move_id_foreign}/cancel"),
