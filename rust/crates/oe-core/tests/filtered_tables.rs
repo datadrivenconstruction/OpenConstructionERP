@@ -54,6 +54,7 @@ const RULES: [Filtered; 2] = [
                 18,
                 "`held` locks the package with the condition first; a line named in a body only has to be on file",
             ),
+            ("tendering/src/mirror.rs", 22, "writes the copies themselves, found by the tender they belong to"),
         ],
     },
 ];
