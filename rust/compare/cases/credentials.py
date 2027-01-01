@@ -237,7 +237,7 @@ BRING_UP = ROOT + "refresh-statuses/"
 ONE_HELD = "/api/v1/credentials/{credential_id}/"
 NEW = {"project_id": "{shared}", "holder_name": " Greta Ü ", "credential_type": "certification"}
 BASE["PATCH " + ONE_HELD] = ONE.format(CREDENTIALS[0])
-BODY = {"POST " + ROOT: NEW, "PATCH " + ONE_HELD: {"holder_name": "Changed"}}
+BODY = {"POST " + ROOT: NEW | {"project_id": "{project_id}"}, "PATCH " + ONE_HELD: {"holder_name": "Changed"}}
 QUERY = {"POST " + BRING_UP: "project_id={shared}"}
 ADDED = {f"INSERT {CREDENTIAL}": 1}
 EDITED = {f"UPDATE {CREDENTIAL}": 1}
