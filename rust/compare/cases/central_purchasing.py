@@ -108,6 +108,10 @@ def standards(body: list[dict[str, object]]) -> bool:
 
 EMPTY = [Case("cost lines, none", LINES, who="manager", check=lambda b: b["total"] == 0)]
 
+QUERY = {ROOT: "?project_id={shared}"}
+#: Python adds the share first and its cost line after.
+IN_STEPS = {"POST /api/v1/central-purchasing/{bundle_id}/lines"}
+
 CASES = [
     Case("cost lines", LINES, who="manager", check=lambda b: b["total"] == 12),
     Case("cost lines, a page", LINES + "&limit=3&offset=4", who="manager", check=lambda b: len(b["items"]) == 3),

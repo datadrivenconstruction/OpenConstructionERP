@@ -1218,15 +1218,15 @@ def taken_out() -> list[Case]:
     return [
         # The end of the programme follows the last work, which is the one below the slab.
         gone("the first of a section", "walls", leaves={
-            deleted: 1, updated: 1, "DELETE oe_schedule_relationship": 1, **ended, **heard(1),
+            deleted: 1, updated: 1, "DELETE oe_schedule_relationship": 1, **ended, **heard(2),
         }),
-        gone("a section, its children move up", "phase", leaves={deleted: 1, updated: 2, **ended, **heard(1)}),
+        gone("a section, its children move up", "phase", leaves={deleted: 1, updated: 2, **ended, **heard(2)}),
         gone("a section with all below", "phase", tail="?cascade=true", leaves={
-            deleted: 4, "DELETE oe_schedule_work_order": 1, updated: 2, "DELETE oe_schedule_relationship": 1, **ended, **heard(2),
+            deleted: 4, "DELETE oe_schedule_work_order": 1, updated: 2, "DELETE oe_schedule_relationship": 1, **ended, **heard(3),
         }),
-        gone("cascade of a single one", "tiles", tail="?cascade=true", leaves={deleted: 1, **ended, **heard(1)}),
-        gone("the latest", "sub", leaves={deleted: 1, updated: 1, **ended, **heard(1)}),
-        gone("twice", "tiles", again=404),
+        gone("cascade of a single one", "tiles", tail="?cascade=true", leaves={deleted: 1, **ended, **heard(2)}),
+        gone("the latest", "sub", leaves={deleted: 1, updated: 1, **ended, **heard(2)}),
+        gone("twice", "tiles", again=404, leaves={deleted: 1, **ended, **heard(2)}),
         gone("at once", "tiles", together=3, statuses=(204, 404), python_repeats=True),
         gone("in a ring", WIDE.format(20), leaves=None),
         gone("a ring with all below", WIDE.format(20), tail="?cascade=1", leaves=None),
@@ -1299,7 +1299,7 @@ def moves() -> list[Case]:
 def shares() -> list[Case]:
     def share(what: str, node: str, value: Any, rows: int = 0, expect: int = 200, **how: Any) -> Case:
         if expect == 200:
-            how.setdefault("leaves", {"UPDATE oe_schedule_activity": rows, **heard(1)} if rows else None)
+            how.setdefault("leaves", {"UPDATE oe_schedule_activity": rows, **heard(2)} if rows else None)
         path = SHARE.format(NODE.get(node, node))
         return act(f"progress: {what}", "PATCH", path, expect, {"progress_pct": value}, **how)
 
@@ -1397,7 +1397,7 @@ def activities() -> list[Case]:
     ended = {"UPDATE oe_schedule_schedule": 1}
 
     def new(what: str, expect: int = 201, moved: int = 0, by: str = "rust", **more: Any) -> Case:
-        left: Any = {"INSERT oe_schedule_activity": 1, **ended, **heard(1)}
+        left: Any = {"INSERT oe_schedule_activity": 1, **ended, **heard(2)}
         if moved:
             left["UPDATE oe_schedule_activity"] = moved
         if links := more.get("dependencies"):
@@ -1444,7 +1444,12 @@ def activities() -> list[Case]:
         new("a position of nowhere", 404, boq_position_ids=[UNKNOWN], by="python"),
         new("an end before the start", 422, end_date="2025-01-01", by="python"),
         act("activity added: to a draft", "POST", f"{API}/schedules/{DRAFTED}/activities/", 201, NEW_ACTIVITY,
-            leaves={"INSERT oe_schedule_activity": 1, **ended, **heard(1)}),
+            leaves={
+                "INSERT oe_schedule_activity": 1,
+                "UPDATE oe_schedule_schedule": 1,
+                "INSERT oe_integrations_delivery": 2,
+                "UPDATE oe_integrations_delivery": 2,
+            }),
         act("activity added: foreign", "POST", f"{API}/schedules/{FOREIGN}/activities/", 404, NEW_ACTIVITY),
         act("activity added: nowhere", "POST", f"{API}/schedules/{UNKNOWN}/activities/", 404, NEW_ACTIVITY),
         act("activity added: by a viewer", "POST", path, 403, NEW_ACTIVITY, who="viewer"),
