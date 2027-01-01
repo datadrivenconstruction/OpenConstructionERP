@@ -1,5 +1,6 @@
 """Site logistics: the delivery board, deleting an area of the plan, and the writes of gates and zones."""
 
+import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -254,7 +255,7 @@ async def records(world: World) -> None:
             "oe_site_logistics_transport_permit",
             project_id=project,
             transport_id=world.objects["transport_planned"],
-            permit_kind="oversize",
+            permit_kind="oversize_permit",
             state=state,
         )
     for state in ("open", "documents_complete", "declared"):
@@ -370,6 +371,7 @@ async def plan_writes(world: World) -> None:
 async def record_of_each(world: World) -> None:
     """The records the standard cases delete, one of each kind in every project."""
     objects = world.objects
+    objects["kind_shared"] = "document"
     for param, name in (
         ("stage", "stage"),
         ("demand", "demand"),
@@ -383,16 +385,18 @@ async def record_of_each(world: World) -> None:
     for name in ("own", "foreign", "company", "archived"):
         of = {"project_id": world.projects[name]}
         if name == "own":
-            objects["gate_id_own"] = await world.fill("oe_site_logistics_gate", name="Tor", **of)
+            objects["gate_id_own"] = await world.fill(
+                "oe_site_logistics_gate", name="Tor", open_time="07:00", close_time="18:00", **of
+            )
         stage = await world.fill("oe_site_logistics_stage", code="S9", state="planned", **of)
         booked = await world.fill("oe_site_logistics_transport", transport_kind="truck", state="planned", **of)
         for param, table, values in (
             ("stage", "stage", {"code": "S8", "state": "planned"}),
             ("demand", "media_demand", {"stage_id": stage, "media_kind": "gas"}),
             ("transport", "transport", {"transport_kind": "truck", "state": "planned"}),
-            ("permit", "transport_permit", {"transport_id": booked, "permit_kind": "oversize", "state": "draft"}),
+            ("permit", "transport_permit", {"transport_id": booked, "permit_kind": "oversize_permit", "state": "draft"}),
             ("case", "customs_case", {"incoterm": "DAP", "state": "open", **CHECKLIST}),
-            ("issue", "neighbour_issue", {"kind": "noise", "reported_on": date(2026, 2, 2), "state": "closed"}),
+            ("issue", "neighbour_issue", {"kind": "noise", "reported_on": date(2026, 2, 2), "state": "received"}),
             ("entry", "coordination", {"entry_date": date(2026, 2, 2), "body": "police"}),
         ):
             objects[f"{param}_id_{name}"] = await world.fill(f"oe_site_logistics_{table}", **of, **values)
@@ -406,8 +410,7 @@ async def edited(world: World) -> None:
         if name == "shared":
             stage, case = objects["stage"], objects["customs_open"]
         else:
-            stage = objects[f"stage_id_{name}"]
-            case = await world.fill("oe_site_logistics_customs_case", incoterm="DAP", state="open", **CHECKLIST, **of)
+            stage, case = objects[f"stage_id_{name}"], objects[f"case_id_{name}"]
         # An area without a polygon, which Rust can change.
         bare = await world.fill("oe_site_logistics_area", code="B1", area_kind="storage", frame="local", **of)
         objects[f"area_bare_{name}"] = bare
@@ -444,10 +447,10 @@ PLAN_PATH = "/api/v1/site-logistics/projects/{project_id}/"
 SHARED_PATH = "/api/v1/site-logistics/projects/{shared}/"
 #: method, path, record of the shared project that the path names, body.
 PLAN_EDITS = [
-    ("POST", "stages", "", {"code": "Z1"}),
+    ("POST", "stages", "", {"code": "z1"}),
     ("PATCH", "stages/{stage_id}", "stage", {"title": "Neu"}),
     ("POST", "stages/{stage_id}/transition", "stage", {"target": "active"}),
-    ("POST", "areas", "", {"code": "Z1", "area_kind": "storage"}),
+    ("POST", "areas", "", {"code": "z1", "area_kind": "storage"}),
     ("PATCH", "areas/{area_id}", "area_bare_shared", {"name": "Neu"}),
     ("PUT", "areas/{area_id}/allocations", "area_bare_shared", {"items": [{"stage_id": "{stage_id}"}]}),
     ("POST", "media", "", {"media_kind": "water"}),
@@ -458,7 +461,7 @@ PLAN_EDITS = [
     ("PATCH", "demands/{demand_id}", "demand", {"consumer": "Kran"}),
     ("POST", "customs/{case_id}/documents", "customs_open", {"kind": "packing_list"}),
     ("PATCH", "customs-documents/{document_id}", "document_id_shared", {"document_ref": "D-1"}),
-    ("POST", "permits", "", {"permit_kind": "oversize"}),
+    ("POST", "permits", "", {"permit_kind": "oversize_permit"}),
     ("PATCH", "permits/{permit_id}", "permit_draft", {"reference": "R-1"}),
     ("POST", "permits/{permit_id}/transition", "permit_draft", {"target": "applied"}),
     ("POST", "customs", "", {"incoterm": "DAP"}),
@@ -702,7 +705,7 @@ CASES += [
     change("changed twice", {"notes": "x"}, again=200, leaves={f"UPDATE {GATE_TABLE}": 2}),
     change("changed four times at once", {"notes": "x"}, together=4),
     remove(
-        "a gate with bookings", ONE_GATE, leaves={f"DELETE {GATE_TABLE}": 1, "UPDATE oe_site_logistics_delivery": 2}
+        "a gate with bookings", ONE_GATE, leaves={f"DELETE {GATE_TABLE}": 1, "UPDATE oe_site_logistics_delivery": 3}
     ),
     remove("an unknown gate", GATES + "{nowhere}", 404, leaves={}),
     remove("a gate of others", ONE_GATE, 404, who="stranger", leaves={}),
@@ -776,6 +779,10 @@ def drop(tail: str, key: str, expect: int = 204, table: str = "", **how: Any) ->
     path = f"{ROOT}projects/{project}/{tail}/{key}"
     if table:
         how.setdefault("leaves", {f"DELETE oe_site_logistics_{table}": 1, "INSERT oe_activity_log": 1})
+        if key == "{customs_open}":
+            # The open case has a document and a line of its own.
+            parts = ("customs_document", "customs_line")
+            how["leaves"] |= {f"DELETE oe_site_logistics_{part}": 1 for part in parts}
     else:
         how.setdefault("leaves", {})
     return Case(f"delete {tail}: {how.pop('name', key)}", path, method="DELETE", expect=expect, **how)
@@ -880,8 +887,14 @@ async def started(world: World) -> None:
     """The first write of the shared plan has happened, and there are two letters to link."""
     for of in ("shared", "foreign"):
         world.objects[f"letter_{of}"] = await world.fill(
-            "oe_correspondence_correspondence", project_id=world.projects[of]
+            "oe_correspondence_correspondence",
+            project_id=world.projects[of],
+            reference_number=f"SL-{uuid.uuid4().hex[:12]}",
         )
+    # A case before this one may have left the concept behind, and a project has one.
+    have = f"SELECT 1 FROM {CONCEPT} WHERE project_id = $1"
+    if await world.db.fetchval(have, world.projects["shared"]):
+        return
     await world.add(
         CONCEPT,
         project_id=world.projects["shared"],
@@ -1125,7 +1138,7 @@ CASES += [
 
 ONE_PERMIT = "permits/{permit_draft}"
 PERMIT_BODY = {
-    "permit_kind": "oversize",
+    "permit_kind": "oversize_permit",
     "transport_id": "{transport_planned}",
     "covers_transport_ids": ["{transport_planned}", "{transport_planned}"],
     "authority": " Amt ",
@@ -1155,12 +1168,12 @@ LINE_BODY = {
 
 CASES += [
     plan("permit, every field", "POST", "permits", PERMIT_BODY, 201),
-    plan("permit, the kind alone, first write", "POST", "permits", {"permit_kind": "oversize"}, 201, before=None),
+    plan("permit, the kind alone, first write", "POST", "permits", {"permit_kind": "oversize_permit"}, 201, before=None),
     plan("permit, ends before it starts", "POST", "permits",
-         {"permit_kind": "oversize", "valid_from": "2026-04-01", "valid_to": "2026-03-01"}, 422),
+         {"permit_kind": "oversize_permit", "valid_from": "2026-04-01", "valid_to": "2026-03-01"}, 422),
     plan("permit, a day that is none", "POST", "permits",
-         {"permit_kind": "oversize", "allowed_windows": [{"from": "08:00", "to": "09:00", "weekdays": [7]}]}, 422),
-    plan("permit, unknown transport", "POST", "permits", {"permit_kind": "oversize", "transport_id": "{nowhere}"}, 404),
+         {"permit_kind": "oversize_permit", "allowed_windows": [{"from": "08:00", "to": "09:00", "weekdays": [7]}]}, 422),
+    plan("permit, unknown transport", "POST", "permits", {"permit_kind": "oversize_permit", "transport_id": "{nowhere}"}, 404),
     refused("permit, unknown kind", "POST", "permits", {"permit_kind": "moat"}, 422),
     plan("permit edit, every field", "PATCH", ONE_PERMIT, PERMIT_BODY),
     plan("permit edit, nothing", "PATCH", ONE_PERMIT, {}),
