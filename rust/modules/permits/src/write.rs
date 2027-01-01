@@ -1,13 +1,14 @@
-//! The status of a permit, set by hand: `transition_permit`.
+//! The status of a permit, set by hand: `transition_permit`, and the notices of its work.
 
 use oe_core::{
     Activity, Change, Ctx, Event, Events, Fields, History, Input, Principal, Reply, Stop, Written,
-    body::{one_of, stripped},
+    body::{day, one_of, stripped},
     stored::{Id, failed},
 };
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 use sqlx::FromRow;
+use time::{Date, Duration, OffsetDateTime};
 
 const TARGETS: [&str; 5] = ["suspended", "in_force", "revoked", "expired", "lapsed"];
 
@@ -109,4 +110,91 @@ pub async fn transition(ctx: Ctx, _: Principal, asked: Asked, mut change: Change
     ];
     let reply = Reply::json(&permit)?;
     Ok(change.done(reply, history, Events::Send(events)))
+}
+
+/// The day of a notice. Python takes none later than tomorrow.
+fn told(day: Option<Date>) -> Result<Option<Date>, Stop> {
+    let last = OffsetDateTime::now_utc().date() + Duration::days(1);
+    if day.is_some_and(|day| day > last) { Err(REFUSED) } else { Ok(day) }
+}
+
+pub struct Start(Date);
+
+impl Input for Start {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        fields.only_known(&["on_date"])?;
+        Ok(Self(fields.get("on_date", day)?.required()?))
+    }
+}
+
+pub struct Resumed(Option<Date>);
+
+impl Input for Resumed {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        fields.only_known(&["on_date"])?;
+        Ok(Self(fields.get("on_date", day)?.optional()))
+    }
+}
+
+async fn in_force(ctx: &Ctx, change: &mut Change) -> Result<Permit, Stop> {
+    let found: Option<Permit> = sqlx::query_as(PERMIT)
+        .bind(ctx.project()?)
+        .bind(ctx.id("permit_id")?)
+        .fetch_optional(change.db())
+        .await
+        .map_err(failed)?;
+    found.filter(|permit| permit.status == "in_force").ok_or(REFUSED)
+}
+
+fn noticed(change: Change, permit: &Permit, action: &'static str, date: &str) -> Result<Written, Stop> {
+    let row = Activity {
+        entity_type: "authority_permit",
+        entity_id: permit.id.0.clone(),
+        action,
+        module: Some("permits"),
+        metadata: Map::from_iter([("date".to_owned(), Value::from(date))]),
+    };
+    let reply = Reply::json(permit)?;
+    Ok(change.done(reply, History::Rows(vec![row]), Events::Silent("Python publishes none")))
+}
+
+/// `notify_start`: a permit whose work has begun no longer lapses for not being used.
+pub async fn start(ctx: Ctx, _: Principal, asked: Start, mut change: Change) -> Result<Written, Stop> {
+    told(Some(asked.0))?;
+    let mut permit = in_force(&ctx, &mut change).await?;
+    if permit.start_notified_at.is_some() {
+        return Err(REFUSED);
+    }
+    sqlx::query(
+        "UPDATE oe_permits_permit SET start_notified_at = $1, valid_until = NULL, updated_at = clock_timestamp() \
+          WHERE id = $2",
+    )
+    .bind(asked.0)
+    .bind(&permit.id.0)
+    .execute(change.db())
+    .await?;
+    let date = asked.0.to_string();
+    permit.start_notified_at = Some(date.clone());
+    permit.valid_until = None;
+    noticed(change, &permit, "start_notified", &date)
+}
+
+/// `notify_interruption` of work that goes on again.
+pub async fn resume(ctx: Ctx, _: Principal, asked: Resumed, mut change: Change) -> Result<Written, Stop> {
+    let when = told(asked.0)?.unwrap_or_else(|| OffsetDateTime::now_utc().date()).to_string();
+    let mut permit = in_force(&ctx, &mut change).await?;
+    // Both days are written year first, so their texts compare as days do.
+    if permit.start_notified_at.is_none() || permit.paused_since.as_ref().is_none_or(|paused| when < *paused) {
+        return Err(REFUSED);
+    }
+    sqlx::query(
+        "UPDATE oe_permits_permit SET paused_since = NULL, valid_until = NULL, updated_at = clock_timestamp() \
+          WHERE id = $1",
+    )
+    .bind(&permit.id.0)
+    .execute(change.db())
+    .await?;
+    permit.paused_since = None;
+    permit.valid_until = None;
+    noticed(change, &permit, "work_resumed", &when)
 }
