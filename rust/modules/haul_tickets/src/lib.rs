@@ -85,6 +85,17 @@ pub fn module() -> Module {
             write::put_settings,
         )
         .write(
+            "delete_ticket",
+            Method::DELETE,
+            "/api/v1/haul-tickets/tickets/{ticket_id}",
+            Access::NoProject {
+                permission: Some("haul_tickets.write"),
+                reason: "the handler checks the project of the ticket",
+            },
+            State::On,
+            write::delete_ticket,
+        )
+        .write(
             "delete_invoice",
             Method::DELETE,
             "/api/v1/haul-tickets/invoices/{invoice_id}",
