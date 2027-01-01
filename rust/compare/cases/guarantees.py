@@ -238,6 +238,10 @@ async def seed(world: World) -> None:
             title="draft.pdf",
         )
         PLACES[f"guarantee_id_{project}"], PLACES[f"document_id_{project}"] = draft, linked
+        # And one that is in force, for what a draft cannot do.
+        live = 1100 + 10 * i
+        await bond(live, project, "advance_payment", "issued", "1000", 300, advance_amount=money("1000"))
+        PLACES[f"live_id_{project}"] = ID.format(live)
 
 
 def of(project: str, tail: str) -> str:
@@ -302,6 +306,12 @@ CASES = [
     Case("gate stranger", gate(HELD), who="stranger", expect=404),
     Case("gate unknown contract", gate(UNKNOWN), expect=404),
 ]
+LIFE = API + "projects/{project_id}/guarantees/{guarantee_id}/"
+RECORDS = {
+    f"POST {LIFE}{tail}": f"{API}projects/{{project_id}}/guarantees/{{live_id}}/{tail}"
+    for tail in ("transition", "advance-recovery")
+}
+BODY = {f"POST {LIFE}transition": {"status": "released"}, f"POST {LIFE}advance-recovery": {"recovered_amount": "1"}}
 EMPTY = [Case("no credit lines", API + "facilities", check=lambda body: body["total"] == 0)]
 LARGE = [API + "projects/{guarantees_case}/guarantees"]
 
@@ -353,7 +363,14 @@ CASES += [
         again=404,
         leaves={"DELETE oe_guarantees_document": 1, "INSERT oe_guarantees_event": 1},
     ),
-    delete("a document, at once,", PAPER + "{document_id_shared}", together=3, statuses=(204, 404)),
+    delete(
+        "a document, at once,",
+        PAPER + "{document_id_shared}",
+        together=3,
+        statuses=(204, 404),
+        python_repeats=True,
+        leaves={"DELETE oe_guarantees_document": 1, "INSERT oe_guarantees_event": 1},
+    ),
     delete("a document that is not linked", ISSUED + "/documents/{document_id_shared}", 404),
     delete("a document that is not linked, German,", PAPER + LINE, 404, headers=GERMAN),
     delete("a document of an unknown guarantee", BONDS + UNKNOWN + "/documents/" + UNKNOWN, 404),

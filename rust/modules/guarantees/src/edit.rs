@@ -296,7 +296,7 @@ fn published(name: &'static str, guarantee: &str, row: &Record, extra: (&str, Va
     }
     Events::Send(vec![Event {
         name,
-        source_module: "guarantees",
+        source_module: "oe_guarantees",
         object: format!("guarantee:{guarantee}"),
         data: Value::Object(data),
     }])
@@ -304,6 +304,10 @@ fn published(name: &'static str, guarantee: &str, row: &Record, extra: (&str, Va
 
 /// What Python holds in memory, laid over the row as it was stored, with `derived` worked out again.
 async fn answer(db: &mut PgConnection, guarantee: &str, held: &Record) -> Result<Reply, Stop> {
+    Reply::json(&answered(db, guarantee, held).await?)
+}
+
+async fn answered(db: &mut PgConnection, guarantee: &str, held: &Record) -> Result<Record, Stop> {
     let mut row = read(db, guarantee).await?;
     for name in ["amount", "original_amount", "advance_amount", "advance_recovered", "contract_value"]
         .into_iter()
@@ -318,7 +322,7 @@ async fn answer(db: &mut PgConnection, guarantee: &str, held: &Record) -> Result
         let left = if left.is_negative() && !left.is_zero() { Num::ZERO } else { left };
         row.insert("outstanding_advance".to_owned(), left.to_string().into());
     }
-    Reply::json(&row)
+    Ok(row)
 }
 
 fn history() -> History {
@@ -636,7 +640,8 @@ pub(crate) async fn update(ctx: Ctx, user: Principal, asked: Changes, mut change
     written.dedup();
     store(change.db(), &guarantee, &row, &written).await?;
     let mut events = Events::Silent("nothing tracked was changed");
-    if !changes.is_empty() {
+    let untracked = changes.is_empty();
+    if !untracked {
         let mut fields: Vec<String> = changes.keys().cloned().collect();
         fields.sort_unstable();
         let amounted = changes.contains_key("amount");
@@ -651,8 +656,12 @@ pub(crate) async fn update(ctx: Ctx, user: Principal, asked: Changes, mut change
         project_to_contract(change.db(), &guarantee, &mut row).await?;
         events = published("guarantees.guarantee.updated", &guarantee, &row, ("fields", json!(fields)));
     }
-    let reply = answer(change.db(), &guarantee, &row).await?;
-    Ok(change.done(reply, history(), events))
+    let mut body = answered(change.db(), &guarantee, &row).await?;
+    if untracked && let Some(at) = before.get("updated_at") {
+        // Python writes such a change only after it has read the answer.
+        body.insert("updated_at".to_owned(), at.clone());
+    }
+    Ok(change.done(Reply::json(&body)?, history(), events))
 }
 
 pub(crate) struct Move {
