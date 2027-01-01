@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 
 from kit import (
     Case,
+    Reader,
     World,
     as_sent,
 )
@@ -109,7 +110,7 @@ async def arrive(world: World) -> None:
         page=1,
         unit_label="m",
         calibration_points="{}",
-        created_by=world.people["ann"],
+        created_by=world.people["manager"],
     )
     world.objects["stamp"] = await world.fill(
         STAMPS,
@@ -149,12 +150,12 @@ BODY = {
 
 CASES += [
     post("a new scale", SCALE_LIST, NEW_SCALE),
-    post("a scale in square metres", SCALE_LIST, {**NEW_SCALE, "unit_label": "m2"}, by="python"),
+    post("a scale in square metres", SCALE_LIST, {**NEW_SCALE, "unit_label": "m2"}, 422, by="python"),
     post("a scale of no length", SCALE_LIST, {**NEW_SCALE, "real_distance": 0}, 422, by="python"),
-    delete("delete a scale", SCALE, leaves={f"DELETE {SCALES}": 1}),
-    delete("a scale of somebody else", SCALE, 404, who="manager", by="python"),
+    delete("delete a scale", SCALE, leaves={f"DELETE {SCALES}": 1}, who="manager"),
+    delete("a scale of somebody else", SCALE, 404, who="lead", by="python"),
     post("a new stamp", ROOT, NEW_STAMP),
-    post("a stamp of a project", ROOT, {**NEW_STAMP, "project_id": "{shared}", "include_date": False}),
+    post("a stamp of a project", ROOT, {**NEW_STAMP, "project_id": "{shared}", "include_date": False}, by="python"),
     post("a stamp without a text", ROOT, {"name": "n"}, 422, by="python"),
     patch("change a stamp", STAMP, {"name": "T", "icon": None, "is_active": False, "metadata": {"b": 2}}),
     patch("change nothing of a stamp", STAMP, {}, leaves={}),
@@ -183,7 +184,7 @@ CASES += [
     note("remove as the owner of the project", "lead", "note_lead_ann", who="lead"),
     note("remove a comment of another markup", "open", "note_lead_ann", 404),
     note("remove an unknown comment", "open", "none", 404),
-    note("remove a comment of a foreign project", "far", "note_far_ann", 404),
+    note("remove a comment of a foreign project", "far", "note_far_ann", 404, by="rust"),
 ]
 
 LIST = "/api/v1/markups/"
@@ -193,6 +194,10 @@ COUNTS = LIST + "summary/?project_id={shared}"
 BASE = {
     "GET " + ONE: LIST + "{markup_open}",
     "GET " + ONE + "/comments/": LIST + "{markup_open}/comments/",
+}
+READERS = {
+    f"DELETE {SCALE_LIST}{{config_id}}": Reader(("manager",), refused=404, admin=False),
+    f"DELETE {ONE}/comments/{{comment_id}}/": Reader(("ann",), admin=False),
 }
 # Reads go before the changes, which alter the same rows.
 CASES[:0] = [
@@ -239,7 +244,8 @@ def altered(name: str, body, expect: int = 200, path: str = OPEN, **how) -> Case
     return Case(name, path, method="PATCH", body=body, expect=expect, **how)
 
 
-BODY |= {f"POST {LIST}": NEW, f"POST {BULK}": {"markups": [NEW]}, f"PATCH {ONE}": {"label": "l"}}
+SENT = {**NEW, "project_id": "{project_id}"}
+BODY |= {f"POST {LIST}": SENT, f"POST {BULK}": {"markups": [SENT]}, f"PATCH {ONE}": {"label": "l"}}
 
 CASES += [
     entered("a new markup", NEW),
@@ -249,10 +255,12 @@ CASES += [
     entered("a markup of no kind", {**NEW, "type": "note"}, 422, by="python"),
     entered("a markup, a viewer", NEW, 403, who="viewer"),
     entered("a markup, an outsider", NEW, 404, who="stranger"),
-    entered("a markup entered twice", NEW, again=201),
+    entered("a markup entered twice", NEW, again=201, leaves={f"INSERT {MARKUPS}": 2}),
     entered("two markups", {"markups": [NEW, MEASURED]}, path=BULK, leaves={f"INSERT {MARKUPS}": 2}),
     entered("no markups", {"markups": []}, 422, path=BULK, by="python"),
-    entered("markups, one of a foreign project", {"markups": [NEW, {**NEW, "project_id": "{foreign}"}]}, 404, path=BULK),
+    entered(
+        "markups, one of a foreign project", {"markups": [NEW, {**NEW, "project_id": "{foreign}"}]}, 404, path=BULK
+    ),
     entered("markups, a viewer", {"markups": [NEW]}, 403, path=BULK, who="viewer"),
     altered("a new label", {"label": " Neu ", "text": None}),
     altered("a new state", {"status": "resolved", "metadata": {"a": 1}}),
@@ -262,7 +270,12 @@ CASES += [
     altered("a markup, an unknown one", {"label": "x"}, 404, path=LIST + NOWHERE, by="python"),
     altered("a markup of a foreign project", {"label": "x"}, 404, path=LIST + "{markup_far}", who="stranger"),
     altered("a markup, a viewer", {"label": "x"}, 403, who="viewer"),
-    altered("a markup changed at once", {"label": "x"}, together=3, leaves={f"UPDATE {MARKUPS}": 1, "INSERT oe_activity_log": 3}),
+    altered(
+        "a markup changed at once",
+        {"label": "x"},
+        together=3,
+        leaves={f"UPDATE {MARKUPS}": 1, "INSERT oe_activity_log": 3},
+    ),
     Case("the list as a file", EXPORT, check=None),
     Case("the list as a file, filtered", EXPORT + "&type=note&status=active"),
     Case("the list as a file, another form", EXPORT + "&format=xlsx", expect=422, by="python"),
