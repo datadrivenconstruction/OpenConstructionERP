@@ -148,7 +148,46 @@ async def for_writes(world: World, project: str) -> None:
     await readings(world, hand, [(at(30, 250000), 22.5)], source="import", entered_by=ann)
     await readings(world, hand, [(at(0), 19.0)])
     await readings(world, far, [(at(10), 20.5)], source="manual", entered_by=ann)
+    await alert(world, project, hand, kind="offline", limit_value=60.0, raised_at=at(95))
+    await for_records(world, project)
     await german(world)
+
+
+async def for_records(world: World, project: str) -> None:
+    """Sensors that readings are added to, one for each way to an alert, and the strips to strike."""
+    ways: list[tuple[str, str, dict[str, Any]]] = [
+        ("ss_noise", "R-1", {"kind": "noise", "unit": "dB", "limit_value": D("62.5"), "limit_note": "Auflage"}),
+        ("ss_flow", "R-2", {"kind": "custom", "unit": "l/s", "limit_value": D("90"), "lower_limit": D("3.5")}),
+        ("ss_dust", "R-3", {"kind": "dust_pm10", "unit": "ug/m3", "limit_value": D("50")}),
+        ("ss_shake", "R-4", {"kind": "vibration", "unit": "mm/s", "country_code": "DE", "building_class": "1"}),
+        ("ss_night", "R-5", {"kind": "noise", "unit": "dB", "country_code": "DE"}),
+        ("ss_kept", "R-6", {"kind": "custom", "record_only": True, "limit_value": D("1")}),
+    ]
+    for name, code, values in ways:
+        world.objects[name] = await world.add(
+            "oe_site_sensors_device", project_id=project, code=code, name="", **{"unit": "", **values}
+        )
+    await readings(world, world.objects["ss_dust"], [(at(0), 30.5), (at(60), 41.0)])
+    await readings(world, world.objects["ss_noise"], [(at(0), 60.0)], source="manual", entered_by=world.people["ann"])
+    curve = await mix(world, project, "S1", curve_a=D("-20"), curve_b=D("12"))
+    curing = world.objects["ss_curing"] = await world.add(
+        "oe_site_sensors_device", project_id=project, code="R-7", name="", kind="concrete_maturity", unit="degC",
+        mix_id=curve, cast_at=START, pour_ref="Decke 3. OG",
+    )  # fmt: skip
+    await readings(world, curing, [(at(0), 20.0)])
+    for minute, (name, device, target, status) in enumerate(
+        (("ss_soon", curing, "10", "planned"), ("ss_later", curing, "35.5", "planned"),
+         ("ss_strong", world.objects["ss_nurse"], "5", "released"),
+         ("ss_weak", world.objects["ss_silent"], "20", "planned"))
+    ):  # fmt: skip
+        world.objects[name] = await world.add(
+            "oe_site_sensors_strip", project_id=project, device_id=device, element=f"Feld {minute}",
+            target_strength_mpa=D(target), status=status, created_at=at(10 + minute),
+        )  # fmt: skip
+    world.objects["ss_far_strip"] = await world.add(
+        "oe_site_sensors_strip", project_id=world.projects["foreign"], device_id=world.objects["ss_far_device"],
+        element="Wand", target_strength_mpa=D("20"),
+    )  # fmt: skip
 
 
 async def readings(world: World, device: str, rows: list[tuple[datetime, float]], **values) -> None:
@@ -240,9 +279,11 @@ async def german(world: World) -> None:
         {"kind": "water_level", "active": False},
     ]
     for number, values in enumerate(ways):
-        await world.add(
+        device = await world.add(
             "oe_site_sensors_device", project_id=GERMAN, code=f"D-{number:02}", name="", unit="", **values,
         )  # fmt: skip
+        if "last_seen_at" in values:
+            await alert(world, GERMAN, device, kind="offline", limit_value=60.0)
     # Ready to strike: with a strength, without a mix, and no longer once it is struck.
     for minute, (device, status, struck) in enumerate(
         (("ss_nurse", "released", None), ("ss_plain", "released", None), ("ss_nurse", "released", at(9)),
@@ -439,7 +480,100 @@ def downsample_writes() -> list[Case]:
     ]
 
 
+def record_writes() -> list[Case]:
+    def path(device: str, tail: str = "") -> str:
+        return f"{API}devices/{{{device}}}/readings{tail}"
+
+    def sent(*rows: tuple[str, float], **more) -> dict[str, Any]:
+        return {"readings": [{"recorded_at": moment, "value": value, **more} for moment, value in rows]}
+
+    early, late = "2026-05-06T09:00:00Z", "2026-05-06T12:30:00.5+02:00"
+    reading, log = "oe_site_sensors_reading", "INSERT oe_site_sensors_reading_audit"
+    seen = {"UPDATE oe_site_sensors_device": 1}
+    two = {f"INSERT {reading}": 2, log: 2, **seen}
+    calm = sent((late, 50), (early, 41.25), note="am Zaun")
+    twice = sent(("2026-05-06T07:08:09Z", 1), (late, 50), ("2026-05-06T10:30:00.500Z", 51.5))
+    hour = {"recorded_at": "2026-05-06T07:18:09Z", "value": 23.75, "note": "abgelesen"}
+    log_of_change = {f"UPDATE {reading}": 1, log: 1}
+    hand = path("ss_hand", "/manual")
+    cases = [
+        write("POST", "add readings", path("ss_noise"), calm, 200, two),
+        write("POST", "add readings: imported", path("ss_kept"), {**calm, "source": "import"}, 200, two),
+        write("POST", "add readings: a moment twice and one taken", path("ss_noise"), twice, 200, again=200),
+        write("POST", "add readings: all taken", path("ss_noise"), sent(("2026-05-06T07:08:09Z", 1)), 200, {}),
+        write("POST", "add readings: too loud", path("ss_noise"), sent((early, 63), (late, 81.55))),
+        write("POST", "add readings: louder, then quieter", path("ss_noise"), sent((early, 80), (late, 70))),
+        write("POST", "add readings: too little", path("ss_flow"), sent((early, 3), (late, 2.25))),
+        write("POST", "add readings: too much, then too little", path("ss_flow"), sent((early, 95), (late, 2))),
+        write("POST", "add readings: mean of a day", path("ss_dust"), sent((early, 90.5), (late, 20))),
+        write("POST", "add readings: shaken", path("ss_shake"), sent((early, 21), frequency_hz=12.5)),
+        write("POST", "add readings: shaken, no frequency", path("ss_shake"), sent((early, 21))),
+        write("POST", "add readings: at night", path("ss_night"), sent(("2026-05-06T20:30:00+02:00", 54.5))),
+        write("POST", "add readings: by day", path("ss_night"), sent((early, 54.5)), 200),
+        write("POST", "add readings: back in touch", path("ss_hand"), sent((late, 20.5))),
+        write("POST", "add readings: strong enough", path("ss_curing"), sent(("2026-05-10T12:00:00Z", 20))),
+        write("POST", "add readings: of an older time", path("ss_hand"), sent(("2026-05-06T07:10:00Z", 20.5))),
+        write("POST", "add readings: none", path("ss_noise"), {"readings": []}, 422, by="python"),
+        write("POST", "add readings: another source", path("ss_noise"), {**calm, "source": "x"}, 422, by="python"),
+        write("POST", "add readings: a viewer", path("ss_noise"), calm, 403, by="python", who="viewer"),
+        write("POST", "add readings: a person outside", path("ss_noise"), calm, 404, who="stranger"),
+        write("POST", "add readings: foreign", path("ss_far_device"), calm, 404),
+        write("POST", "add readings: unknown", f"{API}devices/{UNKNOWN}/readings", calm, 404, by="python"),
+        write("PATCH", "edit reading", hand, hour, 200, {**log_of_change, **EVENT}),
+        write("PATCH", "edit reading: too loud", path("ss_noise", "/manual"), {"recorded_at": FIRST, "value": 80}),
+        write("PATCH", "edit reading: the last one", hand, {**hour, "recorded_at": "2026-05-06T07:38:09.25Z"}, 200,
+              {**log_of_change, **seen, **EVENT}),
+        write("PATCH", "edit reading: of another, a manager", hand, {**hour, "recorded_at": SECOND}, who="manager"),
+        write("PATCH", "edit reading: of another", hand, {**hour, "recorded_at": SECOND}, 403, by="python"),
+        write("PATCH", "edit reading: from the sensor", hand, {**hour, "recorded_at": FIRST}, 422, by="python"),
+        write("PATCH", "edit reading: none there", hand, {**hour, "recorded_at": early}, 404, by="python"),
+        write("PATCH", "edit reading: no value", hand, {"recorded_at": FIRST}, 422, by="python"),
+        write("PATCH", "edit reading: a person outside", hand, hour, 404, who="stranger"),
+        write("PATCH", "edit reading: foreign", path("ss_far_device", "/manual"), hour, 404),
+    ]  # fmt: skip
+    strong, weak = STRIPS + "{ss_strong}/strike", STRIPS + "{ss_weak}/strike"
+    when = {"struck_at": "2026-05-07T12:00:00+02:00"}
+    return [
+        *cases,
+        write("POST", "strike", strong, when),
+        write("POST", "strike: now", strong, {}),
+        write("POST", "strike: below the target", weak, {**when, "reason": " W\u00fcrfel 21 MPa "}),
+        write("POST", "strike: a moment without a zone", weak, {"struck_at": "2026-05-07T12:00:00", "reason": "x"}),
+        write("POST", "strike: before there was a strength", strong, {"struck_at": START_TEXT, "reason": "x"}),
+        write("POST", "strike: too weak", weak, when, 422, by="python"),
+        write("POST", "strike: too weak, blank", weak, {"reason": "  "}, 422, by="python"),
+        write("POST", "strike: no moment", strong, {"struck_at": "x"}, 422, by="python"),
+        write("POST", "strike: a viewer", strong, when, 403, by="python", who="viewer"),
+        write("POST", "strike: a person outside", strong, when, 404, who="stranger"),
+        write("POST", "strike: foreign", STRIPS + "{ss_far_strip}/strike", when, 404),
+        write("POST", "strike: unknown", STRIPS + UNKNOWN + "/strike", when, 404, by="python"),
+    ]
+
+
+STRIPS = API + "strips/"
+SUMMARY = API + "summary/"
+FIRST, SECOND, START_TEXT = "2026-05-06T07:08:09Z", "2026-05-06T07:28:09Z", "2026-05-06T07:00:00Z"
+#: What one event leaves that nobody listens to.
+EVENT = {"INSERT oe_integrations_delivery": 1, "UPDATE oe_integrations_delivery": 1}
+ALARMS = [
+    Case("alerts", ALERTS + OF_SHARED, check=lambda b: b["total"] == 3),
+    Case("alerts, open ones", ALERTS + OF_SHARED + "&status=open&limit=1", check=lambda b: b["total"] == 2),
+    Case("alerts, a status that is none", ALERTS + OF_SHARED + "&status=x", check=lambda b: b["items"] == []),
+    Case("alerts, limit zero", ALERTS + OF_SHARED + "&limit=0", expect=422, by="python"),
+    Case("alerts, foreign project", ALERTS + "?project_id={foreign}", expect=404),
+    Case("alerts, no project", ALERTS, expect=422, by="python"),
+    Case("summary", SUMMARY + OF_SHARED, check=lambda b: b["open_alerts"] == 2 and len(b["pours"]) > 5),
+    Case("summary, a silent sensor", f"{SUMMARY}?project_id={GERMAN}", check=lambda b: b["online"] == 0),
+    Case("summary, my projects", SUMMARY, check=lambda b: b["open_alerts"] > 2),
+    Case("summary, nobody's project", SUMMARY, who="lead"),
+    Case("summary, foreign project", SUMMARY + "?project_id={foreign}", expect=404),
+    Case("summary, no id", SUMMARY + "?project_id=x", expect=422, by="python"),
+]
+
 BODY = {
+    "POST " + READINGS: {"readings": [{"recorded_at": "2026-05-06T09:00:00Z", "value": 1}]},
+    "PATCH " + READINGS + "/manual": {"recorded_at": "2026-05-06T07:18:09Z", "value": 1},
+    "POST " + STRIPS + "{strip_id}/strike": {"reason": "x"},
     "POST " + MIXES: {"code": "B1", "curve_a": "1", "curve_b": "2"},
     "PATCH " + MIX: {"name": "B"},
     "PUT " + MIX + "/calibration": {"points": []},
@@ -484,5 +618,7 @@ CASES = [
     *calibration_writes(),
     *alert_writes(),
     *reading_writes(),
+    *record_writes(),
+    *ALARMS,
     *downsample_writes(),
 ]
