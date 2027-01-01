@@ -1,6 +1,10 @@
 //! Comparing the bids of a package: the header, the table, the plugs and the line matrix.
 
-use oe_core::{Ctx, Money, Outcome, PageQuery, Principal, Reply, Stop, json::record, moment, text::id};
+use oe_core::{
+    Ctx, Money, Outcome, PageQuery, Principal, Reply, Stop, moment,
+    stored::{Record, read},
+    text::id,
+};
 use rust_decimal::Decimal;
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -81,7 +85,8 @@ impl Header {
             computed_at: row.computed_at,
             normalized_low: row.normalized_low,
             normalized_high: row.normalized_high,
-            technical_scoring_rule: record(&row.technical_scoring_rule)?,
+            technical_scoring_rule: read::<Record>(&row.technical_scoring_rule)
+                .ok_or(Stop::Forward("a stored record of another shape"))?,
             commercial_weight_pct: row.commercial_weight_pct,
             technical_weight_pct: row.technical_weight_pct,
             recommended_bidder_id: row.recommended_bidder_id.map(id).transpose()?,
