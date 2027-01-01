@@ -390,14 +390,12 @@ pub async fn restore_import_source_dates(ctx: Ctx, user: Principal, mut change: 
         .fetch_one(change.db())
         .await?;
     let Some(record) = metadata.0.get("import_source").filter(|record| record.is_object()) else {
-        return Err(coded(
-            StatusCode::NOT_FOUND,
-            "schedule_not_imported",
-            "This schedule was not imported from a file",
-        ));
+        let detail = json!({"code": "schedule_not_imported", "message": "This schedule was not imported from a file"});
+        return Err(Refusal::new(StatusCode::NOT_FOUND, detail).into());
     };
     if record.get("status").and_then(Value::as_str) == Some("accepted") {
-        return Err(coded(StatusCode::CONFLICT, "import_already_accepted", "The recalculated dates were accepted"));
+        let detail = json!({"code": "import_already_accepted", "message": "The recalculated dates were accepted"});
+        return Err(Refusal::new(StatusCode::CONFLICT, detail).into());
     }
     let rows: Vec<Dated> = sqlx::query_as(
         "SELECT id, start_date, end_date, duration_days, metadata::text AS metadata \

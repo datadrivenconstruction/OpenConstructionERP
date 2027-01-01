@@ -249,7 +249,8 @@ pub async fn delete_impact(ctx: Ctx, user: Principal) -> Outcome {
     .await
     .map_err(failed)?
     .ok_or(GONE)?;
-    let purges = user.is_admin() && ctx.holds(&user, "schedule.purge")?;
+    // `RequireRole` counts the old title as an administrator.
+    let purges = (user.is_admin() || user.role == "superuser") && ctx.holds(&user, "schedule.purge")?;
     let own = ctx.holds(&user, "schedule.delete")? && row.owned;
     let blocked_reason = if !purges && !own {
         Some("permission_denied")
