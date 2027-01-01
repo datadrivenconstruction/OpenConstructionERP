@@ -42,6 +42,7 @@ pub mod stored;
 pub mod text;
 pub mod texts;
 pub mod upload;
+pub mod verdict;
 pub mod version;
 pub mod write;
 
@@ -62,4 +63,5 @@ pub use room::Room;
 pub use rules::{Fail, Finding, Found, RuleSet, Severity};
 pub use texts::Texts;
 pub use upload::Upload;
+pub use verdict::Verdict;
 pub use write::{Activity, Audit, Change, Entry, Event, Events, History, Update, Written, new_id};

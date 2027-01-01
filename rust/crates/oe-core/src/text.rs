@@ -62,9 +62,29 @@ pub fn day(text: &str) -> Option<Date> {
     Date::from_calendar_date(text[..4].parse().ok()?, month, text[8..].parse().ok()?).ok()
 }
 
+/// `repr(text)`. A text with characters Python may escape is left to it.
+pub fn repr(text: &str) -> Result<String, Stop> {
+    if text.chars().any(|c| !c.is_alphanumeric() && (c == '\\' || !(c == ' ' || c.is_ascii_graphic()))) {
+        return Err(Stop::Forward("a text that Python may escape"));
+    }
+    match (text.contains('\''), text.contains('"')) {
+        (false, _) => Ok(format!("'{text}'")),
+        (true, false) => Ok(format!("\"{text}\"")),
+        (true, true) => Ok(format!("'{}'", text.replace('\'', "\\'"))),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_text_in_the_quotes_of_python() {
+        assert_eq!(repr("tüv 1").unwrap(), "'tüv 1'");
+        assert_eq!(repr("o'neil").unwrap(), "\"o'neil\"");
+        assert_eq!(repr("o'neil \"x\"").unwrap(), r#"'o\'neil "x"'"#);
+        assert!(repr("a\nb").is_err());
+    }
 
     #[test]
     fn strips_what_python_strips() {
