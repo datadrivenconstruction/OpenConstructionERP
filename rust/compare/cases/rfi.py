@@ -194,6 +194,15 @@ SHARED = LIST + "?project_id={shared}"
 
 
 async def arrive(world: World) -> None:
+    # Other modules file bare requests, without a person and with objects for lists: Python cannot list those.
+    await world.db.execute(
+        "UPDATE oe_rfi_rfi SET raised_by = $1, linked_drawing_ids = '[]', attachments = '[]' WHERE raised_by = ''",
+        world.people["ben"],
+    )
+    await approvals(world)
+
+
+async def approvals(world: World) -> None:
     """Approvals of requests, which other modules list as well, two places and the versions of a document."""
     for key, project in ((SPOT, "shared"), (FAR, "foreign")):
         await world.fill("oe_locations_location", id=key, project_id=world.projects[project], code=key[-4:])
@@ -258,7 +267,7 @@ CASES = [
     Case(
         "newest first",
         SHARED,
-        check=lambda body: body["items"][0]["subject"] == "rfi 20" and len(body["items"]) == 50,
+        check=lambda body: body["items"][0]["subject"] == "rfi 22" and len(body["items"]) == 50,
     ),
     Case(
         "a page",
@@ -414,7 +423,7 @@ CASES += [
             body["status"] == "pending" and [row["decision"] for row in body["step_states"]] == ["approved", "pending"]
         ),
     ),
-    Case("no approval", f"{LIST}{FRACTION}/route/", check=lambda body: body is None),
+    Case("no approval", f"{LIST}{FRACTION}/route/", who="lead", check=lambda body: body is None),
     Case("an approval with amount bands", f"{LIST}{PLAIN}/route/", by="python"),
     Case("the approval of a foreign request", f"{LIST}{FOREIGN}/route/", expect=404),
     Case("an approval for somebody outside", f"{LIST}{FULL}/route/", who="stranger", expect=404),
@@ -529,12 +538,21 @@ CASES += [
 
 
 ANSWER = {"official_response": "Siehe Plan A-101."}
-ANSWERED = {f"UPDATE {ROW}": 1, "INSERT oe_activity_log": 1}
+
+
+def answered(logged: int, events: int) -> dict[str, int]:
+    return {
+        f"UPDATE {ROW}": 1,
+        "INSERT oe_activity_log": logged,
+        "INSERT oe_notifications_notification": 1,
+        "INSERT oe_integrations_delivery": events,
+        "UPDATE oe_integrations_delivery": events,
+    }
 
 
 def answer(name: str, one: str = PLAIN, expect: int = 200, body: Any = ANSWER, **how: Any) -> Case:
     how.setdefault("who", "manager")
-    how.setdefault("leaves", ANSWERED if expect == 200 else {})
+    how.setdefault("leaves", answered(1, 2) if expect == 200 else {})
     return Case(f"answer: {name}", f"{LIST}{one}/respond/", method="POST", expect=expect, body=body, **how)
 
 
@@ -543,7 +561,7 @@ CASES += [
     answer("assigned to another, by an editor", ASSIGNED, 403, who="ben"),
     answer("assigned to another, by a manager", ASSIGNED),
     answer("assigned to oneself", ASSIGNED, who="ann"),
-    answer("with money attached", COSTED),
+    answer("with money attached", COSTED, leaves=answered(2, 4)),
     answer("already answered", FULL, 400),
     answer("of someone else", FOREIGN, 404, who="stranger"),
     answer("unknown", UNKNOWN, 404),
@@ -552,6 +570,8 @@ CASES += [
     answer("with a tag", by="python", body={"official_response": "a <b>x</b>"}),
     answer("twice", again=400),
 ]
+
+
 def heard(events: int) -> dict[str, int]:
     """The deliveries of the webhook that the events of a change leave."""
     return {"INSERT oe_integrations_delivery": events, "UPDATE oe_integrations_delivery": events}
@@ -596,8 +616,10 @@ ALL = {
 }  # fmt: skip
 CHANGED = {name: value for name, value in ALL.items() if name not in ("request_type", "status", "raised_by")}
 NULLS = dict.fromkeys(("location_id", "ball_in_court", "cost_impact_value", "schedule_impact_days", "date_required", "response_due_date", "change_order_id", "document_id", "file_version_id", "priority", "discipline"))  # fmt: skip
+# Python tells of the approval before it finds a field missing and takes the approval back.
+STARTED = r'(?<="instance_id": ")[0-9a-f-]{36}'
 CASES += [
-    new("a draft", check=lambda body: body["rfi_number"] == "RFI-021" and body["response_due_date"] is None),
+    new("a draft", check=lambda body: body["rfi_number"] == "RFI-023" and body["response_due_date"] is None),
     new("open", {"status": "open"}, check=lambda body: body["response_due_date"] is not None),
     new("all of it", ALL, check=lambda b: (b["rfi_number"], b["file_version_id"]) == ("TQ-0001", STEP.format(92))),
     new("nulls", NULLS | {"assigned_to": None}),
@@ -660,7 +682,8 @@ CASES += [
     route("an open request", OPENED, {"route_id": STEP.format(0)},
           leaves={"INSERT oe_approval_routes_instance": 1, "INSERT oe_activity_log": 1, f"UPDATE {ROW}": 1, **heard(1)}),
     route("a draft", DRAFT, {"route_id": STEP.format(2)}, leaves=None),
-    route("the route of the type, but not all fields", BARE, {}, 422, by="python"),
+    route("the route of the type, but not all fields", BARE, {}, 422, by="python",
+          leaves=heard(1), random=STARTED),
     route("a type without a route", OPENED, {}, 422, by="python"),
     route("no route", OPENED, {"route_id": UNKNOWN}, 404, by="python"),
     route("one still runs", FULL, {"route_id": STEP.format(0)}, 409, by="python"),

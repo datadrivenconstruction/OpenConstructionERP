@@ -319,6 +319,7 @@ async fn create_rfi(_: Ctx, user: Principal, new: New, mut change: Change) -> Re
         None => version(&mut change, document.as_deref()).await?,
     };
     let assigned = rest.assigned_to.flatten();
+    let metadata = Value::Object(rest.metadata.unwrap_or_default());
     let number = number(&mut change, &project, &kind).await?;
     let rfi = new_id();
     sqlx::query(
@@ -352,7 +353,7 @@ async fn create_rfi(_: Ctx, user: Principal, new: New, mut change: Change) -> Re
     .bind(version)
     .bind(rest.priority.flatten())
     .bind(rest.discipline.flatten())
-    .bind(dumps(&Value::Object(rest.metadata.unwrap_or_default())))
+    .bind(dumps(&metadata))
     .execute(change.db())
     .await?;
     let row = read(&mut change, &rfi).await?;
@@ -372,7 +373,7 @@ async fn create_rfi(_: Ctx, user: Principal, new: New, mut change: Change) -> Re
         });
         events.push(event("rfi.assigned", &rfi, data));
     }
-    let reply = Reply::json(&Request::new(row, OffsetDateTime::now_utc())?)?.created();
+    let reply = Reply::json(&Request::new(row, OffsetDateTime::now_utc())?)?.created().ordered_as(&metadata)?;
     Ok(change.done(reply, History::Silent("Python writes no history for a new request"), Events::Send(events)))
 }
 
@@ -441,8 +442,9 @@ async fn update_rfi(ctx: Ctx, user: Principal, mut new: Patch, mut change: Chang
     if let Some(ids) = new.linked_drawing_ids {
         update.put("linked_drawing_ids", dumps(&json!(ids)), "::text::json");
     }
-    if let Some(sent) = new.metadata {
-        update.put("metadata", merged(&old.metadata, sent)?, "::text::json");
+    let metadata = new.metadata.map(|sent| merged(&old.metadata, sent)).transpose()?;
+    if let Some(text) = &metadata {
+        update.put("metadata", text.clone(), "::text::json");
     }
     let silent = History::Silent("Python writes no history for a changed request");
     if !update.changes() {
@@ -466,6 +468,7 @@ async fn update_rfi(ctx: Ctx, user: Principal, mut new: Patch, mut change: Chang
         events.push(event("rfi.assigned", rfi, data));
     }
     let reply = Reply::json(&Request::new(row, OffsetDateTime::now_utc())?)?;
+    let reply = reply.ordered_as_sent(&[("metadata", metadata, "::json")])?;
     Ok(change.done(reply, silent, Events::Send(events)))
 }
 
