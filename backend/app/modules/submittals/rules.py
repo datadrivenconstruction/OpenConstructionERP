@@ -222,8 +222,10 @@ SUBMITTAL_REGISTER_RULES: tuple[type[_RegisterRule], ...] = (
 )
 
 
-#: The whole set in the order of registration, the core rules first: the front server has the same list.
+#: The whole set in the order of registration: the core rules register after the modules. The front server
+#: has the same list.
 SUBMITTAL_RULES: tuple[type[ValidationRule], ...] = (
+    *SUBMITTAL_REGISTER_RULES,
     SubmittalReviewerAssigned,
     SubmittalRequiredDatePresent,
     SubmittalRequiredDateAfterSubmitted,
@@ -231,7 +233,6 @@ SUBMITTAL_RULES: tuple[type[ValidationRule], ...] = (
     SubmittalSpecSectionPresent,
     SubmittalApproverDistinctFromReviewer,
     SubmittalLinkedScopePresent,
-    *SUBMITTAL_REGISTER_RULES,
 )
 
 
