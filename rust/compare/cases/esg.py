@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 ENTRY = "oe_esg_entry"
 TABLES = [ENTRY]
@@ -127,6 +127,7 @@ async def seed(world: World) -> None:  # noqa: F811
 
 
 BASE = {"PATCH " + ROOT + "/{entry_id}": ROOT + "/" + MINE}
+READERS = dict.fromkeys(BASE, Reader(("ann",), refused=404, by="rust"))
 BODY = {"PATCH " + ROOT + "/{entry_id}": {"note": "after"}}
 
 
