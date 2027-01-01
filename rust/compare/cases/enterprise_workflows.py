@@ -7,6 +7,7 @@ from generated.enterprise_workflows import CASES as WRITTEN
 from generated.enterprise_workflows import ROWS
 from kit import (
     Case,
+    Reader,
     World,
     as_sent,
     put,
@@ -72,8 +73,8 @@ CASES = [
     Case(
         "workflows I may see", LIST, check=lambda body: "Freigabe 0" in names(body) and "Freigabe 1" not in names(body)
     ),
-    Case("every workflow", LIST, who="admin", check=lambda body: body["total"] == 7),
-    Case("only those for all", LIST, who="stranger", check=lambda body: body["total"] == 2),
+    Case("every workflow", LIST, who="admin", check=lambda body: body["total"] == 14),
+    Case("only those for all", LIST, who="stranger", check=lambda body: body["total"] == 3),
     Case("of one project", LIST + "?project_id={shared}", check=lambda body: "Freigabe 0" not in names(body)),
     Case("of one kind, inactive", LIST + "?entity_type=invoice&is_active=false", check=lambda body: body["total"] == 1),
     Case("a page of workflows", LIST + "?limit=2&offset=1", check=lambda body: len(body["items"]) == 2),
@@ -100,6 +101,8 @@ BASE = {
     "PATCH " + LIST + "{workflow_id}": LIST + "{flow}",
     "DELETE " + LIST + "{workflow_id}": LIST + "{flow}",
 }
+# Only who asked and an administrator withdraw a request.
+READERS = {"POST " + REQUESTS + "{request_id}/cancel/": Reader(("ben",), refused=403)}
 
 
 async def seed_writes(world: World) -> None:
@@ -187,7 +190,7 @@ CASES += [
     change("a foreign route", "{foreign_flow}", {"name": "x"}, 404),
     change("an outsider changes", "{flow}", {"name": "x"}, 404, who="stranger"),
     change("an unknown route", NOTHING, {"name": "x"}, 404),
-    change("changed twice", "{flow}", {"name": "x"}, again=200),
+    change("changed twice", "{flow}", {"name": "x"}, leaves={f"UPDATE {FLOW}": 2}, again=200),
     drop("delete with its requests", "{flow}", leaves={f"DELETE {FLOW}": 1, f"DELETE {ASKED}": 1}),
     drop("delete a route for all", "{open_flow}"),
     drop("delete a foreign route", "{foreign_flow}", 404),
