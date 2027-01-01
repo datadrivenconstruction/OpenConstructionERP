@@ -9,6 +9,8 @@ TABLES = ["oe_pointcloud_scan_registration", "oe_pointcloud_scan_dataset"]
 SCANS = "/api/v1/pointcloud/scans?project_id={shared}"
 ONE = "/api/v1/pointcloud/scans/"
 DEVIATION = "/api/v1/pointcloud/deviation?project_id={shared}&model_id="
+#: The general cases ask about a model.
+QUERY = {"/api/v1/pointcloud/deviation": "&model_id=worst"}
 START = datetime(2026, 1, 1, tzinfo=UTC)
 
 
