@@ -32,6 +32,7 @@ BASE = {
 # Rows of a project of ann, which nobody else but an administrator may read.
 READERS = dict.fromkeys(BASE, Reader(("ann",), refused=404, by="rust")) | {
     "POST " + ROOT: Reader(("ann",), refused=404, by="rust"),
+    "POST " + ROOT + "bookings/suggest-from-hr": Reader(("ann",), refused=404, by="rust"),
     # These hang on a stay in a project of lead.
     ROOT + "charges/{charge_id}": Reader(("lead",), refused=404, by="rust"),
 }
