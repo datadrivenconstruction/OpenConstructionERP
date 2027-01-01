@@ -304,6 +304,8 @@ class Run:
         self.moments: dict[str, str | tuple[str, ...]] = {}
         self.files: dict[str, Any] = {}
         self.inside: str | None = None
+        #: Modules whose `leave` failed, and why.
+        self.stuck: list[str] = []
         self.intended: list[str] = []
         self.different: list[str] = []
         #: Per module that is done: cases compared, different, different on routes that are off, seconds.
@@ -327,7 +329,12 @@ class Run:
         """
         before, self.inside = self.inside, None
         if before and (leave := getattr(self.files[before], "leave", None)):
-            await leave(self.world)
+            try:
+                await leave(self.world)
+            except Exception as exc:
+                # What one module cannot tidy up is its own fault and keeps no other module out.
+                self.stuck.append(f"{before}: leave: {type(exc).__name__}: {exc}")
+                print(f"FAILED  {self.stuck[-1]}", flush=True)
         await put_back(self.world, self.projects[name])
         await self.watch.only_ours(WEBHOOK not in self.files[name].TABLES)
         self.world.objects |= self.objects[name]
@@ -941,6 +948,8 @@ def every_route(server: str) -> list[dict[str, Any]]:
 
 #: The seconds each module took on GitHub, for an even split.
 SECONDS = HERE / "seconds.json"
+#: A module of more seconds is compared in two pieces, which two workers may take.
+HALVED = 1500
 #: What a case file may say per route.
 PER_ROUTE = ("BASE", "BODY", "MISSING", "MOMENTS", "QUERY", "READERS", "RECORDS", "TIMED_AS")
 
@@ -959,26 +968,38 @@ def case_files(modules: list[str]) -> tuple[dict[str, ModuleType], dict[str, str
     return files, faults
 
 
-def share(files: dict[str, ModuleType], routes: list[dict[str, Any]], part: int, parts: int, cases: bool) -> list[str]:
-    """The modules of one part. Every part works out the same split, by the time the modules take."""
+def share(
+    files: dict[str, ModuleType], routes: list[dict[str, Any]], part: int, parts: int, cases: bool
+) -> dict[str, str]:
+    """The modules of one part. Every part works out the same split, by the time the modules take.
+
+    A module that takes longer than `HALVED` is done in two pieces. Each has the cases every route gets for
+    one half of the routes, and "second" those of the case file as well. Any other module is there with "all".
+    """
 
     measured = json.loads(SECONDS.read_text(encoding="utf-8"))
 
-    def weight(name: str) -> float:
-        if cases and name in measured:
-            return float(measured[name])
+    def pieces(name: str) -> dict[str, float]:
         if not cases:
-            return sum(route["method"] == "GET" for route in routes if route["module"] == name)
+            return {"all": sum(route["method"] == "GET" for route in routes if route["module"] == name)}
         # A read is compared in 0.02 s, a write in 0.4 s. Every route brings some 45 cases of its own.
         own = sum(20 if writes(case) else 1 for case in files[name].CASES)
         general = sum(45 if route["method"] == "GET" else 900 for route in routes if route["module"] == name)
-        return 0.02 * (own + general)
+        seconds = float(measured.get(name, 0.02 * (own + general)))
+        if seconds <= HALVED:
+            return {"all": seconds}
+        half = seconds * general / (own + general) / 2
+        return {"first": half, "second": seconds - half}
 
-    loads: list[tuple[float, int, list[str]]] = [(0, number, []) for number in range(1, parts + 1)]
-    for name in sorted(files, key=lambda name: (-weight(name), name)):
+    work = [(seconds, name, piece) for name in files for piece, seconds in pieces(name).items()]
+    loads: list[tuple[float, int, list[tuple[str, str]]]] = [(0, number, []) for number in range(1, parts + 1)]
+    for seconds, name, piece in sorted(work, key=lambda one: (-one[0], one[1:])):
         load, number, names = min(loads)
-        loads[number - 1] = (load + weight(name), number, [*names, name])
-    return sorted(loads[part - 1][2])
+        loads[number - 1] = (load + seconds, number, [*names, (name, piece)])
+    mine: dict[str, str] = {}
+    for name, piece in sorted(loads[part - 1][2]):
+        mine[name] = "all" if name in mine else piece
+    return mine
 
 
 def finished(run: Run, name: str, before: tuple[int, int, int], seconds: float) -> None:
@@ -1048,12 +1069,14 @@ async def compare(args: argparse.Namespace) -> int:
     changing = ",".join(f"{route['module']}.{route['name']}" for route in every if route["method"] != "GET")
     everything = sorted({route["module"] for route in every})
     chosen = args.only or everything
+    pieces: dict[str, str] = {}
     if unknown := set(chosen) - set(everything):
         raise Setup(f"no such module: {', '.join(sorted(unknown))}")
     #: What is wrong beside the cases.
     files, faults = case_files(chosen)
     if args.part:
-        chosen = share(files, every, *args.part, cases=args.cases)
+        pieces = share(files, every, *args.part, cases=args.cases)
+        chosen = list(pieces)
         if args.cases:
             files = {name: files[name] for name in chosen}
         else:
@@ -1195,21 +1218,24 @@ async def compare(args: argparse.Namespace) -> int:
                     continue
                 before = run.counts()
                 permissions: set[str | None] = set()
-                for route in (route for route in ready if route["module"] == name):
+                mine = [route for route in ready if route["module"] == name]
+                piece = pieces.get(name, "all")
+                halves = {"first": mine[::2], "second": mine[1::2]}
+                for route in halves.get(piece, mine):
                     for case in general_cases(route, paths[key_of(route)], permissions):
                         await run.case(name, case)
-                mine = [route for route in ready if route["module"] == name]
-                for case in file.CASES:
+                for case in file.CASES if piece != "first" else []:
                     await run.case(name, as_held(case, mine))
                 clock.lap(f"{name}: cases")
                 finished(run, name, before, clock.steps[f"{name}: cases"])
                 if args.report:
-                    write_report(args.report, run, extra, ready)
+                    write_report(args.report, run, extra + run.stuck, ready, pieces=pieces)
                 if process.poll() is not None:
                     raise Setup(f"oe-server stopped in {name}")
             if args.cases:
                 try:
-                    await matrix_check(run, ready, paths, admin, fault)
+                    once = [route for route in ready if pieces.get(route["module"]) != "second"]
+                    await matrix_check(run, once, paths, admin, fault)
                 except Exception as exc:
                     fault("permissions", "matrix", exc)
                 clock.lap("permission matrix")
@@ -1217,7 +1243,9 @@ async def compare(args: argparse.Namespace) -> int:
                     await run.watch.remove()
                 if "notifications" in files:
                     extra += await socket_check(args.python, base, world)
-                extra += not_compared(run, ready)
+                # Of a module in two pieces only complete.py can tell.
+                whole = [route for route in ready if pieces.get(route["module"], "all") == "all"]
+                extra += not_compared(run, whole) if whole or not run.by_rust else []
                 await asyncio.sleep(REST)
                 used["oe-server after the cases"] = memory(process.pid)
                 clock.lap("socket and rest")
@@ -1286,6 +1314,7 @@ async def compare(args: argparse.Namespace) -> int:
     await db.close()
     clock.lap("switched off")
 
+    extra += run.stuck
     for text in extra:
         print(f"FAILED  {text}")
     total = run.passed + run.failed + len(run.off_different)
@@ -1327,6 +1356,7 @@ async def compare(args: argparse.Namespace) -> int:
             "answered_by_rust": dict(run.by_rust),
             "by_module": run.modules,
             "modules": sorted(files),
+            "pieces": pieces if args.cases else {},
             "compared": {key_of(route): successes(run, route) for route in ready} if args.cases else {},
             "timed": timed,
             "seconds": clock.steps,
