@@ -13264,6 +13264,33 @@ PROCUREMENT_RULES: tuple[type[ValidationRule], ...] = (
     ProcurementPOLineBudgetTypeKnown,
 )
 
+FIELD_TIME_RULES: tuple[type[ValidationRule], ...] = (
+    FieldTimeHoursPerDayMax,
+    FieldTimeLineComplete,
+    FieldTimeCostCodeResolves,
+    FieldTimeDayworkNeedsVariation,
+    FieldTimePlantNeedsEquipment,
+    FieldTimeApprovedImmutable,
+    FieldTimeOfflineClockPlausible,
+    FieldTimeOfflineSyncDelay,
+    FieldTimeOutdoorHeatBan,
+)
+
+BID_OUTCOME_RULES: tuple[type[ValidationRule], ...] = (
+    BidOutcomeWinnerRecorded,
+    BidOutcomeWonMatchesPrice,
+    BidOutcomeSecondAboveWinner,
+    BidOutcomeCompetitorsRecorded,
+    BidOutcomeLostReasonRecorded,
+)
+
+SUBCONTRACT_PAY_APP_RULES: tuple[type[ValidationRule], ...] = (
+    SubcontractRequiredDocuments,
+    SubcontractPayAppLineOverComplete,
+    SubcontractPayAppLineNegative,
+    SubcontractPayAppWithinAgreement,
+)
+
 PROCUREMENT_REQUISITION_RULES: tuple[type[ValidationRule], ...] = (
     ProcurementRequisitionQuantityPositive,
     ProcurementRequisitionSourceUnit,

@@ -551,6 +551,7 @@ _EINVOICE_CLEARANCE_RULES: tuple[ValidationRule, ...] = (
     InvoiceMentionsRequired(),
     InvoiceMentionsUnconfirmed(),
 )
+RULE_CLASSES: tuple[type[ValidationRule], ...] = tuple(type(rule) for rule in _EINVOICE_CLEARANCE_RULES)
 
 
 def register_einvoice_clearance_rules() -> None:
