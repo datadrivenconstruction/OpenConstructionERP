@@ -51,6 +51,11 @@ impl TryFrom<String> for Probability {
     }
 }
 
+/// `str(value)` of a number that is [`plain`].
+pub fn python_float(value: f64) -> String {
+    format!("{value:?}")
+}
+
 pub fn rank(severity: &str) -> f64 {
     match severity {
         "very_low" | "negligible" => 1.0,

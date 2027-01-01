@@ -1,12 +1,18 @@
 //! Risks: the register of a project and one risk.
 
+mod change;
+mod contingency;
+mod escalation;
 mod figures;
 mod number;
+mod rules;
+mod simulation;
 mod write;
 
 use http::{Method, StatusCode};
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop, ask, moment, projects,
+    rules::Finding,
     stored::{Id, Record, Stored, failed},
 };
 use serde::Serialize;
@@ -21,7 +27,9 @@ pub fn module() -> Module {
     let reason = "the handler skips the risks of projects the caller may not open";
     let removal = Access::NoProject { permission: Some("risk.delete"), reason };
     let change = Access::NoProject { permission: Some("risk.update"), reason };
+    let single_change = Access::NoProject { permission: Some("risk.update"), reason: "the handler checks the project" };
     let single = Access::NoProject { permission: Some("risk.delete"), reason: "the handler checks the project" };
+    let within = |permission| Access::Project { permission: Some(permission), rule: Rule::Shared };
     Module::new("risk")
         .get("list", "/api/v1/risk/", of_project, State::On, list)
         .reading(|ctx| Filter::read(ctx).map(drop))
@@ -34,6 +42,46 @@ pub fn module() -> Module {
             of_project,
             State::On,
             figures::last_simulation,
+        )
+        .get(
+            "get_contingency_position",
+            "/api/v1/risk/projects/{project_id}/contingency",
+            of_project,
+            State::On,
+            contingency::shown,
+        )
+        .write_body("update_risk", Method::PATCH, "/api/v1/risk/{risk_id}", single_change, State::On, change::update)
+        .write_body(
+            "escalate_project_risks",
+            Method::POST,
+            "/api/v1/risk/projects/{project_id}/escalate",
+            within("risk.escalate"),
+            State::On,
+            escalation::sweep,
+        )
+        .write_body(
+            "simulate_risks",
+            Method::POST,
+            "/api/v1/risk/projects/{project_id}/simulate",
+            within("risk.update"),
+            State::On,
+            simulation::simulate,
+        )
+        .write_body(
+            "confirm_contingency_drawdown",
+            Method::POST,
+            "/api/v1/risk/projects/{project_id}/contingency/drawdowns/{risk_id}",
+            within("risk.contingency"),
+            State::On,
+            contingency::confirm,
+        )
+        .write(
+            "reverse_contingency_drawdown",
+            Method::DELETE,
+            "/api/v1/risk/projects/{project_id}/contingency/drawdowns/{risk_id}",
+            within("risk.contingency"),
+            State::On,
+            contingency::reverse,
         )
         .write_body(
             "batch_delete_risks",
@@ -92,7 +140,7 @@ struct Risk {
     updated_at: String,
     /// Filled only after a write.
     #[sqlx(skip)]
-    validation_warnings: [(); 0],
+    validation_warnings: Vec<Finding>,
 }
 
 macro_rules! rows {
