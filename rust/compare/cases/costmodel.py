@@ -24,6 +24,7 @@ POSITION, OTHER_LINE = ID.format(700), ID.format(299)
 OWN_BUDGET, FAR_BUDGET, BOUND_BUDGET, OWN_SNAP, FAR_SNAP = (ID.format(i) for i in range(800, 805))
 DRAFT_SNAP, FROZEN_SNAP, FAR_FORECAST, FREE_ACCOUNT, FREE_LINE, BUSY_LINE = (ID.format(i) for i in range(805, 811))
 BUSY_ACCOUNT = ID.format(100)
+MONTH_SNAP = ID.format(811)
 START = datetime(2026, 3, 1, tzinfo=UTC)
 
 TABLES = [
@@ -64,11 +65,12 @@ async def arrive(world: World) -> None:
                 cumulative_actual=actual,
             )  # fmt: skip
         for period, planned, earned, actual in (
-            ("2026-02", "10.625", "9.999", "n/a"), ("2026-01", "5", "", "0.005"),
+            ("2026-02", "10.625", "9.999", "9.5"), ("2026-01", "5", "4", "0.005"),
         ):  # fmt: skip
+            named = {"id": MONTH_SNAP} if (project, period) == (APART, "2026-02") else {}
             await world.fill(
                 "oe_costmodel_snapshot", project_id=project, period=period, planned_cost=planned, earned_value=earned,
-                actual_cost=actual,
+                actual_cost=actual, **named,
             )  # fmt: skip
     # number, parent, code, order. The last two are each other's parent.
     accounts = (
@@ -115,6 +117,43 @@ async def arrive(world: World) -> None:
         for key in ("eigen", "din276"):
             await world.fill("oe_costmodel_code_list", project_id=project, key=key, name=key)
     await stored(world, foreign)
+    await in_every_project(world)
+
+
+async def in_every_project(world: World) -> None:
+    """A cost line with its choices, an account, a snapshot and a code list for every project of the general cases."""
+    names = ("line_id", "control_account", "snapshot_id", "key")
+    held = {
+        "shared": (ID.format(200), ID.format(100), MONTH_SNAP, "eigen"),
+        "foreign": (OTHER_LINE, ID.format(199), FAR_SNAP, "eigen"),
+    }
+    for at, name in enumerate(("own", "company", "archived")):
+        project = world.projects[name]
+        line, account, month, choice, method, code_list = (ID.format(820 + at * 10 + i) for i in range(6))
+        held[name] = (line, account, month, "eigen")
+        await world.fill("oe_costmodel_cost_line", id=line, project_id=project, code="K", description="Kosten")
+        await world.fill(
+            "oe_costmodel_control_account", id=account, project_id=project, code="K", name="Konto", status="open"
+        )
+        await world.fill("oe_costmodel_snapshot", id=month, project_id=project, period="2025-11")
+        await world.fill(
+            "oe_costmodel_forecast_override", id=choice, project_id=project, cost_line_id=line, amount=Decimal("10"),
+            reason="Nachtrag", closed_at=None,
+        )  # fmt: skip
+        await world.fill(
+            "oe_costmodel_forecast_method", id=method, project_id=project, cost_line_id=line, method="manual"
+        )
+        await world.fill("oe_costmodel_code_list", id=code_list, project_id=project, key="eigen", name="eigen")
+    for name, values in held.items():
+        world.objects.update({f"{key}_{name}": value for key, value in zip(names, values, strict=True)})
+        world.objects[f"account_id_{name}"] = ID.format(1)
+    for at, (period, planned, earned, actual) in enumerate(
+        (("2026-02", "10.625", "9.999", "n/a"), ("2026-01", "5", "", "0.005"))
+    ):
+        await world.fill(
+            "oe_costmodel_snapshot", id=ID.format(850 + at), project_id=world.projects["mine"], period=period,
+            planned_cost=planned, earned_value=earned, actual_cost=actual,
+        )  # fmt: skip
 
 
 async def stored(world: World, project: str) -> None:
@@ -158,8 +197,9 @@ async def removal_rows(world: World) -> None:
     for key, project in ((OWN_SNAP, own), (FAR_SNAP, far)):
         await world.fill("oe_costmodel_snapshot", id=key, project_id=project, period="2025-12")
     for key, project, state in ((DRAFT_SNAP, own, "draft"), (FROZEN_SNAP, own, "frozen"), (FAR_FORECAST, far, "draft")):
+        taken = "2026-12-31" if project == far else "2026-01-31"
         await world.fill(
-            "oe_costmodel_forecast_snapshot", id=key, project_id=project, taken_on="2026-01-31", status=state
+            "oe_costmodel_forecast_snapshot", id=key, project_id=project, taken_on=taken, status=state
         )
 
 
@@ -167,7 +207,7 @@ async def leave(world: World) -> None:
     tables = TABLES[1:]
     for table in reversed(tables):
         await world.db.execute(f"DELETE FROM {table} WHERE project_id = $1", world.projects["foreign"])  # noqa: S608
-        await world.db.execute(f"DELETE FROM {table} WHERE id = ANY($1)", [ID.format(i) for i in range(800, 811)])
+        await world.db.execute(f"DELETE FROM {table} WHERE id = ANY($1)", [ID.format(i) for i in range(800, 860)])
     await world.clear_apart(APART, *reversed(tables))
 
 
@@ -203,6 +243,11 @@ CASES = [
     ),
     Case("the curve", of(CURVE), check=lambda body: [row["planned"] for row in body["periods"]] == [5, 10.62]),
     Case(
+        "the curve with amounts that are no numbers",
+        of(CURVE, "mine"),
+        check=lambda body: [row["planned"] for row in body["periods"]] == [5, 10.62],
+    ),
+    Case(
         "accounts as a tree",
         of(ACCOUNTS),
         check=codes("9", "2.9", "2.9.A2", "2.9.a10", "x", "01", "2.9.B", "2.10", "6", "7"),
@@ -235,7 +280,7 @@ CASES = [
     Case("settings never stored", of(SETTINGS), check=lambda body: body["is_default"]),
     Case("stored settings", of(SETTINGS, "foreign"), who="ben", check=lambda body: not body["is_default"]),
     Case("settings of someone else", of(SETTINGS, "foreign"), expect=404),
-    Case("saved forecasts", of(FORECASTS, "foreign"), who="ben", check=lambda body: body["total"] == 3),
+    Case("saved forecasts", of(FORECASTS, "foreign"), who="ben", check=lambda body: body["total"] == 4),
     Case(
         "a page of saved forecasts",
         f"{of(FORECASTS, 'foreign')}?offset=1&limit=1",
@@ -259,7 +304,7 @@ LISTS = f"{PROJECT}code-lists/"
 ONE_LINE, ONE_ACCOUNT = f"{LINE}{ID.format(200)}", f"{ACCOUNT}{ID.format(100)}"
 RECORDS = {
     f"PATCH {LINE}{{line_id}}": True,
-    f"PATCH {ACCOUNT}{{account_id}}": True,
+    f"PATCH {ACCOUNT}{{account_id}}": "control_account",
     f"DELETE {CONTROL}{{line_id}}/forecast/": True,
     f"DELETE {CONTROL}{{line_id}}/method/": True,
     f"PUT {CONTROL}{{line_id}}/method/": True,
@@ -427,31 +472,37 @@ CASES += [
     Case("variance of a project of someone else", VARIANCE + "{foreign}", expect=404),
     Case("variance without a project", f"{API}variance/", expect=422, by="python"),
 ]
-def removal(name: str, path: str, expect: int = 204, table: str = "", **how: Any) -> Case:
+def deliveries(events: int) -> dict[str, int]:
+    """What the webhook of every event leaves. Rows the dashboard counts are followed by an event of its own."""
+    return {f"{kind} oe_integrations_delivery": events for kind in ("INSERT", "UPDATE")} if events else {}
+
+
+def removal(name: str, path: str, expect: int = 204, table: str = "", heard: int = 1, **how: Any) -> Case:
     how.setdefault("by", "rust" if expect == 204 else "python")
-    how.setdefault("leaves", {f"DELETE oe_costmodel_{table}": 1} if table else {})
+    how.setdefault("leaves", {f"DELETE oe_costmodel_{table}": 1} | deliveries(heard) if table else {})
     return Case(name, f"/api/v1/costmodel/{path}", method="DELETE", expect=expect, **how)
 
 
 CASES += [
-    removal("delete a budget line", f"5d/budget-lines/{OWN_BUDGET}", table="budget_line", again=404),
-    removal("delete a budget line at once", f"5d/budget-lines/{OWN_BUDGET}", table="budget_line", together=3,
-            statuses=(204, 404)),  # fmt: skip
-    removal("delete a foreign budget line", f"5d/budget-lines/{FAR_BUDGET}", 404),
+    # The removal and the figures of the dashboard it asks for.
+    removal("delete a budget line", f"5d/budget-lines/{OWN_BUDGET}", table="budget_line", heard=2, again=404),
+    removal("delete a budget line at once", f"5d/budget-lines/{OWN_BUDGET}", together=3, statuses=(204, 404),
+            leaves={"DELETE oe_costmodel_budget_line": 1, "INSERT oe_integrations_delivery": 2}),  # fmt: skip
+    removal("delete a foreign budget line", f"5d/budget-lines/{FAR_BUDGET}", 404, by="rust"),
     removal("delete a budget line by a viewer", f"5d/budget-lines/{OWN_BUDGET}", 403, who="viewer"),
-    removal("delete a snapshot", f"projects/{{shared}}/5d/snapshots/{OWN_SNAP}", table="snapshot", again=404),
-    removal("delete a snapshot of another project", f"projects/{{shared}}/5d/snapshots/{FAR_SNAP}", 404),
-    removal("delete an unknown snapshot", f"projects/{{shared}}/5d/snapshots/{ID.format(999)}", 404),
+    removal("delete a snapshot", f"projects/{{shared}}/5d/snapshots/{MONTH_SNAP}", table="snapshot", heard=2, again=404),
+    removal("delete a snapshot of another project", f"projects/{{shared}}/5d/snapshots/{FAR_SNAP}", 404, by="rust"),
+    removal("delete an unknown snapshot", f"projects/{{shared}}/5d/snapshots/{ID.format(999)}", 404, by="rust"),
     removal("delete a free account", f"spine/accounts/{FREE_ACCOUNT}", table="control_account", again=404),
-    removal("delete an account with lines", f"spine/accounts/{BUSY_ACCOUNT}", 409),
-    removal("delete an account with lines, German", f"spine/accounts/{BUSY_ACCOUNT}", 409, headers=GERMAN),
-    removal("delete a foreign account", f"spine/accounts/{ID.format(199)}", 404),
+    removal("delete an account with lines", f"spine/accounts/{BUSY_ACCOUNT}", 409, by="rust"),
+    removal("delete an account with lines, German", f"spine/accounts/{BUSY_ACCOUNT}", 409, who="manager", by="rust", headers=GERMAN),
+    removal("delete a foreign account", f"spine/accounts/{ID.format(199)}", 404, by="rust"),
     removal("delete a free cost line", f"spine/lines/{FREE_LINE}", table="cost_line", again=404),
     removal("delete a linked cost line", f"spine/lines/{BUSY_LINE}", 409),
-    removal("delete a forecast draft", f"cost-control/snapshots/{DRAFT_SNAP}/", table="forecast_snapshot", again=404),
+    removal("delete a forecast draft", f"cost-control/snapshots/{DRAFT_SNAP}/", table="forecast_snapshot", heard=0, again=404),
     removal("delete a frozen forecast", f"cost-control/snapshots/{FROZEN_SNAP}/", 409),
     removal("delete a frozen forecast, German", f"cost-control/snapshots/{FROZEN_SNAP}/", 409, headers=GERMAN),
-    removal("delete a foreign forecast", f"cost-control/snapshots/{FAR_FORECAST}/", 404),
+    removal("delete a foreign forecast", f"cost-control/snapshots/{FAR_FORECAST}/", 404, by="rust"),
 ]
 
 
@@ -508,7 +559,7 @@ async def seed(world: World) -> None:  # noqa: F811
 
 def budget(name: str, method: str, path: str, body: Any, expect: int = 200, **how: Any) -> Case:
     rows = {"POST": "INSERT", "PATCH": "UPDATE"}[method]
-    how.setdefault("leaves", {f"{rows} oe_costmodel_budget_line": 1} if expect < 300 else {})
+    how.setdefault("leaves", {f"{rows} oe_costmodel_budget_line": 1} | deliveries(2) if expect < 300 else {})
     return Case(name, path, method=method, body=body, expect=expect, **how)
 
 
@@ -522,7 +573,7 @@ CASES += [
     budget("a budget line, an amount that is null", "POST", NEW_BUDGET, {"category": "a", "planned_amount": None}, 422, by="python"),
     budget("a budget line in a foreign project", "POST", NEW_BUDGET.replace("shared", "foreign"), {"category": "a"}, 404),
     budget("a budget line by a viewer", "POST", NEW_BUDGET, {"category": "a"}, 403, who="viewer"),
-    budget("a budget line twice", "POST", NEW_BUDGET, {"category": "a"}, 201, again=201, leaves={"INSERT oe_costmodel_budget_line": 2}),
+    budget("a budget line twice", "POST", NEW_BUDGET, {"category": "a"}, 201, again=201, leaves={"INSERT oe_costmodel_budget_line": 2} | deliveries(4)),
     budget("change a budget line", "PATCH", _HAND, _EVERY),
     budget("change to nothing", "PATCH", _HAND, {}, leaves={}),
     budget("clear the period", "PATCH", _HAND, {"period_start": None, "boq_position_id": None}),
@@ -532,7 +583,7 @@ CASES += [
     budget("change a foreign budget line", "PATCH", BUDGET_AT + FOREIGN_BUDGET, {"description": "x"}, 404),
     budget("change an unknown budget line", "PATCH", BUDGET_AT + ID.format(999), {"description": "x"}, 404),
     budget("change a budget line by a viewer", "PATCH", _HAND, {"description": "x"}, 403, who="viewer"),
-    budget("change a budget line at once", "PATCH", _HAND, {"description": "x"}, together=3),
+    budget("change a budget line at once", "PATCH", _HAND, {"description": "x"}, together=3, leaves={"UPDATE oe_costmodel_budget_line": 3, "INSERT oe_integrations_delivery": 6}),
     budget("arm the alert", "PATCH", _ARM + "?threshold=12.50", None),
     budget("disarm the alert", "PATCH", _ARM + "?threshold=0", None),
     budget("an alert over a hundred", "PATCH", _ARM + "?threshold=101", None, 422, by="python"),
@@ -560,7 +611,8 @@ _USE = _SPINE_A + "from-company/" + ID.format(1) + "/"
 
 def made(name: str, path: str, body: Any, table: str = "", expect: int = 201, **how: Any) -> Case:
     if table:
-        how.setdefault("leaves", {f"INSERT oe_costmodel_{table}": 1} if expect < 300 else {})
+        heard = 2 if table == "snapshot" else 1
+        how.setdefault("leaves", {f"INSERT oe_costmodel_{table}": 1} | deliveries(heard) if expect < 300 else {})
     return Case(name, _P + path, method="POST", body=body, expect=expect, **how)
 
 
@@ -601,7 +653,7 @@ CASES += [
     made("a cost line on an unknown account", _SPINE_L, {"code": "L-12", "control_account_id": ID.format(999)}, "cost_line", 400, by="python"),
     made("a cost line by a viewer", _SPINE_L, {"code": "L-13"}, "cost_line", 403, who="viewer"),
     Case("a company account taken into a project", _P + _USE, method="POST", again=200,
-         leaves={"INSERT oe_costmodel_control_account": 1}),
+         leaves={"INSERT oe_costmodel_control_account": 1} | deliveries(1)),
     Case("a company account that is retired", _P + _USE.replace(ID.format(1), ID.format(3)), method="POST", expect=409, by="python", leaves={}),
     Case("an unknown company account", _P + _USE.replace(ID.format(1), ID.format(999)), method="POST", expect=404, by="python", leaves={}),
     Case("a company account by a viewer", _P + _USE, method="POST", expect=403, who="viewer", leaves={}),
@@ -691,7 +743,7 @@ CASES += [
         "cpi": "1", "notes": "  neu  ", "metadata": {"zz": 1, "a": [2]},
     }),  # fmt: skip
     figures("nothing sent", {}, leaves={}),
-    figures("changed twice", {"notes": "x"}, again=200, leaves={"UPDATE oe_costmodel_snapshot": 1}),
+    figures("changed twice", {"notes": "x"}, again=200, leaves={"UPDATE oe_costmodel_snapshot": 2}),
     figures("a figure of null", {"planned_cost": None}, 0, by="python", leaves={}),
     figures("a ratio too long", {"spi": 0.123456789012}, 0, by="python", leaves={}),
     figures("unknown", {"notes": "x"}, 404, ID.format(999)),

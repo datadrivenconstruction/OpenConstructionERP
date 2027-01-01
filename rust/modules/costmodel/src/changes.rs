@@ -401,7 +401,7 @@ pub async fn update_snapshot(
             "UPDATE oe_costmodel_snapshot SET planned_cost = COALESCE($2, planned_cost), \
              earned_value = COALESCE($3, earned_value), actual_cost = COALESCE($4, actual_cost), \
              forecast_eac = COALESCE($5, forecast_eac), spi = COALESCE($6, spi), cpi = COALESCE($7, cpi), \
-             notes = COALESCE($8, notes), metadata = COALESCE($9::text::json, metadata), \
+             notes = COALESCE($8, notes), metadata = COALESCE($9::text, metadata::text)::json, \
              updated_at = clock_timestamp() WHERE id = $1",
         )
         .bind(id);
