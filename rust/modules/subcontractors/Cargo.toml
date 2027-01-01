@@ -21,6 +21,12 @@ reads = [
     "backend/app/modules/costmodel/service.py",
     "backend/app/modules/costmodel/repository.py",
     "backend/app/core/cost_types.py",
+    "backend/app/modules/contacts/bridge.py",
+    "backend/app/modules/contracts/country_defaults.py",
+    "backend/app/modules/contracts/periods.py",
+    "backend/app/modules/contracts/retention.py",
+    "backend/app/modules/contracts/service.py",
+    "backend/app/modules/guarantees/models.py",
     "backend/app/core/country_data/cost_type_synonyms.json",
 ]
 

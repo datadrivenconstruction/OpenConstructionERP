@@ -340,7 +340,7 @@ struct Billing {
     currency: Option<String>,
 }
 
-fn code(text: Option<&str>) -> String {
+pub(crate) fn code(text: Option<&str>) -> String {
     py_strip(text.unwrap_or_default()).to_uppercase()
 }
 

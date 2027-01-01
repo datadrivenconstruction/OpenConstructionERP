@@ -40,6 +40,9 @@ TABLES = [
     "oe_subcontractors_subcontractor_contact",
     "oe_subcontractors_subcontractor",
     "oe_finance_invoice",
+    "oe_contracts_progress_claim_line",
+    "oe_contracts_retention_schedule",
+    "oe_guarantees_guarantee",
     "oe_contracts_contract",
     "oe_contacts_contact",
     "oe_contracts_contract_line",
@@ -430,6 +433,7 @@ async def seed(world: World) -> None:
     await twins(world, at)
     await worked(world, at)
     await billing(world, today, at)
+    await rolling(world, at)
     await insured(world, today, at)
     await chained(world, today, at)
     await signed(world, at)
@@ -581,6 +585,119 @@ async def worked(world: World, at: datetime) -> None:
         world.objects[f"contact_{name}"] = await world.fill(
             "oe_subcontractors_subcontractor_contact", subcontractor_id=mine, name=name, email=email, primary=False
         )
+
+
+async def rolling(world: World, at: datetime) -> None:
+    """A contract with the owner whose second claim is filled from two subcontracts."""
+    project = world.projects["own"]
+    contract = await world.fill(
+        "oe_contracts_contract",
+        code="R-up",
+        project_id=project,
+        contract_type="lump_sum",
+        counterparty_type="client",
+        currency="eur",
+        total_value=Decimal("2000"),
+        retention_percent=Decimal("5"),
+        terms="{}",
+        metadata="{}",
+    )
+    world.objects["contract_up"] = contract
+    lines: dict[str, Any] = {}
+    for number, (name, total, parent) in enumerate(
+        (
+            ("group", "0", None),
+            ("walls", "900", "group"),
+            ("roof", "300", None),
+            ("own", "500", None),
+            ("free", "0", None),
+        )
+    ):
+        lines[name] = await world.fill(
+            "oe_contracts_contract_line",
+            contract_id=contract,
+            code=f"{number}",
+            description=f"„{name}“",
+            unit="m2" if number else None,
+            quantity=Decimal("30"),
+            total_value=Decimal(total),
+            order_index=9 - number,
+            parent_line_id=parent and lines[parent],
+        )
+    for name, status, ends, held in (
+        ("before", "paid", date(2026, 1, 31), "4"),
+        ("back", "rejected", date(2026, 1, 31), "50"),
+        ("up", "draft", date(2026, 2, 28), "0"),
+        ("after", "draft", date(2026, 3, 31), "70"),
+    ):
+        world.objects[f"claim_{name}"] = await world.fill(
+            "oe_contracts_progress_claim",
+            contract_id=contract,
+            claim_number=name,
+            status=status,
+            currency="",
+            period_to=ends,
+            retention_amount=Decimal(held),
+            net_due=Decimal("76") if status == "paid" else Decimal("0"),
+            created_at=at,
+        )
+    for name, value in (("own", "120.5"), ("own", "10"), ("roof", "1")):
+        await world.fill(
+            "oe_contracts_progress_claim_line",
+            progress_claim_id=world.objects["claim_up"],
+            contract_line_id=lines[name],
+            period_completed_qty=Decimal("7"),
+            period_completed_value=Decimal(value),
+            period_completed_pct=Decimal("24.1"),
+            cumulative_completed_value=Decimal(value),
+        )
+    agreement = await world.fill(
+        "oe_subcontractors_agreement",
+        subcontractor_id=world.objects["firm_writes"],
+        project_id=project,
+        title="rolls up",
+        status="active",
+        currency="EUR",
+        created_at=at,
+    )
+    packages = {
+        name: await world.fill(
+            "oe_subcontractors_work_package",
+            agreement_id=agreement,
+            name=name,
+            status="planned",
+            contract_line_id=lines.get(name),
+        )
+        for name in ("walls", "roof", "free", "nowhere")
+    }
+    for number, (claim, status, currency, billed) in enumerate(
+        (
+            ("before", "paid", "EUR", {"walls": "300.00", "roof": "250.00"}),
+            ("before", "rejected", "EUR", {"walls": "77.00"}),
+            ("back", "paid", "EUR", {"walls": "88.00"}),
+            ("up", "paid", "", {"walls": "100.00", "roof": "400.00", "nowhere": "5.00"}),
+            ("up", "submitted", "EUR", {"walls": "33.33", "free": "12.00"}),
+            ("up", "paid", "USD", {"walls": "9.00", "roof": "9.00"}),
+            ("after", "paid", "EUR", {"walls": "99.00"}),
+        )
+    ):
+        application = await world.fill(
+            "oe_subcontractors_payment_application",
+            agreement_id=agreement,
+            application_number=f"U-{number}",
+            status=status,
+            currency=currency,
+            progress_claim_id=world.objects[f"claim_{claim}"],
+        )
+        for package, amount in billed.items():
+            # The parent line takes no amount, whatever a line of the pay application says.
+            await world.fill(
+                "oe_subcontractors_payment_application_line",
+                payment_application_id=application,
+                work_package_id=packages[package],
+                approved_amount=Decimal(amount),
+                contract_line_id=lines["group"] if package == "free" else None,
+            )
 
 
 async def billing(world: World, today: date, at: datetime) -> None:
@@ -3628,3 +3745,70 @@ READERS |= dict.fromkeys(
     ),
     Reader(("lead",), refused=404, by="rust"),
 )
+
+
+# ── lines for the claim to the owner ───────────────────────────────────
+
+LINES = ROOT + "progress-claims/{claim_@}/rollup/suggested-lines"
+BASE["GET " + ROOT + "progress-claims/{claim_id}/rollup/suggested-lines"] = of(LINES, "up")
+READERS["GET " + ROOT + "progress-claims/{claim_id}/rollup/suggested-lines"] = Reader(("lead",), refused=404, by="rust")
+RULE = {"tiers": [{"from_percent_complete": 0, "rate": "5"}]}
+
+
+def agreed(country: str | None = None, rule: Any = None, **fields: Any) -> object:
+    """The contract with these JSON fields, in a project of this country."""
+
+    async def change(world: World) -> None:
+        contract = world.objects["contract_up"]
+        for name, value in fields.items():
+            sql = f"UPDATE oe_contracts_contract SET {name} = $2 WHERE id = $1"
+            await world.db.execute(sql, contract, json.dumps(value))
+        sql = "UPDATE oe_projects_project SET country_code = $2 WHERE id = $1"
+        await world.db.execute(sql, world.projects["own"], country)
+        if rule is not None:
+            await world.fill("oe_contracts_retention_schedule", contract_id=contract, accrual_rule=json.dumps(rule))
+
+    return change
+
+
+async def bonded(world: World) -> None:
+    about = {"guarantee_type": "retention_bond", "replaces_cash_retention": True, "status": "issued"}
+    contract = world.objects["contract_up"]
+    await world.fill("oe_guarantees_guarantee", project_id=world.projects["own"], contract_id=contract, **about)
+
+
+CAPPED = {"payment_terms": {"retention_cap_percent": "1"}}
+VAT = {"einvoice": {"vat_rate": "19"}}
+CASES += [
+    asked(
+        "lines for a claim",
+        of(LINES, "up"),
+        check=lambda b: (
+            [row["origin"] for row in b["items"]] == ["subcontract", "subcontract", "existing"]
+            and b["skipped_unlinked"] == b["skipped_foreign_currency"] == 2
+            and b["currency"] == "EUR"
+        ),
+    ),
+    asked("lines for a claim, a viewer", of(LINES, "up"), 404, who="viewer"),
+    asked("lines for the first claim", of(LINES, "before")),
+    asked("lines for a rejected claim", of(LINES, "back")),
+    asked("lines for a claim without any", of(LINES, "roll"), check=is_(items=[], gross="0")),
+    asked("lines under a ceiling", of(LINES, "up"), before=agreed(terms=CAPPED)),
+    asked(
+        "lines under the ceiling of a schedule",
+        of(LINES, "up"),
+        before=agreed(rule=RULE | {"cap": {"percent_of_contract_sum": 1}}),
+    ),
+    asked("lines under both ceilings", of(LINES, "up"), before=agreed(terms=CAPPED, rule=RULE | {"cap": None})),
+    asked("lines where a bond stands for the retention", of(LINES, "up"), before=bonded, check=is_(retention="0")),
+    asked(
+        "lines with VAT in the retention",
+        of(LINES, "up"),
+        before=agreed("DE", metadata=VAT | {"retention_basis": "gross"}),
+    ),
+    asked("lines on the net after a claim", of(LINES, "up"), before=agreed("DE", metadata=VAT)),
+    asked("lines with VAT elsewhere", of(LINES, "up"), before=agreed("FR", metadata=VAT)),
+    asked("lines for no claim", of(LINES, "up").replace("{claim_up}", UNKNOWN), 404),
+    asked("lines for a claim of somebody else", of(LINES, "rollfar"), 404),
+    asked("lines for a claim, a stranger", of(LINES, "up"), 404, who="stranger"),
+]
