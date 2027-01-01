@@ -36,7 +36,7 @@ const DELETE: &str = "crm.delete";
 
 const SOURCES: [&str; 6] = ["web", "referral", "event", "trade_show", "cold_outreach", "inbound"];
 const LEAD_STATUSES: [&str; 5] = ["new", "qualifying", "qualified", "disqualified", "converted"];
-const DEAL_STATUSES: [&str; 4] = ["open", "won", "lost", "abandoned"];
+pub(crate) const DEAL_STATUSES: [&str; 4] = ["open", "won", "lost", "abandoned"];
 const SIZES: [&str; 3] = ["sme", "mid", "enterprise"];
 const ACCOUNT_STATUSES: [&str; 3] = ["active", "dormant", "lost"];
 const CATEGORIES: [&str; 6] = ["price", "timing", "relationship", "scope", "competitor", "other"];
@@ -169,11 +169,11 @@ fn done(change: Change, reply: Reply) -> Written {
     change.done(reply, history, Events::Silent("nor does it publish an event"))
 }
 
-fn missing(what: &str) -> Stop {
+pub(crate) fn missing(what: &str) -> Stop {
     Refusal::new(StatusCode::NOT_FOUND, what).into()
 }
 
-fn bad(detail: impl Into<Value>) -> Stop {
+pub(crate) fn bad(detail: impl Into<Value>) -> Stop {
     Refusal::new(StatusCode::BAD_REQUEST, detail).into()
 }
 
@@ -197,7 +197,7 @@ const LOCK_STAGE: &str = "SELECT id::text FROM oe_crm_pipeline_stage WHERE id = 
 const LOCK_REASON: &str = "SELECT id::text FROM oe_crm_win_loss_reason WHERE id = $1 FOR UPDATE";
 
 /// `datetime.now(UTC).isoformat()`.
-async fn iso_now(change: &mut Change) -> Result<String, Stop> {
+pub(crate) async fn iso_now(change: &mut Change) -> Result<String, Stop> {
     Ok(sqlx::query_scalar(
         "SELECT to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"+00:00\"')",
     )
@@ -206,14 +206,14 @@ async fn iso_now(change: &mut Change) -> Result<String, Stop> {
 }
 
 /// A field of a column that takes no null, which Python would fail on in its own way.
-fn filled<T>(sent: Option<Option<T>>) -> Result<Option<T>, Stop> {
+pub(crate) fn filled<T>(sent: Option<Option<T>>) -> Result<Option<T>, Stop> {
     match sent {
         Some(None) => Err(Stop::Forward("a null for a column that takes none")),
         sent => Ok(sent.flatten()),
     }
 }
 
-fn put<'t, T>(update: &mut Update, column: &'static str, value: Option<T>)
+pub(crate) fn put<'t, T>(update: &mut Update, column: &'static str, value: Option<T>)
 where
     T: sqlx::Encode<'t, sqlx::Postgres> + sqlx::Type<sqlx::Postgres>,
 {
@@ -222,11 +222,11 @@ where
     }
 }
 
-fn words(value: &Value) -> Option<Vec<String>> {
+pub(crate) fn words(value: &Value) -> Option<Vec<String>> {
     list(0, usize::MAX, stripped(0, usize::MAX))(value)
 }
 
-fn texts_json(words: &[String]) -> String {
+pub(crate) fn texts_json(words: &[String]) -> String {
     dumps(&Value::Array(words.iter().cloned().map(Value::String).collect()))
 }
 
@@ -235,11 +235,11 @@ fn code(allowed: &'static [&'static str]) -> impl Fn(&Value) -> Option<String> {
     move |value| stripped(0, usize::MAX)(value).filter(|code| code.is_empty() || allowed.contains(&code.as_str()))
 }
 
-fn source(value: &Value) -> Option<String> {
+pub(crate) fn source(value: &Value) -> Option<String> {
     one_of(&SOURCES)(value)
 }
 
-fn percent(value: &Value) -> Option<i64> {
+pub(crate) fn percent(value: &Value) -> Option<i64> {
     whole(0, 100)(value)
 }
 
@@ -938,19 +938,19 @@ pub struct NewDeal {
 }
 
 /// `Decimal18_2` from nothing to 1e15.
-fn money(value: &Value) -> Option<Num> {
+pub(crate) fn money(value: &Value) -> Option<Num> {
     let most = Num::new(10u128.pow(15), 0);
     amount(value)
         .filter(|sent| !sent.is_negative() && sent.compare(most).is_ok_and(std::cmp::Ordering::is_le))
         .and_then(|_| decimal(18, 2)(value))
 }
 
-fn currency(value: &Value) -> Option<String> {
+pub(crate) fn currency(value: &Value) -> Option<String> {
     let code = stripped(0, 8)(value)?.to_uppercase();
     (code.is_empty() || (code.len() == 3 && code.bytes().all(|b| b.is_ascii_uppercase()))).then_some(code)
 }
 
-fn close_date(value: &Value) -> Option<String> {
+pub(crate) fn close_date(value: &Value) -> Option<String> {
     stripped(10, 10)(value).filter(|text| {
         text.bytes().enumerate().all(|(at, b)| if at == 4 || at == 7 { b == b'-' } else { b.is_ascii_digit() })
     })
