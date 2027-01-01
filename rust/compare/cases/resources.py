@@ -77,7 +77,7 @@ async def bookings(world: World) -> None:
     booked = await world.add(
         "oe_resources_resource", code="R-BOARD", name="Board", resource_type="crew", contact_id=contact
     )
-    task = await world.add(
+    task = await world.fill(
         "oe_tasks_task",
         project_id=world.projects["own"],
         task_type="task",
@@ -85,7 +85,7 @@ async def bookings(world: World) -> None:
         status="open",
         priority="normal",
         is_private=False,
-        bim_element_ids=[],
+        bim_element_ids="[]",
     )
     for i, (state, planned, remaining) in enumerate(
         (("in_progress", "3", None), ("in_progress", "3", "4"), ("completed", "7", None), ("completed", "0", "2"))

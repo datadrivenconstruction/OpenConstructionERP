@@ -778,7 +778,9 @@ GONE = ID.format(82)
 async def arrive(world: World) -> None:
     """Guarantees an award can be linked to: one we gave and one we hold."""
     for row_id, direction in ((AWARD_GIVEN, "given"), (AWARD_TAKEN, "received")):
-        await world.fill(GUARANTEE, id=row_id, direction=direction, project_id=world.projects["shared"])
+        await world.fill(
+            GUARANTEE, id=row_id, direction=direction, reference=direction, project_id=world.projects["shared"]
+        )
     await world.fill("oe_solicitation_award", id=GONE, solicitation_id=SHARED)
 
 
