@@ -1,11 +1,11 @@
 """Price index: series with their points, regional factors and the resource-index tables."""
 
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from kit import Case, World
+from kit import UNKNOWN, Case, World
 
 ROOT = "/api/v1/price-index/"
 SERIES, FACTORS = ROOT + "series/", ROOT + "location-factors/"
@@ -100,6 +100,7 @@ async def seed(world: World) -> None:
             status="draft",
             metadata=json.dumps(metadata),
         )
+    await priced(world)
     shares = (Decimal("12.5"), Decimal("0"), Decimal("0.0001"), Decimal("12345.6789"), Decimal("-2.5"))
     for i, code in enumerate(("10", "01", "02")):
         world.objects["norm_sample" if i == 1 else "norm_plain"] = await add(
@@ -111,6 +112,47 @@ async def seed(world: World) -> None:
             source=NORM_NOTE if i == 1 else "",
             is_sample=i == 1,
         )
+
+
+#: Regions of these cases alone, and items nobody lists.
+NEAR, AWAY = "ESC_NEAR", "ESC_AWAY"
+
+
+async def priced(world: World) -> None:
+    """Cost items with and without a price date, and a BOQ of another project that uses two of them."""
+    items = (
+        ("good", "100.50", "2026-10-07", NEAR, "Beton", True),
+        ("text", "on request", "2026-10-07", NEAR, "Beton", True),
+        ("undated", "12", None, NEAR, "Stahl", True),
+        ("early", "7.125", "2019-03-31", NEAR, "Stahl", True),
+        ("gone", "-3.005", "2026-11-30", NEAR, "Stahl", False),
+        ("away", " 0.10 ", "2026-11-01", AWAY, "Ünï", True),
+    )
+    for name, rate, day, region, collection, active in items:
+        world.objects[f"item_{name}"] = await world.fill(
+            "oe_costs_item",
+            code=f"ESC-{name}",
+            description="rate of a month",
+            unit="m3",
+            rate=rate,
+            currency="EUR",
+            source="manual",
+            region=region,
+            classification=json.dumps({"collection": collection}),
+            is_active=active,
+            price_as_of=day and date.fromisoformat(day),
+        )
+    world.objects["boq_escalated"] = boq = await world.add(
+        "oe_boq_boq",
+        project_id=world.projects["own"],
+        name="escalated",
+        description="",
+        status="draft",
+        metadata="{}",
+    )
+    links = (world.objects["item_good"], world.objects["item_gone"], world.objects["item_good"], "typed by hand", "")
+    for i, link in enumerate(links):
+        await world.fill("oe_boq_position", boq_id=boq, ordinal=f"1.{i}", metadata=json.dumps({"cost_item_id": link}))
 
 
 def paged(label: str, path: str, total: int) -> list[Case]:
@@ -128,7 +170,9 @@ ONE_FACTOR = FACTORS + "{factor_id}/"
 ONE_INDEX, ONE_NORM = INDICES + "{index_id}/", NORMS + "{norm_id}/"
 NEW_INDEX = {"region_code": "BY", "quarter": "2027-Q1", "resource_group": "labor", "index_value": "1.5"}
 NEW_NORM = {"work_type_code": "99", "nr_pct": "92", "sp_pct": "48.5"}
+ESCALATE = ROOT + "escalate-preview/"
 BODY = {
+    "POST " + ESCALATE: {"target_date": "2027-01-15", "series_id": "{series_months}", "region": NEAR},
     "POST " + SERIES: {"name": "fresh series"},
     "PATCH " + ONE_SERIES: {"description": "changed"},
     "POST " + SERIES + "{series_id}/points/": {"period": "2031-05", "factor": "101.5"},
@@ -366,7 +410,48 @@ def norm_writes() -> list[Case]:
     ]
 
 
-WRITES = [*series_writes(), *point_writes(), *factor_writes(), *index_writes(), *norm_writes()]
+def escalations() -> list[Case]:
+    def ask(name: str, expect: int = 200, **values: Any) -> Case:
+        how = {key: values.pop(key) for key in ("who", "by", "check", "headers") if key in values}
+        body = {"target_date": "2027-01-15", "series_id": "{series_months}", **values}
+        return Case(f"escalate: {name}", ESCALATE, method="POST", body=body, expect=expect, leaves={}, **how)
+
+    def codes(*names: str) -> Any:
+        return lambda body: sorted(line["code"] for line in body["results"]) == sorted(f"ESC-{n}" for n in names)
+
+    german = {"Accept-Language": "de"}
+    return [
+        ask("a region", region=f" {NEAR} ", check=codes("good", "text", "undated", "early")),
+        ask("a region, by a viewer", region=NEAR, who="viewer"),
+        ask("a class of work", category="Ünï", check=codes("away")),
+        ask("both", region=NEAR, category="Beton", check=lambda body: body["escalatable_count"] == 1),
+        ask(
+            "named, even when no longer active",
+            cost_item_ids=["{item_gone}", "{item_good}", UNKNOWN],
+            check=codes("gone", "good"),
+        ),  # fmt: skip
+        ask("named, of another region", cost_item_ids=["{item_gone}"], region=AWAY, check=codes()),
+        ask("a month the series does not have", region=NEAR, target_date="2030-01-01"),
+        ask("a month without growth", region=AWAY, target_date="2026-11-30"),
+        ask("a series without points", region=AWAY, series_id="{series_bare}"),
+        ask("the items of a project", project_id="{own}", who="lead", check=codes("good", "gone")),
+        ask("the items of a project in a class", project_id="{own}", category="Beton", who="lead", check=codes("good")),
+        ask("a project that names none", project_id="{mine}", region=NEAR, check=lambda b: b["project_fallback"]),
+        ask("a project that names none, by class", project_id="{mine}", region=AWAY, category="Stahl", check=codes()),
+        ask("one of several series", 400, region=NEAR, series_id=None),
+        ask("one of several series, German", 400, region=NEAR, series_id=None, headers=german),
+        ask("no such series", 404, region=NEAR, series_id=UNKNOWN),
+        ask("no such series, German", 404, region=NEAR, series_id=UNKNOWN, headers=german),
+        ask("a foreign project", 404, project_id="{foreign}", who="stranger"),
+        ask("no such project", 404, project_id=UNKNOWN),
+        ask("nothing chosen", 422, region=" ", cost_item_ids=[], by="python"),
+        ask("no day", 422, region=NEAR, target_date="2027-01", by="python"),
+        ask("no id", 422, cost_item_ids=["x"], by="python"),
+        ask("signed out", 401, region=NEAR, who=None),
+    ]
+
+
+WRITES = [*escalations(), *series_writes(), *point_writes(), *factor_writes(), *index_writes(), *norm_writes()]
 
 EMPTY = [Case("series, no rows", SERIES), Case("factors, no rows", FACTORS), Case("norms, no rows", NORMS)]
 
