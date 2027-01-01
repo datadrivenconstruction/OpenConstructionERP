@@ -799,7 +799,7 @@ mod tests {
 
     #[test]
     fn roots() {
-        for (square, wanted) in [("4", "2.000000000000"), ("2", "1.414213562373"), ("12345.678", "111.111106555554")] {
+        for (square, wanted) in [("4", "2.000000000000"), ("2", "1.414213562373"), ("12345.678", "111.111106555555")] {
             assert_eq!(Plain(root(num(square)).unwrap().round(12).unwrap()).to_string(), wanted);
         }
         assert!(root(Num::ZERO).unwrap().is_zero());

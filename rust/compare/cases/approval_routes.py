@@ -504,14 +504,14 @@ def skips(*ordinals: int):
     return lambda body: body["skipped_step_ordinals"] == list(ordinals)
 
 
-PASSED_ON = {f"UPDATE {RUN}": 1, **LOGGED, "INSERT oe_notifications_notification": 1, **heard(2)}
+PASSED_ON = {f"UPDATE {RUN}": 1, "INSERT oe_activity_log": 2, "INSERT oe_notifications_notification": 1, **heard(2)}
 BODY = {
     f"POST {RUNS}": {
-        "route_id": UNKNOWN,
+        "route_id": "{ap_by_role}",
         "target_kind": "invoice",
-        "target_id": UNKNOWN,
+        "target_id": NEW_TARGET,
     },
-    f"POST {RUNS}/{{instance_id}}/decide": {"step_id": UNKNOWN, "decision": "approved"},
+    f"POST {RUNS}/{{instance_id}}/decide": {"step_id": "{ap_by_role_1}", "decision": "approved"},
     f"POST {RUNS}/{{instance_id}}/cancel": {},
     f"POST {RUNS}/{{instance_id}}/reassign": {"to_user_id": "{viewer}"},
 }

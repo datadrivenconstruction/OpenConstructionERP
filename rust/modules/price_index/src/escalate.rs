@@ -68,8 +68,10 @@ macro_rules! items {
     ($which:literal) => {
         concat!(
             "SELECT id, code, unit, region, currency, rate, to_char(price_as_of, 'YYYY-MM-DD') AS priced \
-             FROM oe_costs_item WHERE ",
+             FROM oe_costs_item i WHERE ",
             $which,
+            " AND ",
+            oe_core::visible_costs!("i", "$4", "$5"),
             " AND ($2::text IS NULL OR region = $2) AND ($3::text IS NULL OR classification ->> 'collection' = $3) \
              ORDER BY code, id"
         )
@@ -230,6 +232,8 @@ pub async fn escalate_preview(ctx: Ctx, user: Principal, asked: Asked, change: C
             .bind(&named)
             .bind(&region)
             .bind(&asked.category)
+            .bind(&user.id)
+            .bind(user.is_admin())
             .fetch_all(&ctx.pool)
             .await
             .map_err(failed)?

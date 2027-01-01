@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 
 use oe_core::{
-    Ctx, Outcome, Principal, Reply, Severity, Stop,
+    Ctx, Outcome, Principal, Reply, Severity,
     stored::{Id, failed},
     text::py_strip,
 };

@@ -98,7 +98,6 @@ macro_rules! strip_sql {
         )
     };
 }
-pub(crate) use strip_sql;
 
 mod alerts;
 mod record;

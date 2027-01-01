@@ -39,7 +39,6 @@ struct Batch {
 #[derive(FromRow)]
 struct Entry {
     resource_id: Option<String>,
-    worker: String,
     work_date: Option<String>,
     hours: String,
     amount: String,
@@ -69,7 +68,7 @@ async fn held(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<Batch,
 
 async fn entries(db: &mut PgConnection, batch: &str) -> Result<Vec<Entry>, Stop> {
     sqlx::query_as(
-        "SELECT resource_id, worker, work_date, hours, amount FROM oe_payroll_entry WHERE batch_id = $1 \
+        "SELECT resource_id, work_date, hours, amount FROM oe_payroll_entry WHERE batch_id = $1 \
          ORDER BY work_date, worker",
     )
     .bind(batch)

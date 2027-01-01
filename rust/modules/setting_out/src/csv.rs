@@ -119,8 +119,7 @@ fn split(text: &str, separator: char) -> Result<Vec<Vec<String>>, Stop> {
     }
     let (mut rows, mut row, mut field) = (Vec::new(), Vec::new(), String::new());
     let mut at = At::Start;
-    let mut signs = text.chars().peekable();
-    while let Some(sign) = signs.next() {
+    for sign in text.chars() {
         if matches!(at, At::Quoted) {
             if sign == '"' {
                 at = At::Quote;
