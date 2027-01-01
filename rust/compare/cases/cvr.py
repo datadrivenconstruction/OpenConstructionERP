@@ -308,8 +308,10 @@ def removals(path: str, record: str, table: str, leaves: dict | None = None) -> 
 CASES += [
     new_report(
         "report: every field",
-        {"title": " Juni ", "status": "final", "currency": "eur", "notes": " n ", "metadata": {"b": 1, "a": [2.5]}},
+        {"title": " Juni ", "status": "final", "currency": "eur", "notes": " n ", "metadata": {"b": 1, "a": [2]}},
     ),
+    # Rust leaves a stored fraction to Python.
+    new_report("report: a fraction in the metadata", {"metadata": {"a": [2.5]}}, by="python"),
     new_report("report: defaults", {}),
     new_report("report: a taken period", {"period": "2026-05"}, 409),
     new_report("report: a taken period, German", {"period": "2026-05"}, 409, headers=GERMAN),
@@ -409,7 +411,7 @@ CASES += [
     on_line("change a line to another currency", {"currency": "USD"}, 400),
     on_line("change a line of a final report", {"description": "x"}, 400, of="{cvr_line}"),
     on_line("change a line, negative", {"accruals": "-1"}, 422),
-    on_line("change a line, someone else", {"description": "x"}, 404, who="stranger"),
+    on_line("change a line, someone else", {"description": "x"}, 404, who="stranger", by="rust"),
     on_line("change a line, viewer", {"description": "x"}, 403, who="viewer"),
     on_line("change an unknown line", {"description": "x"}, 404, of=UNKNOWN),
     on_app("change an application", {"status": "certified", "notes": "geprüft", "metadata": {"a": 1}}),
@@ -420,7 +422,7 @@ CASES += [
     on_app("link a claim of another project", {"progress_claim_id": "{cvr_claim}"}, 400),
     on_app("change an application, nothing", {}, leaves={}),
     on_app("change an application, bad status", {"status": "void"}, 422),
-    on_app("change an application, someone else", {"status": "paid"}, 404, who="stranger"),
+    on_app("change an application, someone else", {"status": "paid"}, 404, who="stranger", by="rust"),
     on_app("change an unknown application", {"status": "paid"}, 404, of=UNKNOWN),
     raised("raise an application", {}),
     raised(
@@ -438,16 +440,22 @@ CASES += [
     raised("raise an application, bad period", {"period": "2026-13"}, 422),
     raised("raise an application, negative", {"gross_value": -1}, 422),
     raised("raise an application, viewer", {}, 403, who="viewer"),
-    raised("raise an application for a foreign project", {"project_id": "{foreign}"}, 404, who="stranger"),
+    raised("raise an application for a foreign project", {"project_id": "{foreign}"}, 404, who="stranger", by="rust"),
 ]
 
 
 # Changing and finalising a report. A final one is announced to the WIP report.
 FINALIZE = ONE_REPORT + "/finalize/"
-BODY |= {f"PATCH {ONE_REPORT}": {"title": "neu"}}
+BODY |= {
+    f"PATCH {ONE_REPORT}": {"title": "neu"},
+    f"PATCH {ONE_LINE}": {"description": "neu"},
+    f"PATCH {ONE_APP}": {"notes": "neu"},
+}
 BASE |= {
     f"PATCH {ONE_REPORT}": API + "reports/{cvr_bare}",
     f"POST {FINALIZE}": API + "reports/{cvr_draft}/finalize/",
+    f"PATCH {ONE_LINE}": API + "lines/{cvr_spine}",
+    f"PATCH {ONE_APP}": API + "payment-applications/{cvr_app}",
 }
 _REPORT_UPDATE = {f"UPDATE {REPORT_TABLE}": 1}
 # The step to final is also heard by the webhook, the timeline and the WIP report, whose rows the
