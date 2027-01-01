@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 RFQ, LINE = "oe_rfq_rfq", "oe_rfq_line"
 TABLES = [LINE, RFQ]
@@ -28,13 +28,18 @@ ONE_LINE = ROOT + "{rfq_id}/lines/{line_id}"
 BASE = {"DELETE " + ONE: ROOT + DRAFT, "DELETE " + ONE_LINE: f"{ROOT}{DRAFT}/lines/{FIRST}"}
 
 
+# The draft is in a project of one person.
+READERS = {"DELETE " + ONE: Reader(("ann",), refused=404, by="rust")}
+
+
 def delete(name: str, path: str, expect: int = 204, **how: Any) -> Case:
     if expect not in (204, 0):
         how.setdefault("leaves", {})
     return Case(name, ROOT + path, method="DELETE", expect=expect, **how)
 
 
-LINE_GONE = {f"DELETE {LINE}": 1}
+#: After the change of a line Python copies the request.
+LINE_GONE = {f"DELETE {LINE}": 1, "INSERT oe_bid_management_package": 1, "INSERT oe_tender_legacy_map": 1}
 BOTH = {f"DELETE {RFQ}": 1, f"DELETE {LINE}": 1}
 EMPTY: list[Case] = []
 CASES = [
