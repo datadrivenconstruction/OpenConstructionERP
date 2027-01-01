@@ -129,6 +129,14 @@ pub(crate) fn declare(module: Module) -> Module {
             State::On,
             undo_scenario,
         )
+        .write(
+            "levelling_scenario_apply",
+            Method::POST,
+            "/api/v1/resources/portfolio/leveling/scenarios/{scenario_id}/apply",
+            of("schedule.update"),
+            State::On,
+            apply_scenario,
+        )
 }
 
 /// What a write is about, as far as access goes.
@@ -1441,7 +1449,7 @@ fn stored_record(text: &str) -> Result<Map<String, Value>, Stop> {
 }
 
 /// `datetime.isoformat()` of a stored instant, as a levelling keeps it.
-macro_rules! instant {
+macro_rules! isoformat {
     ($column:literal) => {
         concat!(
             "replace(to_char(",
@@ -1450,13 +1458,14 @@ macro_rules! instant {
         )
     };
 }
+pub(crate) use isoformat;
 
 const ACTIVITY_DATES: &str = "SELECT start_date, end_date FROM oe_schedule_activity WHERE id = $1 FOR UPDATE";
 const BOOKING_DATES: &str = concat!(
     "SELECT ",
-    instant!("start_at"),
+    isoformat!("start_at"),
     ", ",
-    instant!("end_at"),
+    isoformat!("end_at"),
     " FROM oe_resources_assignment WHERE id = $1 FOR UPDATE"
 );
 const ACTIVITY_BACK: &str = "UPDATE oe_schedule_activity SET start_date = $2, end_date = $3, \
@@ -1523,6 +1532,54 @@ async fn undo_scenario(ctx: Ctx, user: Principal, mut change: Change) -> Result<
          undone_at = clock_timestamp(), updated_at = clock_timestamp() WHERE id = $1",
     )
     .bind(id)
+    .bind(&user.id)
+    .execute(change.db())
+    .await?;
+    let reply = planning::scenario_after(&ctx, &user, change.db(), id).await?;
+    done(change, reply)
+}
+
+/// Write the dates of a preview, unless the plan changed since it was made.
+async fn apply_scenario(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let id = ctx.id("scenario_id")?;
+    let saved: Option<(String, String, String, String, String)> = sqlx::query_as(
+        "SELECT status, COALESCE(params::text, 'null'), COALESCE(result::text, 'null'), \
+         COALESCE(changes::text, 'null'), base_hash FROM oe_resources_levelling_scenario WHERE id = $1 FOR UPDATE",
+    )
+    .bind(id)
+    .fetch_optional(change.db())
+    .await?;
+    let (status, params, result, changes, hash) = saved.ok_or(Stop::Forward("no such levelling scenario"))?;
+    let (params, result, changes) = (stored_record(&params)?, stored_record(&result)?, stored_record(&changes)?);
+    let (activities, bookings) =
+        (planning::changed(&changes, "activities")?, planning::changed(&changes, "assignments")?);
+    let mut affected: Vec<&str> = Vec::new();
+    for moved in activities.iter().chain(bookings).chain(planning::changed(&result, "moves")?) {
+        affected.extend(planning::named(moved.get("project_id"))?);
+    }
+    may_change(&ctx, &user, Of::Plan(planning::named(params.get("project_id"))?, &affected)).await?;
+    let refused = |code: &str, message: &str| -> Stop {
+        Refusal::new(StatusCode::CONFLICT, json!({"code": code, "message": message})).into()
+    };
+    if status != "preview" {
+        return Err(refused(&status, &format!("Scenario is {status}, only a preview can be applied")));
+    }
+    let plan = planning::plan::now(change.db(), &params).await?;
+    if plan.hash != hash {
+        return Err(refused("stale", "The plan changed after this preview was made. Run the preview again."));
+    }
+    let (activities, bookings) = plan.shifted(&ctx)?;
+    for (rows, update) in [(&activities, ACTIVITY_BACK), (&bookings, BOOKING_BACK)] {
+        for row in rows {
+            sqlx::query(update).bind(&row.id).bind(&row.new_start).bind(&row.new_end).execute(change.db()).await?;
+        }
+    }
+    sqlx::query(
+        "UPDATE oe_resources_levelling_scenario SET status = 'applied', changes = $2::text::json, applied_by = $3, \
+         applied_at = clock_timestamp(), updated_at = clock_timestamp() WHERE id = $1",
+    )
+    .bind(id)
+    .bind(dumps(&json!({"activities": activities, "assignments": bookings})))
     .bind(&user.id)
     .execute(change.db())
     .await?;

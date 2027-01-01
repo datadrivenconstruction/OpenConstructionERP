@@ -91,9 +91,13 @@ def test_tables_say_what_python_says(export: Path) -> None:
     ]
     assert {rule["suggestion"] for rule in rules} == {"temporary_works.suggestion"}
     assert table("phase_capabilities") == sorted(phase_capabilities())
-    assert table("abort_parameter_fields").keys() == {
-        item["id"] for item in table("catalogues/abort_basis")["items"]
-    }
+    assert [rule["rule_id"] for rule in table("validation_rules")["workforce"]] == [
+        "workforce.activity_labour_without_trade"
+    ]
+    days = table("working_days")
+    assert days["weeks"]["DE"] == [0, 1, 2, 3, 4]
+    assert "0501" in days["holidays"]["DE"][2026 - days["from"]]
+    assert table("abort_parameter_fields").keys() == {item["id"] for item in table("catalogues/abort_basis")["items"]}
 
 
 def test_answers_do_not_depend_on_the_caller() -> None:

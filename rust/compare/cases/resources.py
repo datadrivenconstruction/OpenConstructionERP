@@ -1,5 +1,6 @@
 """People and machines: the generated rows and cases, and certificates around today."""
 
+import hashlib
 import json
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -521,7 +522,11 @@ CASES += [
         check=lambda body: body["preview"]["affected_project_ids"] == [] and not body["can_apply"],
     ),
     Case("a levelling taken back", SCENARIOS + "{undone}", check=lambda body: not body["can_apply"]),
-    Case("a levelling not applied yet", SCENARIOS + "{previewed}", by="python"),
+    Case(
+        "a levelling not applied yet, and the plan changed",
+        SCENARIOS + "{previewed}",
+        check=lambda body: body["stale"] and not body["can_apply"],
+    ),
     Case("a levelling of a project, someone outside", SCENARIOS + "{applied}", who="stranger", expect=404, by="python"),
     Case("a levelling of a foreign project", SCENARIOS + "{levelled_foreign}", who="stranger", expect=404, by="python"),
     Case("a levelling without a result", SCENARIOS + "{levelled_empty}", expect=0, by="python"),
@@ -1003,4 +1008,382 @@ CASES += [
     take_back("a foreign one", "{levelled_foreign}", 404, who="stranger", by="python", leaves={}),
     take_back("unknown", "{nowhere}", 404, who="admin", by="python", leaves={}),
     take_back("a viewer", expect=403, who="viewer", leaves={}),
+]
+
+# ── Labour by trade, and levellings that are made and applied ────────────────
+
+_PLANS = "1e7e1000-0000-4000-8000-0000000000{:02}"
+PLANNED = {
+    name: _PLANS.format(at)
+    for at, name in enumerate(
+        ("schedule", "first", "next", "late", "circle", "back", "begun", "apart", "crew", "small", "hoist", "person")
+        + ("member", "file", "leave", "plan", "position", "vague", "alone", "of_first", "too_much", "elsewhere")
+        + ("fixed", "of_apart", "steady", "window", "ready", "odd", "contact")
+    )
+}
+
+
+def fingerprint() -> str:
+    """The hash of what `ready` was made from: one booking that stays and one activity with its own."""
+    first, last = "2044-05-02", "2044-05-04"
+
+    def load(booking: str, percent: float) -> list[Any]:
+        return [PLANNED[booking], PLANNED["hoist"], first, last, percent]
+
+    plan = {
+        "params": {"start": first, "end": "2044-05-20", "project_id": None, "max_delay_days": 30},
+        "tasks": [
+            [f"act:{PLANNED['apart']}", first, last, 3, None, True, [load("of_apart", 60.0)]],
+            [f"asg:{PLANNED['steady']}", first, last, 1, None, True, [load("steady", 80.0)]],
+        ],
+        "links": [],
+        "calendars": {PLANNED["hoist"]: [100, None, [], []]},
+    }
+    return hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()
+
+
+async def arrive(world: World) -> None:
+    """Activities, people and posts of my project, in tables of other modules, and what is booked on them."""
+    mine = {"project_id": world.projects["mine"]}
+    contact = await world.add(
+        "oe_contacts_contact",
+        id=PLANNED["contact"],
+        contact_type="employee",
+        first_name="Ida",
+        created_by=world.people["ann"],
+        is_platform_user=False,
+        is_active=True,
+    )
+    for name, kind, capacity, more in (
+        ("crew", "crew", 100, {"metadata": '{"country_code": "DE", "trade": "Carpentry", "crew_size": 3}'}),
+        ("small", "crew", 50, {"contact_id": contact}),
+        ("hoist", "equipment", 100, {}),
+        ("person", "person", 80, {"metadata": '{"trade": "Carpentry"}', "contact_id": contact}),
+        ("vague", "subcontractor", None, {"metadata": "{}"}),
+    ):
+        await world.add(
+            "oe_resources_resource",
+            **{"metadata": "{}", "id": PLANNED[name], "code": f"R-P-{name}", "name": f"Plan {name}"} | more,
+            resource_type=kind,
+            status="active",
+            capacity_percent=capacity,
+        )
+    await world.fill("oe_schedule_schedule", id=PLANNED["schedule"], name="Plan", status="draft", **mine)
+    labour = [
+        {"type": "labor", "trade": "Carpentry", "hours": 160},
+        {"type": "crew", "allocation_pct": 50},
+        {"type": "material", "hours": 9},
+    ]
+    for name, start, end, more in (
+        ("first", "2042-05-05", "2042-05-06", {"resources": json.dumps(labour), "progress_pct": "0"}),
+        ("next", "2042-05-07", "2042-05-08T00:00:00", {"activity_code": "A-2"}),
+        ("late", "2042-06-20", "2042-06-25", {"total_float": 4}),
+        ("circle", "2042-05-12", "2042-05-13", {}),
+        ("back", "2042-05-12", "2042-05-13", {}),
+        ("begun", "2042-05-12", "2042-05-16", {"progress_pct": "40", "resources": json.dumps(labour)}),
+        ("apart", "2044-05-02", "2044-05-04T17:00:00", {}),
+    ):
+        await world.fill(
+            "oe_schedule_activity",
+            **{"id": PLANNED[name], "schedule_id": PLANNED["schedule"], "name": f"Work {name}", "progress_pct": "0"}
+            | {"start_date": start, "end_date": end, "status": "not_started", "activity_type": "task"}
+            | {"dependencies": "[]", "resources": "[]", "boq_position_ids": "[]"}
+            | more,
+        )
+    for before, after, kind, lag in (
+        ("first", "next", "FS", 0),
+        ("circle", "back", "FS", 0),
+        ("back", "circle", "SS", 1),
+    ):
+        await world.fill(
+            "oe_schedule_relationship",
+            schedule_id=PLANNED["schedule"],
+            predecessor_id=PLANNED[before],
+            successor_id=PLANNED[after],
+            relationship_type=kind,
+            lag_days=lag,
+        )
+    for name, resource, project, activity, start, end, percent, priority, status in (
+        ("alone", "crew", "mine", None, (2042, 5, 5, 6), (2042, 5, 7), 80, 1, "confirmed"),
+        ("of_first", "crew", "mine", "first", (2042, 5, 5, 7), (2042, 5, 6, 17), 50, 3, "confirmed"),
+        ("too_much", "small", "mine", None, (2042, 5, 6, 7), (2042, 5, 7), 75, 2, "proposed"),
+        ("elsewhere", "crew", "own", None, (2042, 5, 19, 7), (2042, 5, 21), 60, 3, "confirmed"),
+        ("fixed", "crew", "mine", None, (2042, 5, 20, 7), (2042, 5, 22), 70, 3, "in_progress"),
+        ("of_apart", "hoist", "mine", "apart", (2044, 5, 2, 8), (2044, 5, 4, 17), 60, 3, "confirmed"),
+        ("steady", "hoist", "mine", None, (2044, 5, 2, 6), (2044, 5, 4, 18), 80, 1, "confirmed"),
+    ):
+        await world.add(
+            "oe_resources_assignment",
+            id=PLANNED[name],
+            resource_id=PLANNED[resource],
+            project_id=world.projects[project],
+            activity_id=PLANNED[activity] if activity else None,
+            start_at=datetime(*start, tzinfo=UTC),
+            end_at=datetime(*end, tzinfo=UTC),
+            allocation_percent=percent,
+            priority=priority,
+            status=status,
+        )
+    await world.add(
+        "oe_resources_availability_window",
+        id=PLANNED["window"],
+        resource_id=PLANNED["crew"],
+        window_type="holiday",
+        start_at=datetime(2042, 5, 9, tzinfo=UTC),
+        end_at=datetime(2042, 5, 10, tzinfo=UTC),
+        recurrence_rule="FREQ=WEEKLY;INTERVAL=2",
+    )
+    await world.fill("oe_teams_roster_member", id=PLANNED["member"], display_name="Ida", contact_id=contact, **mine)
+    await world.fill(
+        "oe_staffing_file", id=PLANNED["file"], roster_member_id=PLANNED["member"], status="active", **mine
+    )
+    await world.fill(
+        "oe_staffing_leave",
+        id=PLANNED["leave"],
+        personnel_file_id=PLANNED["file"],
+        leave_type="annual",
+        from_date=date(2042, 5, 12),
+        to_date=date(2042, 5, 14),
+        status="approved",
+        **mine,
+    )
+    await world.fill("oe_staffing_plan", id=PLANNED["plan"], status="draft", catalogue_version=1, **mine)
+    await world.fill(
+        "oe_staffing_position",
+        id=PLANNED["position"],
+        plan_id=PLANNED["plan"],
+        role_code="Rigger",
+        title="Night shift",
+        fte=Decimal("0.5"),
+        headcount=3,
+        entry_date=date(2042, 5, 7),
+        exit_date=date(2042, 5, 21),
+        status="open",
+        **mine,
+    )
+    window = {"start": "2044-05-02", "end": "2044-05-20", "project_id": None, "max_delay_days": 30}
+    only = {"moves": [], "unresolved": [], "projects": [], "affected_project_ids": [world.projects["mine"]]}
+    for name, hash_ in (("ready", fingerprint()), ("odd", "cd" * 32)):
+        await world.add(
+            "oe_resources_levelling_scenario",
+            id=PLANNED[name],
+            name=f"Abgleich {name}",
+            status="preview",
+            params=json.dumps(window),
+            base_hash=hash_,
+            result=levelled(world, **only),
+            changes="{}",
+            created_by=world.people["ann"],
+        )
+
+
+async def leave(world: World) -> None:
+    for table in (
+        "oe_staffing_position",
+        "oe_staffing_plan",
+        "oe_staffing_leave",
+        "oe_staffing_file",
+        "oe_teams_roster_member",
+        "oe_schedule_activity",
+        "oe_schedule_schedule",
+        "oe_resources_levelling_scenario",
+        "oe_resources_availability_window",
+        "oe_resources_assignment",
+        "oe_resources_resource",
+        "oe_contacts_contact",
+    ):
+        if table == "oe_schedule_activity":
+            await world.db.execute("DELETE FROM oe_schedule_relationship WHERE schedule_id = $1", PLANNED["schedule"])
+        await world.db.execute(f"DELETE FROM {table} WHERE id = ANY($1)", list(PLANNED.values()))
+
+
+WORKFORCE, PREVIEW = _PORTFOLIO + "workforce-demand", _PORTFOLIO + "leveling/preview"
+NEW_SCENARIO, APPLY = SCENARIOS.rstrip("/"), SCENARIO + "/apply"
+WEEKS = "?start=2042-05-07&weeks=4"
+SPAN = {"start": "2042-05-05", "end": "2042-05-31"}
+QUERY |= {WORKFORCE: WEEKS}
+BASE |= {"POST " + APPLY: SCENARIOS + PLANNED["ready"] + "/apply"}
+BODY |= {"POST " + PREVIEW: SPAN, "POST " + NEW_SCENARIO: {"name": "May", **SPAN}}
+
+
+def trade(body: Any, name: str) -> dict[str, Any]:
+    return next(row for row in body["trades"] if row["trade"] == name)
+
+
+def behind(body: Any) -> list[dict[str, Any]]:
+    return [one for row in body["trades"] for cell in row["cells"] for one in cell["contributors"]]
+
+
+CASES += [
+    Case(
+        "labour by trade, of my projects",
+        WORKFORCE + WEEKS,
+        unordered=True,
+        check=lambda body: (
+            [week["start"] for week in body["weeks"]] == ["2042-05-05", "2042-05-12", "2042-05-19", "2042-05-26"]
+            and float(trade(body, "carpentry")["peak_demand_fte"]) >= 4
+            and trade(body, "rigger")["label"] == "Rigger"
+            and trade(body, "")["unassigned"]
+            and {row["element_ref"] for row in body["findings"]} >= {PLANNED["first"], PLANNED["begun"]}
+            and body["capacity_unknown"] >= 1
+        ),
+    ),
+    Case(
+        "labour by trade, someone outside",
+        WORKFORCE + WEEKS,
+        who="stranger",
+        unordered=True,
+        check=lambda body: (
+            any(one.get("masked") and one["name"] == "" for one in behind(body))
+            and PLANNED["first"] not in {row["element_ref"] for row in body["findings"]}
+        ),
+    ),
+    Case("labour by trade, administrator", WORKFORCE + WEEKS, who="admin", unordered=True),
+    Case("labour by trade, a viewer", WORKFORCE + WEEKS, who="viewer", unordered=True),
+    Case("labour by trade, twelve weeks", WORKFORCE + "?start=2042-04-30", check=lambda body: len(body["weeks"]) == 12),
+    Case("labour by trade in German", WORKFORCE + WEEKS, headers={"Accept-Language": "de"}, unordered=True),
+    Case("labour by trade, no start", WORKFORCE, expect=422, by="python"),
+    *(
+        Case(f"labour by trade, {query}", WORKFORCE + query, expect=422, by="python")
+        for query in ("?start=x", "?start=2042-05-07&weeks=0", "?start=2042-05-07&weeks=53")
+    ),
+    Case("no sign-in labour by trade", WORKFORCE + WEEKS, who=None, expect=401),
+]
+
+
+def reasons(body: Any) -> dict[str, str]:
+    return {row["task_id"]: row["reason"] for row in body["unresolved"]}
+
+
+def moved(body: Any) -> set[str]:
+    return {row["task_id"] for row in body["moves"]}
+
+
+CASES += [
+    post(
+        "level every project",
+        PREVIEW,
+        SPAN,
+        200,
+        who="admin",
+        leaves={},
+        check=lambda body: (
+            {f"act:{PLANNED['first']}", f"act:{PLANNED['next']}"} <= moved(body)
+            and reasons(body)[f"asg:{PLANNED['too_much']}"] == "exceeds_capacity"
+            and reasons(body)[f"act:{PLANNED['circle']}"] == "cycle"
+            and len(body["findings"]) >= 2
+            and body["can_apply"]
+        ),
+    ),
+    post("level every project, mine alone are named", PREVIEW, SPAN, 200, leaves={}),
+    post(
+        "level, someone outside",
+        PREVIEW,
+        SPAN,
+        200,
+        who="stranger",
+        leaves={},
+        check=lambda body: f"act:{PLANNED['first']}" not in moved(body) and not body["can_apply"],
+    ),
+    post("level, a viewer", PREVIEW, SPAN, 200, who="viewer", leaves={}, check=lambda body: not body["can_apply"]),
+    post(
+        "level one project",
+        PREVIEW,
+        {**SPAN, "project_id": "{mine}", "max_delay_days": 20},
+        200,
+        leaves={},
+        check=lambda body: f"act:{PLANNED['first']}" in moved(body) and body["can_apply"],
+    ),
+    post(
+        "level, one project first",
+        PREVIEW,
+        {**SPAN, "project_priority": ["{own}", "{mine}"]},
+        200,
+        who="admin",
+        leaves={},
+        check=lambda body: [one["rank"] for one in body["projects"]][:2] == [0, 1],
+    ),
+    post(
+        "level with a day to spare",
+        PREVIEW,
+        {**SPAN, "max_delay_days": 1},
+        200,
+        who="admin",
+        leaves={},
+        check=lambda body: f"act:{PLANNED['first']}" not in moved(body),
+    ),
+    post(
+        "level a quiet year",
+        PREVIEW,
+        {"start": "2043-05-04", "end": "2043-05-31", "max_delay_days": 5},
+        200,
+        leaves={},
+        check=lambda body: body["moves"] == [] and body["resources"] == [],
+    ),
+    post("level a foreign project", PREVIEW, {**SPAN, "project_id": "{foreign}"}, 404, who="stranger", leaves={}),
+    post("level, ends first", PREVIEW, {"start": "2042-05-05", "end": "2042-05-01"}, 422, by="python", leaves={}),
+    post("level, no end", PREVIEW, {"start": "2042-05-05"}, 422, by="python", leaves={}),
+    post("level, no day to spare", PREVIEW, {**SPAN, "max_delay_days": 0}, 422, by="python", leaves={}),
+    post("no sign-in level", PREVIEW, SPAN, 401, who=None, leaves={}),
+]
+
+MADE = {"INSERT oe_resources_levelling_scenario": 1}
+CASES += [
+    post(
+        "save a levelling",
+        NEW_SCENARIO,
+        {"name": " Mai Ü ", **SPAN, "project_id": "{mine}"},
+        leaves=MADE,
+        check=lambda body: body["name"] == "Mai Ü" and body["can_apply"] and not body["stale"],
+    ),
+    post(
+        "save a levelling without a name to speak of",
+        NEW_SCENARIO,
+        {"name": "  ", **SPAN},
+        who="admin",
+        leaves=MADE,
+        check=lambda body: body["name"] == "Levelling" and body["status"] == "preview",
+    ),
+    post("save a levelling, no name", NEW_SCENARIO, SPAN, 422, by="python", leaves={}),
+    post("save a levelling, a viewer", NEW_SCENARIO, {"name": "x", **SPAN}, 403, who="viewer", leaves={}),
+    post(
+        "save a levelling of a foreign project",
+        NEW_SCENARIO,
+        {"name": "x", **SPAN, "project_id": "{foreign}"},
+        404,
+        who="stranger",
+        leaves={},
+    ),
+    Case(
+        "a levelling that still fits",
+        SCENARIOS + PLANNED["ready"],
+        check=lambda body: not body["stale"] and body["can_apply"],
+    ),
+    Case(
+        "a levelling the plan has left behind",
+        SCENARIOS + PLANNED["odd"],
+        who="admin",
+        check=lambda body: body["stale"] and not body["can_apply"],
+    ),
+]
+
+
+def apply(label: str, record: str, expect: int = 200, **how: Any) -> Case:
+    return Case(f"apply a levelling, {label}", SCENARIOS + record + "/apply", method="POST", expect=expect, **how)
+
+
+CASES += [
+    apply(
+        "of my own",
+        PLANNED["ready"],
+        leaves=UNDONE,
+        check=lambda body: body["status"] == "applied" and body["changed_rows"] == 2 and body["can_apply"],
+    ),
+    apply("administrator", PLANNED["ready"], who="admin", leaves=UNDONE),
+    apply("the plan changed", PLANNED["odd"], 409, leaves={}, check=lambda body: body["detail"]["code"] == "stale"),
+    apply("already applied", "{applied_mine}", 409, who="admin", leaves={}),
+    apply("already taken back", "{undone}", 409, who="admin", leaves={}),
+    apply("unknown", "{nowhere}", 404, who="admin", by="python", leaves={}),
+    apply("a foreign one", "{levelled_foreign}", 404, who="stranger", by="python", leaves={}),
+    apply("a viewer", PLANNED["ready"], 403, who="viewer", leaves={}),
 ]

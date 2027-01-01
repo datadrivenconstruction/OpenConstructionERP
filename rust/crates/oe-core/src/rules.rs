@@ -226,9 +226,9 @@ pub struct Row {
     pub severity: Severity,
     category: String,
     pub passed: bool,
-    message: String,
-    element_ref: String,
-    suggestion: Option<String>,
+    pub message: String,
+    pub element_ref: String,
+    pub suggestion: Option<String>,
 }
 
 /// A rule id and the function that looks for what breaks the rule.

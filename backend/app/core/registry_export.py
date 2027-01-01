@@ -35,6 +35,8 @@ from typing import Any
 FORMAT = 1
 INDEX = "index.json"
 APP = Path(__file__).resolve().parents[1]
+#: The years whose holidays the front server knows. It leaves every other one to this server.
+HOLIDAY_YEARS = range(2015, 2047)
 
 
 def _currencies() -> dict[str, Any]:
@@ -305,6 +307,30 @@ def _vat_rates() -> dict[str, dict[str, str]]:
     return rates
 
 
+def _working_days() -> dict[str, Any]:
+    """The working week of every country, Monday as 0, and its holidays as ``MMDD`` by year.
+
+    A subdivision without holidays of its own has those of its country. ``null`` is a year that could
+    not be computed.
+    """
+    from app.core import calendar
+    from app.core.seeded_holidays import SEEDED_HOLIDAY_COUNTS
+
+    def holidays(code: str, year: int) -> list[str] | None:
+        try:
+            return sorted(f"{day:%m%d}" for day in calendar.resolve_holidays(code, year)["dates"])
+        except calendar.HolidayCalculationError:
+            return None
+
+    seeded = {country for country, _ in SEEDED_HOLIDAY_COUNTS}
+    codes = sorted(calendar._HOLIDAY_FUNCS.keys() | calendar._SUBDIVISION_HOLIDAY_FUNCS.keys() | seeded)
+    return {
+        "from": HOLIDAY_YEARS.start,
+        "weeks": {country: sorted(days) for country, days in calendar._WORKING_WEEK.items()},
+        "holidays": {code: [holidays(code, year) for year in HOLIDAY_YEARS] for code in codes},
+    }
+
+
 def _validation_rules() -> dict[str, Any]:
     from app.core.validation.front_rules import exported
 
@@ -336,6 +362,7 @@ TABLES: dict[str, Callable[[], Any]] = {
     "validation_rules": _validation_rules,
     "vat_rates": _vat_rates,
     "vat_regimes": _vat_regimes,
+    "working_days": _working_days,
 }
 
 

@@ -74,6 +74,7 @@ SETS: dict[str, tuple[str, str] | list[tuple[str, str]]] = {
     "subcontract_pay_app": ("app.core.validation.rules", "SUBCONTRACT_PAY_APP_RULES"),
     "subcontractor_insurance": ("app.modules.subcontractors.insurance_rules", "INSURANCE_RULES"),
     "bidder_search": ("app.core.validation.rules.subcontract_terms", "BIDDER_SEARCH_RULE_CLASSES"),
+    "workforce": ("app.core.validation.rules.field_productivity", "WORKFORCE_RULES"),
     # A list is a set that several files register into, in the order they do.
     # Modules load before the built-in rules.
     "subcontract_terms": [
