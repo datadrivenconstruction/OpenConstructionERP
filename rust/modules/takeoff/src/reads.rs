@@ -1,7 +1,5 @@
 //! The document list, the saved measurements and what an AI run found.
 
-use std::collections::BTreeMap;
-
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask,
     json::truthy,
@@ -12,7 +10,7 @@ use oe_core::{
     text::is_id,
 };
 use serde::Serialize;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use sqlx::FromRow;
 
 use crate::READ;
@@ -270,12 +268,17 @@ async fn summary(ctx: Ctx, _: Principal) -> Outcome {
     .fetch_all(&ctx.pool)
     .await
     .map_err(failed)?;
-    let (mut types, mut groups, mut pages) = (BTreeMap::new(), BTreeMap::new(), BTreeMap::new());
+    // A dict of Python keeps the order in which its keys came.
+    let (mut types, mut groups, mut pages) = (Map::new(), Map::new(), Map::new());
     let total = rows.len();
+    let add = |counts: &mut Map<String, Value>, key: String| {
+        let count = counts.get(&key).and_then(Value::as_i64).unwrap_or(0);
+        counts.insert(key, Value::from(count + 1));
+    };
     for (kind, group, page) in rows {
-        *types.entry(kind).or_insert(0) += 1;
-        *groups.entry(group).or_insert(0) += 1;
-        *pages.entry(page).or_insert(0) += 1;
+        add(&mut types, kind);
+        add(&mut groups, group);
+        add(&mut pages, page.to_string());
     }
     Reply::json(&json!({ "total_measurements": total, "by_type": types, "by_group": groups, "by_page": pages }))
 }

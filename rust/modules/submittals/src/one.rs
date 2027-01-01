@@ -389,11 +389,11 @@ async fn create_submittal(ctx: Ctx, user: Principal, new: New, mut change: Chang
     .bind(dumps(&json!(rest.linked_drawing_ids.unwrap_or_default())))
     .bind(dumps(&json!(people)))
     .bind(&user.id)
-    .bind(dumps(&Value::Object(metadata)))
+    .bind(dumps(&Value::Object(metadata.clone())))
     .execute(change.db())
     .await?;
     let row = read(&mut change, &submittal).await?;
-    let reply = answer(&ctx, row).await?.created();
+    let reply = answer(&ctx, row).await?.ordered_as(&metadata)?.created();
     let data = json!({"project_id": project, "submittal_id": submittal, "submittal_number": number});
     let events = Events::Send(vec![event("submittal.created", &submittal, data)]);
     Ok(change.done(reply, History::Silent("Python writes no history for a new submittal"), events))

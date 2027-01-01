@@ -286,7 +286,7 @@ pub async fn create_rule(ctx: Ctx, user: Principal, input: NewRule, mut change: 
     if let Some(project) = &input.project_id {
         projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
     }
-    let id = new_id();
+    let (id, definition) = (new_id(), Value::Object(input.definition_json));
     // The caller is the tenant, the author and the last to change it.
     sqlx::query(
         "INSERT INTO oe_eac_rule (id, created_at, updated_at, ruleset_id, name, description, output_mode, \
@@ -300,7 +300,7 @@ pub async fn create_rule(ctx: Ctx, user: Principal, input: NewRule, mut change: 
     .bind(&input.name)
     .bind(&input.description)
     .bind(&input.output_mode)
-    .bind(dumps(&Value::Object(input.definition_json)))
+    .bind(dumps(&definition))
     .bind(&input.formula)
     .bind(&input.result_unit)
     .bind(listed(&input.tags))
@@ -309,7 +309,7 @@ pub async fn create_rule(ctx: Ctx, user: Principal, input: NewRule, mut change: 
     .execute(change.db())
     .await?;
     keep_version(change.db(), &id, 1, Some("initial"), &user.id).await?;
-    let reply = written_rule(&mut change, &id, &user).await?.created();
+    let reply = written_rule(&mut change, &id, &user).await?.ordered_as(&definition)?.created();
     Ok(silent(change, reply))
 }
 

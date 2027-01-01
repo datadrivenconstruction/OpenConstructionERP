@@ -108,8 +108,8 @@ async fn patterns(ctx: Ctx, _: Principal) -> Outcome {
         .map_err(failed)?;
     #[derive(Serialize)]
     struct Listed {
-        total: usize,
         items: Vec<Pattern>,
+        total: usize,
     }
     Reply::json(&Listed { total: rows.len(), items: rows })
 }

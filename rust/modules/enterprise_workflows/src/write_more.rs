@@ -78,7 +78,7 @@ async fn cancel(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written
     .await?;
     const SQL: &str = concat!("SELECT ", approval_request_response!(), "FROM oe_workflows_request t WHERE t.id = $1");
     let row: ApprovalRequestResponse = sqlx::query_as(SQL).bind(id).fetch_one(change.db()).await.map_err(failed)?;
-    let reply = Reply::json(&row)?;
+    let reply = Reply::json(&row)?.ordered_as(&metadata)?;
     let history = History::Silent("the trail of the request is its history");
     Ok(change.done(reply, history, Events::Silent("Python publishes none")))
 }

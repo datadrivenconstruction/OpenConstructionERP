@@ -9,7 +9,7 @@ use oe_core::{
 };
 use rust_decimal::{Decimal, RoundingStrategy};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Map, Value};
 use sqlx::FromRow;
 
 const SAMPLE: usize = 20;
@@ -94,13 +94,13 @@ struct Issue {
     rule_id: &'static str,
     severity: &'static str,
     message: String,
-    details: BTreeMap<&'static str, String>,
+    details: Map<String, Value>,
 }
 
 fn issue(rule_id: &'static str, severity: &'static str, message: String, params: &[(&'static str, &str)]) -> Issue {
-    let mut details: BTreeMap<&'static str, String> =
-        params.iter().map(|(name, value)| (*name, (*value).to_owned())).collect();
-    details.insert("message_key", format!("validation.{rule_id}"));
+    let mut details = Map::new();
+    details.insert("message_key".to_owned(), Value::from(format!("validation.{rule_id}")));
+    details.extend(params.iter().map(|(name, value)| ((*name).to_owned(), Value::from(*value))));
     Issue { rule_id, severity, message, details }
 }
 

@@ -707,18 +707,19 @@ async fn extend_bond(ctx: Ctx, user: Principal, new: Extension, mut change: Chan
         entry.insert("to_validity".to_owned(), json!(new.bid_validity_until));
     }
     listed.push(Value::Object(entry));
+    let listed = Value::Array(listed);
     sqlx::query(
         "UPDATE oe_pursuit_bond SET extensions = $2::text::json, expiry_date = $3::text::date, \
          bid_validity_until = COALESCE($4::text::date, bid_validity_until), version = version + 1, \
          updated_at = clock_timestamp() WHERE id = $1",
     )
     .bind(&bond_id)
-    .bind(json::dumps(&Value::Array(listed)))
+    .bind(json::dumps(&listed))
     .bind(&new.expiry_date)
     .bind(&new.bid_validity_until)
     .execute(change.db())
     .await?;
     let row: Option<Bond> = sqlx::query_as(BOND).bind(&bond_id).fetch_optional(change.db()).await.map_err(failed)?;
-    let reply = Reply::json(&row.ok_or(MISSING)?)?;
+    let reply = Reply::json(&row.ok_or(MISSING)?)?.ordered_as(&listed)?;
     Ok(done(change, reply))
 }

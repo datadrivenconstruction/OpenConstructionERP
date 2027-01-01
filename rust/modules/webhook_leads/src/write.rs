@@ -323,5 +323,5 @@ pub(crate) async fn put_time_map(ctx: Ctx, user: Principal, new: NewMap, mut cha
     }
     .fetch_one(change.db())
     .await?;
-    Ok(silent(change, Reply::json(&row)?))
+    Ok(silent(change, Reply::json(&row)?.ordered_as(&asked)?))
 }

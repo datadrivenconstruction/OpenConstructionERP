@@ -261,6 +261,6 @@ pub async fn agreement(ctx: Ctx, user: Principal, new: Agreement, mut change: Ch
     }
     let sql = sqlx::AssertSqlSafe(format!("{CONTRACT}WHERE id = $1"));
     let row = contract(&sqlx::query(sql).bind(&ident).fetch_one(change.db()).await?)?;
-    let reply = Reply::json(&detail::answer(&ctx, change.db(), &row).await?)?.created();
+    let reply = Reply::json(&detail::answer(&ctx, change.db(), &row).await?)?.ordered_as(&new.terms)?.created();
     Ok(change.done(reply, History::Silent("Python keeps no history of this"), Events::Silent("and publishes no event")))
 }

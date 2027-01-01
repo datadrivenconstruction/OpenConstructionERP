@@ -80,6 +80,13 @@ fn count(value: &Value) -> Option<i32> {
     whole(0, i32::MAX.into())(value).and_then(|count| i32::try_from(count).ok())
 }
 
+/// The answer with the fields of their own in the order they were sent.
+fn as_sent(reply: Reply, sent: Option<&String>) -> Result<Reply, Stop> {
+    let Some(sent) = sent else { return Ok(reply) };
+    let sent: Value = serde_json::from_str(sent).map_err(|_| Stop::Forward("fields that cannot be read back"))?;
+    reply.ordered_as(&sent)
+}
+
 fn fields_of(fields: &Fields) -> Result<Option<String>, Stop> {
     Ok(given(fields.get("metadata", record)?.sent())?.map(|fields| dumps(&Value::Object(fields))))
 }
@@ -211,10 +218,10 @@ async fn create_workforce(ctx: Ctx, user: Principal, new: NewCrew, mut change: C
     .bind(overtime)
     .bind(new.wbs_id.flatten())
     .bind(new.cost_category.flatten())
-    .bind(new.metadata.unwrap_or_else(|| "{}".into()))
+    .bind(new.metadata.as_deref().unwrap_or("{}"))
     .execute(change.db())
     .await?;
-    let reply = Reply::json(&worker(&mut change, &id).await?)?.created();
+    let reply = as_sent(Reply::json(&worker(&mut change, &id).await?)?, new.metadata.as_ref())?.created();
     Ok(done(change, reply))
 }
 
@@ -285,10 +292,10 @@ async fn create_equipment(ctx: Ctx, user: Principal, new: NewMachine, mut change
     .bind(standby)
     .bind(breakdown)
     .bind(new.operator_name.flatten())
-    .bind(new.metadata.unwrap_or_else(|| "{}".into()))
+    .bind(new.metadata.as_deref().unwrap_or("{}"))
     .execute(change.db())
     .await?;
-    let reply = Reply::json(&machine(&mut change, &id).await?)?.created();
+    let reply = as_sent(Reply::json(&machine(&mut change, &id).await?)?, new.metadata.as_ref())?.created();
     Ok(done(change, reply))
 }
 

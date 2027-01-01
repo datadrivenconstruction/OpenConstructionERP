@@ -621,6 +621,7 @@ impl Input for NewCalendar {
 pub async fn create_calendar(_: Ctx, _: Principal, new: NewCalendar, mut change: Change) -> Result<Written, Stop> {
     let id = new_id();
     let hours = new.hours.map_or_else(|| "8".to_owned(), |number| number.to_string());
+    let shifts = Value::Object(new.shifts);
     sqlx::query(
         "INSERT INTO oe_schedule_advanced_calendar (id, created_at, updated_at, project_id, name, work_days, \
          work_hours_per_day, holidays, special_shifts, is_default) \
@@ -633,7 +634,7 @@ pub async fn create_calendar(_: Ctx, _: Principal, new: NewCalendar, mut change:
     .bind(dumps(&json!(new.work_days)))
     .bind(&hours)
     .bind(dumps(&json!(new.holidays)))
-    .bind(dumps(&Value::Object(new.shifts)))
+    .bind(dumps(&shifts))
     .bind(new.default)
     .execute(change.db())
     .await?;
@@ -650,7 +651,7 @@ pub async fn create_calendar(_: Ctx, _: Principal, new: NewCalendar, mut change:
     let row: records::Row = stored(&mut change, CALENDAR, &id).await?;
     let mut body = open_answer(&Calendar::new(row)?)?;
     body["work_hours_per_day"] = json!(hours);
-    let reply = Reply::json(&body)?.created();
+    let reply = Reply::json(&body)?.ordered_as(&shifts)?.created();
     Ok(done(change, reply))
 }
 
