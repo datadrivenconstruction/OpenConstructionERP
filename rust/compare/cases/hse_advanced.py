@@ -966,7 +966,7 @@ WRITES_OF_PROJECTS = [
     edit("an analysis, nothing", ANALYSIS_AT, JSA, {}),
     edit("an analysis, a null state", ANALYSIS_AT, JSA, {"status": None}, 0, by="python"),
     *refusals("an analysis", ANALYSES, "draft", JSA, {"location": "x"}),
-    dropped("an analysis", ANALYSIS_AT, JSA),
+    dropped("an analysis", ANALYSIS_AT, JSA, changed(PTW)),
     dropped("an analysis, twice", ANALYSIS_AT, JSA, again=404),
     delete("an approved analysis", ANALYSES + "{jsa_shared}", JSA, 409),
     delete("an archived analysis", ANALYSES + "{kept_shared}", JSA, 409),
@@ -1167,7 +1167,7 @@ WRITES_OF_INCIDENTS = [
         path=ROOT + "toolbox-talks/{talk_foreign}/attendance",
         who="stranger",
     ),
-    attendance("sent twice", [{"attendee_name": "a"}], again=200, leaves={**made(ATTENDANCE, 2), **changed(TALK)}),
+    attendance("sent twice", [{"attendee_name": "a"}], again=200, leaves={**made(ATTENDANCE, 2), **changed(TALK, 2)}),
     # Python counts from the number it read, so of several at once it loses some.
     attendance(
         "sent at once",
@@ -1422,7 +1422,7 @@ CASES += [
     a_template("hazards in the order sent", {**NEW_TEMPLATE, "hazards": MIXED}),
     edit("a template, hazards in the order sent", TEMPLATE_AT, TEMPLATE, {"hazards": MIXED}),
     analysis("hazards in the order of the schema", {"hazards": [{"likelihood": 2, "hazard": "x", "step": "1"}]}),
-    edit(
+    noted(
         "an analysis, hazards in the order of the schema", ANALYSIS_AT, JSA, {"hazards": [{"hazard": "x", "step": "1"}]}
     ),
 ]
