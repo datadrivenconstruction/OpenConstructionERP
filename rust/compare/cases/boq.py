@@ -787,10 +787,10 @@ CASES += [
     removal("quantity link, stranger", LINKS + fixed("unused link"), 404, who="stranger", by="python", leaves={}),
     move("moved to the top", "n", leaves=MOVED),
     move("moved past the end", "m", index=99, leaves=MOVED),
-    move("moved under another line", "n", "m1", leaves=MOVED),
+    move("moved under another line", "n", "m1", leaves={"UPDATE oe_boq_position": 6}),
     move("moved under a line without lines", "m11", "n", leaves=MOVED),
     move("moved under itself", "m", "m", expect=422, by="python", leaves={}),
-    move("moved under its own line", "m", "m11", expect=422, by="python", leaves={}),
+    move("moved under its own line", "m", "m11", expect=400, by="python", leaves={}),
     move("moved under a line of another bill", "n", "wall", expect=422, by="python", leaves={}),
     move("moved, unknown line", "wall", expect=404, by="python", leaves={}),
     move("moved below zero", "n", index=-1, expect=422, by="python", leaves={}),
@@ -861,7 +861,7 @@ CASES += [
     post("unlocked by an administrator", UNLOCK, who="admin", leaves=UNLOCKED),
     post("unlocked twice", UNLOCK, who="manager", again=400, leaves=UNLOCKED),
     post("unlocked by an editor", UNLOCK, 403, by="python", leaves={}),
-    post("unlocked by a manager from outside", UNLOCK, 404, who="clerk", by="python", leaves={}),
+    post("unlocked by a manager from outside", UNLOCK, 404, who="stranger", by="python", leaves={}),
     post("unlock of an open bill", bill("moving", "/unlock/"), 400, who="admin", by="python", leaves={}),
     post("unlock of nothing", f"{ROOT}/boqs/{NOTHING}/unlock/", 404, who="admin", by="python", leaves={}),
     taken("snapshot of a full bill", "base", check=lambda b: b["position_count"] == 511 and b["name"].endswith("s)")),
@@ -956,11 +956,11 @@ CASES += [
     Case("flags", FLAGS, check=lambda body: (body["open_count"], body["reviewed_count"]) == (2, 1)),
     Case("open flags", FLAGS + "?status=open", check=lambda body: len(body["flags"]) == 2),
     Case("reviewed flags", FLAGS + "?status=reviewed", check=lambda body: len(body["flags"]) == 1),
-    Case("flags of a bill without", bill("base", "/change-flags/"), who="lead"),
+    Case("flags of a bill without", bill("base", "/change-flags/"), who="ben"),
     Case("flags, unknown status", FLAGS + "?status=closed", expect=422, by="python"),
     Case("flags of a stranger", FLAGS, who="stranger", expect=404, by="python"),
     Case("flag summary", FLAGS + "summary/", check=lambda body: body["open_count"] == 2),
-    Case("flag summary of a bill without", bill("base", "/change-flags/summary/"), who="lead"),
+    Case("flag summary of a bill without", bill("base", "/change-flags/summary/"), who="ben"),
     Case("flag summary of a stranger", FLAGS + "summary/", who="stranger", expect=404, by="python"),
     review("all flags reviewed", 2, body={**ALL, "note": " checked "}),
     review("one flag reviewed", 1, body={"flag_ids": [fixed("flag a")]}),
@@ -974,7 +974,8 @@ CASES += [
     review("review naming nothing", 0, 422, by="python", body={}),
     review("review with an unknown status", 0, 422, by="python", body={**ALL, "status": "closed"}),
     review("review with a long note", 0, 422, by="python", body={**ALL, "note": "n" * 2001}),
-    review("review by a viewer", 0, 403, who="viewer", by="python", body=ALL),
+    review("review by a viewer", 0, 404, who="viewer", by="python", body=ALL),
+    review("review without the permission", 0, 403, who="nobody", by="python", body=ALL),
     review("review by a stranger", 0, 404, who="stranger", by="python", body=ALL),
 ]
 
@@ -1031,19 +1032,20 @@ DRAFT = {
 
 CASES += [
     Case("client view of odd numbers", VIEWED, check=lambda body: len(body["positions"]) == 21),
-    Case("client view", bill("base", "/client-view/"), who="lead"),
+    Case("client view", bill("base", "/client-view/"), who="ben"),
     Case("client view of a stranger", VIEWED, who="stranger", expect=404, by="python"),
     Case("largest lines", LINES),
     Case("largest lines, all", LINES + "&top_n=200"),
-    Case("largest lines of the shared project", f"{ROOT}/line-items/?project_id={{shared}}", who="lead"),
+    Case("largest lines of the shared project", f"{ROOT}/line-items/?project_id={{shared}}", who="viewer"),
     Case("largest lines, one", LINES + "&top_n=1", check=lambda body: len(body) == 1),
     Case("largest lines, none wanted", LINES + "&top_n=0", expect=422, by="python"),
     Case("largest lines, other grouping", LINES + "&group=trade", expect=422, by="python"),
-    Case("largest lines of a stranger", LINES, who="stranger", expect=404, by="python"),
+    Case("largest lines of a stranger", LINES, who="stranger", expect=404),
     Case("odd lines", ODD + "{mine}"),
-    Case("odd lines of the shared project", ODD + "{shared}", who="lead"),
-    Case("odd lines of a stranger", ODD + "{mine}", who="stranger", expect=404, by="python"),
-    Case("cards today", CARDS, check=in_force_on(1)),
+    Case("odd lines of the shared project", ODD + "{shared}", who="viewer"),
+    Case("odd lines of a stranger", ODD + "{mine}", who="stranger", expect=404),
+    # The later version took the place of the first one and has ended since.
+    Case("cards today", CARDS, check=in_force_on()),
     Case("cards on the first day", CARDS + "?on_date=2026-06-01", check=in_force_on(2)),
     Case("cards on the last day", CARDS + "?on_date=2026-06-30", check=in_force_on(2)),
     Case("cards after the last day", CARDS + "?on_date=2026-07-01", check=in_force_on()),
@@ -1053,7 +1055,16 @@ CASES += [
     Case("cards as an administrator", CARDS, who="admin"),
     Case("cards on no day", CARDS + "?on_date=soon", expect=422, by="python"),
     card_write("draft changed", "draft card", "", 200, CARD_CHANGED, method="PUT", body=DRAFT),
-    card_write("draft changed twice", "draft card", "", 200, CARD_CHANGED, method="PUT", body=DRAFT, again=200),
+    card_write(
+        "draft changed twice",
+        "draft card",
+        "",
+        200,
+        {"UPDATE oe_boq_rate_card": 2},
+        method="PUT",
+        body=DRAFT,
+        again=200,
+    ),
     card_write("draft changed at once", "draft card", "", 200, CARD_CHANGED, method="PUT", body=DRAFT, together=3),
     card_write("reviewed card changed", "reviewed card", "", 409, {}, method="PUT", body=DRAFT, by="python"),
     card_write("card of nothing changed", "no card", "", 404, {}, method="PUT", body=DRAFT, by="python"),
@@ -1164,21 +1175,22 @@ CASES += [
     saving("layout of a bill without columns", of="empty", expect=422),
     saving("layout with no name", "  ", expect=422),
     saving("layout of no bill", body={"name": "x", "boq_id": NOTHING}, expect=404),
-    saving("layout saved by a viewer", who="viewer", expect=403),
+    saving("layout saved by a viewer", who="viewer"),
+    saving("layout saved without the permission", who="nobody", expect=403),
     saving("layout of a foreign bill", who="stranger", expect=404),
 ]
 
 # The record of the first case is in a project only the lead may open.
 READERS = dict.fromkeys(
     (
-        "POST /api/v1/boq/rate-cards/{card_id}/withdraw/",
-        "DELETE /api/v1/boq/boq-layouts/{layout_id}/",
+        "GET /api/v1/boq/boqs/{boq_id}/branches/compare/{other_id}",
+        "GET /api/v1/boq/positions/{position_id}/suggested-supplier",
     ),
-    Reader(("lead",), refused=404),
+    # These bills are in a project of ben without a team.
+    Reader(("ben",), refused=404),
 ) | dict.fromkeys(
     # These records are in a project only ann may open.
     (
-        "GET /api/v1/boq/boqs/{boq_id}/branches/compare/{other_id}",
         "GET /api/v1/boq/boqs/{boq_id}/change-flags/",
         "GET /api/v1/boq/boqs/{boq_id}/change-flags/summary/",
         "GET /api/v1/boq/boqs/{boq_id}/client-view/",
@@ -1186,10 +1198,22 @@ READERS = dict.fromkeys(
         "GET /api/v1/boq/boqs/{boq_id}/exchange-reports/{report_id}/",
         "GET /api/v1/boq/boqs/{boq_id}/snapshots/",
         "GET /api/v1/boq/boqs/{boq_id}/snapshots/{snapshot_id}",
-        "GET /api/v1/boq/positions/{position_id}/suggested-supplier",
+        "POST /api/v1/boq/boqs/{boq_id}/change-flags/review/",
+        "POST /api/v1/boq/boqs/{boq_id}/columns/",
+        "DELETE /api/v1/boq/boqs/{boq_id}/columns/{column_name}",
+        "POST /api/v1/boq/boqs/{boq_id}/positions/reorder/",
+        "POST /api/v1/boq/boqs/{boq_id}/positions/move/",
+        "DELETE /api/v1/boq/boqs/{boq_id}/snapshots/{snapshot_id}",
+        "DELETE /api/v1/boq/positions/{position_id}/quantity-links/{link_id}",
     ),
     Reader(("ann",), refused=404),
 )
+READERS |= {
+    # A layout and a template are removed by their author alone.
+    "DELETE /api/v1/boq/boq-layouts/{layout_id}/": Reader(("lead",), refused=404, admin=False),
+    "DELETE /api/v1/boq/boqs/templates/{template_id}/": Reader(("ann",), refused=404, admin=False, by="rust"),
+    "POST /api/v1/boq/boqs/{boq_id}/unlock/": Reader(("manager",), refused=403),
+}
 
 NEW_BILL = f"{ROOT}/boqs/"
 PRICED = bill("priced")
