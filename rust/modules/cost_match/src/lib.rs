@@ -11,6 +11,7 @@ use serde::Serialize;
 use serde_json::Value;
 use sqlx::FromRow;
 
+mod checks;
 mod words;
 
 const TIERS: [&str; 4] = ["exact", "high_confidence", "needs_review", "unmatched"];
@@ -43,6 +44,22 @@ pub fn module() -> Module {
             of_run("cost_match.run"),
             State::On,
             write::delete_run,
+        )
+        .write(
+            "validate_run",
+            Method::POST,
+            "/api/v1/cost-match/runs/{run_id}/validate",
+            record,
+            State::On,
+            checks::run,
+        )
+        .write(
+            "validate_result",
+            Method::POST,
+            "/api/v1/cost-match/results/{result_id}/validate",
+            record,
+            State::On,
+            checks::result,
         )
         .shipped("module_health", "/api/v1/cost-match/cost-match/_health", Access::SignedIn)
         .or_anonymous()

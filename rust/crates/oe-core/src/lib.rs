@@ -39,6 +39,7 @@ pub mod rows;
 pub mod rules;
 pub mod sanitize;
 pub mod stored;
+pub mod tally;
 pub mod text;
 pub mod texts;
 pub mod upload;

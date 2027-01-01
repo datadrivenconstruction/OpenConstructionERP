@@ -254,3 +254,114 @@ CASES = [
     on_run("deleted twice", "DELETE", 204, again=404),
     on_run("deleted at once", "DELETE", 0, together=4, statuses=(204, 404), leaves=GONE),
 ]
+
+
+# -- validate_run, validate_result ----------------------------------------------------------------
+
+LINES, RULINGS = "oe_cost_match_result", "oe_cost_match_decision"
+BAD_RUN, BARE_RUN = "c0570000-0000-4000-8000-000000000010", "c0570000-0000-4000-8000-000000000011"
+LINE = "c0570000-0000-4000-8000-0000000001{:02}"
+_write_seed = seed
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    """A batch that breaks every rule, one fault to a line where that is possible."""
+    await _write_seed(world)
+    mine, ann = world.projects["mine"], world.people["ann"]
+    for id in (BAD_RUN, BARE_RUN):
+        await world.fill(RUNS, id=id, project_id=mine, name="Checked", source_label="", status="matched", notes="")
+    ruled: dict[int, tuple[dict[str, Any], dict[str, Any] | None]] = {
+        1: ({"source_description": "  ", "source_ref": "01", "source_unit": ""}, None),
+        2: (
+            {"source_description": "Béton  C30/37", "source_unit": "m²", "decision_state": "confirmed", "tie": True,
+             "alternatives": OTHERS, "suggested_code": "B-1", "source_quantity": Decimal("2.5")},
+            {"decided_code": "B-1", "decided_unit": "m3", "decided_rate": Decimal("10"), "decided_currency": "EUR",
+             "confidence_at_decision": Decimal("0.4"), "decided_by": ann},
+        ),
+        3: (
+            {"source_description": "beton c30 37", "source_unit": "cu yd", "decision_state": "overridden",
+             "source_quantity": Decimal("1")},
+            {"decided_code": "B-2", "decided_unit": "m³", "decided_rate": Decimal("0"), "decided_currency": "usd"},
+        ),
+        4: (
+            {"source_description": "Dämmung " * 9, "source_unit": "sack", "decision_state": "overridden",
+             "source_quantity": Decimal("0")},
+            {"decided_code": "D", "decided_unit": "m2", "decided_currency": "", "decided_by": ann},
+        ),
+        5: (
+            {"source_description": "Stahl", "source_unit": "t", "decision_state": "confirmed",
+             "confidence": Decimal("0.45"), "source_quantity": Decimal("7")},
+            None,
+        ),
+        6: ({"source_description": "Tür", "source_unit": "Stück", "decision_state": "rejected"}, {"decided_by": ann}),
+        7: (
+            {"source_description": "Schalung", "source_unit": "qm", "decision_state": "confirmed",
+             "source_quantity": Decimal("3")},
+            {"decided_cost_item_id": NOBODY, "decided_code": "S", "decided_unit": "m2", "decided_rate": Decimal("4.5"),
+             "decided_currency": "EUR", "confidence_at_decision": Decimal("0.9"), "decided_by": ann},
+        ),
+    }  # fmt: skip
+    for number, (line, ruling) in ruled.items():
+        blank = dict.fromkeys(
+            ("source_ref", "suggested_code", "suggested_description", "suggested_unit", "suggested_currency",
+             "hint_code"), "",
+        )  # fmt: skip
+        await world.add(
+            LINES, **{"id": LINE.format(number), "run_id": BAD_RUN, "project_id": mine, "line_no": number,
+                      "tier": "needs_review", "confidence": Decimal("0"), "tie": False, "decision_state": "pending",
+                      **blank, **at(number), **line},
+        )  # fmt: skip
+        if ruling is not None:
+            none = {"decided_code": "", "decided_description": "", "decided_unit": "", "decided_currency": ""}
+            await world.add(
+                RULINGS, **{"result_id": LINE.format(number), "run_id": BAD_RUN, "seq": 1,
+                            "decision": line["decision_state"], "tier_at_decision": "needs_review",
+                            "confidence_at_decision": Decimal("0.5"), **none, **at(number), **ruling},
+            )  # fmt: skip
+
+
+def judged(name: str, path: str, expect: int = 200, **how: Any) -> Case:
+    return Case("rules, " + name, ROOT + path + "/validate", method="POST", expect=expect, leaves={}, **how)
+
+
+def broken(status: str, *rules: str) -> Any:
+    wanted = ["cost_match." + rule for rule in rules]
+    return lambda body: body["status"] == status and [one["rule_id"] for one in body["findings"]] == wanted
+
+
+BASE |= {
+    f"POST {ROOT}runs/{{run_id}}/validate": ROOT + "runs/{match_shared}/validate",
+    f"POST {ROOT}results/{{result_id}}/validate": ROOT + "results/{match_line}/validate",
+}
+FAULTS: dict[int, tuple[str, ...]] = {
+    1: ("errors", "source_description_present", "source_unit_present", "quantity_present"),
+    2: ("errors", "unit_dimension_matches", "confidence_above_floor", "tie_resolved_by_reviewer"),
+    3: ("errors", "rate_present", "decision_has_reviewer"),
+    4: ("errors", "rate_present", "quantity_present"),
+    5: ("errors", "rate_present", "decision_has_reviewer"),
+    6: ("info", "quantity_present"),
+    7: ("passed",),
+}
+CASES += [
+    judged("a batch", "runs/{match_shared}"),
+    judged(
+        "a batch with every fault",
+        "runs/" + BAD_RUN,
+        check=lambda body: (
+            [one["rule_id"] for one in body["findings"][:3]]
+            == [
+                "cost_match." + rule
+                for rule in ("currency_consistent", "duplicate_lines_agree", "review_queue_cleared")
+            ]
+            and len(body["findings"]) == 3 + sum(len(rules) - 1 for rules in FAULTS.values())
+        ),
+    ),
+    judged("a batch without lines", "runs/" + BARE_RUN, check=broken("passed")),
+    judged("a foreign batch", "runs/" + THEIR_RUN, 404),
+    judged("an unknown batch", "runs/" + UNKNOWN_RUN, 404, by="python"),
+    *[judged(f"line {n}", "results/" + LINE.format(n), check=broken(*rules)) for n, rules in FAULTS.items()],
+    judged("a line overridden", "results/{match_line}", headers={"Accept-Language": "de"}),
+    judged("a line that waits", "results/{match_empty}"),
+    judged("a line, stranger", "results/{match_line}", 404, who="stranger"),
+    judged("an unknown line", "results/" + NOBODY, 404, by="python"),
+]

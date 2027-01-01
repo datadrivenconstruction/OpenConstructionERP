@@ -4,13 +4,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use oe_core::{
-    Change, Ctx, Events, History, Principal, Reply, Severity, Stop, Verdict, Written,
+    Change, Ctx, Events, History, Principal, Reply, Severity, Stop, Written,
     num::Num,
     stored::{Id, failed},
+    tally::{Broken, Report, Tally},
     text::py_strip,
 };
-use serde::Serialize;
-use serde_json::{Value, json};
+use serde_json::json;
 use sqlx::FromRow;
 
 use crate::{
@@ -20,31 +20,6 @@ use crate::{
 
 const WASTE_MOST: Num = Num::new(15, 0);
 const DRIFT_MOST: Num = Num::new(5, 2);
-
-#[derive(Serialize)]
-struct Finding {
-    rule_id: String,
-    severity: Severity,
-    category: &'static str,
-    message: String,
-    key: String,
-    element_ref: Option<String>,
-    suggestion: String,
-    context: Value,
-}
-
-#[derive(Serialize)]
-struct Report<'a> {
-    target_type: &'static str,
-    target_id: &'a str,
-    status: &'static str,
-    error_count: u32,
-    warning_count: u32,
-    info_count: u32,
-    passed_count: usize,
-    findings: Vec<Finding>,
-    unsupported_rule_sets: [&'static str; 0],
-}
 
 #[derive(FromRow)]
 struct Assignment {
@@ -80,49 +55,7 @@ fn label(row: &Assignment) -> String {
     }
 }
 
-/// What is wrong: the message, the advice and the numbers in them.
-type Broken = Option<(String, String, Value)>;
-
-struct Found<'a> {
-    element: Option<&'a str>,
-    results: Vec<(Severity, bool)>,
-    findings: Vec<Finding>,
-}
-
-impl Found<'_> {
-    fn tell(&mut self, rule: &str, severity: Severity, category: &'static str, broken: Broken) {
-        self.results.push((severity, broken.is_none()));
-        if let Some((message, suggestion, context)) = broken {
-            self.findings.push(Finding {
-                rule_id: format!("formwork.{rule}"),
-                severity,
-                category,
-                message,
-                key: format!("formwork.validation.formwork.{rule}"),
-                element_ref: self.element.map(str::to_owned),
-                suggestion,
-                context,
-            });
-        }
-    }
-
-    fn report<'r>(self, target_type: &'static str, target_id: &'r str) -> Result<Report<'r>, Stop> {
-        let verdict = Verdict::of(self.results.iter().copied())?;
-        Ok(Report {
-            target_type,
-            target_id,
-            status: verdict.status,
-            error_count: verdict.errors,
-            warning_count: verdict.warnings,
-            info_count: verdict.infos,
-            passed_count: self.results.len() - self.findings.len(),
-            findings: self.findings,
-            unsupported_rule_sets: [],
-        })
-    }
-}
-
-fn judge_reuse(row: &Assignment, turned: &Turn, name: &str, found: &mut Found<'_>) {
+fn judge_reuse(row: &Assignment, turned: &Turn, name: &str, found: &mut Tally) {
     let (reuse, cap) = (i64::from(if row.reuse_count == 0 { 1 } else { row.reuse_count }), i64::from(row.reuses_max));
     let over = cap > 0 && reuse > cap;
     let broken = over.then(|| {
@@ -197,7 +130,7 @@ fn judge_area(row: &Assignment, turned: &Turn, name: &str) -> Result<Broken, Sto
     )))
 }
 
-fn judge_pours(row: &Assignment, turned: &Turn, name: &str, found: &mut Found<'_>) -> Result<(), Stop> {
+fn judge_pours(row: &Assignment, turned: &Turn, name: &str, found: &mut Tally) -> Result<(), Stop> {
     if turned.lines.is_empty() {
         return Ok(());
     }
@@ -242,7 +175,8 @@ fn judge<'a>(
     turned: &Turn,
     write: impl Fn(Num, &str) -> Result<String, Stop>,
 ) -> Result<Report<'a>, Stop> {
-    let mut found = Found { element: Some(&row.id.0), results: Vec::new(), findings: Vec::new() };
+    let mut found = Tally::new("formwork");
+    found.element = Some(row.id.0.clone());
     let name = label(row);
     let priced = number(&row.unit_rate)?.is_positive() || number(&row.labour_rate)?.is_positive();
     let broken = (!priced).then(|| {
@@ -309,7 +243,7 @@ pub async fn assignment(ctx: Ctx, user: Principal, change: Change) -> Result<Wri
 }
 
 fn judge_all<'a>(project: &'a str, rows: &[(String, Option<String>)]) -> Result<Report<'a>, Stop> {
-    let mut found = Found { element: None, results: Vec::new(), findings: Vec::new() };
+    let mut found = Tally::new("formwork");
     if rows.is_empty() {
         return found.report("formwork_project", project);
     }

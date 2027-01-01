@@ -49,6 +49,7 @@ SETS: dict[str, tuple[str, str] | list[tuple[str, str]]] = {
     "surfaces_volumes": ("app.modules.surfaces_volumes.validators", "VOLUME_RULES"),
     "submittal": ("app.modules.submittals.rules", "SUBMITTAL_RULES"),
     "assemblies": ("app.modules.assemblies.validators", "ASSEMBLIES_RULES"),
+    "cost_match": ("app.modules.cost_match.validators", "_COST_MATCH_RULES"),
     "formwork": ("app.modules.formwork.validators", "_FORMWORK_RULES"),
     "fx": ("app.modules.fx.validators", "_FX_RULES"),
     "norms_registry": ("app.core.validation.rules.norms_registry", "NORMS_REGISTRY_RULES"),
