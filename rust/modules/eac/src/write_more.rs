@@ -12,7 +12,7 @@ use serde_json::Value;
 use sqlx::{PgConnection, QueryBuilder};
 
 use crate::{
-    aliases::{ALIAS_SQL, AliasRow, assemble, names},
+    aliases::{ALIAS_SQL, Alias, AliasRow, assemble, names},
     stored,
 };
 
@@ -126,14 +126,17 @@ impl Input for NewAlias {
     }
 }
 
-async fn add_synonyms(db: &mut PgConnection, alias: &str, synonyms: &[Synonym]) -> Result<(), Stop> {
+/// Adds the synonyms and tells the id of the last one.
+async fn add_synonyms(db: &mut PgConnection, alias: &str, synonyms: &[Synonym]) -> Result<Option<String>, Stop> {
+    let mut last = None;
     for synonym in synonyms {
+        let id = new_id();
         sqlx::query(
             "INSERT INTO oe_eac_alias_synonyms (id, created_at, updated_at, alias_id, pattern, kind, case_sensitive, \
              priority, pset_filter, source_filter, unit_multiplier) \
              SELECT $1, t, t, $2, $3, $4, $5, $6, $7, $8, $9::text::numeric FROM clock_timestamp() t",
         )
-        .bind(new_id())
+        .bind(&id)
         .bind(alias)
         .bind(&synonym.pattern)
         .bind(&synonym.kind)
@@ -144,16 +147,17 @@ async fn add_synonyms(db: &mut PgConnection, alias: &str, synonyms: &[Synonym]) 
         .bind(&synonym.unit_multiplier)
         .execute(&mut *db)
         .await?;
+        last = Some(id);
     }
-    Ok(())
+    Ok(last)
 }
 
 /// The alias as the transaction has left it.
-async fn answer(db: &mut PgConnection, alias: &str) -> Result<Reply, Stop> {
+async fn held(db: &mut PgConnection, alias: &str) -> Result<Option<Alias>, Stop> {
     let mut sql = QueryBuilder::new(ALIAS_SQL);
     sql.push(" WHERE id = ").push_bind(alias);
     let row: AliasRow = sql.build_query_as().fetch_one(&mut *db).await.map_err(failed)?;
-    Reply::json(&assemble(db, vec![row]).await?.pop())
+    Ok(assemble(db, vec![row]).await?.pop())
 }
 
 async fn create_alias(_: Ctx, user: Principal, new: NewAlias, mut change: Change) -> Result<Written, Stop> {
@@ -186,8 +190,13 @@ async fn create_alias(_: Ctx, user: Principal, new: NewAlias, mut change: Change
     .bind(&user.id)
     .execute(change.db())
     .await?;
-    add_synonyms(change.db(), &alias, &new.synonyms).await?;
-    let reply = answer(change.db(), &alias).await?.created();
+    let last = add_synonyms(change.db(), &alias, &new.synonyms).await?;
+    let mut made = held(change.db(), &alias).await?;
+    // Python still holds the last synonym as it was sent, the others it reads back.
+    if let (Some(made), Some(id), Some(synonym)) = (&mut made, &last, new.synonyms.last()) {
+        made.multiplied(id, &synonym.unit_multiplier);
+    }
+    let reply = Reply::json(&made)?.created();
     Ok(done(change, reply))
 }
 
@@ -267,7 +276,7 @@ async fn update_alias(ctx: Ctx, user: Principal, new: Sets, mut change: Change) 
         sqlx::query("DELETE FROM oe_eac_alias_synonyms WHERE alias_id = $1").bind(alias).execute(change.db()).await?;
         add_synonyms(change.db(), alias, synonyms).await?;
     }
-    let reply = answer(change.db(), alias).await?;
+    let reply = Reply::json(&held(change.db(), alias).await?)?;
     Ok(done(change, reply))
 }
 

@@ -59,6 +59,15 @@ pub(crate) struct Alias {
     updated_at: Option<String>,
 }
 
+impl Alias {
+    /// The multiplier of one synonym as it was sent, where Python answers from memory.
+    pub(crate) fn multiplied(&mut self, synonym: &str, by: &str) {
+        for own in self.synonyms.iter_mut().filter(|own| own.id.0 == synonym) {
+            by.clone_into(&mut own.unit_multiplier);
+        }
+    }
+}
+
 pub(crate) const ALIAS_SQL: &str = concat!(
     "SELECT id, scope, scope_id, name, description, value_type_hint, default_unit, version, is_built_in, \
      tenant_id, ",
