@@ -80,7 +80,7 @@ pub fn fixed(value: f64, places: usize) -> String {
         return format!("{value:.places$}");
     }
     let text = format!("{value:.0$}", places + 1);
-    let even = text.as_bytes().iter().rev().nth(1).is_some_and(|digit| (digit - b'0') % 2 == 0);
+    let even = text.as_bytes().iter().rev().nth(1).is_some_and(|digit| (digit - b'0').is_multiple_of(2));
     // The next number towards zero or away from it lies on the right side of the middle.
     let bits = if even { value.to_bits() - 1 } else { value.to_bits() + 1 };
     format!("{:.places$}", f64::from_bits(bits))

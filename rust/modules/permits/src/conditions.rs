@@ -106,7 +106,6 @@ struct Held {
     national_kind: String,
     status: String,
     confirmed: bool,
-    requirement_id: Option<String>,
     evidence_submitted_by: Option<String>,
     text_hash: String,
 }
@@ -115,7 +114,7 @@ async fn held(db: &mut PgConnection, project: &str, id: &str) -> Result<Held, St
     sqlx::query_as(
         "SELECT text, kind, trigger, stage_ref, event_text, due_date, topic, purpose, owner_user_id, \
                 responsible_party, requires_authority_approval, evidence_required, hse_override, gate_condition_id, \
-                number, national_kind, status, confirmed, requirement_id, evidence_submitted_by, text_hash \
+                number, national_kind, status, confirmed, evidence_submitted_by, text_hash \
            FROM oe_permits_condition WHERE project_id = $1 AND id = $2 FOR UPDATE",
     )
     .bind(project)

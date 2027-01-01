@@ -443,8 +443,8 @@ fn loose(value: Option<&Value>) -> Result<Option<f64>, Stop> {
 /// `_aggregate_quantities`
 pub fn total<'a>(members: impl Iterator<Item = &'a Element>) -> Result<Quantities, Stop> {
     let mut sums = Quantities::new();
-    for (name, amount) in members.flat_map(|member| &member.quantities) {
-        add(&mut sums, *name, *amount);
+    for &(name, amount) in members.flat_map(|member| &member.quantities) {
+        add(&mut sums, name, amount);
     }
     for (_, sum) in &sums {
         sure(*sum)?;

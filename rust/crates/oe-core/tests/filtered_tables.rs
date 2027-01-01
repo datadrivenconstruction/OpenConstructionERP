@@ -21,6 +21,7 @@ const RULES: [Filtered; 2] = [
             ("costs/src/lib.rs", 1, "`counts!` takes the condition as an argument"),
             ("costs/src/rates.rs", 1, "`USE` and `USES` add the condition to `uses!`"),
             ("costs/src/saved.rs", 1, "a code is taken whoever may read the item that holds it"),
+            ("match_elements/src/groups.rs", 2, "writes an item without a catalogue, or the one just read without one"),
             ("labor_rates/src/write_more.rs", 1, "an item found only hands the request to Python"),
         ],
     },

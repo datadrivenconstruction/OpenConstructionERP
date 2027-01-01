@@ -3,8 +3,7 @@
 
 use http::Method;
 use oe_core::{
-    Access, Change, Ctx, Event, Events, Fields, History, Input, Module, Principal, Reply, Rule, State, Stop, Update,
-    Written,
+    Change, Ctx, Event, Events, Fields, History, Input, Module, Principal, Reply, Rule, State, Stop, Update, Written,
     body::{flag, id, record, stripped},
     json::{dumps, merged},
     moment, new_id, projects,

@@ -404,11 +404,11 @@ pub async fn update(ctx: Ctx, user: Principal, new: Edit, mut change: Change) ->
         let before = subject(&row);
         let after = new.over(before.clone());
         warnings = RULES.gate_quality(&ctx, ("update", "inspection"), &after, Some(&before))?;
-        for (name, value) in &new.texts {
-            set.put(*name, value.clone(), "");
+        for &(name, ref value) in &new.texts {
+            set.put(name, value.clone(), "");
         }
-        for (name, value) in &new.words {
-            set.put(*name, value.clone(), "");
+        for &(name, ref value) in &new.words {
+            set.put(name, value.clone(), "");
         }
         if let Some(checklist) = &new.checklist {
             set.put("checklist_data", dumps(&Value::Array(checklist.clone())), "::text::json");
