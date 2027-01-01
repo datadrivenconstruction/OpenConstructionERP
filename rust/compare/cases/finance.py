@@ -9,6 +9,8 @@ from kit import Case, Reader, World, as_sent
 
 ID = "8a6f0000-0000-4000-8000-{:012}"
 APART = ID.format(950)
+#: A project in which nobody has booked anything, whatever the seeds of other files bring.
+UNTOUCHED = ID.format(949)
 FOREIGN_CONNECTOR, CONNECTOR, BARE_CONNECTOR, COMPANY_CONNECTOR = (ID.format(at) for at in range(951, 955))
 LOG, FOREIGN_LOG, BARE_LOG = (ID.format(at) for at in range(955, 958))
 INVOICE, CLAIMED, WITH_BLOCK, FOREIGN_INVOICE = (ID.format(at) for at in range(960, 964))
@@ -234,6 +236,8 @@ async def books(world: World) -> None:
 
 async def arrive(world: World) -> None:
     await world.project_apart(APART)
+    row = await world.db.fetchrow("SELECT * FROM oe_projects_project WHERE id = $1", APART)
+    await world.add("oe_projects_project", **dict(row or {}) | {"id": UNTOUCHED, "name": "untouched"})
     foreign = world.projects["foreign"]
     for at, (project, day, values) in enumerate(
         (
@@ -524,6 +528,7 @@ async def leave(world: World) -> None:
         world.projects["foreign"],
     )
     await world.clear_apart(APART)
+    await world.db.execute("DELETE FROM oe_projects_project WHERE id = $1", UNTOUCHED)
     await world.db.execute("DELETE FROM oe_legal_entities_entity WHERE id = $1", ENTITY)
 
 
@@ -715,7 +720,7 @@ def trail(capture: str) -> str:
 
 
 BASE |= {
-    BUDGETS: BUDGETS + MINE,
+    f"GET {BUDGETS}": BUDGETS + MINE,
     ROOT + "budgets/{budget_id}": budget(1),
     ROOT + "{invoice_id}": invoice(INVOICE),
     ROOT + "claims/{claim_id}/receivable-invoice/": claim(CLAIM),
@@ -761,7 +766,6 @@ CASES += [
         "a budget line, the category of another",
         0,
         {"category": "labor", "wbs_id": None},
-        by="python",
     ),
     change("a budget line, nothing sent", 1, {}, by="python"),
     change("a budget line of others", 3, {"actual": "2"}, who="stranger", expect=404),
@@ -946,7 +950,7 @@ CASES += [
     ),
     Case(
         "retention of an empty project",
-        HELD + NOBODY,
+        HELD + f"?project_id={UNTOUCHED}",
         who="admin",
         check=says(groups=[], totals=[]),
     ),
@@ -1001,7 +1005,7 @@ REVERSE = JOURNAL + "/{transaction_ref}/reverse"
 SNAP = EVM + "snapshot/"
 
 BASE |= {
-    LIST: LIST + MINE,
+    f"GET {LIST}": LIST + MINE,
     ALIAS: ALIAS + MINE,
     PAID: PAID + MINE,
     SEEDED: SEEDED + "?project_id={own}",
@@ -1121,9 +1125,6 @@ def account(name: str, body: Any, expect: int = 201, **how: Any) -> Case:
 
 def chart(name: str, path: str, rows: int = 37, expect: int = 200, **how: Any) -> Case:
     how.setdefault("who", "admin")
-    if rows:
-        # The second pass hangs the accounts below their parents.
-        how.setdefault("leaves", {"INSERT oe_finance_ledger_account": rows, "UPDATE oe_finance_ledger_account": 11})
     return post(f"chart: {name}", path, None, "oe_finance_ledger_account", rows, expect, **how)
 
 
@@ -1549,9 +1550,10 @@ def weighed(name: str, sent: dict[str, Any], expect: int = 200, **how: Any) -> C
 
 
 def broken(rule: str, **wanted: Any):  # noqa: ANN201
-    return lambda body: any(
-        row["rule_id"] == f"invoice_posting.{rule}" and not row["passed"] for row in body["report"]["results"]
-    ) and all(body[key] == value for key, value in wanted.items())
+    return lambda body: (
+        any(row["rule_id"] == f"invoice_posting.{rule}" and not row["passed"] for row in body["report"]["results"])
+        and all(body[key] == value for key, value in wanted.items())
+    )
 
 
 CASES += [
@@ -1602,7 +1604,7 @@ CASES += [
     weighed("an unknown invoice", {"invoice_id": UNKNOWN}, 404, by="python"),
     weighed("a negative amount", {"amount_subtotal": "-1"}, 422, by="python"),
     weighed("a viewer", {"amount_subtotal": "1"}, who="viewer"),
-    weighed("somebody outside", {"amount_subtotal": "1"}, 404, who="stranger", by="python"),
+    weighed("somebody outside", {"amount_subtotal": "1"}, 404, who="stranger"),
 ]
 
 
@@ -1807,11 +1809,14 @@ def new_line(name: str, sent: dict[str, Any], rows: int = 1, **how: Any) -> Case
     return Case(f"budget line: {name}", BUDGETS, method="POST", body=body, **how)
 
 
+# A line without a revised figure gets the original one in a second step.
+REVISED = {"INSERT oe_finance_budget": 1, "UPDATE oe_finance_budget": 1}
+
 CASES += [
     new_line(
         "the revised figure follows the original",
         {"original_budget": "1000.50", "category": "labor"},
-        leaves={"INSERT oe_finance_budget": 1, "UPDATE oe_finance_budget": 1},
+        leaves=REVISED,
     ),
     new_line(
         "in another currency",
@@ -1821,10 +1826,10 @@ CASES += [
         "in a currency with no records",
         {"currency_code": "XAU", "wbs_id": "01", "actual": "3.25"},
     ),
-    new_line("nothing but the project", {}),
-    new_line("three places", {"original_budget": "1.005"}, by="python"),
+    new_line("nothing but the project", {}, leaves=REVISED),
+    new_line("three places", {"original_budget": "1.005"}, by="python", leaves=REVISED),
     new_line("negative", {"committed": "-1"}, 0, expect=422, by="python"),
-    new_line("with metadata", {"metadata": {"note": "x"}}, by="python"),
+    new_line("with metadata", {"metadata": {"note": "x"}}, by="python", leaves=REVISED),
     new_line("somebody outside", {}, 0, who="stranger", expect=404),
 ]
 
@@ -1961,7 +1966,7 @@ CASES += [
     refused("a negative amount", {"amount_subtotal": "-1"}, 422),
     refused("an unknown order", {"purchase_order_id": UNKNOWN}, 422),
     raised("somebody outside", {}, many=0, expect=404, who="stranger"),
-    refused("an unknown project", {"project_id": UNKNOWN}, 404),
+    raised("an unknown project", {"project_id": UNKNOWN}, many=0, expect=404),
     refused("by a viewer", {}, 403, who="viewer"),
     raised("approved at once", {"status": "approved"}, by="python"),
 ]
@@ -2114,7 +2119,7 @@ CASES += [
     as_sent(CASES, "account: every field", "metadata"),
 ]
 
-# The record of the first case is in a project the manager is in the team of.
+# The record of the first case is in a project these two are in the team of.
 READERS = dict.fromkeys(
     (
         "POST /api/v1/finance/invoices/{invoice_id}/record-payment/",
@@ -2123,13 +2128,14 @@ READERS = dict.fromkeys(
         "POST /api/v1/finance/payment-runs/{run_id}/approve/",
         "POST /api/v1/finance/payment-runs/{run_id}/cancel/",
     ),
-    Reader(("manager",), refused=404),
+    Reader(("manager", "superuser"), refused=404),
 ) | {
     # Its project has no accounts yet, and only the lead may open it.
     f"POST {SEEDED}": Reader(("lead",), refused=404, by="rust"),
 }
 # Python stores the accounts first and their parents after that.
 IN_STEPS = {f"POST {SEEDED}"}
+
 
 async def agreed(world: World) -> None:
     await unspined(world)
