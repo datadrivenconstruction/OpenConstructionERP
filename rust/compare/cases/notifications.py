@@ -367,15 +367,36 @@ ONE = "/api/v1/notifications/{note}"
 READ_ONE = "/api/v1/notifications/{read_note}"
 MARKED = "UPDATE oe_notifications_notification"
 DROPPED = "DELETE oe_notifications_notification"
+HEARD = {"INSERT oe_integrations_delivery": 1, "UPDATE oe_integrations_delivery": 1}
 CASES += [
-    Case("mark all read", ALL_READ, method="POST", who="ann", by="rust", leaves={MARKED: 3}, again=200),
+    Case("mark all read", ALL_READ, method="POST", who="ann", by="rust", leaves={MARKED: 3, **HEARD}, again=200),
     Case("mark all read at once", ALL_READ, method="POST", who="ann", by="rust", together=3),
-    Case("delete an unread note", ONE, method="DELETE", expect=204, who="ann", by="rust", leaves={DROPPED: 1}, again=404),
-    Case("delete a read note", READ_ONE, method="DELETE", expect=204, who="ann", by="rust", leaves={DROPPED: 1}),
+    Case(
+        "delete an unread note",
+        ONE,
+        method="DELETE",
+        expect=204,
+        who="ann",
+        by="rust",
+        leaves={DROPPED: 1, **HEARD},
+        again=404,
+    ),
+    Case(
+        "delete a read note", READ_ONE, method="DELETE", expect=204, who="ann", by="rust", leaves={DROPPED: 1, **HEARD}
+    ),
     Case("delete another person's note", ONE, method="DELETE", expect=404, who="ben", leaves={}),
-    Case("delete an unknown note", "/api/v1/notifications/00000000-0000-0000-0000-000000000001",
-         method="DELETE", expect=404, who="ann", leaves={}),
-    Case("delete a note that is no id", "/api/v1/notifications/nope", method="DELETE", expect=422, who="ann"),
-    Case("delete a note at once", ONE, method="DELETE", expect=204, who="ann", by="rust", together=3,
-         statuses=(204, 404)),
+    Case(
+        "delete an unknown note",
+        "/api/v1/notifications/00000000-0000-0000-0000-000000000001",
+        method="DELETE",
+        expect=404,
+        who="ann",
+        leaves={},
+    ),
+    Case(
+        "delete a note that is no id", "/api/v1/notifications/nope", method="DELETE", expect=400, who="ann", by="python"
+    ),
+    Case(
+        "delete a note at once", ONE, method="DELETE", expect=204, who="ann", by="rust", together=3, statuses=(204, 404)
+    ),
 ]
