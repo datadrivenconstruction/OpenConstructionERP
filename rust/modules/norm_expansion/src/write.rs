@@ -67,7 +67,11 @@ pub struct NewMaterial {
 
 impl Input for NewMaterial {
     fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
-        let quantity = |value: &Value| decimal(18, 6)(value).filter(|number| within(*number));
+        // The limits hold before the number is rounded and after it.
+        let quantity = |value: &Value| {
+            amount(value).filter(|number| within(*number))?;
+            decimal(18, 6)(value).filter(|number| within(*number))
+        };
         let quantity = match fields.get("qty_per_unit", quantity)? {
             oe_core::Field::Null => return Err(Stop::Forward("a number that is null")),
             sent => sent.optional(),
@@ -209,7 +213,8 @@ struct Consumed {
 async fn expanded(change: &mut Change, items: &[Wanted]) -> Result<Expansions, Stop> {
     let keys: Vec<&str> = items.iter().map(|item| item.work_key.as_str()).collect();
     let norms: Vec<Coefficients> = sqlx::query_as(
-        "SELECT id, work_key, name, unit, labor_hours_per_unit, machine_hours_per_unit \
+        "SELECT id, work_key, name, unit, labor_hours_per_unit::text AS labor_hours_per_unit, \
+                machine_hours_per_unit::text AS machine_hours_per_unit \
          FROM oe_norm_expansion_norm WHERE work_key = ANY($1)",
     )
     .bind(&keys)
@@ -218,8 +223,8 @@ async fn expanded(change: &mut Change, items: &[Wanted]) -> Result<Expansions, S
     .map_err(failed)?;
     let ids: Vec<&str> = norms.iter().map(|norm| norm.id.as_str()).collect();
     let consumed: Vec<Consumed> = sqlx::query_as(
-        "SELECT norm_id, name, unit, qty_per_unit FROM oe_norm_expansion_material WHERE norm_id = ANY($1) \
-         ORDER BY sort_order",
+        "SELECT norm_id, name, unit, qty_per_unit::text AS qty_per_unit FROM oe_norm_expansion_material \
+         WHERE norm_id = ANY($1) ORDER BY sort_order",
     )
     .bind(&ids)
     .fetch_all(change.db())
