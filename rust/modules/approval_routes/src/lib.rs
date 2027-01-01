@@ -4,6 +4,7 @@
 mod analytics;
 mod escalation;
 mod left;
+mod running;
 mod timeline;
 mod write;
 
@@ -13,7 +14,7 @@ use oe_core::{
     stored::{Id, failed},
 };
 use serde::Serialize;
-use sqlx::FromRow;
+use sqlx::{FromRow, PgExecutor};
 
 /// `models.TARGET_KINDS`.
 const TARGET_KINDS: [&str; 19] = [
@@ -86,6 +87,38 @@ pub fn module() -> Module {
             State::On,
             left::delete_route,
         )
+        .write_body(
+            "start_instance",
+            Method::POST,
+            "/api/v1/approval-routes/instances",
+            writes("approval_routes.write"),
+            State::On,
+            running::start,
+        )
+        .write_body(
+            "submit_decision",
+            Method::POST,
+            "/api/v1/approval-routes/instances/{instance_id}/decide",
+            writes("approval_routes.decide"),
+            State::On,
+            running::decide,
+        )
+        .write_body(
+            "cancel_instance",
+            Method::POST,
+            "/api/v1/approval-routes/instances/{instance_id}/cancel",
+            writes("approval_routes.manage"),
+            State::On,
+            running::cancel,
+        )
+        .write_body(
+            "reassign_instance",
+            Method::POST,
+            "/api/v1/approval-routes/instances/{instance_id}/reassign",
+            writes("approval_routes.write"),
+            State::On,
+            running::reassign,
+        )
         .get("get_meta", "/api/v1/approval-routes/meta", Access::Permission(read), State::On, meta)
         .get("list_routes", "/api/v1/approval-routes/routes", of_project, State::On, routes)
         .get("get_route", "/api/v1/approval-routes/routes/{route_id}", by_record, State::On, route)
@@ -156,6 +189,7 @@ macro_rules! instance_sql {
         )
     };
 }
+pub(crate) use instance_sql;
 
 #[derive(FromRow, Serialize)]
 struct Step {
@@ -217,7 +251,7 @@ struct Approval {
     amount: Option<String>,
     amount_currency: Option<String>,
     #[sqlx(skip)]
-    skipped_step_ordinals: [(); 0],
+    skipped_step_ordinals: Vec<i32>,
     created_at: String,
     updated_at: String,
     #[sqlx(skip)]
@@ -247,7 +281,7 @@ async fn with_steps(ctx: &Ctx, mut rows: Vec<Template>) -> Result<Vec<Template>,
     Ok(rows)
 }
 
-async fn with_states(ctx: &Ctx, mut rows: Vec<Approval>) -> Result<Vec<Approval>, Stop> {
+async fn with_states(db: impl PgExecutor<'_>, mut rows: Vec<Approval>) -> Result<Vec<Approval>, Stop> {
     let ids: Vec<String> = rows.iter().map(|row| row.id.0.clone()).collect();
     let sql = concat!(
         "SELECT id, instance_id, step_id, approver_user_id, decision, comment, ",
@@ -331,7 +365,7 @@ async fn instances(ctx: Ctx, _: Principal) -> Outcome {
         .fetch_all(&ctx.pool)
         .await
         .map_err(failed)?;
-    Reply::json(&with_states(&ctx, rows).await?)
+    Reply::json(&with_states(&ctx.pool, rows).await?)
 }
 
 async fn instance(ctx: Ctx, user: Principal) -> Outcome {
@@ -344,7 +378,7 @@ async fn instance(ctx: Ctx, user: Principal) -> Outcome {
     let route = template(&ctx, &user, &row.route_id.0).await?;
     // Which steps an amount skips is Python's to say; without bands none is.
     with_steps(&ctx, vec![route]).await?;
-    Reply::json(&with_states(&ctx, vec![row]).await?.pop())
+    Reply::json(&with_states(&ctx.pool, vec![row]).await?.pop())
 }
 
 #[derive(FromRow, Serialize)]
