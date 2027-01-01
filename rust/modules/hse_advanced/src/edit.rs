@@ -407,6 +407,14 @@ fn first(text: &str) -> String {
     text.chars().take(200).collect()
 }
 
+/// A hazard with the fields it was sent with. Python stores no default in one that is edited.
+fn sent_hazard(value: &Value) -> Option<(Map<String, Value>, i64)> {
+    let sent = value.as_object()?;
+    let (mut entry, score) = hazard(value)?;
+    entry.retain(|name, _| sent.contains_key(name));
+    Some((entry, score))
+}
+
 pub struct AnalysisChange(Sent);
 
 impl Input for AnalysisChange {
@@ -418,7 +426,7 @@ impl Input for AnalysisChange {
         put(fields, &mut sent, "task_description", stripped(1, 5000), same, "")?;
         put_or_null(fields, &mut sent, "location", stripped(0, 500), same, "")?;
         put(fields, &mut sent, "work_date", date, same, "")?;
-        if let Some(hazards) = needed(fields.get("hazards", list(0, usize::MAX, hazard))?.sent())? {
+        if let Some(hazards) = needed(fields.get("hazards", list(0, usize::MAX, sent_hazard))?.sent())? {
             let risk = hazards.iter().map(|(_, score)| *score).max().unwrap_or(0);
             let entries = Value::Array(hazards.into_iter().map(|(entry, _)| Value::Object(entry)).collect());
             sent.push(("hazards", Some(dumps(&entries)), "::text::json"));
@@ -439,10 +447,9 @@ async fn update_analysis(ctx: Ctx, user: Principal, new: AnalysisChange, mut cha
         let detail = format!("Cannot edit a JSA in status '{status}' - revert it to draft before changing content");
         return Err(refused(StatusCode::CONFLICT, &detail));
     }
-    let written = new.0.clone();
     let names = store(&mut change, "oe_hse_advanced_jsa", &row, new.0).await?;
     let project = lock(&mut change, AN_ANALYSIS, &row, "JSA not found").await?;
-    let reply = analysis(&mut change, &row).await?.ordered_as_sent(&written)?;
+    let reply = analysis(&mut change, &row).await?;
     edited(change, reply, "hse_jsa", &row, about(vec![("project_id", project)]), names)
 }
 
