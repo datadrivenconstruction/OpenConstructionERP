@@ -642,7 +642,7 @@ CASES += [
     removal("accepted", "{accepted_invoice}", 409, who="lead"),
     removal("accepted, German", "{accepted_invoice}", 409, who="lead", headers={"Accept-Language": "de"}),
     removal("of a foreign project", FOREIGN_INVOICE, 404),
-    removal("unknown", ID.format(998), 404),
+    removal("unknown", ID.format(98), 404),
     removal("by a viewer", INVOICE, 403, who="viewer"),
     removal("without a sign-in", INVOICE, 401, who=None),
 ]
