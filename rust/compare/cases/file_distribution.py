@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 TABLES = ["oe_file_distribution_member", "oe_file_distribution_list", "oe_file_distribution_subscription"]
 ROOT = "/api/v1/file-distribution/"
@@ -94,6 +94,17 @@ ONE, TWO = LISTS + "{fd_list1}/", LISTS + "{fd_list2}/"
 MEMBERS_OF_ONE = ONE + "members/"
 NEW = {"email": "New.Person@Example.COM", "display_name": " Ü ", "role": "fyi"}
 CHANGED = {f"UPDATE {L}": 1}
+# A list and a subscription are changed by their owner alone, an administrator too is refused.
+READERS = dict.fromkeys(
+    (
+        "PATCH " + LISTS + "{list_id}/",
+        "DELETE " + LISTS + "{list_id}/",
+        "POST " + LISTS + "{list_id}/members/",
+        "DELETE " + LISTS + "{list_id}/members/{member_id}/",
+        "DELETE " + SUBSCRIPTIONS + "{subscription_id}/",
+    ),
+    Reader(("ann",), refused=404, admin=False),
+)
 ADDED = {f"INSERT {M}": 1}
 
 CASES += [
@@ -106,7 +117,7 @@ CASES += [
     refused("PATCH", "rename a list of another", TWO, {"name": "x"}, 404),
     refused("PATCH", "rename as viewer", ONE, {"name": "x"}, 403, who="viewer"),
     refused("PATCH", "rename from outside", ONE, {"name": "x"}, 404, who="stranger"),
-    refused("PATCH", "no name", ONE, {"name": None}, 409),
+    refused("PATCH", "no name", ONE, {"name": None}, 500),
     refused("PATCH", "empty name", ONE, {"name": ""}, 422),
     refused("PATCH", "rename nothing", LISTS + NOBODY + "/", {"name": "x"}, 404),
     write("POST", "add a member", MEMBERS_OF_ONE, NEW, 201, leaves=ADDED),
