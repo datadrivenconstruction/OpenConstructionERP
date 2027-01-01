@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 PIN, DOCUMENT = "oe_plan_pin", "oe_documents_document"
 TABLES = [PIN]
@@ -29,6 +29,8 @@ async def seed(world: World) -> None:
 PLACE = ROOT + "{document_id}/pages/{page}/pins"
 ONE = ROOT + "pins/{pin_id}"
 BASE = {"POST " + PLACE: f"{ROOT}{SHEET}/pages/2/pins", "DELETE " + ONE: f"{ROOT}pins/{MINE}"}
+# The sheet is in a project only ann may open. A viewer is refused before it is read.
+READERS = {"POST " + PLACE: Reader(("ann", "viewer"), refused=404, by="rust")}
 BODY = {"POST " + PLACE: {"page": 2, "x": 0.25, "y": 1}}
 
 
