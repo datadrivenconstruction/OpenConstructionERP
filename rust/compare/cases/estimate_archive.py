@@ -302,6 +302,6 @@ CASES += [
         leaves={},
     ),
     post("close an opening", CLOSE, {}),
-    post("close an opening twice", CLOSE, {}, 409),
+    post("close an opening twice", CLOSE, {}, again=409),
     post("close an opening, an outsider", CLOSE, {}, 404, who="stranger", leaves={}),
 ]
