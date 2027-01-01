@@ -143,10 +143,11 @@ async def seed(world: World) -> None:
 
     kept = {}
     building = await roadmap("shared", True)
+    filed = {}
     for attempt, status in enumerate(STEPS, 1):
-        await application("shared", building, attempt, status=status)
+        filed[f"{status}_shared"] = await application("shared", building, attempt, status=status)
     other = await requirement("shared")
-    await application(
+    filed["discharge"] = await application(
         "shared",
         other,
         1,
@@ -234,7 +235,7 @@ async def seed(world: World) -> None:
     for project in ("own", "company", "archived", "foreign"):
         needed = await roadmap(project, False)
         for attempt, status in enumerate(STEPS, 1):
-            await application(project, needed, attempt, status=status)
+            filed[f"{status}_{project}"] = await application(project, needed, attempt, status=status)
         kept[project] = await condition(project, await permit(project, needed), "1")
         await evidence(project, kept[project])
     needed = await roadmap("mine", False)
@@ -280,6 +281,7 @@ async def seed(world: World) -> None:
     world.objects["waits_id"] = await requirement("shared")
     edge = {"requirement_id": world.objects["waits_id"], "depends_on_id": world.objects["before_id"]}
     await add("oe_permits_requirement_dependency", "shared", **edge, dep_type="submitted")
+    world.objects |= {f"filed_{name}": row for name, row in filed.items()}
 
 
 DAY = "conditions?today=2026-06-01"
@@ -774,4 +776,272 @@ CASES += [
     drop("take out no requirement", f"requirements/{NOBODY}", 404, by="python"),
     drop("take out by no change request", FREE + "?change_request_id=x", 422, by="python"),
     drop("take out a requirement, no right", FREE, 403, who="viewer"),
+]
+
+
+# ── the life of an application ─────────────────────────────────────────
+
+ROUTE, CYCLE, PACKAGE, PAPER = (f"9e4a0000-0000-4000-8098-00000000000{number}" for number in range(1, 5))
+FILED = API + "{project_id}/applications/"
+RECORDS |= {
+    "PATCH " + FILED + "{application_id}": FILED + "{filed_preparing}",
+    "POST " + FILED + "{application_id}/transition": FILED + "{filed_preparing}/transition",
+}
+BODY |= {
+    "PATCH " + FILED + "{application_id}": {"authority_reference": "BA-7"},
+    "POST " + FILED + "{application_id}/transition": {"target": "withdrawn"},
+}
+STEPPED = {"UPDATE oe_permits_application": 1} | LOGGED
+
+
+async def arrive(world: World) -> None:
+    """What an application can name: a review cycle, a submission and a container, and the release route."""
+    shared = {"project_id": world.projects["shared"]}
+    await world.fill("oe_review_authority_cycle", id=CYCLE, **shared, status="approved")
+    profile = await world.fill("oe_authority_submission_profile", id=PACKAGE, **shared)
+    await world.fill("oe_authority_submission_submission", id=PACKAGE, **shared, profile_id=profile)
+    await world.fill("oe_cde_container", id=PAPER, **shared, container_code="PERMIT-FILE", cde_state="wip")
+    kind = {"target_kind": "permit_application", "is_active": True}
+    await world.fill("oe_approval_routes_route", id=ROUTE, **shared, name="Freigabe", **kind)
+    await world.fill("oe_approval_routes_step", route_id=ROUTE, ordinal=1, mode="all")
+
+
+async def leave(world: World) -> None:
+    for table, key in (
+        ("oe_approval_routes_route", ROUTE),
+        ("oe_cde_container", PAPER),
+        ("oe_authority_submission_submission", PACKAGE),
+        ("oe_authority_submission_profile", PACKAGE),
+        ("oe_review_authority_cycle", CYCLE),
+    ):
+        await world.db.execute(f"DELETE FROM {table} WHERE id = $1", key)
+
+
+def filed(status: str, **columns: Any) -> Any:
+    """The application of this status in the project "shared", with other values behind it."""
+
+    async def change(world: World) -> None:
+        sets = ", ".join(f"{name} = ${number}" for number, name in enumerate(columns, 2))
+        key = world.objects[f"filed_{status}"]
+        await world.db.execute(f"UPDATE oe_permits_application SET {sets} WHERE id = $1", key, *columns.values())
+
+    return change
+
+
+def patch(name: str, body: Any, expect: int = 200, which: str = "{filed_preparing_shared}", **more: Any) -> Case:
+    return write(name, "applications/" + which, body, expect, method="PATCH", **more)
+
+
+def go(name: str, which: str, target: str, expect: int = 200, where: str = SHARED, **more: Any) -> Case:
+    who = more.pop("who", "manager" if where == SHARED else "lead")
+    body = {"target": target} | more.pop("body", {})
+    path = where + "applications/" + which + "/transition"
+    return Case(name, path, who, method="POST", body=body, expect=expect, **more)
+
+
+async def routed(world: World) -> None:
+    project = world.projects["shared"]
+    await world.db.execute("UPDATE oe_permits_roadmap SET approval_route_id = $2 WHERE project_id = $1", project, ROUTE)
+
+
+def released(status: str) -> Any:
+    """An application under internal review, whose approval stands like this."""
+
+    async def change(world: World) -> None:
+        key = world.objects["filed_internal_review_shared"]
+        await world.db.execute("DELETE FROM oe_approval_routes_instance WHERE route_id = $1", ROUTE)
+        about = {"target_kind": "permit_application", "target_id": key, "started_by": world.people["ann"]}
+        run = await world.fill("oe_approval_routes_instance", route_id=ROUTE, **about, status=status)
+        await filed("internal_review_shared", approval_instance_id=run)(world)
+
+    return change
+
+
+def depends(on: str, status: str | None, outcome: str | None = None, permit: bool = False) -> Any:
+    """The requirement of the applications waits for another one, which has come this far."""
+
+    async def change(world: World) -> None:
+        project, other = world.projects["shared"], world.objects["before_id"]
+        edge = {"requirement_id": world.objects["busy_id"], "depends_on_id": other, "dep_type": on}
+        await world.fill("oe_permits_requirement_dependency", project_id=project, **edge)
+        if status is None:
+            return
+        lists = {"discharges_condition_ids": "[]", "review_cycle_ids": "[]"}
+        about = {"project_id": project, "requirement_id": other}
+        filing = await world.fill("oe_permits_application", **about, kind="new", attempt=1, status=status, **lists)
+        if outcome is not None:
+            granted = {"application_id": filing, "outcome": outcome, "revision": 1}
+            await world.fill("oe_permits_decision", project_id=project, **granted)
+        if permit:
+            await world.fill("oe_permits_permit", **about, application_id=filing, decision_id=CYCLE, status="in_force")
+
+    return change
+
+
+def speaks(status: str, conditions: str) -> Any:
+    """The discharge application names two conditions, which stand like this."""
+
+    async def change(world: World) -> None:
+        keys = [world.objects["condition_id_looked"], world.objects["condition_id_checked"]]
+        named = "[" + ", ".join(f'"{key}"' for key in keys) + "]"
+        await filed("discharge", status=status, discharges_condition_ids=named, approval_instance_id=None)(world)
+        await world.db.execute("UPDATE oe_permits_condition SET status = $2 WHERE id = ANY($1)", keys, conditions)
+
+    return change
+
+
+RELEASED = "{filed_internal_review_shared}"
+CASES += [
+    patch(
+        "a filing with all of it",
+        {
+            "authority_name": " Bauaufsicht „Süd“ ",
+            "authority_reference": "BA-7",
+            "submitted_at": "2026-02-01",
+            "received_at": "2026-02-02",
+            "validated_at": None,
+            "review_cycle_ids": [CYCLE],
+            "submission_id": PACKAGE,
+            "cde_container_id": PAPER,
+            "appeal_note": "",
+        },
+        check=lambda b: b["authority_name"] == "Bauaufsicht „Süd“" and b["review_cycle_ids"] == [CYCLE],
+        leaves=STEPPED,
+    ),
+    patch("a filing with nothing new", {}, leaves=LOGGED),
+    patch("a filing without its links", {"submission_id": None, "review_cycle_ids": []}, which="{filed_discharge}"),
+    patch("an appeal against a decision", {"appeal_note": "Widerspruch"}, which="{filed_decided_shared}"),
+    patch("a decided filing", {"authority_name": "x"}, 409, which="{filed_decided_shared}", by="python"),
+    patch("a filing received some day", {"received_at": "2099-01-01"}, 422, by="python"),
+    patch("a filing with a foreign cycle", {"review_cycle_ids": [NOBODY]}, 404, by="python"),
+    patch("a filing with no submission", {"submission_id": NOBODY}, 404, by="python"),
+    patch("a filing without a name", {"authority_name": None}, 422, by="python"),
+    patch("a filing with a field too many", {"status": "decided"}, 422, by="python"),
+    patch("a filing of another project", {}, 404, which="{filed_preparing_own}", by="python"),
+    patch("no filing", {}, 404, which=NOBODY, by="python"),
+    patch("a filing, no right", {"authority_name": "x"}, 403, who="viewer"),
+    go("prepare", "{filed_planned_shared}", "preparing", leaves=STEPPED),
+    go("prepare, an editor", "{filed_planned_shared}", "preparing", who="ann", body={"reason": " los "}),
+    go("ask for the release", "{filed_preparing_shared}", "internal_review", leaves=STEPPED),
+    go(
+        "ask for the release on a route",
+        "{filed_preparing_shared}",
+        "internal_review",
+        before=routed,
+        check=lambda b: b["state"] == "internal_review" and b["approval_instance_id"] is not None,
+    ),
+    go("release without a route", RELEASED, "submitted", check=lambda b: b["submitted_at"] == b["received_at"]),
+    go("release without a route, an editor", RELEASED, "submitted", 403, who="ann", by="python"),
+    go("release what is approved", RELEASED, "submitted", who="ann", before=released("approved")),
+    go("release what still runs", RELEASED, "submitted", 409, before=released("pending"), by="python"),
+    go("send back", RELEASED, "preparing", body={"reason": "Plan fehlt"}),
+    go("file past the release", "{filed_preparing_shared}", "submitted", 409, by="python"),
+    go(
+        "file on a day",
+        "{filed_preparing_own}",
+        "submitted",
+        where=API + "{own}/",
+        body={"on_date": "2026-03-02"},
+        check=lambda b: b["submitted_at"] == b["received_at"] == "2026-03-02",
+    ),
+    go("review without a release", "{filed_preparing_own}", "internal_review", 409, where=API + "{own}/", by="python"),
+    go("file before another", RELEASED, "submitted", 422, before=depends("submitted", "preparing"), by="python"),
+    go("file after another is filed", RELEASED, "submitted", before=depends("submitted", "validated")),
+    go("file before a grant", RELEASED, "submitted", 422, before=depends("granted", "validated"), by="python"),
+    go("file after a grant", RELEASED, "submitted", before=depends("granted", "decided", "granted", True)),
+    go(
+        "file after a grant without a permit",
+        RELEASED,
+        "submitted",
+        422,
+        before=depends("granted", "decided", "granted"),
+        by="python",
+    ),
+    go("complete", "{filed_submitted_shared}", "validated", body={"on_date": "2026-03-02"}, leaves=STEPPED),
+    go("review begins", "{filed_validated_shared}", "under_review"),
+    go("questions", "{filed_under_review_shared}", "info_requested"),
+    go("answers", "{filed_info_requested_shared}", "under_review"),
+    go("withdraw", "{filed_submitted_shared}", "withdrawn", body={"reason": "Neuplanung"}, again=409),
+    go("withdraw a decided one", "{filed_decided_shared}", "withdrawn", 409, by="python"),
+    go("withdraw four at once", "{filed_submitted_shared}", "withdrawn", together=4, statuses=(200, 409)),
+    go("ask for a discharge", "{filed_discharge}", "submitted", before=speaks("internal_review", "open")),
+    go(
+        "ask for a discharge with proof",
+        "{filed_discharge}",
+        "submitted",
+        before=speaks("internal_review", "evidence_submitted"),
+    ),
+    go(
+        "ask no longer for a discharge",
+        "{filed_discharge}",
+        "withdrawn",
+        before=speaks("submitted", "discharge_applied"),
+    ),
+    go("decide by hand", "{filed_submitted_shared}", "decided", 422, by="python"),
+    go("complete some day", "{filed_submitted_shared}", "validated", 422, body={"on_date": "2099-01-01"}, by="python"),
+    go("a step of no application", NOBODY, "withdrawn", 404, by="python"),
+    go("a step of another project", "{filed_submitted_own}", "withdrawn", 404, by="python"),
+    go("a step, no right", "{filed_submitted_shared}", "withdrawn", 403, who="viewer"),
+]
+
+
+def late(owner: str | None, hse: bool = False, paused: str | None = None) -> Any:
+    """The project "own" with one overdue condition, an area with this owner and a permit that ran out."""
+
+    async def change(world: World) -> None:
+        project, lead = world.projects["own"], world.people["lead"]
+        await world.db.execute("DELETE FROM oe_governance_area WHERE project_id = $1", project)
+        person = world.people[owner] if owner else None
+        await world.fill(
+            "oe_governance_area", project_id=project, code="cost" if hse else "scope", owner_user_id=person
+        )
+        code = "cost" if hse else ""
+        await world.db.execute(
+            "UPDATE oe_permits_roadmap SET conditions_area_code = $2 WHERE project_id = $1", project, code
+        )
+        await world.db.execute(
+            "UPDATE oe_permits_condition SET due_date = $2, owner_user_id = $3, topic = $4 WHERE id = $1",
+            world.objects["condition_id_own"],
+            date(2026, 2, 1),
+            lead,
+            "noise" if hse else "design",
+        )
+        await world.db.execute(
+            "UPDATE oe_permits_permit SET valid_until = $2, start_notified_at = $3, paused_since = $4 WHERE id = $1",
+            world.objects["permit_id_own"],
+            date(2026, 2, 1),
+            paused and date(2026, 1, 1),
+            paused and date.fromisoformat(paused),
+        )
+
+    return change
+
+
+def sweep(name: str, where: str = API + "{own}/", who: str = "lead", expect: int = 200, **more: Any) -> Case:
+    return Case(name, where + "conditions/escalate", who, method="POST", expect=expect, **more)
+
+
+def swept(**counts: int) -> Any:
+    found = {"notified": 0, "escalated": 0, "unescalated": 0, "lapsed": 0} | counts
+    return lambda body: {name: len(rows) for name, rows in body.items()} == found
+
+
+CASES += [
+    sweep(
+        "overdue, to the owner of the area",
+        before=late("manager"),
+        check=swept(notified=1, escalated=1, lapsed=1),
+        again=200,
+    ),
+    sweep("overdue, on noise", before=late("ann", hse=True), check=swept(notified=1, escalated=1, lapsed=1)),
+    sweep("overdue, an area without an owner", before=late(None), check=swept(notified=1, unescalated=1, lapsed=1)),
+    sweep(
+        "overdue, work that stopped",
+        before=late("manager", paused="2026-01-15"),
+        check=swept(notified=1, escalated=1, lapsed=1),
+    ),
+    sweep("nothing overdue", check=swept(), leaves={}),
+    sweep("overdue without stage gates", SHARED, "manager", check=swept(notified=5, unescalated=5)),
+    sweep("overdue, no right", SHARED, "ann", 403),
+    sweep("overdue, stranger", SHARED, "stranger", 404),
 ]

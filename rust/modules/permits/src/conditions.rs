@@ -142,12 +142,15 @@ async fn member(ctx: &Ctx, project: &str, person: &str) -> Result<(), Stop> {
 }
 
 /// The record a soft link names belongs to this project.
-async fn linked(db: &mut PgConnection, kind: &str, id: &str, project: &str) -> Result<(), Stop> {
+pub(crate) async fn linked(db: &mut PgConnection, kind: &str, id: &str, project: &str) -> Result<(), Stop> {
     let sql = match kind {
         "cde_revision" => {
             "SELECT c.project_id::text FROM oe_cde_revision r JOIN oe_cde_container c ON c.id = r.container_id \
               WHERE r.id = $1"
         }
+        "cde_container" => "SELECT project_id::text FROM oe_cde_container WHERE id = $1",
+        "review_cycle" => "SELECT project_id::text FROM oe_review_authority_cycle WHERE id = $1",
+        "submission" => "SELECT project_id::text FROM oe_authority_submission_submission WHERE id = $1",
         "inspection" => "SELECT project_id::text FROM oe_inspections_inspection WHERE id = $1",
         "safety_observation" => "SELECT project_id::text FROM oe_safety_observation WHERE id = $1",
         "commissioning_item" => {
@@ -161,17 +164,17 @@ async fn linked(db: &mut PgConnection, kind: &str, id: &str, project: &str) -> R
     if owner.as_deref() == Some(project) { Ok(()) } else { Err(REFUSED) }
 }
 
-fn event(name: &'static str, id: &str, data: Value) -> Event {
+pub(crate) fn event(name: &'static str, id: &str, data: Value) -> Event {
     Event { name, source_module: "permits", object: format!("condition:{id}"), data }
 }
 
-fn readiness(project: &str) -> Event {
+pub(crate) fn readiness(project: &str) -> Event {
     let object = format!("readiness:{project}");
     Event { name: "permits.readiness.changed", source_module: "permits", object, data: json!({"project_id": project}) }
 }
 
 /// The message to the owner. Python sends it in a savepoint: without the user nothing is written.
-async fn notify(
+pub(crate) async fn notify(
     db: &mut PgConnection,
     user: Option<&str>,
     kind: &str,
@@ -214,7 +217,7 @@ fn noted(id: &str, action: &'static str, metadata: Value) -> History {
 }
 
 /// The history row of `CONDITION_FSM.apply`.
-fn moved(project: &str, id: &str, from: &str, to: &str, description: &str, reason: &str) -> History {
+pub(crate) fn moved(project: &str, id: &str, from: &str, to: &str, description: &str, reason: &str) -> History {
     let mut metadata = Map::new();
     metadata.insert("transition_description".to_owned(), Value::from(description));
     metadata.insert("project_id".to_owned(), Value::from(project));
@@ -228,7 +231,7 @@ fn moved(project: &str, id: &str, from: &str, to: &str, description: &str, reaso
     History::Moved { row, from: from.to_owned(), to: to.to_owned() }.because(reason)
 }
 
-async fn set_status(db: &mut PgConnection, id: &str, status: &str) -> Result<(), Stop> {
+pub(crate) async fn set_status(db: &mut PgConnection, id: &str, status: &str) -> Result<(), Stop> {
     sqlx::query("UPDATE oe_permits_condition SET status = $1, updated_at = clock_timestamp() WHERE id = $2")
         .bind(status)
         .bind(id)
