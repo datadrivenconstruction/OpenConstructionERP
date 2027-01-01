@@ -21,6 +21,8 @@ ROOT = "/api/v1/photos/albums/"
 ID = "f0700000-0000-4000-8000-0000000000{:02}"
 MINE, THEIRS, FIRST, SECOND, UNKNOWN = (ID.format(i) for i in (1, 2, 10, 11, 99))
 PUNCH, PUNCH_TOO = ID.format(30), ID.format(31)
+#: The projects of the general cases beside the one of this file: each has two photos and a walk of its own.
+ELSEWHERE = ("own", "company", "foreign", "archived")
 
 
 async def seed(world: World) -> None:
@@ -78,7 +80,13 @@ CASES = [
     delete("a foreign album deleted", THEIRS, 404),
     delete("an unknown album", UNKNOWN, 404, by="python"),
     delete("deleted twice", again=404),
-    delete("deleted at once", expect=0, together=4, statuses=(204, 404)),
+    delete(
+        "deleted at once",
+        expect=0,
+        together=4,
+        statuses=(204, 404),
+        leaves={f"DELETE {ALBUM}": 1, f"DELETE {ITEM}": 2},
+    ),
     remove("the cover taken out", [FIRST], check=lambda body: body == {"removed": 1, "photo_count": 1}),
     remove("all taken out", [FIRST, SECOND, UNKNOWN], check=lambda body: body["photo_count"] == 0),
     remove("a photo that is not in it", [UNKNOWN], leaves={}),
@@ -121,6 +129,13 @@ async def arrive(world: World) -> None:
         world.objects["photo_id"],
         AT,
     )
+    for name in ("second", "third"):
+        world.objects[f"{name}_shared"] = world.objects[name]
+        for project in ELSEWHERE:
+            world.objects[f"{name}_{project}"] = await world.fill(
+                PHOTO, project_id=world.projects[project], filename=f"{name}.jpg", file_path=name, tags="[]",
+                metadata="{}", created_at=AT,
+            )  # fmt: skip
     for name, project in (("sheet", APART), ("far_sheet", world.projects["foreign"])):
         world.objects[name] = await world.fill(DOCUMENT, project_id=project, name=name, file_path=name)
     world.objects["album_id"] = await world.fill(
@@ -180,9 +195,11 @@ async def arrive(world: World) -> None:
 
 async def leave(world: World) -> None:
     photos = [world.objects[name] for name in ("photo_id", "second", "third", "far_photo")]
+    photos += [world.objects[f"{name}_{project}"] for name in ("second", "third") for project in ELSEWHERE]
     await world.db.execute(f"DELETE FROM {PIN} WHERE project_id = $1", APART)
     await world.db.execute(f"DELETE FROM {PHOTO} WHERE id = ANY($1)", photos)
     await world.db.execute(f"DELETE FROM {DOCUMENT} WHERE id = $1", world.objects["far_sheet"])
+    await world.db.execute(f"DELETE FROM {WALK} WHERE route_key = $1", ROUTE)
     await world.clear_apart(APART, ALBUM, DOCUMENT, "oe_punchlist_item", "oe_photos_site_walk")
 
 
@@ -232,13 +249,16 @@ ALBUMS = API + "/albums/?project_id=" + APART
 BY_TARGET = API + "/by-target/?project_id=" + APART + "&kind=punch_item&id=" + PUNCH
 COMPARES = API + "/compare/?project_id=" + APART
 ONE = API + "/{photo_id}/"
+LINKS = API + "/{photo_id}/links/"
 SUGGESTED = API + "/{photo_id}/ai/"
 PINNED = API + "/{photo_id}/pins/"
 ALBUM_ONE = API + "/albums/{album_id}/"
 UNLINK = API + "/{photo_id}/links/?target_kind=punch_item&target_id=" + PUNCH
 PAIR = {"project_id": APART, "before_photo_id": "{second}", "after_photo_id": "{third}", "title": " Alt «Ü» "}
 
-BODY |= {"PATCH " + ALBUM_ONE: {"name": "Neu"}, "POST " + API + "/compare/": PAIR}
+BASE |= {"GET " + ONE: ONE, "DELETE " + LINKS: UNLINK}
+QUERY = {"GET " + API + "/by-target/": "&kind=punch_item&id=" + PUNCH}
+BODY |= {"PATCH " + ALBUM_ONE: {"name": "Neu"}, "POST " + API + "/compare/": {**PAIR, "project_id": "{project_id}"}}
 CASES += [
     Case("albums", ALBUMS),
     Case("albums, one a page", ALBUMS + "&limit=1&offset=1"),
@@ -308,7 +328,6 @@ CASES += [
 ]
 
 ALBUMS_OF = API + "/{photo_id}/albums/"
-LINKS = API + "/{photo_id}/links/"
 EDITED = {
     "caption": "Riss «Ü»",
     "category": "defect",
@@ -320,6 +339,8 @@ EDITED = {
     "is_panorama": True,
 }
 SEEN = {f"UPDATE {PHOTO}": 1}
+#: One event, on its way to the webhook of the comparison.
+HEARD = {"INSERT oe_integrations_delivery": 1, "UPDATE oe_integrations_delivery": 1}
 
 BODY |= {
     "PATCH " + ONE: {"caption": "Neu"},
@@ -361,7 +382,7 @@ CASES += [
     put_albums("into no album", [UNKNOWN], 404, leaves={}, by="python"),
     put_albums("into two albums", ["{album_id}", "{filled}"], by="python"),
     post("a link that is there", LINKS, {"target_kind": "punch_item", "target_id": PUNCH}, 201, leaves={}),
-    post("a new link", LINKS, {"target_kind": "punch_item", "target_id": PUNCH_TOO}, 201, leaves={f"INSERT {LINK}": 1}),
+    post("a new link", LINKS, {"target_kind": "punch_item", "target_id": PUNCH_TOO}, 201, leaves={f"INSERT {LINK}": 1, **HEARD}),
     post("link to nothing", LINKS, {"target_kind": "punch_item", "target_id": "t9"}, 404, leaves={}, by="python"),
     post("link of an unknown kind", LINKS, {"target_kind": "x", "target_id": "t1"}, 422, leaves={}, by="python"),
 ]
@@ -376,8 +397,13 @@ POINTS = ONE_WALK + "points/"
 NEW_WALK = {"project_id": APART, "title": " Runde «Ü» ", "walk_date": "2026-03-09", "document_id": "{sheet}"}
 NEW_POINT = {"x": 0.5, "y": 0.25, "heading_deg": -90, "note": "Ecke"}
 
+#: The key of a route that is new, which each server draws for itself.
+DRAWN = r"\b[0-9a-f]{32}\b"
+
+BASE |= {"GET " + ONE_WALK: ONE_WALK}
 BODY |= {
-    "POST " + WALKS: NEW_WALK,
+    # A known route, so that the general cases draw no key of their own.
+    "POST " + WALKS: {"project_id": "{project_id}", "title": "Runde", "walk_date": "2026-03-09", "route_key": ROUTE},
     "PATCH " + ONE_WALK: {"title": "Neu"},
     "POST " + ONE_WALK + "repeat/": {"walk_date": "2026-04-01"},
     "POST " + POINTS: NEW_POINT,
@@ -404,6 +430,12 @@ async def walked(world: World) -> None:
             page=1,
             created_at=AT,
         )
+    for project in ELSEWHERE:
+        day = datetime(2026, 3, 2, tzinfo=UTC).date()
+        await world.fill(
+            WALK, project_id=world.projects[project], title="route", route_key=ROUTE, walk_date=day, status="planned",
+            page=1, created_at=AT,
+        )  # fmt: skip
     for id, seq, x, photo in ((FIRST_POINT, 1, 0.25, "photo_id"), (SECOND_POINT, 2, 0.75, None)):
         await world.fill(
             POINT,
@@ -435,7 +467,7 @@ CASES += [
     Case("a foreign walk", WALKS + "{far_walk}/", expect=404, who="stranger"),
     Case("no walk", f"{WALKS}{UNKNOWN}/", expect=404, by="python"),
     Case("a station over time", POINTS + FIRST_POINT + "/history/"),
-    walk("a new walk", WALKS, body=NEW_WALK, expect=201, leaves={f"INSERT {WALK}": 1}),
+    walk("a new walk", WALKS, body=NEW_WALK, expect=201, leaves={f"INSERT {WALK}": 1, **HEARD}, random=DRAWN),
     walk("a walk of a known route", WALKS, body={**NEW_WALK, "route_key": ROUTE}, expect=201),
     walk("a walk of no route", WALKS, body={**NEW_WALK, "route_key": "00000000"}, expect=404, by="python"),
     walk(
@@ -444,15 +476,16 @@ CASES += [
     walk("rename a walk", ONE_WALK, "PATCH", {"title": "Neu", "zone": "Nord"}, leaves={f"UPDATE {WALK}": 1}),
     walk("close a walk by change", ONE_WALK, "PATCH", {"status": "completed"}),
     walk("too long a title", ONE_WALK, "PATCH", {"title": "x" * 201}, 422, by="python"),
-    walk("close a walk", ONE_WALK + "complete/", leaves={f"UPDATE {WALK}": 1}),
+    walk("close a walk", ONE_WALK + "complete/", leaves={f"UPDATE {WALK}": 1, **HEARD}),
     walk(
         "repeat a walk",
         ONE_WALK + "repeat/",
         body={"walk_date": "2026-04-01"},
         expect=201,
-        leaves={f"INSERT {WALK}": 1, f"INSERT {POINT}": 2},
+        leaves={f"INSERT {WALK}": 1, f"INSERT {POINT}": 2, **HEARD},
     ),  # fmt: skip
-    walk("delete a walk", ONE_WALK, "DELETE", expect=204),
+    walk("delete a walk", ONE_WALK, "DELETE", expect=204, who="manager"),
+    walk("delete a walk, an editor", ONE_WALK, "DELETE", expect=403),
     walk("a new point", POINTS, body=NEW_POINT, expect=201, leaves={f"INSERT {POINT}": 1}),
     walk("a point with a capture", POINTS, body={**NEW_POINT, "station": "A-1", "photo_id": "{second}"}, expect=201),
     walk("a station that is taken", POINTS, body={**NEW_POINT, "station": "P1"}, expect=409, by="python"),
