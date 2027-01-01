@@ -98,6 +98,30 @@ async def seed(world: World) -> None:
     await request("foreign", world.projects["foreign"], "SO-001", 3)
     await request("elsewhere", mine, "SO-001", 1)
 
+    # A project that opens no drafts on its own, so that a failed stake is Rust's to record.
+    world.objects["stakeout_gauge"] = gauge = await add(
+        "oe_setting_out_request",
+        project_id=mine,
+        code="SO-002",
+        name="Messung",
+        item_type="column",
+        tol_h_mm=Decimal("10.0"),
+        tol_v_mm=Decimal("5.0"),
+        instrument="TS16",
+        control_ref="PP1",
+    )
+    for i, z in enumerate((Decimal("34.3"), None)):
+        world.objects[f"stake_gauge_{i}"] = await add(
+            "oe_setting_out_point",
+            project_id=mine,
+            request_id=gauge,
+            point_id=f"C-0{i + 3}",
+            design_e=Decimal(389060 + 20 * i),
+            design_n=Decimal("5819030"),
+            design_z=z,
+            sort_order=i,
+        )
+
 
 EMPTY = [
     Case("settings, none kept", SETTINGS),
@@ -303,4 +327,214 @@ CASES += [
         {"point_id": "A1", "e": 1, "n": 2},
         404,
     ),
+]
+
+# Alignments by intersection points, the stake list of a road, measurements and the demo.
+PREVIEW, ROAD_LIST = ROOT + "alignment/preview", ROOT + "road/stake-list"
+DEMO, DEMO_ROAD = ROOT + "projects/{project_id}/demo/riverside", ROOT + "projects/{project_id}/demo/riverside/road"
+ALIGN, MEASURED = ROOT + "requests/{request_id}/alignment", ROOT + "requests/{request_id}/measured"
+TAKEN = ROOT + "stakes/{stake_id}/records"
+GAUGE, GAUGED = ROOT + "requests/{stakeout_gauge}", ROOT + "stakes/{stake_gauge_0}/records"
+
+
+def ip(e: float, n: float, radius: float = 0, name: str = "") -> dict[str, object]:
+    return {"e": e, "n": n, "radius": radius, "name": name}
+
+
+ROAD = {
+    "name": " Zufahrt Ü ",
+    "ips": [
+        ip(388950, 5818950),
+        ip(389050, 5818950, 120, "IP eins"),
+        ip(389120, 5819010, 60),
+        ip(389120, 5819090, 45),
+        ip(389200.25, 5819120.5),
+    ],
+    "start_chainage": 12.5,
+    "design_speed_kmh": 50,
+}
+TIGHT = {"ips": [ip(0, 0), ip(100, 0, 90), ip(100, 60, 90), ip(200, 60)], "design_speed_kmh": 30}
+LANDXML = """<?xml version="1.0" encoding="UTF-8"?>
+<!-- a road -->
+<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.landxml.org/schema/LandXML-1.2 x.xsd" version="1.2">
+  <CgPoints><CgPoint name="A">1 2 3</CgPoint><CgPoint name="A">1 2</CgPoint><CgPoint>1 2</CgPoint></CgPoints>
+  <Alignments name="all">
+    <Alignment name="B &amp; C" length="1" staStart="100.0">
+      <CoordGeom>
+        <Line><Start>1000 2000</Start><End>1100 2000</End></Line>
+        <Curve rot="cw"><Start>1100 2000</Start><Center>1100 2050</Center><End>1150 2050</End></Curve>
+        <Spiral length="50" radiusStart="INF" radiusEnd="100" rot="cw" spiType="clothoid">
+          <Start>1150 2050</Start><PI>1150 2070</PI><End>1146 2099</End>
+        </Spiral>
+        <Spiral length="50" rot="cw"><Start>1150 2050</Start></Spiral>
+        <Chain>1 2</Chain>
+      </CoordGeom>
+      <Profile><ProfAlign name="P"><PVI>100 10</PVI><ParaCurve length="40">180 12.5</ParaCurve><PVI>250 11</PVI>
+      </ProfAlign></Profile>
+    </Alignment>
+    <Alignment name="bare"><CoordGeom><Line><Start>0 0</Start><End>0 50</End></Line></CoordGeom></Alignment>
+  </Alignments>
+</LandXML>
+"""
+LIST = {
+    "landxml": LANDXML,
+    "interval": 25,
+    "offsets": [0, -3.5, 3.5],
+    "crossfall_pct": 2.5,
+    "measured": [{"chainage": 125, "z": 10.75}, {"chainage": 150, "offset": 3.5, "z": 11}, {"chainage": 275, "z": 1}],
+}
+FILE = (
+    "point;e;n;z;instrument;control;by;note\n"
+    "C-03;389060,012;5819029,991;34,302;;;;\n"
+    'C-04;389080,004;5819029,997;;TS2;CP9;Öz;"a;b"\n'
+    "\n"
+    "C-99;1;2;;;;;\n"
+    "C-03;x;2;;;;;\n"
+)
+ON_SPOT = {"measured_e": 0.001, "measured_n": 7}
+
+BASE = {
+    f"PUT {ALIGN}": ROOT + "requests/{stakeout_full}/alignment",
+    f"POST {MEASURED}": ROOT + "requests/{stakeout_full}/measured",
+    f"POST {TAKEN}": STAKE_RECORDS,
+    f"PATCH {ROOT}requests/{{request_id}}": ONE,
+    f"POST {ROOT}requests/{{request_id}}/stakes": STAKES,
+}
+BODY = {
+    f"POST {PREVIEW}": ROAD,
+    f"POST {ROAD_LIST}": LIST,
+    f"PUT {ALIGN}": ROAD,
+    f"POST {MEASURED}": {"text": "P06,0.001,7\n"},
+    f"POST {TAKEN}": ON_SPOT,
+    f"PATCH {ROOT}requests/{{request_id}}": {"name": "z"},
+    f"POST {ROOT}requests/{{request_id}}/stakes": {"point_id": "A1", "e": 1, "n": 2},
+    f"POST {ROOT}projects/{{project_id}}/requests": {"name": "x"},
+    f"POST {ROOT}projects/{{project_id}}/profiles": NEW_PROFILE,
+    f"PUT {ROOT}projects/{{project_id}}/settings": {"auto_ncr": False},
+}
+#: Python saves the request first and its alignment and stakes after it.
+IN_STEPS = {f"POST {DEMO}", f"POST {DEMO_ROAD}"}
+
+
+def shown(name: str, body: object, **how) -> Case:
+    return sent("POST", name, PREVIEW, body, 200, **how)
+
+
+def listed(name: str, body: dict, **how) -> Case:
+    return sent("POST", name, ROAD_LIST, {"landxml": LANDXML} | body, 200, **how)
+
+
+def aligned(name: str, body: object, request: str = "{stakeout_gauge}", **how) -> Case:
+    how = {"leaves": logged_once(MADE, "UPDATE")} | how
+    return sent("PUT", name, ROOT + f"requests/{request}/alignment", body, 200, **how)
+
+
+def measured(name: str, body: object, **how) -> Case:
+    return sent("POST", name, GAUGED, body, 201, **({"leaves": logged_once(RECORD, "INSERT")} | how))
+
+
+def demo(name: str, path: str, project: str, expect: int = 200, **how) -> Case:
+    path = path.replace("{project_id}", project)
+    return Case(name, path, method="POST", expect=expect, **({"who": "ann", "leaves": None} | how))
+
+
+CASES += [
+    shown("design a road", ROAD, check=lambda b: b["fits"] and len(b["curves"]) == 3 and len(b["findings"]) == 1),
+    shown("design a road, no speed", {"ips": ROAD["ips"]}, check=lambda b: b["min_radius"] is None),
+    shown("design a road, other ticks", ROAD | {"tick_interval": 7.3, "label_interval": 36.5, "start_chainage": -50}),
+    shown("design a straight", {"ips": [ip(0, 0), ip(3, 4)]}, check=lambda b: b["length"] == 5),
+    shown("design a corner without a curve", {"ips": [ip(0, 0), ip(50, 0), ip(50, 50), ip(0, 90, 20), ip(0, 200)]}),
+    shown("curves that overlap", TIGHT, check=lambda b: not b["fits"] and b["alignment"] is None),
+    shown("curves that overlap, faster", TIGHT | {"design_speed_kmh": 400}, check=lambda b: len(b["findings"]) == 3),
+    Case("design a road, German", PREVIEW + "?locale=de", method="POST", body=ROAD, who="ann", leaves={}),
+    left("POST", "design a road, unknown language", PREVIEW + "?locale=xx", ROAD, 200),
+    left("POST", "design from one point", PREVIEW, {"ips": [ip(0, 0)]}, 422),
+    left("POST", "design from one place", PREVIEW, {"ips": [ip(1, 1), ip(1, 1)]}, 422),
+    left("POST", "design that doubles back", PREVIEW, {"ips": [ip(0, 0), ip(9, 0, 1), ip(0, 0)]}, 422),
+    left("POST", "design with a negative radius", PREVIEW, {"ips": [ip(0, 0), ip(9, 0, -1), ip(9, 9)]}, 422),
+    listed("stake list", LIST, check=lambda b: len(b["rows"]) > 20 and len(b["findings"]) == 2 and b["has_profile"]),
+    listed("stake list, as built", LIST | {"mode": "as_built"}, check=lambda b: any(r["cut_fill"] for r in b["rows"])),
+    listed("stake list, a part", {"interval": 7.5, "start": 110, "end": 171.3}),
+    listed("stake list, beyond the ends", {"start": 0, "end": 500, "interval": 50}),
+    listed("stake list, by name", {"alignment_name": "bare"}, check=lambda b: not b["has_profile"] and b["problems"]),
+    left("POST", "stake list, no such name", ROAD_LIST, LIST | {"alignment_name": "none"}, 422),
+    left("POST", "stake list, end before start", ROAD_LIST, LIST | {"start": 150, "end": 110}, 422),
+    left("POST", "stake list, no XML", ROAD_LIST, {"landxml": "a road"}, 422),
+    left("POST", "stake list, other XML", ROAD_LIST, {"landxml": "<Road/>"}, 422),
+    left("POST", "stake list, no interval", ROAD_LIST, LIST | {"interval": 0}, 422),
+    aligned("store an alignment", ROAD, check=lambda b: b["saved"]),
+    aligned("replace an alignment", ROAD, "{stakeout_full}"),
+    aligned("store an alignment twice", ROAD, again=200, leaves=logged_once("", "", 2) | {f"UPDATE {MADE}": 1}),
+    left("PUT", "store curves that overlap", GAUGE + "/alignment", TIGHT, 422),
+    left("PUT", "store an alignment as viewer", ONE + "/alignment", ROAD, 403, who="viewer"),
+    left("PUT", "store a foreign alignment", ROOT + "requests/{stakeout_foreign}/alignment", ROAD, 404),
+    left("PUT", "store an alignment nowhere", ROOT + "requests/{none}/alignment", ROAD, 404),
+    measured(
+        "a stake within its tolerance",
+        {"measured_e": 389060.004, "measured_n": 5819029.997, "measured_z": 34.298, "note": " ok "},
+        check=lambda b: b["verdict"] == "pass" and b["d_mm"] == 5 and b["dz_mm"] == -2 and b["instrument"] == "TS16",
+    ),
+    measured(
+        "a stake off its place",
+        {"measured_e": 389060.012, "measured_n": 5819029.991, "instrument": "", "control_ref": "CP7"},
+        check=lambda b: b["verdict"] == "fail" and b["d_mm"] == 15 and b["instrument"] == "",
+    ),
+    measured(
+        "a stake off its height",
+        {"measured_e": 389060, "measured_n": 5819030, "measured_z": 34.31},
+        check=lambda b: b["verdict"] == "fail",
+    ),
+    measured("a stake measured twice", ON_SPOT, again=201, leaves=logged_once(RECORD, "INSERT", 2)),
+    sent(
+        "POST",
+        "a stake without a tolerance",
+        ROOT + "stakes/{stake_elsewhere_bare}/records",
+        ON_SPOT,
+        201,
+        leaves=logged_once(RECORD, "INSERT"),
+        check=lambda b: b["verdict"] == "no_tolerance",
+    ),
+    left(
+        "POST",
+        "a failed stake with a draft of its own",
+        STAKE_RECORDS,
+        {"measured_e": 1, "measured_n": 7},
+        201,
+        leaves=None,
+    ),
+    left("POST", "a measurement without a north", GAUGED, {"measured_e": 1}, 422),
+    left("POST", "a measurement as viewer", STAKE_RECORDS, ON_SPOT, 403, who="viewer"),
+    left("POST", "a measurement of a foreign stake", ROOT + "stakes/{stake_foreign_bare}/records", ON_SPOT, 404),
+    left("POST", "a measurement of no stake", ROOT + "stakes/{none}/records", ON_SPOT, 404),
+    sent(
+        "POST",
+        "measurements from a file",
+        GAUGE + "/measured",
+        {"text": FILE, "filename": "m.csv"},
+        200,
+        leaves=logged_once(RECORD, "INSERT", 2),
+        check=lambda b: (b["recorded"], b["passed"], b["failed"], len(b["problems"])) == (2, 1, 1, 2),
+    ),
+    sent(
+        "POST",
+        "measurements without headings",
+        GAUGE + "/measured",
+        {"text": "C-04,389080.004,5819029.997\r\nC-04,389080,5819030,1.5"},
+        200,
+        leaves=logged_once(RECORD, "INSERT", 2),
+    ),
+    sent("POST", "a file of unknown stakes", GAUGE + "/measured", {"text": "a\tb\tc\nq\t1\t2"}, 200),
+    sent("POST", "a file of blanks", GAUGE + "/measured", {"text": " \n,\n"}, 200, check=lambda b: b["recorded"] == 0),
+    left("POST", "a file of nothing", GAUGE + "/measured", {"text": ""}, 422),
+    left("POST", "a file as viewer", ONE + "/measured", {"text": "a"}, 403, who="viewer"),
+    left("POST", "a file for a foreign request", ROOT + "requests/{stakeout_foreign}/measured", {"text": "a"}, 404),
+    demo("load the demo", DEMO, "{mine}", check=lambda b: b["point_count"] == 2 and b["stakes"][0]["chainage"] == 60),
+    demo("load the demo twice", DEMO, "{mine}", again=200),
+    demo("load the demo as viewer", DEMO, "{shared}", 403, who="viewer", by="python", leaves={}),
+    demo("load the demo elsewhere", DEMO, "{foreign}", 404, leaves={}),
+    demo("load the road", DEMO_ROAD, "{mine}", check=lambda b: b["saved"] and len(b["findings"]) == 1),
+    demo("load the road twice", DEMO_ROAD, "{mine}", again=200),
+    demo("load the road as viewer", DEMO_ROAD, "{shared}", 403, who="viewer", by="python", leaves={}),
+    demo("load the road elsewhere", DEMO_ROAD, "{foreign}", 404, leaves={}),
 ]

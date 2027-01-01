@@ -130,12 +130,16 @@ class CurvesFitRule(_RoadRule):
         return out or [self.ok()]
 
 
+#: In the order they are registered.
+ROAD_RULES = (ProfileCoversRule, SpiralReadRule, MinRadiusRule, CurvesFitRule)
+
+
 def register_road_validation_rules() -> None:
-    for rule_class in (ProfileCoversRule, SpiralReadRule, MinRadiusRule, CurvesFitRule):
+    for rule_class in ROAD_RULES:
         rule_registry.register(rule_class(), [ROAD_RULE_SET])
 
 
-__all__ = ["ROAD_RULE_SET", "register_road_validation_rules"]
+__all__ = ["ROAD_RULES", "ROAD_RULE_SET", "register_road_validation_rules"]
 
 
 register_road_validation_rules()

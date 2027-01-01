@@ -1,17 +1,23 @@
 //! Setting out: the settings of a project, its requests with their stakes, what was measured on a
-//! stake and the counts of the project.
+//! stake, alignments of roads and the counts of the project.
 
+mod csv;
+mod design;
+mod geometry;
+mod landxml;
+mod measure;
+mod road;
 mod write;
+mod write_more;
+mod xml;
 
 use http::Method;
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, projects,
     stored::{Fraction, Id, Record, Stored, failed},
 };
 use serde::Serialize;
-use sqlx::FromRow;
-
-mod write_more;
+use sqlx::{FromRow, PgConnection};
 
 #[must_use]
 pub fn module() -> Module {
@@ -20,7 +26,7 @@ pub fn module() -> Module {
     let writing = Access::Project { permission: Some("survey.write"), rule: Rule::Shared };
     let by_record =
         Access::NoProject { permission: Some("survey.write"), reason: "the handler checks the project of the request" };
-    write_more::routes(Module::new("setting_out"))
+    measure::routes(write_more::routes(Module::new("setting_out")))
         .write_body(
             "create_profile",
             Method::POST,
@@ -214,15 +220,16 @@ macro_rules! records {
             "t.measured_z::float8 AS measured_z, t.de_mm::float8 AS de_mm, t.dn_mm::float8 AS dn_mm, ",
             "t.d_mm::float8 AS d_mm, t.dz_mm::float8 AS dz_mm, t.tol_h_mm::float8 AS tol_h_mm, ",
             "t.tol_v_mm::float8 AS tol_v_mm, t.verdict, t.instrument, t.control_ref, t.measured_by, ",
-            moment!("t.measured_at"),
+            oe_core::moment!("t.measured_at"),
             " AS measured_at, t.note, t.ncr_id, ",
-            moment!("t.deviation_accepted_at"),
+            oe_core::moment!("t.deviation_accepted_at"),
             " AS deviation_accepted_at, t.deviation_accepted_by, t.deviation_note ",
             "FROM oe_setting_out_record t ",
             $rest
         )
     };
 }
+pub(crate) use records;
 
 #[derive(Serialize, FromRow)]
 struct Stake {
@@ -259,21 +266,27 @@ async fn owned(ctx: &Ctx, user: &Principal, sql: &'static str, id: &str) -> Resu
 async fn get_request(ctx: Ctx, user: Principal) -> Outcome {
     let id = ctx.id("request_id")?;
     owned(&ctx, &user, "SELECT t.project_id FROM oe_setting_out_request t WHERE t.id = $1", id).await?;
+    let mut db = ctx.pool.acquire().await?;
+    Reply::json(&detail(&mut db, id).await?)
+}
+
+/// A request with its stakes, each with its latest record.
+async fn detail(db: &mut PgConnection, id: &str) -> Result<Detail, Stop> {
     let request: Request =
-        sqlx::query_as(requests!("WHERE t.id = $1")).bind(id).fetch_one(&ctx.pool).await.map_err(failed)?;
+        sqlx::query_as(requests!("WHERE t.id = $1")).bind(id).fetch_one(&mut *db).await.map_err(failed)?;
     let mut stakes: Vec<Stake> = sqlx::query_as(
         "SELECT t.id, t.point_id, t.design_e::float8 AS design_e, t.design_n::float8 AS design_n, \
          t.design_z::float8 AS design_z, t.chainage::float8 AS chainage, t.offset_m::float8 AS offset_m, t.code \
          FROM oe_setting_out_point t WHERE t.request_id = $1 ORDER BY t.sort_order, t.point_id",
     )
     .bind(id)
-    .fetch_all(&ctx.pool)
+    .fetch_all(&mut *db)
     .await
     .map_err(failed)?;
     let records: Vec<Measured> =
         sqlx::query_as(records!("WHERE t.request_id = $1 ORDER BY t.measured_at, t.created_at, t.id"))
             .bind(id)
-            .fetch_all(&ctx.pool)
+            .fetch_all(&mut *db)
             .await
             .map_err(failed)?;
     let mut latest = std::collections::HashMap::new();
@@ -288,7 +301,7 @@ async fn get_request(ctx: Ctx, user: Principal) -> Outcome {
         stake.latest = last;
         stake.record_count = count;
     }
-    Reply::json(&Detail { request, stakes })
+    Ok(Detail { request, stakes })
 }
 
 async fn history(ctx: Ctx, user: Principal) -> Outcome {
