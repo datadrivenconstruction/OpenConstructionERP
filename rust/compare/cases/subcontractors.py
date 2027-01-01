@@ -2326,8 +2326,6 @@ PACKAGE = {
     "status": "in_progress",
 }
 CHANGED = one("UPDATE", "change")
-BODY |= {"POST " + SUBMITTED % "reject": {"note": "zu teuer"}}
-BASE |= {"POST " + SUBMITTED % "reject": SUBMITTED % "reject"}
 
 CASES += [
     post("submit a change of somebody else", FOREIGN_STEP, None, 404, leaves={}),
@@ -2439,7 +2437,6 @@ BODY |= {
     "POST " + PAYMENTS: CLAIMED,
     "PATCH " + MEASURED: {"certified_qty": "8"},
     "PATCH " + SENT: {"gross_amount": "150"},
-    "POST " + FINANCE: {},
     "POST " + RATINGS: {"data": RATING},
 }
 BASE |= {"POST " + REJECT: REJECT + "?reason=late", "POST " + COMPUTE: COMPUTE + "?period=2026-01"}
