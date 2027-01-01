@@ -732,7 +732,7 @@ async fn transition_customs(ctx: Ctx, user: Principal, to: Target, mut change: C
     let Target(target) = to;
     let next = CUSTOMS.iter().find(|(from, _)| *from == row.state).map_or(&[][..], |(_, to)| *to);
     if !next.contains(&target.as_str()) {
-        return Err(planned(StatusCode::CONFLICT, "invalid_transition", ctx.language));
+        return Err(crate::unreachable_state(&row.state, &target, ctx.language));
     }
     let checklist = paper(change.db(), &row.id.0).await?;
     if matches!(target.as_str(), "documents_complete" | "declared") {

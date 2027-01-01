@@ -499,7 +499,7 @@ async fn transition_permit(ctx: Ctx, _: Principal, to: Target, mut change: Chang
     let Target(target) = to;
     let next = PERMIT.iter().find(|(from, _)| *from == row.state).map_or(&[][..], |(_, to)| *to);
     if !next.contains(&target.as_str()) {
-        return Err(planned(StatusCode::CONFLICT, "invalid_transition", ctx.language));
+        return Err(crate::unreachable_state(&row.state, &target, ctx.language));
     }
     if target == "granted" && (row.valid_from.is_none() || row.valid_to.is_none()) {
         return Err(planned(StatusCode::UNPROCESSABLE_ENTITY, "validity_required", ctx.language));

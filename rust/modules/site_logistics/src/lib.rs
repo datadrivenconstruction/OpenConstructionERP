@@ -235,16 +235,28 @@ fn not_found(code: &str, language: &str) -> Stop {
 
 /// The refusal of the planning service, its text in the language of the reader.
 fn planned(status: StatusCode, code: &str, language: &str) -> Stop {
+    explained(status, code, language, None)
+}
+
+/// A move the states do not allow, which Python answers with both of them.
+fn unreachable_state(from: &str, to: &str, language: &str) -> Stop {
+    explained(StatusCode::CONFLICT, "invalid_transition", language, Some(format!("{from}->{to}")))
+}
+
+fn explained(status: StatusCode, code: &str, language: &str, info: Option<String>) -> Stop {
     let text = |language: &str| ERRORS.get(language)?.get(code)?.as_str();
     let base = language.split('-').next().unwrap_or(language);
     let Some(message) = text(language).or_else(|| text(base)).or_else(|| text("en")) else {
         return Stop::Forward("an error without a text");
     };
-    let detail = json!({
+    let mut detail = json!({
         "code": code,
         "message_key": format!("site_logistics.errors.{code}"),
         "message": message,
     });
+    if let Some(info) = info {
+        detail["info"] = json!(info);
+    }
     Refusal::new(status, detail).into()
 }
 

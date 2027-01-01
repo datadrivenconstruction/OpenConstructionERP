@@ -478,6 +478,6 @@ pub async fn delete_delivery(ctx: Ctx, user: Principal, mut change: Change) -> R
         .execute(change.db())
         .await?;
     sqlx::query("DELETE FROM oe_site_logistics_delivery WHERE id = $1").bind(id).execute(change.db()).await?;
-    let reply = Reply::empty();
+    let reply = Reply::nothing();
     Ok(done(change, reply))
 }

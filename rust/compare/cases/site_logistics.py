@@ -232,10 +232,10 @@ async def bill(world: World) -> None:
 async def records(world: World) -> None:
     """One record of each kind to delete, and those whose state keeps them."""
     project = world.projects["shared"]
-    stage = await world.fill("oe_site_logistics_stage", project_id=project, code="S9", state="planned")
+    stage = await world.fill("oe_site_logistics_stage", project_id=project, code="s9", state="planned")
     world.objects["stage"] = stage
     world.objects["stage_active"] = await world.fill(
-        "oe_site_logistics_stage", project_id=project, code="S10", state="active"
+        "oe_site_logistics_stage", project_id=project, code="s10", state="active"
     )
     media = await world.fill("oe_site_logistics_media", project_id=project, media_kind="gas", state="offered")
     for key, of in (("demand", media), ("demand_loose", None)):
@@ -349,6 +349,7 @@ async def plan_writes(world: World) -> None:
             overdue_notified_on=date(2026, 2, 5),
             state=state,
         )
+    world.objects["issue_id_shared"] = world.objects["issue_new"]
     project = world.projects["mine"]
     schedule = await world.fill("oe_schedule_schedule", project_id=project)
     master = await world.fill("oe_schedule_advanced_master_schedule", project_id=project)
@@ -389,10 +390,11 @@ async def record_of_each(world: World) -> None:
                 "oe_site_logistics_gate", name="Tor", open_time="07:00", close_time="18:00", **of
             )
         stage = await world.fill("oe_site_logistics_stage", code="S9", state="planned", **of)
+        media = await world.fill("oe_site_logistics_media", media_kind="gas", state="offered", **of)
         booked = await world.fill("oe_site_logistics_transport", transport_kind="truck", state="planned", **of)
         for param, table, values in (
             ("stage", "stage", {"code": "S8", "state": "planned"}),
-            ("demand", "media_demand", {"stage_id": stage, "media_kind": "gas"}),
+            ("demand", "media_demand", {"stage_id": stage, "media_connection_id": media, "media_kind": "gas"}),
             ("transport", "transport", {"transport_kind": "truck", "state": "planned"}),
             ("permit", "transport_permit", {"transport_id": booked, "permit_kind": "oversize_permit", "state": "draft"}),
             ("case", "customs_case", {"incoterm": "DAP", "state": "open", **CHECKLIST}),
@@ -487,6 +489,8 @@ RECORDS = {
     "PATCH " + ZONE: True,
     **{f"DELETE {PLAN_PATH}{tail}": True for tail in PLAN_DELETES},
     **{f"{method} {PLAN_PATH}{tail}": True for method, tail, key, _ in PLAN_EDITS if key},
+    # The other area of the shared project has a polygon, which Python measures.
+    f"PATCH {PLAN_PATH}areas/{{area_id}}": f"{PLAN_PATH}areas/{{area_bare}}",
 }
 BASE = {
     "PATCH " + GATE: GATES + "{gate_shared}",
@@ -856,6 +860,14 @@ CASES += [
 CASES += [
     as_sent(CASES, "zone: every field", "metadata"),
 ]
+
+
+async def only_stage(world: World) -> None:
+    world.objects["stage_only"] = await world.fill(
+        "oe_site_logistics_stage", project_id=world.projects["mine"], code="s1", state="planned"
+    )
+
+
 STAGE_GONE = {
     "DELETE oe_site_logistics_stage": 1,
     "DELETE oe_site_logistics_media_demand": 2,
@@ -866,7 +878,7 @@ CASES += [
     drop("stages", "{stage}", leaves=STAGE_GONE, name="twice", again=404),
     drop("stages", "{stage_active}", 409),
     drop("stages", "{stage_active}", 409, name="in force, German", headers=GERMAN),
-    drop("stages", "{stage_own}", 409, name="the last one", project="{own}", who="lead"),
+    drop("stages", "{stage_only}", 409, name="the last one", project="{mine}", who="admin", before=only_stage),
     drop("stages", "{nowhere}", 404),
     drop("stages", "{stage}", 404, name="through another project", project="{own}", who="lead"),
     drop("stages", "{stage}", 403, name="by a viewer", who="viewer"),
@@ -904,6 +916,11 @@ async def started(world: World) -> None:
         strategy="[]",
         rules_text="",
     )
+
+
+async def unstarted(world: World) -> None:
+    """Nothing has been written to the shared plan."""
+    await world.db.execute(f"DELETE FROM {CONCEPT} WHERE project_id = $1", world.projects["shared"])
 
 
 def log(name: str, body: Any, expect: int = 201, path: str = ENTRIES, **how: Any) -> Case:
@@ -961,7 +978,7 @@ CASES += [
     log(
         "the first write of a plan",
         {"body": "police"},
-        before=None,
+        before=unstarted,
         leaves={**LOGGED, "INSERT oe_site_logistics_concept": 1},
     ),
     log("by a viewer", ENTRY, 403, who="viewer"),
@@ -1075,16 +1092,16 @@ PAPER = "customs-documents/{document_id_shared}"
 
 CASES += [
     plan("stage, every field", "POST", STAGES, STAGE_BODY, 201),
-    plan("stage, the code alone, first write", "POST", STAGES, {"code": "z3"}, 201, before=None),
-    plan("stage, a code in use", "POST", STAGES, {"code": "S1"}, 409),
-    plan("stage, a code in use, German", "POST", STAGES, {"code": "S1"}, 409, headers=GERMAN),
+    plan("stage, the code alone, first write", "POST", STAGES, {"code": "z3"}, 201, before=unstarted),
+    plan("stage, a code in use", "POST", STAGES, {"code": "s10"}, 409),
+    plan("stage, a code in use, German", "POST", STAGES, {"code": "s10"}, 409, headers=GERMAN),
     refused("stage, no code", "POST", STAGES, {"title": "x"}, 422),
     plan("stage, an unknown activity", "POST", STAGES, {"code": "z4", "from_activity_id": "{nowhere}"}, 404),
     plan("stage, a scale without a drawing", "POST", STAGES, {"code": "z5", "plan_metres_per_pixel": "0.5"}, 422),
     plan("stage edit, every field", "PATCH", ONE_STAGE, {**STAGE_BODY, "plan_origin_px": None}, by="python"),
     plan("stage edit, fields", "PATCH", ONE_STAGE, STAGE_BODY),
-    plan("stage edit, the same", "PATCH", ONE_STAGE, {"code": "S9"}),
-    plan("stage edit, a code in use", "PATCH", ONE_STAGE, {"code": "S1"}, 409),
+    plan("stage edit, the same", "PATCH", ONE_STAGE, {"code": "s9"}),
+    plan("stage edit, a code in use", "PATCH", ONE_STAGE, {"code": "s10"}, 409),
     plan("stage edit, unknown", "PATCH", "stages/{nowhere}", {"title": "x"}, 404),
     plan("stage, active", "POST", ONE_STAGE + "/transition", {"target": "active"}),
     plan("stage, closed", "POST", "stages/{stage_active}/transition", {"target": "closed"}),
@@ -1183,9 +1200,10 @@ CASES += [
     plan("permit applied for", "POST", ONE_PERMIT + "/transition", {"target": "applied"}),
     plan("permit, a step that is none", "POST", ONE_PERMIT + "/transition", {"target": "granted"}, 409),
     plan("case, every field", "POST", "customs", CASE_BODY, 201),
-    plan("case, the incoterm alone, first write", "POST", "customs", {"incoterm": "DDP"}, 201, before=None),
+    plan("case, the incoterm alone, first write", "POST", "customs", {"incoterm": "DDP"}, 201, before=unstarted),
     plan("case, no incoterm", "POST", "customs", {"title": "x"}, 422),
-    plan("case, a value without currency", "POST", "customs", {"incoterm": "DAP", "customs_value": "1"}, 422),
+    plan("case, a value without currency", "POST", "customs", {"incoterm": "DAP", "customs_value": "1"}, 422,
+         who="admin"),
     plan("case, unknown order", "POST", "customs", {"incoterm": "DAP", "po_id": "{nowhere}"}, 404),
     refused("case, too many decimals", "POST", "customs",
             {"incoterm": "DAP", "customs_value": "1.005", "currency": "EUR"}, 422),
