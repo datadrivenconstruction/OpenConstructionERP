@@ -119,6 +119,24 @@ class World:
         }
         return await self.add(table, **needed | values)
 
+    async def spread(self, table: str, name: str, source: str, **parents: str) -> None:
+        """Copy the row `source` into every other project, under the name the project cases use: "{name}_own".
+
+        `parents` gives a column that names a record of the same project and the name of that record,
+        such as run_id="run_id". A project that already has a record of the name keeps it.
+        """
+        row = dict(await self.db.fetchrow(f"SELECT * FROM {table} WHERE id = $1", source) or {})
+        if not row:
+            raise LookupError(f"{table} has no row {source}")
+        self.objects.setdefault(f"{name}_shared", source)
+        for project in ("own", "company", "foreign", "archived"):
+            if f"{name}_{project}" in self.objects:
+                continue
+            place = {column: self.objects[f"{parent}_{project}"] for column, parent in parents.items()}
+            if "project_id" in row:
+                place["project_id"] = self.projects[project]
+            self.objects[f"{name}_{project}"] = await self.add(table, **row | place | {"id": str(uuid.uuid4())})
+
     async def project_apart(self, project: str) -> None:
         """A copy of the shared project under this id, which "{shared}" in a path means from now on.
 

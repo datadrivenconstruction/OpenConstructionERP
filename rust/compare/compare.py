@@ -66,7 +66,7 @@ from kit import (  # noqa: E402
     write_cases,
 )
 from shared import Shared  # noqa: E402
-from writes import QUIET, SOON, TOOLS, Watch, left, not_delivered  # noqa: E402
+from writes import QUIET, SOON, TOOLS, WEBHOOK, Watch, left, not_delivered  # noqa: E402
 
 from app.core.jwt_keys import key_id_for_secret  # noqa: E402
 from app.core.permission_export import export_path  # noqa: E402
@@ -74,6 +74,7 @@ from app.core.registry_export import write as write_registries  # noqa: E402
 
 MARK = "x-oe-served-by"
 REASON = "x-oe-forwarded-because"
+NOT_KNOWN = "Python is not known to serve this route"
 #: Headers with a new value in every answer: compared by shape, not by value.
 SHAPES = {
     "date": re.compile(r"[A-Z][a-z]{2}, \d\d [A-Z][a-z]{2} \d{4} \d\d:\d\d:\d\d GMT"),
@@ -250,11 +251,11 @@ def differences(
 
 
 def as_sets(body: bytes) -> bytes:
-    """The body with every list in one order."""
+    """The body with every list in one order, and with it the counts Python gathers from the rows by name."""
 
     def ordered(value: object) -> object:
         if isinstance(value, dict):
-            return {key: ordered(item) for key, item in value.items()}
+            return {key: ordered(item) for key, item in sorted(value.items())}
         if isinstance(value, list):
             return sorted((ordered(item) for item in value), key=lambda item: json.dumps(item, sort_keys=True))
         return value
@@ -328,6 +329,7 @@ class Run:
         if before and (leave := getattr(self.files[before], "leave", None)):
             await leave(self.world)
         await put_back(self.world, self.projects[name])
+        await self.watch.only_ours(WEBHOOK not in self.files[name].TABLES)
         self.world.objects |= self.objects[name]
         self.inside = name
         if arrive := getattr(self.files[name], "arrive", None):
@@ -362,10 +364,23 @@ class Run:
         self.seen.setdefault(key, case.name)
         print(f"DIFFERENT{', route is off' if off else ''}  {text}", flush=True)
 
-    async def compare(self, group: str, case: Case) -> None:
+    async def opened(self, case: Case, answer: httpx.Response) -> bool:
+        """Whether a route Rust had left to a busy Python is its own again, so that the case can be asked anew."""
+        if case.by != "rust" or case.alone or answer.headers.get(REASON) != NOT_KNOWN:
+            return False
+        print(f"again, Python was late: {case.method} {case.path}  [{case.name}]", flush=True)
+        path = self.world.path(case.path, case.who)
+        for _ in range(60):
+            await asyncio.sleep(1)
+            # Nobody is signed in, so even a write changes nothing.
+            if (await self.rust.request(case.method, path, headers=DEFAULT_HEADERS)).headers.get(REASON) != NOT_KNOWN:
+                return True
+        return False
+
+    async def compare(self, group: str, case: Case, again: bool = False) -> None:
         if case.intended and not case.check:
             raise Setup(f"{group} / {case.name}: an intended difference needs a check of the answer")
-        if case.before:
+        if case.before and not again:
             await case.before(self.world)
         headers = request_headers(case, self.world)
         path = self.world.path(case.path, case.who)
@@ -374,6 +389,9 @@ class Run:
             return
         if writes(case):
             python, rust, changed, wrong = await self.write(case, path, headers)
+            if not again and await self.opened(case, rust):
+                await self.compare(group, case, again=True)
+                return
             if rust.headers.get(MARK) == "rust" and rust.is_success and python.is_success:
                 sides = self.took.setdefault((case.method, case.path.split("?")[0]), ([], []))
                 for side, answer in zip(sides, (python, rust), strict=True):
@@ -381,6 +399,9 @@ class Run:
         else:
             python = await self.python.request(case.method, path, headers=headers)
             rust = await self.rust.request(case.method, path, headers=headers)
+            if not again and await self.opened(case, rust):
+                await self.compare(group, case, again=True)
+                return
             changed, wrong = [], []
         if MARK in python.headers:
             raise Setup("--python is the address of an oe-server, not of Python")
@@ -420,6 +441,9 @@ class Run:
         rows = [self.watch.row(change) for change in changes]
         for body, answer in zip(sent, answers, strict=True):
             if answer.is_success:
+                if isinstance(body, list):
+                    # New rows and no version: what is left behind tells.
+                    continue
                 accepted = body | {"version": answer.json()["version"]}
                 held = [{name: row.get(name) for name in accepted} for row in rows]
                 if held != [{name: str(value) for name, value in accepted.items()}]:
@@ -739,7 +763,13 @@ async def put_back(world: World, rows: list[asyncpg.Record]) -> None:
         await world.db.execute(f"UPDATE oe_projects_project SET {columns} WHERE id = ${len(row) + 1}", *row, row["id"])
 
 
-async def matrix_check(run: Run, routes: list[dict[str, Any]], paths: dict[str, str], admin: dict[str, str]) -> None:
+async def matrix_check(
+    run: Run,
+    routes: list[dict[str, Any]],
+    paths: dict[str, str],
+    admin: dict[str, str],
+    fault: Callable[[str, str, Exception], None],
+) -> None:
     """Edit the permission matrix through Python and see Rust follow, or step back when in doubt."""
 
     short = request_headers(Case("matrix", SHORT), run.world)
@@ -758,7 +788,7 @@ async def matrix_check(run: Run, routes: list[dict[str, Any]], paths: dict[str, 
             await asyncio.sleep(0.1)
         return answer.json()["previous_min_role"]
 
-    for permission in sorted({route["permission"] for route in routes if route["permission"]}):
+    async def follow(permission: str) -> None:
         # A route everybody with the permission may read proves the most, so it goes first.
         route = min(
             (r for r in routes if r["permission"] == permission),
@@ -778,6 +808,12 @@ async def matrix_check(run: Run, routes: list[dict[str, Any]], paths: dict[str, 
             await edit(permission, before)
         restored = [Case("matrix restored", path, who=who, expect=200)]
         await run.case("matrix", *for_route(route, for_readers(restored, route["reader"])))
+
+    for permission in sorted({route["permission"] for route in routes if route["permission"]}):
+        try:
+            await follow(permission)
+        except Exception as exc:
+            fault("permissions", f"matrix of {permission}", exc)
 
 
 def holder(permission: str) -> str:
@@ -1173,7 +1209,7 @@ async def compare(args: argparse.Namespace) -> int:
                     raise Setup(f"oe-server stopped in {name}")
             if args.cases:
                 try:
-                    await matrix_check(run, ready, paths, admin)
+                    await matrix_check(run, ready, paths, admin, fault)
                 except Exception as exc:
                     fault("permissions", "matrix", exc)
                 clock.lap("permission matrix")
