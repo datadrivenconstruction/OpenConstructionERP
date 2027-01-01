@@ -382,7 +382,7 @@ CASES += [
     case("drafts that wait, the header says nothing", WAITING, headers={"Accept-Language": "de"}),
     case("drafts that wait, unknown language", WAITING + "?locale=xx", by="python"),
     case("drafts that wait, no language", WAITING + "?locale=", by="python"),
-    case("drafts that wait, a limit as text", "catalogue/projects/{own}/validation", who="lead", by="python"),
+    case("drafts that wait, a limit as text", "catalogue/projects/{own}/validation", who="lead"),
     case("drafts that wait in a foreign project", "catalogue/projects/{foreign}/validation", 404),
     refused(WAITING + "?locale=" + "e" * 13),
     case(
@@ -430,11 +430,12 @@ def times(made: Case, changes: dict[str, int]) -> Case:
 
 
 def refusal(method: str, name: str, path: str, body: object, expect: int, **how) -> list[Case]:
-    """A refusal Python words, in two languages."""
+    """A refusal Python words, in two languages. Rust words the one of a role itself."""
     how = {"by": "python"} | how
+    german = {"headers": GERMAN} | ({"by": "rust"} if expect == 403 else {})
     return [
         write(method, name, path, body, expect, **how),
-        write(method, f"{name}, German", path, body, expect, headers=GERMAN, **how),
+        write(method, f"{name}, German", path, body, expect, **how | german),
     ]
 
 
@@ -475,12 +476,12 @@ WRITES = [
     *refusal("DELETE", "remove an agent as viewer", AGENT, None, 403, who="viewer"),
     write("DELETE", "remove a schedule", f"{AGENT}/schedule", expect=204, rows=(ALTER,)),
     write("DELETE", "remove a blank schedule", f"{BARE}/schedule", expect=204, rows=(ALTER,)),
-    write("DELETE", "remove a schedule twice", f"{AGENT}/schedule", expect=204, again=204, rows=(ALTER,)),
+    times(write("DELETE", "remove a schedule twice", f"{AGENT}/schedule", expect=204, again=204), {ALTER: 2}),
     write("DELETE", "remove a schedule at once", f"{AGENT}/schedule", expect=204, together=3, rows=(ALTER,)),
     *refusal("DELETE", "remove the schedule of another", "custom/{agent_id_of_ben}/schedule", None, 404),
     write("POST", "outcome of a scored run", OUTCOME, {"correct": True, "note": "passt"}, rows=(RUN,)),
     write("POST", "outcome without a note", OUTCOME, {"correct": False, "note": ""}, rows=(RUN,)),
-    write("POST", "outcome twice", OUTCOME, {"correct": True}, again=200, rows=(RUN,)),
+    times(write("POST", "outcome twice", OUTCOME, {"correct": True}, again=200), {RUN: 2}),
     write("POST", "outcomes at once", OUTCOME, {"correct": True}, together=3, rows=(RUN,)),
     *refusal("POST", "outcome of the run of another", "runs/{run_id_of_ben}/outcome", {"correct": True}, 404),
     *refusal("POST", "outcome of an unknown run", f"runs/{UNKNOWN}/outcome", {"correct": True}, 404),

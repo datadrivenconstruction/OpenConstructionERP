@@ -7,7 +7,7 @@ use oe_core::{
     Change, Ctx, Events, Fields, History, Input, Principal, Reply, Rule, Stop, Update, Written,
     body::{flag, id, list, one_of, record as object, stripped, text},
     json, moment, new_id, projects,
-    stored::{Id, Record, failed},
+    stored::{Id, Record, failed, read},
     text::py_strip,
 };
 use serde::Serialize;
@@ -157,7 +157,7 @@ pub(crate) async fn delete_custom_agent(ctx: Ctx, user: Principal, mut change: C
 /// A JSON column that Python reads as a record, or as an empty one when it holds something else.
 fn envelope(stored: Option<&str>) -> Result<Record, Stop> {
     match stored.map(str::trim) {
-        Some(text) if text.starts_with('{') => json::record(text),
+        Some(text) if text.starts_with('{') => read(text).ok_or(Stop::Forward("a stored record of another shape")),
         _ => Ok(Record::new()),
     }
 }
