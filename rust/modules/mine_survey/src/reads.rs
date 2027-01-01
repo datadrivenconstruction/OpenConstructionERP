@@ -9,7 +9,7 @@ use oe_core::{
 };
 use serde::Serialize;
 
-use crate::{Page, Unit, units};
+use crate::{Page, Unit, units, write::refuse};
 
 pub(crate) fn routes(module: Module) -> Module {
     let of = |param, project| Access::Filed { permission: "survey.read", param, project };
@@ -108,10 +108,11 @@ async fn patterns(ctx: Ctx, _: Principal) -> Outcome {
         .map_err(failed)?;
     #[derive(Serialize)]
     struct Listed {
-        total: usize,
         items: Vec<Pattern>,
+        total: usize,
     }
-    Reply::json(&Listed { total: rows.len(), items: rows })
+    let total = rows.len();
+    Reply::json(&Listed { items: rows, total })
 }
 
 #[derive(sqlx::FromRow, Serialize)]
@@ -308,6 +309,14 @@ fn area(ring: &[[f64; 2]]) -> Result<f64, Stop> {
 }
 
 async fn materials(ctx: Ctx, _: Principal) -> Outcome {
+    let known: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM oe_mine_unit WHERE id::text = $1)")
+        .bind(ctx.id("unit_id")?)
+        .fetch_one(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    if !known {
+        return Err(refuse(StatusCode::NOT_FOUND, "Unit not found"));
+    }
     let rows: Vec<Polygon> = sqlx::query_as(
         "SELECT id, unit_id, material, name, density_t_m3::float8 AS density_t_m3, ring::text AS ring, source, \
          source_filename FROM oe_mine_material WHERE unit_id::text = $1 ORDER BY created_at",

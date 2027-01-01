@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
-from kit import UNKNOWN, Case, World
+from kit import UNKNOWN, Case, Reader, World
 
 API = "/api/v1/mine-survey/projects"
 UNITS = f"{API}/{{shared}}/units"
@@ -99,7 +99,7 @@ async def arrive(world: World) -> None:
             drilled_depth_m=Decimal(depth) if depth else None,
         )  # fmt: skip
     for name, status in (("draft_volume", "draft"), ("confirmed_volume", "confirmed")):
-        world.objects[name] = await world.fill(VOLUME, project_id=shared, status=status)
+        world.objects[name] = await world.fill(VOLUME, project_id=shared, status=status, coverage_pct=Decimal(100))
     for line, column, value in (
         ("line_0_10", "actual_volume_id", world.objects["draft_volume"]),
         ("line_0_11", "claim_entry_id", UNKNOWN),
@@ -322,7 +322,7 @@ WRITES = [
         who="stranger",
         leaves={},
     ),
-    delete("delete an unused unit", UNUSED, leaves=one("DELETE", UNIT)),
+    delete("delete an unused unit", UNUSED, leaves=one("DELETE", UNIT) | one("DELETE", MATERIAL)),
     delete("delete a unit in use", UNIT_PATH, 409, leaves={}),
     delete("delete an unknown unit", f"{ROOT}/units/{UNKNOWN}", 404, leaves={}),
     delete("delete a unit twice", UNUSED, again=404),
@@ -351,7 +351,7 @@ WRITES = [
     delete(
         "delete a pattern",
         ROOT + "/blast-patterns/{pattern_id}",
-        leaves=one("DELETE", PATTERN),
+        leaves=one("DELETE", PATTERN) | {"DELETE oe_mine_blast_hole": 2},
     ),
     delete("delete a pattern twice", ROOT + "/blast-patterns/{pattern_id}", again=404),
     delete(
@@ -469,6 +469,8 @@ PERIOD_C = f"{ROOT}/periods/{ID.format(12)}"
 ENTRIES = f"{PERIOD_C}/entries"
 NEW_LINE = {"unit_id": ROCK, "plan_m3": 1234.5678}
 CONFIRM = "/confirm-actual"
+#: An editor may write a line and still not confirm its volume.
+READERS = {"POST " + f"{ROOT}/entries/{{entry_id}}/confirm-actual": Reader(("manager", "superuser"))}
 BODY.update(
     {
         "PATCH " + f"{ROOT}/periods/{{period_id}}": {"note": "new"},
@@ -504,8 +506,9 @@ PERIOD_CASES = [
             "note": "x",
         },
     ),
-    patch("one end of the band", PERIOD_C, {"band_lo_pct": 1}, 400, leaves={}),
-    patch("the ends the wrong way", PERIOD_B, {"band_lo_pct": 10}, 400, leaves={}),
+    patch("one end of the band", PERIOD_A, {"band_lo_pct": 1}, 422, leaves={}),
+    patch("the lower end of a band that is there", PERIOD_C, {"band_lo_pct": 1}, leaves=one("UPDATE", PERIOD)),
+    patch("the ends the wrong way", PERIOD_B, {"band_lo_pct": 10}, 422, leaves={}),
     patch("the band taken away", PERIOD_B, {"band_lo_pct": None, "band_hi_pct": None}),
     patch("nothing of a period", PERIOD_B, {}, leaves={}),
     patch("a period, a viewer", PERIOD_B, {"note": "x"}, 403, who="viewer", leaves={}),
@@ -563,9 +566,10 @@ PERIOD_CASES = [
     patch("a line that is not", f"{ROOT}/entries/{UNKNOWN}", {"note": "x"}, 404, leaves={}),
     patch("a line, a viewer", LINE, {"note": "x"}, 403, who="viewer", leaves={}),
     patch("a line, an outsider", LINE, {"note": "x"}, 404, who="stranger", leaves={}),
-    post("confirm what is confirmed", CONFIRMED + CONFIRM, {}, 200, leaves={}),
-    post("confirm a draft", LINE + CONFIRM, {}, 200, by="python"),
-    post("confirm nothing computed", CLAIMED + CONFIRM, {}, 400, leaves={}),
+    post("confirm what is confirmed", CONFIRMED + CONFIRM, {}, 200, who="manager", leaves={}),
+    post("confirm a draft", LINE + CONFIRM, {}, 200, who="manager", by="python"),
+    post("confirm nothing computed", CLAIMED + CONFIRM, {}, 422, who="manager", leaves={}),
+    post("confirm, an editor", CONFIRMED + CONFIRM, {}, 403, by="python", leaves={}),
     post("confirm, a viewer", CONFIRMED + CONFIRM, {}, 403, who="viewer", by="python"),
     post("confirm, an outsider", CONFIRMED + CONFIRM, {}, 404, who="stranger", leaves={}),
     delete("a period on a claim", PERIOD_B, 409, leaves={}),
@@ -613,6 +617,6 @@ CASES += [
     Case("patterns, an outsider", PROJECT_PATTERNS, who="stranger", expect=404),
     Case("a pattern", ASKED, check=lambda body: len(body["findings"]) == 2),
     Case("a pattern, in German", ASKED + "?locale=de"),
-    Case("no pattern", f"{ROOT}/blast-patterns/{UNKNOWN}", expect=404),
+    Case("no pattern", f"{ROOT}/blast-patterns/{UNKNOWN}", expect=404, by="python"),
     Case("a pattern, an outsider", ASKED, who="stranger", expect=404),
 ]
