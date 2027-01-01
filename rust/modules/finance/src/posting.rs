@@ -9,7 +9,7 @@ use oe_core::{
     body::{id, stripped},
     num::Num,
     projects,
-    rules::{Fail, Found, RuleSet},
+    rules::{Fail, Found, Row, RuleSet, Severity},
     stored::failed,
 };
 use serde_json::{Map, Value, json};
@@ -404,6 +404,75 @@ async fn check(ctx: Ctx, user: Principal, sent: Sent, change: Change) -> Result<
             typed = saved.into_iter().map(|(line, amount)| (line, amount.unwrap_or_default())).collect();
         }
     }
+    let Weighed { commitment, summary, po_lines, rows } = weigh(&ctx, &sent, &metadata, &typed).await?;
+    let report = report(&rows)?;
+    let errors: Vec<&str> = rows.iter().filter(|row| fails(row)).map(|row| row.rule_id.as_str()).collect();
+    let overridable = ["invoice_posting.within_commitment", "invoice_posting.po_line_within_balance"];
+    let reply = Reply::json(&json!({
+        "commitment": commitment,
+        "summary": summary,
+        "po_lines": po_lines,
+        "override_allowed": !errors.is_empty() && errors.iter().all(|rule| overridable.contains(rule)),
+        "blocking": !errors.is_empty(),
+        "report": report,
+    }))?;
+    Ok(change.done(reply, History::Silent("a check saves nothing"), Events::Silent("a check saves nothing")))
+}
+
+/// What the rules say of an invoice, and the commitment they weighed it against.
+struct Weighed {
+    commitment: Value,
+    summary: Value,
+    po_lines: Vec<Value>,
+    rows: Vec<Row>,
+}
+
+fn fails(row: &Row) -> bool {
+    !row.passed && row.severity == Severity::Error
+}
+
+/// A payable of a subcontract that is about to be approved.
+pub struct Payable {
+    pub project: String,
+    pub invoice: String,
+    pub contact: Option<String>,
+    pub number: Option<String>,
+    pub date: Option<String>,
+    pub scheduled: Option<String>,
+    pub currency: String,
+    pub subtotal: String,
+    pub retention: String,
+    pub total: String,
+    pub agreement: Option<String>,
+    pub metadata: Value,
+}
+
+/// Leaves to Python an approval that the rules refuse: `_enforce_posting_rules` words the refusal.
+/// The invoice itself may still be unsaved.
+pub async fn allow(ctx: &Ctx, payable: Payable) -> Result<(), Stop> {
+    let sent = Sent {
+        project: payable.project,
+        invoice: Some(payable.invoice),
+        contact: payable.contact,
+        direction: "payable".to_owned(),
+        number: payable.number,
+        date: payable.date,
+        scheduled: payable.scheduled,
+        currency: payable.currency,
+        subtotal: payable.subtotal,
+        retention: payable.retention,
+        total: Some(payable.total),
+        order: None,
+        agreement: payable.agreement,
+        lines: Vec::new(),
+    };
+    if weigh(ctx, &sent, &payable.metadata, &[]).await?.rows.iter().any(fails) {
+        return Err(Stop::Forward("a payable the posting rules refuse"));
+    }
+    Ok(())
+}
+
+async fn weigh(ctx: &Ctx, sent: &Sent, metadata: &Value, typed: &[(Option<String>, String)]) -> Result<Weighed, Stop> {
     let order = match &sent.order {
         Some(order) => Some(order.clone()),
         None => id_of(metadata["po_id"].as_str())?,
@@ -416,7 +485,7 @@ async fn check(ctx: Ctx, user: Principal, sent: Sent, change: Change) -> Result<
     let contact = sent.contact.as_deref().filter(|contact| !contact.is_empty());
 
     // `_check_posting_links`: what it refuses is Python's to word.
-    let changes = committed::changes(&ctx, &sent.project).await?;
+    let changes = committed::changes(ctx, &sent.project).await?;
     let mut linked: Option<(Commitment, Option<Terms>)> = None;
     if let Some(order) = &order {
         let terms: Option<(String, Text, Text, Option<bool>, Text, Text)> = sqlx::query_as(
@@ -431,7 +500,7 @@ async fn check(ctx: Ctx, user: Principal, sent: Sent, change: Change) -> Result<
         if project != sent.project || matches!(status.as_deref(), Some("draft" | "cancelled")) {
             return Err(Stop::Forward("an order this invoice cannot be linked to"));
         }
-        let found = committed::orders(&ctx, &sent.project, None, Some(order), &changes).await?.pop();
+        let found = committed::orders(ctx, &sent.project, None, Some(order), &changes).await?.pop();
         linked = Some((found.ok_or(MISSING)?, Some((vendor, status, retain, percent, amount))));
     } else if let Some(agreement) = &agreement {
         let vendor: Option<Option<String>> = sqlx::query_scalar(
@@ -443,7 +512,7 @@ async fn check(ctx: Ctx, user: Principal, sent: Sent, change: Change) -> Result<
         .await
         .map_err(failed)?;
         // The list leaves out drafts and other projects, which cannot be invoiced either.
-        let found = committed::agreements(&ctx, &sent.project, None, &changes).await?;
+        let found = committed::agreements(ctx, &sent.project, None, &changes).await?;
         let found = found.into_iter().find(|found| found.id == *agreement).ok_or(MISSING)?;
         linked = Some((found, Some((vendor.flatten(), None, None, None, None))));
     }
@@ -455,7 +524,7 @@ async fn check(ctx: Ctx, user: Principal, sent: Sent, change: Change) -> Result<
         if contact.zip(vendor).is_some_and(|(contact, vendor)| !vendor.is_empty() && contact != vendor) {
             return Err(Stop::Forward("another supplier than the commitment's"));
         }
-        let mut billed = committed::payables(&ctx, &sent.project).await?;
+        let mut billed = committed::payables(ctx, &sent.project).await?;
         billed.retain(|invoice| Some(&invoice.id) != sent.invoice.as_ref());
         if let Some((commitment, _)) = linked.as_mut() {
             commitment.bill(&billed)?;
@@ -479,7 +548,7 @@ async fn check(ctx: Ctx, user: Principal, sent: Sent, change: Change) -> Result<
         subtotal,
         retention: dec(Some(&sent.retention))?,
         total,
-        credit_note: committed::is_credit_note(&metadata)?,
+        credit_note: committed::is_credit_note(metadata)?,
         commitment: None,
         lines: Vec::new(),
         same_number: Vec::new(),
@@ -507,13 +576,13 @@ async fn check(ctx: Ctx, user: Principal, sent: Sent, change: Change) -> Result<
         });
         if commitment.kind == "purchase_order" {
             let mut current: HashMap<String, Num> = HashMap::new();
-            for (line, amount) in &typed {
+            for (line, amount) in typed {
                 if let Some(line) = line {
                     let sum = current.entry(line.clone()).or_insert(Num::ZERO);
                     *sum = sum.plus(dec(Some(amount))?)?;
                 }
             }
-            po_lines = committed::statement(&ctx, commitment, &current).await?;
+            po_lines = committed::statement(ctx, commitment, &current).await?;
             for line in &po_lines {
                 let text = |key: &str| line[key].as_str().unwrap_or_default().to_owned();
                 let figure = |key: &str| dec(line[key].as_str());
@@ -592,28 +661,12 @@ async fn check(ctx: Ctx, user: Principal, sent: Sent, change: Change) -> Result<
         }
     }
 
-    let rows = RULES.rows(&ctx, &payload, payload.reference())?;
-    let report = report(&rows)?;
-    let errors: Vec<&str> = rows
-        .iter()
-        .filter(|row| !row.passed && row.severity == oe_core::rules::Severity::Error)
-        .map(|row| row.rule_id.as_str())
-        .collect();
-    let overridable = ["invoice_posting.within_commitment", "invoice_posting.po_line_within_balance"];
-    let reply = Reply::json(&json!({
-        "commitment": answer,
-        "summary": summary,
-        "po_lines": po_lines,
-        "override_allowed": !errors.is_empty() && errors.iter().all(|rule| overridable.contains(rule)),
-        "blocking": !errors.is_empty(),
-        "report": report,
-    }))?;
-    Ok(change.done(reply, History::Silent("a check saves nothing"), Events::Silent("a check saves nothing")))
+    let rows = RULES.rows(ctx, &payload, payload.reference())?;
+    Ok(Weighed { commitment: answer, summary, po_lines, rows })
 }
 
 /// `ValidationReport.summary` with its results.
-fn report(rows: &[oe_core::rules::Row]) -> Result<Value, Stop> {
-    use oe_core::rules::Severity;
+fn report(rows: &[Row]) -> Result<Value, Stop> {
     let failed = |severity| rows.iter().filter(|row| !row.passed && row.severity == severity).count();
     let (errors, warnings, infos) = (failed(Severity::Error), failed(Severity::Warning), failed(Severity::Info));
     let weight = |severity: Severity| match severity {

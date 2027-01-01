@@ -737,6 +737,67 @@ async def payables(world: World, payer: str, at: datetime) -> None:
                 accrued_amount=Decimal("12.00"),
                 released_amount=Decimal("0"),
             )
+    await approved_by_finance(world, agreement, package, at)
+
+
+async def approved_by_finance(world: World, agreement: str, package: str, at: datetime) -> None:
+    """Pay applications that wait for their payment, by what is on file of their payable."""
+    for i, (name, payable, paid) in enumerate(
+        (
+            ("none", None, None),
+            ("draft", "draft", None),
+            ("approved", "approved", None),
+            ("part", "approved", "50.00"),
+            ("paid", "paid", None),
+            ("cancelled", "cancelled", None),
+            ("unsigned", None, None),
+        )
+    ):
+        metadata = {}
+        if payable:
+            invoice = await world.fill(
+                "oe_finance_invoice",
+                project_id=world.projects["own"],
+                invoice_direction="payable",
+                invoice_number=f"INV-P-1{i:02d}",
+                invoice_date="2026-03-01",
+                currency_code="EUR",
+                amount_subtotal=Decimal("200.00"),
+                retention_amount=Decimal("10.00"),
+                amount_total=Decimal("200.00"),
+                status=payable,
+            )
+            metadata["payable_invoice_id"] = str(invoice)
+            if paid:
+                await world.fill(
+                    "oe_finance_payment",
+                    invoice_id=invoice,
+                    payment_date="2026-03-02",
+                    amount=Decimal(paid),
+                    currency_code="EUR",
+                )
+        world.objects[f"due_{name}"] = await world.fill(
+            "oe_subcontractors_payment_application",
+            agreement_id=world.objects["ag_waits"] if name == "unsigned" else agreement,
+            application_number=f"D-{i}",
+            status="finance_approved",
+            gross_amount=Decimal("200.00"),
+            retention_amount=Decimal("10.00"),
+            net_amount=Decimal("190.00"),
+            approved_gross_amount=Decimal("200.00"),
+            approved_retention_amount=Decimal("10.00"),
+            approved_net_amount=Decimal("190.00"),
+            currency="EUR",
+            submitted_at=at + timedelta(days=1, hours=i),
+            metadata=json.dumps(metadata),
+        )
+        await world.fill(
+            "oe_subcontractors_payment_application_line",
+            payment_application_id=world.objects[f"due_{name}"],
+            work_package_id=world.objects["wp_waits"] if name == "unsigned" else package,
+            claimed_amount=Decimal("200.00"),
+            approved_amount=Decimal("200.00"),
+        )
 
 
 async def firm(world: World, name: str, **values: object) -> str:
@@ -2432,6 +2493,7 @@ SENT = PAYMENTS + "{bill_sent}"
 APPROVE, REJECT = SENT + "/approve-foreman", SENT + "/reject"
 READY = PAYMENTS + "{bill_ready}"
 FINANCE = READY + "/approve-finance"
+PAY = PAYMENTS + "{}/mark-paid"
 
 
 SCORES = {"quality_score": "80", "hse_score": "90.5", "schedule_score": 70, "cost_score": "60.25"}
@@ -2641,6 +2703,25 @@ CASES += [
     own("POST", "finance approval of an unknown one", f"{PAYMENTS}{UNKNOWN}/approve-finance", {}, 404, leaves={}),
     own("POST", "finance approval of a foreign one", PAYMENTS + "{taken_foreign}/approve-finance", {}, 404, leaves={}),
     write("POST", "finance approval without the right", FINANCE, {}, 403, who="viewer", leaves={}),
+    # The payment.
+    own("POST", "pay one without a payable", PAY.format("{due_none}"), check=is_(status="paid")),
+    *(
+        own("POST", f"pay one whose payable is {what}", PAY.format(f"{{due_{name}}}"), check=is_(status="paid"))
+        for what, name in (
+            ("a draft", "draft"),
+            ("approved", "approved"),
+            ("paid in part", "part"),
+            ("paid", "paid"),
+        )
+    ),
+    own("POST", "pay one whose payable is cancelled", PAY.format("{due_cancelled}"), by="python"),
+    own("POST", "pay one without a signed waiver", PAY.format("{due_unsigned}"), None, 409, leaves={}),
+    own("POST", "pay one too early", SENT + "/mark-paid", None, 400, leaves={}),
+    own("POST", "pay one twice", PAY.format("{due_draft}"), again=400),
+    own("POST", "pay one at once", PAY.format("{due_draft}"), together=3, statuses=(200, 400), python_repeats=True),
+    own("POST", "pay an unknown one", PAY.format(UNKNOWN), None, 404, leaves={}),
+    own("POST", "pay a foreign one", PAY.format("{taken_foreign}"), None, 404, leaves={}),
+    own("POST", "pay without the right", PAY.format("{due_draft}"), None, 403, who="viewer", leaves={}),
     own("POST", "reject an unknown one", f"{PAYMENTS}{UNKNOWN}/reject?reason=x", None, 404, leaves={}),
     own("POST", "reject a foreign one", PAYMENTS + "{taken_foreign}/reject?reason=x", None, 404, leaves={}),
     own("POST", "reject without the right", REJECT + "?reason=x", None, 403, who="viewer", leaves={}),
@@ -2717,6 +2798,7 @@ READERS = dict.fromkeys(
         "POST /api/v1/subcontractors/changes/from-owner-change/",
         "POST /api/v1/subcontractors/payment-applications/",
         "POST /api/v1/subcontractors/payment-applications/{payment_id}/approve-finance",
+        "POST /api/v1/subcontractors/payment-applications/{payment_id}/mark-paid",
         "POST /api/v1/subcontractors/retention/release",
         "POST /api/v1/subcontractors/progress-claims/{claim_id}/rollup/include",
     ),

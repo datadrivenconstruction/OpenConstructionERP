@@ -57,8 +57,11 @@ fn unprocessable(detail: Value) -> Stop {
     Refusal::new(StatusCode::UNPROCESSABLE_ENTITY, detail).into()
 }
 
+/// What finance writes on an invoice that stands for a pay application.
+pub(crate) const SOURCE: &str = "subcontract_payment_application";
+
 #[derive(sqlx::FromRow)]
-struct Terms {
+pub(crate) struct Terms {
     subcontractor_id: String,
     project_id: String,
     title: String,
@@ -68,8 +71,28 @@ struct Terms {
     certificate: bool,
 }
 
-/// Refuses as the gates before the approval do, or leaves to Python what only it can judge.
-async fn gates(change: &mut Change, payment: &str, terms: &Terms) -> Result<(), Stop> {
+impl Terms {
+    pub(crate) async fn of(change: &mut Change, agreement: &str) -> Result<Option<Self>, Stop> {
+        Ok(sqlx::query_as(
+            "SELECT a.subcontractor_id::text AS subcontractor_id, a.project_id::text AS project_id, a.title, \
+                    COALESCE(a.currency, '') AS currency, COALESCE(a.retention_percent, 0)::text AS retention, \
+                    a.requires_lien_waiver AS waiver, \
+                    (upper(btrim(COALESCE(pr.country_code, ''))) = 'TR' \
+                     OR COALESCE(a.metadata::jsonb ? 'hakedis', false) \
+                     OR COALESCE(c.terms::jsonb ? 'hakedis', false)) AS certificate \
+               FROM oe_subcontractors_agreement a \
+               LEFT JOIN oe_projects_project pr ON pr.id = a.project_id \
+               LEFT JOIN oe_contracts_contract c ON c.id = a.contract_id \
+              WHERE a.id = $1",
+        )
+        .bind(agreement)
+        .fetch_optional(change.db())
+        .await?)
+    }
+}
+
+/// Refuses without the lien waiver the agreement asks for. A lapsed certificate is left to Python.
+pub(crate) async fn covered(change: &mut Change, payment: &str, terms: &Terms) -> Result<(), Stop> {
     let lapsed: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM oe_subcontractors_certificate WHERE subcontractor_id = $1 AND is_mandatory \
           AND (revoked OR valid_until <= CURRENT_DATE))",
@@ -100,6 +123,12 @@ async fn gates(change: &mut Change, payment: &str, terms: &Terms) -> Result<(), 
             })));
         }
     }
+    Ok(())
+}
+
+/// Refuses as the gates before the approval do, or leaves to Python what only it can judge.
+async fn gates(change: &mut Change, payment: &str, terms: &Terms) -> Result<(), Stop> {
+    covered(change, payment, terms).await?;
     let blocks: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM oe_subcontractors_document_policy \
           WHERE scope = 'installation' AND enforcement = 'block')",
@@ -124,22 +153,7 @@ async fn approve(ctx: Ctx, user: Principal, Approval(named): Approval, mut chang
     .await?;
     let row = wanted(&ctx, &user, &mut change).await?;
     let payment = row.id.0.clone();
-    let terms: Option<Terms> = sqlx::query_as(
-        "SELECT a.subcontractor_id::text AS subcontractor_id, a.project_id::text AS project_id, a.title, \
-                COALESCE(a.currency, '') AS currency, COALESCE(a.retention_percent, 0)::text AS retention, \
-                a.requires_lien_waiver AS waiver, \
-                (upper(btrim(COALESCE(pr.country_code, ''))) = 'TR' \
-                 OR COALESCE(a.metadata::jsonb ? 'hakedis', false) \
-                 OR COALESCE(c.terms::jsonb ? 'hakedis', false)) AS certificate \
-           FROM oe_subcontractors_agreement a \
-           LEFT JOIN oe_projects_project pr ON pr.id = a.project_id \
-           LEFT JOIN oe_contracts_contract c ON c.id = a.contract_id \
-          WHERE a.id = $1",
-    )
-    .bind(&row.agreement_id.0)
-    .fetch_optional(change.db())
-    .await?;
-    let terms = terms.ok_or(NO_AGREEMENT)?;
+    let terms = Terms::of(&mut change, &row.agreement_id.0).await?.ok_or(NO_AGREEMENT)?;
     gates(&mut change, &payment, &terms).await?;
     if row.status != "foreman_approved" {
         let text = format!("Invalid payment transition: {} -> finance_approved", row.status);
@@ -256,7 +270,7 @@ async fn approve(ctx: Ctx, user: Principal, Approval(named): Approval, mut chang
     .await?;
 
     let invoice = raise(&mut change, &user, &row, &terms, gross, retention).await?;
-    metadata.insert("payable_invoice_id".to_owned(), invoice.into());
+    metadata.insert("payable_invoice_id".to_owned(), invoice.clone().into());
     let now = change.now().await?;
     let mut update = Update::new(APPLICATION);
     update.put("status", "finance_approved", "");
@@ -270,14 +284,7 @@ async fn approve(ctx: Ctx, user: Principal, Approval(named): Approval, mut chang
     let mut update = Update::new(APPLICATION);
     update.put("metadata", Value::Object(metadata.clone()).to_string(), "::text::json");
     update.run(&payment, change.db()).await?;
-    sqlx::query(
-        "UPDATE oe_subcontractors_lien_waiver SET invoice_id = $2, updated_at = clock_timestamp() \
-          WHERE payment_application_id = $1",
-    )
-    .bind(&payment)
-    .bind(metadata["payable_invoice_id"].as_str())
-    .execute(change.db())
-    .await?;
+    name_waivers(&mut change, &payment, &invoice).await?;
     budget_sync::sync(change.db(), &terms.project_id).await?;
 
     let mut answer = application(&mut change, &payment).await?;
@@ -310,8 +317,21 @@ async fn approve(ctx: Ctx, user: Principal, Approval(named): Approval, mut chang
     Ok(change.done(Reply::json(&answer)?, history, events))
 }
 
+/// The waivers of an application name the payable it is paid on.
+pub(crate) async fn name_waivers(change: &mut Change, payment: &str, invoice: &str) -> Result<(), Stop> {
+    sqlx::query(
+        "UPDATE oe_subcontractors_lien_waiver SET invoice_id = $2, updated_at = clock_timestamp() \
+          WHERE payment_application_id = $1",
+    )
+    .bind(payment)
+    .bind(invoice)
+    .execute(change.db())
+    .await?;
+    Ok(())
+}
+
 /// `raise_payable_for_pay_app`: the approved gross as a draft payable, its retention broken out.
-async fn raise(
+pub(crate) async fn raise(
     change: &mut Change,
     user: &Principal,
     row: &crate::records::PaymentApplication,
@@ -337,7 +357,7 @@ async fn raise(
     let number = next_number(change.db(), &terms.project_id, "payable").await?;
     let invoice = new_id();
     let metadata = json!({
-        "source": "subcontract_payment_application",
+        "source": SOURCE,
         "payment_application_id": row.id.0,
         "application_number": row.application_number,
         "agreement_id": row.agreement_id.0,

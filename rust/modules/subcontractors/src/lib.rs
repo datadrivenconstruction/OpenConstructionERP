@@ -29,6 +29,7 @@ mod grid;
 mod insurance;
 mod office;
 mod owner_chain;
+mod paid;
 mod papers;
 mod payables;
 mod ratings;
@@ -215,7 +216,7 @@ pub fn module() -> Module {
             terms::get_sov_summary,
         );
     let read = deductions::routes(bidders::routes(insurance::routes(read)));
-    ratings::routes(payables::routes(claims::routes(chain::routes(write::routes(read)))))
+    paid::routes(ratings::routes(payables::routes(claims::routes(chain::routes(write::routes(read))))))
 }
 
 async fn list_subcontractors(ctx: Ctx, _: Principal) -> Outcome {
