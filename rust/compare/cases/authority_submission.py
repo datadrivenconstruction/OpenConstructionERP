@@ -8,6 +8,7 @@ from generated.authority_submission import ROWS
 from kit import (
     UNKNOWN,
     Case,
+    Reader,
     World,
     as_sent,
     put,
@@ -22,6 +23,7 @@ TABLES = ["oe_authority_submission_submission", "oe_authority_submission_profile
 
 SHAPED, LISTED, WRONG, FOREIGN = (f"5c1d0000-0000-4000-8000-00000000000{at}" for at in range(4))
 RENDER = ROOT + "submissions/{}/render"
+READERS = {RENDER.format("{submission_id}"): Reader(("ann",), refused=404)}
 SPEC = [
     {"name": "project_name", "type": "string", "xml_tag": "ProjectName"},
     {"name": "total", "type": "number", "label": "Gesamt"},

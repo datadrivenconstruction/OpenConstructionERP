@@ -167,6 +167,7 @@ async def leave(world: World) -> None:
     tables = TABLES[1:]
     for table in reversed(tables):
         await world.db.execute(f"DELETE FROM {table} WHERE project_id = $1", world.projects["foreign"])  # noqa: S608
+        await world.db.execute(f"DELETE FROM {table} WHERE id = ANY($1)", [ID.format(i) for i in range(800, 811)])
     await world.clear_apart(APART, *reversed(tables))
 
 

@@ -235,9 +235,9 @@ async def arrive(world: World) -> None:
 
 
 async def leave(world: World) -> None:
-    await world.db.execute(
-        "DELETE FROM oe_approval_routes_route WHERE id = ANY($1)", [STEP.format(at) for at in range(3)]
-    )
+    routes = [STEP.format(at) for at in range(3)]
+    await world.db.execute("DELETE FROM oe_approval_routes_instance WHERE route_id = ANY($1)", routes)
+    await world.db.execute("DELETE FROM oe_approval_routes_route WHERE id = ANY($1)", routes)
     await world.db.execute("DELETE FROM oe_locations_location WHERE id = ANY($1)", [SPOT, FAR])
     await world.db.execute("DELETE FROM oe_file_version WHERE file_id = 'rfi-plan'")
 

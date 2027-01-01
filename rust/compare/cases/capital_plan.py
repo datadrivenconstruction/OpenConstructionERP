@@ -237,11 +237,12 @@ GERMAN = {"Accept-Language": "de"}
 NEW_PLAN = {"name": " Kitas ", "currency": "chf", "start_year": 2028}
 NEW_SCENARIO = {"name": "Später"}
 NEW_ITEM = {"title": "Dach", "start_year": 2028}
+# Amounts with both places: Python answers them as sent or as stored, whichever its memory still holds.
 NEW_ENVELOPES = {
     "envelopes": [
-        {"year": 2029, "amount": "1000.5", "label": " Land "},
-        {"year": 2028, "amount": 250000},
-        {"year": 2028, "amount": 0.1, "label": "Ärar"},
+        {"year": 2029, "amount": "1000.50", "label": " Land "},
+        {"year": 2028, "amount": "250000.00"},
+        {"year": 2028, "amount": "0.10", "label": "Ärar"},
     ]
 }
 FUND = {"items": [{"id": "{cp_item}", "status": "funded"}]}

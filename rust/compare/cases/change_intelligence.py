@@ -12,7 +12,7 @@ BOARD, PLAN = "/cycle-time", "/coordination"
 IMPACT, DIGEST, PROFILES = "/impact", "/comms-digest", "/intake/profiles"
 LETTER = "oe_correspondence_correspondence"
 MOMENTS = {API + name + BOARD: "as_of" for name in ("{shared}", "{own}", "{company}", "{foreign}", "{archived}")}
-MOMENTS[API + "{shared}" + DIGEST] = "generated_at"
+MOMENTS |= {name.replace(BOARD, DIGEST): "generated_at" for name in list(MOMENTS)}
 APART = "7c2e0000-0000-4000-8a77-000000000001"
 #: The one row outside the project apart, taken away by its id.
 ELSEWHERE = "7c2e0000-0000-4000-8a77-0000000000f1"
@@ -24,6 +24,9 @@ async def seed(world: World) -> None:
 
 async def leave(world: World) -> None:
     await world.clear_apart(APART, *TABLES, LETTER)
+    await world.db.execute(
+        f"DELETE FROM {LETTER} WHERE project_id = $1 AND reference_number = 'COR-4'", world.projects["foreign"]
+    )
     await world.db.execute(f"DELETE FROM {ORDER} WHERE id = $1", ELSEWHERE)
 
 

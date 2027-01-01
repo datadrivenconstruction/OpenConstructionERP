@@ -48,7 +48,7 @@ BASE = {API + "{phone_log_id}": ONE}
 async def arrive(world: World) -> None:
     """A row that only the delete removes."""
     world.objects["gone"] = await world.fill(
-        "oe_phonelog_phone_log", project_id=world.projects["shared"], audio_storage_key=None
+        "oe_phonelog_phone_log", project_id=world.projects["shared"], audio_storage_key=""
     )
 
 

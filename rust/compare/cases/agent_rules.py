@@ -4,7 +4,7 @@ import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 RULE = "oe_agent_rules_rule"
 VERSION = "oe_agent_rules_version"
@@ -102,6 +102,10 @@ def size(wanted: int):  # noqa: ANN201
 
 ONE = ROOT + FULL
 
+READERS = dict.fromkeys(
+    (ROOT + "{rule_id}/versions", ROOT + "{rule_id}/runs", ROOT + "{rule_id}/runs/{run_id}"),
+    Reader(("ann",), refused=404, admin=False),
+)
 CASES = [
     Case("what a rule can be built from", ROOT + "catalog", check=lambda body: len(body["templates"]) > 0),
     Case("the catalogue, German", ROOT + "catalog", headers={"Accept-Language": "de"}),

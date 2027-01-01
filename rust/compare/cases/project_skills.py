@@ -128,7 +128,7 @@ CASES += shipped.cases("/api/v1/project-skills/presets")
 
 # -- create_skill, update_skill, delete_skill ----------------------------------------------------
 
-SKILLS = "oe_project_skills_skill"
+SKILL_TABLE = "oe_project_skills_skill"
 MINE, THEIRS = (f"5c111000-0000-4000-8000-0000000000{n:02}" for n in (1, 2))
 UNKNOWN_SKILL = "5c111000-0000-4000-8000-000000000099"
 _read_seed = seed
@@ -138,7 +138,7 @@ async def seed(world: World) -> None:  # noqa: F811
     await _read_seed(world)
     for id, project in ((MINE, "mine"), (THEIRS, "foreign")):
         await world.add(
-            SKILLS, id=id, project_id=world.projects[project], key="written", kind="custom", title="Before",
+            SKILL_TABLE, id=id, project_id=world.projects[project], key="written", kind="custom", title="Before",
             rule='{"n": 1, "a": [true]}', instructions="", examples="[]", tags='["x"]', priority=50,
             is_active=True, version=1, source="custom",
         )  # fmt: skip

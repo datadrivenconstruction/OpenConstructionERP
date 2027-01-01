@@ -78,6 +78,7 @@ async def seed(world: World) -> None:
             viewpoint_guid=GUID.format(50) if n == 1 else None,
             metadata=metadata,
         )
+    await world.spread("oe_bcf_comment", "comment_id", ID.format(102), topic_id="topic_id")
     await add(
         "oe_bcf_viewpoint",
         ID.format(201),
