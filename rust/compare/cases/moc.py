@@ -121,7 +121,13 @@ CASES += [
     refused("delete no impact", FULL + "/impacts/{nothing}", 404, who="ann"),
 ]
 
-BODY = {"POST /api/v1/moc/": {"project_id": "{project_id}", "title": "Neue Stütze"}}
+BODY = {
+    "POST /api/v1/moc/": {"project_id": "{project_id}", "title": "Neue Stütze"},
+    "POST /api/v1/moc/{entry_id}/review": {},
+    "POST /api/v1/moc/{entry_id}/accept": {},
+    "POST /api/v1/moc/{entry_id}/decline": {"notes": "zu teuer"},
+    "POST /api/v1/moc/{entry_id}/implement": {},
+}
 
 REVIEWED = ROOT + "{reviewed}"
 RISKY = ROOT + "{risky}"

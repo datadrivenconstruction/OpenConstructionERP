@@ -138,7 +138,7 @@ impl Input for NewView {
             name: fields.get("name", stripped(1, 255))?.required()?,
             description: fields.get("description", stripped(0, 4096))?.optional(),
             folder: fields.get("folder", stripped(0, 255))?.optional().filter(|folder| !folder.is_empty()),
-            rules: rules(fields.get("rules", list(0, 64, |rule| Some(rule.clone())))?.or(Vec::new())?)?,
+            rules: rules(fields.get("rules", list(0, 64, |rule: &Value| Some(rule.clone())))?.or(Vec::new())?)?,
             default_action: fields.get("default_action", one_of(&DEFAULTS))?.or("show_all".to_owned())?,
         }))
     }
@@ -235,7 +235,7 @@ impl Input for Edit {
             name: fields.get("name", stripped(1, 255))?.optional(),
             description: fields.get("description", stripped(0, 4096))?.optional(),
             folder: fields.get("folder", stripped(0, 255))?.optional(),
-            rules: fields.get("rules", list(0, 64, |rule| Some(rule.clone())))?.optional().map(rules).transpose()?,
+            rules: fields.get("rules", list(0, 64, |rule: &Value| Some(rule.clone())))?.optional().map(rules).transpose()?,
             default_action: fields.get("default_action", one_of(&DEFAULTS))?.optional(),
         })
     }
@@ -252,6 +252,9 @@ pub(crate) async fn update_smart_view(
     if row.created_by.0 != user.id {
         return Err(REFUSED);
     }
+    // Python compares with the stored value, not with what its model makes of it.
+    let stored = |text: Option<&str>| serde_json::from_str::<Value>(text.unwrap_or("null")).map_err(|_| REFUSED);
+    let (old_rules, old_legend) = (stored(Some(&row.rules))?, stored(row.color_legend.as_deref())?);
     let old = view(row)?;
     let mut update = Update::new("oe_smart_view");
     if let Some(name) = edit.name {
@@ -267,13 +270,11 @@ pub(crate) async fn update_smart_view(
         update.set("default_action", &old.default_action, action);
     }
     if let Some(sent) = edit.rules {
-        let text = written(&sent)?;
-        if text != written(&old.rules)? {
-            update.put("rules", text, "::text::json");
+        if serde_json::to_value(&sent).map_err(|_| REFUSED)? != old_rules {
+            update.put("rules", written(&sent)?, "::text::json");
         }
         let painted = legend(&sent);
-        let before = old.color_legend.map_or_else(|| "null".to_owned(), |legend| json::dumps(&Value::Object(legend)));
-        if painted != before {
+        if stored(Some(&painted))? != old_legend {
             update.put("color_legend", painted, "::text::json");
         }
     }
