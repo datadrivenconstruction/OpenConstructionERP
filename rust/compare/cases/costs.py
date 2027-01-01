@@ -242,7 +242,7 @@ async def lines(world: World) -> None:
         row = {"description": " Wand Süd ", "unit": "m3", "unit_rate": "185.50", "metadata": "{}", **values}
         await world.fill("oe_boq_position", id=fixed(f"line {name}"), boq_id=fixed(f"bill {bill}"), **row)
     # What the standard cases save, one line in every project.
-    row = {"description": "Decke", "unit": "m2", "unit_rate": "40", "metadata": "{}"}
+    row = {"description": "Decke", "unit": "m2", "unit_rate": "40", "metadata": json.dumps({"currency": "CHF"})}
     for project in ("own", "shared", "company", "foreign", "archived"):
         bill = await world.fill("oe_boq_boq", project_id=world.projects[project], name="Decken")
         world.objects[f"position_id_{project}"] = await world.fill("oe_boq_position", boq_id=bill, **row)
@@ -255,7 +255,8 @@ async def seed(world: World) -> None:
         world.objects[f"item_id_{project}"] = fixed("variants")
     catalogs = {
         who: await world.add(
-            "oe_costs_catalog", id=fixed(f"catalogue of {who}"), name=who, currency="EUR", created_by=world.people[who]
+            "oe_costs_catalog", id=fixed(f"catalogue of {who}"), name=who, description="Notes", currency="EUR",
+            created_by=world.people[who]
         )
         for who in ("ann", "ben")
     }
@@ -650,8 +651,8 @@ def patched(name: str, body: dict[str, object], expect: int = 200, **how: object
 
 CASES += [
     patched("renamed", {"name": "  Mine Ü  ", "description": "neu"}),
-    patched("the same again", {"name": "Mine Ü"}, leaves={}),
-    patched("description taken away", {"description": None}),
+    patched("the same again", {"name": "ann", "description": "Notes"}, leaves={}),
+    patched("description that is null", {"description": None}, leaves={}),
     patched("its currency with items", {"currency": "chf"}, 409, by="python"),
     patched("its own currency", {"currency": "eur"}, leaves={}),
     patched("a name in use", {"name": "BEN"}, 409, by="python"),
@@ -666,7 +667,7 @@ CASES += [
 FROM_LINE = f"{COSTS}/from-boq-position/{{position_id}}/"
 _NEW = {"code": " NEW 1 ", "unit": " m2 ", "rate": "12.50", "currency": "EUR"}
 RECORDS |= {f"POST {FROM_LINE}": True}
-BASE |= {f"POST {FROM_LINE}": f"{COSTS}/from-boq-position/{fixed('line priced')}/"}
+BASE |= {f"POST {FROM_LINE}": f"{COSTS}/from-boq-position/{{position_id_shared}}/"}
 BODY |= {f"POST {COSTS}/": _NEW, f"POST {FROM_LINE}": {}}
 _ADDED = {
     "INSERT oe_costs_item": 1,
@@ -729,10 +730,11 @@ CASES += [
     from_line("priced", {"code": " S-1 ", "region": " MINE ", "catalog_id": fixed("catalogue of ann")}),
     from_line("priced", {"catalog_id": fixed("catalogue of ben")}, 404),
     from_line("priced", again=409),
-    from_line("plain", check=lambda body: (body["currency"], body["rate"], body["region"]) == ("CHF", "0", "CUSTOM")),
+    from_line("plain", leaves=_ADDED, check=lambda body: (body["currency"], body["rate"], body["region"]) == ("CHF", "0", "CUSTOM")),
     from_line("section", expect=422),
     from_line("below zero", expect=422),
-    from_line("theirs", expect=404, by="python"),
+    from_line("theirs", expect=404),
+    from_line("theirs", {"code": "S-2"}, expect=404, headers={"Accept-Language": "de"}),
     from_line("nowhere", expect=404),
     from_line("priced", expect=403, who="viewer"),
 ]  # fmt: skip

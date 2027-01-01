@@ -338,10 +338,11 @@ pub async fn from_position(ctx: Ctx, user: Principal, place: Place, mut change: 
     .fetch_optional(change.db())
     .await?;
     let line = line.ok_or_else(|| not_found("Position not found"))?;
-    projects::check(&ctx.pool, &line.project_id, &user, Rule::Shared).await.map_err(|stop| match stop {
-        Stop::Refuse(_) => Stop::Forward("Python translates this refusal"),
-        other => other,
-    })?;
+    if let Err(stop) = projects::check(&ctx.pool, &line.project_id, &user, Rule::Shared).await {
+        let Stop::Refuse(_) = stop else { return Err(stop) };
+        // Python asks for the right to the bill first, and refuses it in the language of the reader.
+        return Err(not_found(ctx.texts("core/validation/messages")?.say("errors.boq_not_found", &[])?).into());
+    }
     let new = taken(position, &line, place)?;
     let currency = own_catalog(&mut change, &user, new.catalog.as_deref()).await?;
     add(change, new, currency).await
