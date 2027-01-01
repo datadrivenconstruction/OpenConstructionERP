@@ -3,7 +3,7 @@
 import json
 from datetime import UTC, datetime, timedelta
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 TABLES = ["oe_integrations_delivery", "oe_integrations_webhook", "oe_integrations_config"]
 ROOT = "/api/v1/integrations/webhooks/"
@@ -71,11 +71,56 @@ async def seed(world: World) -> None:
             is_active=True,
             metadata="{}",
         )
+    await held_by_manager(world)
 
 
 CONFIGS = "/api/v1/integrations/configs/"
 DELIVERIES = ROOT + "{}/deliveries/"
+CONNECTOR, HOOK, AGAIN = CONFIGS + "{config_id}", ROOT + "{webhook_id}", ROOT + "deliveries/{delivery_id}/redeliver/"
+#: The manager's own rows: only a manager may change one, and nobody those of somebody else.
+SWITCHED, FILLED, HELD, LOST = (ID.format(i) for i in range(30, 34))
 BASE = {ROOT + "{webhook_id}/deliveries/": DELIVERIES.format(SIGNED)}
+BASE |= {f"{method} {CONNECTOR}": CONFIGS + HELD for method in ("PATCH", "DELETE")}
+BASE |= {f"{method} {HOOK}": ROOT + SWITCHED for method in ("PATCH", "DELETE")}
+BASE["POST " + AGAIN] = ROOT + f"deliveries/{LOST}/redeliver/"
+READERS = {ROOT + "{webhook_id}/deliveries/": Reader(("ann",), refused=404, admin=False)}
+READERS |= {
+    route: Reader(("manager",), refused=404, admin=False) for route in BASE if route.startswith(("PATCH", "DELETE", "POST"))
+}
+
+
+async def held_by_manager(world: World) -> None:
+    """Two webhooks, a connector and deliveries of the manager."""
+    at = {"created_at": START, "updated_at": START, "user_id": world.people["manager"], "project_id": None}
+    for id, active, failures in ((SWITCHED, False, 1), (FILLED, True, 0)):
+        await world.add(
+            "oe_integrations_webhook",
+            id=id,
+            name="Büro 1",
+            url="https://example.invalid/hook",
+            secret="s3cret",
+            events='["nothing.happens"]',
+            is_active=active,
+            failure_count=failures,
+            metadata="{}",
+            **at,
+        )
+    await world.add(
+        "oe_integrations_config",
+        id=HELD,
+        integration_type="slack",
+        name="Büro 0",
+        config=json.dumps({"webhook_url": "https://example.invalid/s", "channel": "bau"}),
+        events='["nothing.happens"]',
+        is_active=True,
+        metadata="{}",
+        **at,
+    )
+    for id, status in ((ID.format(34), "delivered"), (ID.format(35), "retrying"), (LOST, "dead")):
+        await world.fill(
+            "oe_integrations_delivery", id=id, webhook_id=FILLED, event_type="boq.created", attempt=2, status=status,
+            last_error="timeout", payload='{"name": "Büro"}', created_at=START, updated_at=START,
+        )  # fmt: skip
 
 CASES = [
     Case("own connectors", CONFIGS, check=lambda body: body["total"] == 2),
@@ -107,8 +152,8 @@ EMPTY = [
 
 # ── Writes ───────────────────────────────────────────────────────────────
 
-SLACK, THEIRS = ID.format(10), ID.format(12)
-DEAD, PENDING = ID.format(22), ID.format(23)
+SLACK, THEIRS = HELD, ID.format(12)
+DEAD, PENDING = LOST, ID.format(23)
 _CONFIG, _HOOK = "oe_integrations_config", "oe_integrations_webhook"
 _REDELIVER = ROOT + "deliveries/{}/redeliver/"
 
@@ -140,17 +185,17 @@ CASES += [
     change(
         "webhook switched back on",
         "PATCH",
-        ROOT + BARE,
+        ROOT + SWITCHED,
         {f"UPDATE {_HOOK}": 1},
         {"is_active": True, "name": None, "metadata": {"ort": "Köln"}},
         check=lambda body: body["failure_count"] == 0 and body["is_active"],
     ),
-    stays("webhook given an address", "PATCH", ROOT + SIGNED, {"url": "https://example.invalid/new"}, 200),
+    stays("webhook given an address", "PATCH", ROOT + FILLED, {"url": "https://example.invalid/new"}, 200),
     stays("webhook of someone else renamed", "PATCH", ROOT + OTHERS, {"name": "x"}),
     change(
         "webhook removed with its deliveries",
         "DELETE",
-        ROOT + SIGNED,
+        ROOT + FILLED,
         {f"DELETE {_HOOK}": 1, "DELETE oe_integrations_delivery": 3},
         expect=204,
         again=404,
