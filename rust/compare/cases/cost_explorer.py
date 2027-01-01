@@ -136,15 +136,20 @@ WORK = "7d0b0000-0000-4000-8000-0000000050{:02}"
 
 
 async def works(world: World) -> None:
-    """Two resources in works of two regions, one of them in somebody else's catalogue."""
+    """Two resources in works of two regions, one of them in somebody else's catalogue. Those of an earlier case go first."""
+    await world.db.execute("DELETE FROM oe_cost_item_resource WHERE rate_code LIKE 'W50-%'")
+    await world.db.execute("DELETE FROM oe_costs_item WHERE code LIKE 'W50-%'")
+    await world.db.execute("DELETE FROM oe_costs_catalog WHERE id = $1", WORK.format(99))
+    await world.db.execute("DELETE FROM oe_catalog_resource WHERE resource_code = 'W50-NEW'")
     await world.add("oe_costs_catalog", id=WORK.format(99), name="W50", currency="EUR", created_by=world.people["ben"])
     for at, (code, region, rate, cement, steel) in enumerate(
         (
             ("W50-A", "DE_BERLIN", "200", "40.5", "20"),
             ("W50-A", "USA_USD", "180.00", "60", None),
             ("W50-A", None, "0", "1", None),
-            ("W50-B", "DE_BERLIN", "100", "25", None),
-            ("W50-B", "DE_BERLIN", "100", "25", None),
+            # Only works without a region can share a code.
+            ("W50-B", None, "100", "25", None),
+            ("W50-B", None, "100", "25", None),
             ("W50-C", "DE_BERLIN", "50", "49", None),
         )
     ):
@@ -204,6 +209,8 @@ async def works(world: World) -> None:
 
 def ask(name: str, path: str, body: Any, expect: int = 200, **how: Any) -> Case:
     how.setdefault("leaves", {})
+    if path == SUBSTITUTE:
+        how.setdefault("before", works)
     return Case(name, path, method="POST", body=body, expect=expect, **how)
 
 
