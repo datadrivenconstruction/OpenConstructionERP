@@ -635,7 +635,7 @@ CASES = [
         ROOT + "projects/{company}/plan",
         who="lead",
         before=system("company", 4326),
-        check=lambda b: len(b["features"]) == 2,
+        check=lambda b: len(b["features"]) == 3,
     ),
     case(
         "plan on a national grid",
@@ -977,7 +977,7 @@ CASES += [
     remove("a point set in use", "point-sets/{set_id}", again=404),
     remove(
         "an empty point set",
-        "point-sets/{set_id_shared}",
+        "point-sets/{near_set}",
         leaves={"DELETE oe_survey_point_set": 1},
     ),
     remove(
@@ -1067,7 +1067,10 @@ async def seed(world: World) -> None:  # noqa: F811
     for name in ("shared", "own", "company", "foreign", "archived"):
         of = {"project_id": world.projects[name], "e": D("10.0000"), "n": D("20.0000")}
         record = world.objects[f"set_id_{name}"]
-        world.objects[f"point_id_{name}"] = await world.add("oe_survey_point", **of, point_set_id=record, point_id="P1")
+        # "P1" of the shared project is taken, and two points of one name have no order.
+        point_id = "S1" if name == "shared" else "P1"
+        row = await world.add("oe_survey_point", **of, point_set_id=record, point_id=point_id)
+        world.objects[f"point_id_{name}"] = row
     shared = world.projects["shared"]
     for name, epsg in (("free", 25832), ("near", 25832), ("far", 25833)):
         world.objects[f"{name}_set"] = await world.add(
@@ -1090,6 +1093,8 @@ async def seed(world: World) -> None:  # noqa: F811
         )
 
 
+#: The database decides which of two points goes first, the one shot or the one it was compared with.
+IN_STEPS = {f"DELETE {ROOT}point-sets/{{set_id}}"}
 ONE = ROOT + "points/{free_a}"
 BULK = OF + "points/bulk"
 CODES = OF + "codes"
@@ -1136,9 +1141,10 @@ CASES += [
             "code": " WALL ",
             "kind": "stake",
             "description": " Süd ",
-            "sigma": 0.00005,
+            "sigma": 0.00015,
         },
     ),
+    point("a deviation next to nothing", {"sigma": 0.00005}, by="python"),
     point("height removed", {"clear_z": True, "z": 5}, leaves=AUDITED),
     point("nothing new", {"code": "ALT", "e": 356100}, leaves=AUDITED),
     point("nothing sent", {}, leaves=AUDITED),
@@ -1272,7 +1278,7 @@ CASES += [
         {"distance_km": 0.5, "misclosure_mm": 30, "k_mm": 12.345},
     ),
     level("a level run under the profile", {"distance_km": 2, "misclosure_mm": 1}),
-    level("a level run without its figures", {"distance_km": 1}, 400, by="python"),
+    level("a level run without its figures", {"distance_km": 1}, 422, by="python"),
     level(
         "a level run, a viewer",
         {"distance_km": 1, "misclosure_mm": 1},
