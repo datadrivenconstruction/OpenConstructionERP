@@ -2366,9 +2366,7 @@ def payable(status: str, paid: str = "") -> object:
             status=status,
         )
         if paid:
-            await world.fill(
-                "oe_finance_payment", invoice_id=invoice, payment_date="2026-03-02", amount=Decimal(paid)
-            )
+            await world.fill("oe_finance_payment", invoice_id=invoice, payment_date="2026-03-02", amount=Decimal(paid))
         await world.db.execute(
             "UPDATE oe_subcontractors_payment_application SET metadata = $2::text::json WHERE id = $1",
             world.objects["bill_sent"],
@@ -2376,6 +2374,8 @@ def payable(status: str, paid: str = "") -> object:
         )
 
     return change
+
+
 SCORES = {"quality_score": "80", "hse_score": "90.5", "schedule_score": 70, "cost_score": "60.25"}
 RATING = {"subcontractor_id": "{firm_bills}", "period": "2026-05"}
 MEASURED = ROOT + "payment-application-lines/{measured_sent}/quantities"
@@ -2668,9 +2668,7 @@ TWO = {"payment_application_ids": ["{roll_second}", "{roll_plain}", "{roll_secon
 BODY |= {"POST " + INCLUDE: {"payment_application_ids": ["{roll_plain}"]}}
 
 
-def rolled(
-    name: str, body: Any, expect: int = 200, path: str = INCLUDE, **how: Any
-) -> Case:
+def rolled(name: str, body: Any, expect: int = 200, path: str = INCLUDE, **how: Any) -> Case:
     how.setdefault(
         "leaves",
         {} if expect >= 400 else one("UPDATE", "payment_application") | heard(1),
@@ -2692,9 +2690,7 @@ CASES += [
     rolled("include an application twice", only("{roll_plain}"), again=200),
     rolled("include at once", only("{roll_plain}"), together=3, statuses=(200,)),
     rolled("include a rejected one", only("{roll_turned}"), 409),
-    rolled(
-        "include a rejected one, German", only("{roll_turned}"), 409, headers=GERMAN
-    ),
+    rolled("include a rejected one, German", only("{roll_turned}"), 409, headers=GERMAN),
     rolled("include one of another currency", only("{roll_dollar}"), 422),
     rolled("include one under another prime contract", only("{roll_prime}"), 422),
     rolled("include one of another project", only("{taken_foreign}"), 422),
@@ -2873,19 +2869,19 @@ def ids(*names: str) -> object:
 
 
 async def no_country(world: World) -> None:
-    await world.db.execute(
-        "UPDATE oe_projects_project SET country_code = NULL WHERE id = $1", world.projects["mine"]
-    )
+    await world.db.execute("UPDATE oe_projects_project SET country_code = NULL WHERE id = $1", world.projects["mine"])
 
 
 CASES += [
     asked(
         "insurance of a firm that lacks it",
         of(STATUS, "lapsed"),
-        check=lambda b: b["status"] == "non_compliant"
-        and b["payment_blocked"]
-        and len(b["reasons"]) == 3
-        and len(b["findings"]) == 6,
+        check=lambda b: (
+            b["status"] == "non_compliant"
+            and b["payment_blocked"]
+            and len(b["reasons"]) == 3
+            and len(b["findings"]) == 6
+        ),
     ),
     asked("insurance findings, German", of(STATUS, "lapsed"), headers=GERMAN),
     asked("insurance that ends soon", of(STATUS, "sound"), check=is_(status="expiring", payment_blocked=False)),
@@ -2902,8 +2898,10 @@ CASES += [
     asked(
         "insurance of a project",
         BOARD,
-        check=lambda b: b["counts"] == {"compliant": 0, "expiring": 1, "awaiting_review": 1, "non_compliant": 1}
-        and [row["blocked"] for row in b["gated_payments"]] == [True, False],
+        check=lambda b: (
+            b["counts"] == {"compliant": 0, "expiring": 1, "awaiting_review": 1, "non_compliant": 1}
+            and [row["blocked"] for row in b["gated_payments"]] == [True, False]
+        ),
     ),
     asked(
         "deductions of an application",
@@ -2918,10 +2916,12 @@ CASES += [
     asked(
         "deductions of a final account",
         of(DEDUCTIONS, "ilapsed") + "?work_value=1234.565&final_account=true&invoice_date=2026-01-25",
-        check=lambda b: b["work_value"] == "1234.57"
-        and len(b["levies"]) == 4
-        and b["discount_due_date"] == "2026-02-04"
-        and b["discount_applies"] is None,
+        check=lambda b: (
+            b["work_value"] == "1234.57"
+            and len(b["levies"]) == 4
+            and b["discount_due_date"] == "2026-02-04"
+            and b["discount_applies"] is None
+        ),
     ),
     asked(
         "deductions, paid too late",
@@ -2957,11 +2957,13 @@ CASES += [
     asked(
         "bidders near a site",
         FACADE,
-        check=lambda b: ids("sent", "lapsed", "sound")(b)
-        and b["site_has_coordinates"]
-        and b["without_coordinates"] == 1
-        and b["items"][2]["city"] == "Köln"
-        and b["items"][0]["city"] is None,
+        check=lambda b: (
+            ids("sent", "lapsed", "sound")(b)
+            and b["site_has_coordinates"]
+            and b["without_coordinates"] == 1
+            and b["items"][2]["city"] == "Köln"
+            and b["items"][0]["city"] is None
+        ),
     ),
     asked("bidders within a radius", FACADE + "&radius_km=100.50", check=ids("sent", "lapsed")),
     asked(
