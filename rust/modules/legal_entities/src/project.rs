@@ -101,7 +101,9 @@ pub(crate) async fn assign(ctx: Ctx, user: Principal, new: Assign, mut change: C
     .fetch_one(change.db())
     .await
     .map_err(failed)?;
-    if !user.is_admin() && owner != user.id {
+    // Python resolves the two other titles of an administrator here.
+    let admin = matches!(user.role.trim().to_lowercase().as_str(), "admin" | "superuser" | "owner");
+    if !admin && owner != user.id {
         return Err(Refusal::new(StatusCode::FORBIDDEN, "Only an admin or the project owner").into());
     }
     let (before, _) = entity_of(change.db(), project).await?;
