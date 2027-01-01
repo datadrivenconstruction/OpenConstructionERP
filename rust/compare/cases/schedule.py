@@ -588,6 +588,47 @@ async def to_write(world: World) -> None:
             share_scope="project", is_default=False, spec="{}", metadata="{}",
         )  # fmt: skip
 
+    await per_project(world)
+
+
+async def per_project(world: World) -> None:
+    """The records the project cases of a route name: "schedule_id_own" and its like, one of each per project."""
+    shared = {
+        "schedule_id": RING, "activity_id": CODED, "linked_id": WIDE.format(20), "pred_id": WIDE.format(23),
+        "succ_id": WIDE.format(24), "relationship_id": WIDE.format(40), "work_order_id": ORDER,
+        "paused_id": NODE["paused"], "imported_id": IMPORTED, "profile_id": PROFILE, "boq_position_id": POSITION,
+    }  # fmt: skip
+    world.objects |= {f"{name}_shared": id for name, id in shared.items()}
+    imported = await world.db.fetchval("SELECT metadata::text FROM oe_schedule_schedule WHERE id = $1", IMPORTED)
+    for project in ("own", "company", "foreign", "archived"):
+        under = world.projects[project]
+        schedule = await world.fill(
+            "oe_schedule_schedule", project_id=under, name="per project", schedule_type="master", status="active",
+            metadata=imported,
+        )  # fmt: skip
+        activities = {}
+        for name, status in (("activity_id", "not_started"), ("pred_id", "not_started"), ("succ_id", "suspended")):
+            activities[name] = await world.fill(
+                "oe_schedule_activity", schedule_id=schedule, name=name, start_date="2026-03-02",
+                end_date="2026-03-13", duration_days=10, progress_pct="0", status=status, activity_type="task",
+            )  # fmt: skip
+        first, second = activities["activity_id"], activities["pred_id"]
+        bill = await world.fill("oe_boq_boq", project_id=under, name="per project", status="draft")
+        named = activities | {
+            "schedule_id": schedule, "imported_id": schedule, "linked_id": second, "paused_id": activities["succ_id"],
+            "relationship_id": await world.fill(
+                "oe_schedule_relationship", schedule_id=schedule, predecessor_id=first, successor_id=second,
+                relationship_type="FS",
+            ),
+            "work_order_id": await world.fill("oe_schedule_work_order", activity_id=first, code="WO-P"),
+            "profile_id": await world.fill(
+                "oe_schedule_scheduling_profile", project_id=under, name="per project",
+                progress_mode="progress_override", lag_calendar="predecessor", open_ends="own_finish",
+                critical_rule="total_float",
+            ),
+            "boq_position_id": await world.fill("oe_boq_position", boq_id=bill, ordinal="1"),
+        }  # fmt: skip
+        world.objects |= {f"{name}_{project}": id for name, id in named.items()}
 
 IN_PROJECT = f"{API}/projects/{{project_id}}"
 NEW_DICTIONARY = f"{IN_PROJECT}/code-dictionaries/"
@@ -679,7 +720,7 @@ def dictionaries() -> list[Case]:
         patch("its own name", {"name": "Gewerk"}, leaves={}),
         patch("nothing", {}, leaves={}),
         patch("a name that is taken", {"name": "Bauteil"}, 409, by="python"),
-        patch("a null", {"name": None}, 0, by="python", leaves={}),
+        patch("a null", {"name": None}, 500, by="python", leaves={}),
         patch("of a library", {"name": "x"}, 404, LIBRARY),
         patch("unknown", {"name": "x"}, 404, UNKNOWN),
         patch("unknown, German", {"name": "x"}, 404, UNKNOWN, headers={"Accept-Language": "de"}),
@@ -722,7 +763,7 @@ def code_values() -> list[Case]:
         patch("the same", {"code": "Ü", "sort_order": 0}, leaves={}),
         patch("nothing", {}, leaves={}),
         patch("the code of a sibling", {"code": "A"}, 409, by="python"),
-        patch("a null", {"label": None}, 0, by="python", leaves={}),
+        patch("a null", {"label": None}, 500, by="python", leaves={}),
         patch("unknown", {"label": "x"}, 404, UNKNOWN),
         patch("unknown, German", {"label": "x"}, 404, UNKNOWN, headers={"Accept-Language": "de"}),
         patch("of a library", {"label": "x"}, 404, LIBRARY_VALUES[0]),
@@ -755,7 +796,7 @@ def fields_of_users() -> list[Case]:
         patch("no choices", {"enum_values": []}),
         patch("nothing", {}, leaves={}),
         patch("its key", {"key": "other"}, 422, by="python"),
-        patch("a null", {"enum_values": None}, 0, by="python", leaves={}),
+        patch("a null", {"enum_values": None}, 500, by="python", leaves={}),
         patch("unknown", {"label": "x"}, 404, UNKNOWN),
         patch("unknown, German", {"label": "x"}, 404, UNKNOWN, headers={"Accept-Language": "de"}),
         patch("someone else's", {"label": "x"}, 404, "{udf_id_foreign}"),
@@ -804,7 +845,7 @@ def baselines() -> list[Case]:
         patch("as it is", {"is_active": True}),
         patch("nothing", {}, leaves={}),
         patch("a name is not taken", {"name": "x"}, leaves={}),
-        patch("a null", {"is_active": None}, 0, by="python", leaves={}),
+        patch("a null", {"is_active": None}, 500, by="python", leaves={}),
         patch("unknown", {}, 404, UNKNOWN, by="python"),
         patch("unknown, German", {}, 404, UNKNOWN, by="python", headers={"Accept-Language": "de"}),
         patch("someone else's", {"is_active": False}, 404, "{baseline_id_foreign}"),
@@ -870,7 +911,7 @@ def progress_updates() -> list[Case]:
         patch("nothing", {}, leaves={}),
         patch("unknown fields only", {"colour": "red"}, leaves={}),
         patch("moved", {"project_id": UNKNOWN}, 422, by="python"),
-        patch("a null status", {"status": None}, 0, by="python", leaves={}),
+        patch("a null status", {"status": None}, 500, by="python", leaves={}),
         patch("a finish before the stored start", {"actual_finish": "2026-03-01"}, 422),
         patch("a start after the stored finish", {"actual_start": "2026-03-10"}, 422),
         patch("approved without the right", {"status": "approved"}, 403, SENT, by="python"),
@@ -926,14 +967,14 @@ NEW_LINK = f"{API}/schedules/{{schedule_id}}/relationships/"
 THE_LINK = f"{API}/relationships/{{relationship_id}}"
 MEASURED = f"{API}/activities/{{activity_id}}/percent-type/"
 BODY |= {
-    "POST " + NEW_LINK: {"predecessor_id": WIDE.format(23), "successor_id": WIDE.format(24)},
+    "POST " + NEW_LINK: {"predecessor_id": "{pred_id}", "successor_id": "{succ_id}"},
     "PATCH " + THE_LINK: {"lag_days": 3},
     "PUT " + MEASURED: {"percent_complete_type": "physical"},
     "POST " + MEASURED + "preview/": {"percent_complete_type": "units"},
     "PUT " + API + "/activities/{activity_id}/codes/": {"assignments": []},
     "PUT " + API + "/activities/{activity_id}/udf-values/": {"values": []},
     "POST " + API + "/schedules/{schedule_id}/codes/bulk-assign/": {
-        "dictionary_id": DICTIONARY, "value_id": VALUES[1], "activity_ids": [CODED],
+        "dictionary_id": "{dict_id}", "value_id": "{value_id}", "activity_ids": ["{activity_id}"],
     },
     "POST " + PROFILES: {"project_id": "{project_id}", "name": "Neu"},
     "PUT " + API + "/schedules/{schedule_id}/scheduling-profile": {"profile_id": None},
@@ -1298,7 +1339,7 @@ ONE_ORDER = f"{API}/work-orders/{{}}"
 BODY |= {
     "POST " + API + "/schedules/": {"project_id": "{project_id}", "name": "Neu"},
     "POST " + API + "/schedules/{schedule_id}/activities/": NEW_ACTIVITY,
-    "POST " + OF_ACTIVITY + "/link-position/": {"boq_position_id": POSITION},
+    "POST " + OF_ACTIVITY + "/link-position/": {"boq_position_id": "{boq_position_id}"},
     "PATCH " + OF_ACTIVITY + "/bim-links/": {"bim_element_ids": ["a"]},
     "POST " + OF_ACTIVITY + "/work-orders/": {"code": "WO-9"},
     "PATCH " + API + "/work-orders/{work_order_id}": {"code": "WO-9"},
@@ -1319,7 +1360,12 @@ RECORDS |= dict.fromkeys(
     True,
 )
 
-
+# A route whose success needs the record in one state, or a query, names it here.
+RECORDS |= {
+    "DELETE " + NEW_LINK: NEW_LINK + "?predecessor_id={activity_id}&successor_id={linked_id}",
+    "POST " + OF_ACTIVITY + "/resume/": "paused_id",
+    "POST " + API + "/schedules/{schedule_id}/import-source/restore": "imported_id",
+}
 def programmes() -> list[Case]:
     def new(what: str, expect: int = 201, project: str = "{shared}", **how: Any) -> Case:
         body = {"project_id": project, "name": what, **how.pop("body", {})}
@@ -1770,3 +1816,7 @@ READERS |= dict.fromkeys(
     ("GET /api/v2/schedules/{schedule_id}/plan-actual",),
     Reader(("lead",), refused=404, by="rust"),
 )
+
+# Without a day the answer is that of today, which Python words.
+PLAN_ACTUAL = f"{V2}schedules/{{schedule_id}}/plan-actual"
+BASE["GET " + PLAN_ACTUAL] = f"{V2}schedules/{PLAN}/plan-actual?as_of_date=2026-03-07"
