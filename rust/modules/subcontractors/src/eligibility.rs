@@ -614,12 +614,12 @@ struct Contract {
 }
 
 #[derive(Serialize)]
-struct Twin {
-    agreement_id: String,
+pub(crate) struct Twin {
+    pub agreement_id: String,
     agreement_title: String,
     contract_id: String,
-    contract_code: String,
-    contract_title: String,
+    pub contract_code: String,
+    pub contract_title: String,
     currency: String,
     agreement_value: Money,
     contract_value: Money,
@@ -640,10 +640,15 @@ fn said(value: Option<&Stored<Value>>) -> Result<Option<&str>, Stop> {
     }
 }
 
-// Both lists come in the order the database gives them, as in Python.
 pub(crate) async fn unlinked_twins(ctx: Ctx, user: Principal) -> Outcome {
     let project = ask::id(&ctx, "project_id")?.ok_or(Stop::Forward("a project is required"))?;
     crate::of_project(&ctx, &user, project).await?;
+    let items = twins(&ctx, project).await?;
+    Reply::json(&json!({ "items": items, "total": items.len() }))
+}
+
+// Both lists come in the order the database gives them, as in Python.
+pub(crate) async fn twins(ctx: &Ctx, project: &str) -> Result<Vec<Twin>, Stop> {
     let agreements: Vec<Agreement> = sqlx::query_as(
         "SELECT id::text, subcontractor_id::text AS firm, title, status, currency, total_value, \
          contract_id::text AS contract_id, (metadata::jsonb -> 'unlinked_twin_dismissed')::text AS dismissed \
@@ -668,7 +673,7 @@ pub(crate) async fn unlinked_twins(ctx: Ctx, user: Principal) -> Outcome {
     for contract in contracts.iter().filter(|c| !claimed.contains(c.id.as_str()) && !ended(&c.status)) {
         let mut party = Party::default();
         for raw in [contract.counterparty_id.as_deref(), said(contract.contact.as_ref())?].into_iter().flatten() {
-            party.add(&ctx, raw).await?;
+            party.add(ctx, raw).await?;
         }
         if let Some(name) = said(contract.name.as_ref())? {
             party.name(name)?;
@@ -687,7 +692,7 @@ pub(crate) async fn unlinked_twins(ctx: Ctx, user: Principal) -> Outcome {
             _ => Vec::new(),
         };
         let mut mine = Party::default();
-        mine.add(&ctx, &agreement.firm).await?;
+        mine.add(ctx, &agreement.firm).await?;
         for (contract, theirs) in &open {
             if dismissed.contains(&contract.id.as_str()) || py_strip(&contract.currency).to_uppercase() != currency {
                 continue;
@@ -714,6 +719,5 @@ pub(crate) async fn unlinked_twins(ctx: Ctx, user: Principal) -> Outcome {
             });
         }
     }
-    let total = items.len();
-    Reply::json(&json!({ "items": items, "total": total }))
+    Ok(items)
 }

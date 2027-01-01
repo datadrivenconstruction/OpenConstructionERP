@@ -431,6 +431,7 @@ async def seed(world: World) -> None:
     await worked(world, at)
     await billing(world, today, at)
     await insured(world, today, at)
+    await chained(world, today, at)
 
 
 async def worked(world: World, at: datetime) -> None:
@@ -3135,3 +3136,295 @@ CASES += [
     asked("bidders, no permission", SEARCH, 403, who="nobody"),
     *changed_rules("bidder_search", FACADE + "&radius_km=9&include_outside=true", who="lead"),
 ]
+
+
+# A change up the chain to the client, the reports on it and on its agreement, and the statement of a pay application.
+async def chained(world: World, today: date, at: datetime) -> None:
+    own = world.projects["own"]
+    builder = await firm(world, "chain", insurance_expiry_date=date(2026, 1, 31))
+    for name, linked in (("Ann", None), ("Bea", UNKNOWN)):
+        await world.fill(
+            "oe_subcontractors_subcontractor_contact",
+            subcontractor_id=builder,
+            name=name,
+            contact_id=linked,
+            primary=False,
+        )
+    odd = await world.fill("oe_costmodel_budget_line", project_id=own, category="mystery")
+    fine = await world.fill("oe_costmodel_budget_line", project_id=own, category="Subcontractor")
+    for name, extra in (
+        ("chain", {"total_value": Decimal("1000.00"), "retention_percent": Decimal("5.00"), "budget_line_id": fine}),
+        (
+            "astray",
+            {
+                "total_value": Decimal("100.00"),
+                "retention_percent": Decimal("60.00"),
+                "start_date": date(2026, 3, 1),
+                "end_date": date(2026, 2, 1),
+                "budget_line_id": odd,
+            },
+        ),
+        ("bare", {"total_value": Decimal("0"), "currency": ""}),
+    ):
+        world.objects[f"ag_{name}"] = await world.fill(
+            "oe_subcontractors_agreement",
+            **{
+                "subcontractor_id": builder,
+                "project_id": own,
+                "title": f"chain {name}",
+                "status": "draft" if name == "bare" else "active",
+                "currency": "EUR",
+                "created_at": at,
+            }
+            | extra,
+        )
+    for i, (name, scope, planned, agreement) in enumerate(
+        (
+            ("walls", "all of them", "600.00", "chain"),
+            ("roof", "tiles", "300.00", "chain"),
+            ("doors", " ", "90.00", "astray"),
+            ("windows of the whole northern wing and stairs", None, "90.00", "astray"),
+        )
+    ):
+        world.objects[f"wp_{name[:5]}"] = await world.fill(
+            "oe_subcontractors_work_package",
+            agreement_id=world.objects[f"ag_{agreement}"],
+            name=name,
+            scope=scope,
+            planned_value=Decimal(planned),
+            status="planned",
+            created_at=at + timedelta(minutes=i),
+        )
+    for name, status, value, days in (("vo_wait", "draft", "500.00", 2), ("vo_ok", "approved", "100.00", 3)):
+        world.objects[name] = await world.fill(
+            "oe_variations_order",
+            project_id=own,
+            code=name.upper(),
+            title=name,
+            status=status,
+            final_cost_impact=Decimal(value),
+            final_schedule_days=days,
+        )
+    world.objects["co_ok"] = await world.fill(
+        "oe_changeorders_order",
+        project_id=own,
+        code="CO-9",
+        title="agreed",
+        status="approved",
+        cost_impact=Decimal("10.00"),
+        approved_amount=Decimal("900.00"),
+        approved_time_days=10,
+    )
+    variation, order = "variation_order", "change_order"
+    for i, (name, status, amount, owner) in enumerate(
+        (
+            ("plain", "submitted", "250.50", {}),
+            ("free", "submitted", "10.00", {"back_to_back": True}),
+            ("wait", "submitted", "20.00", {"owner_change_type": variation, "owner_change_id": "vo_wait"}),
+            ("loss", "submitted", "450.00", {"owner_change_type": variation, "owner_change_id": "vo_ok"}),
+            ("order", "submitted", "50.00", {"owner_change_type": order, "owner_change_id": "co_ok"}),
+            ("gone", "submitted", "50.00", {"owner_change_type": order, "owner_change_id": None}),
+            ("done", "approved", "30.00", {"applied_amount": Decimal("30.00")}),
+            ("kept", "submitted", "40.00", {"applied_amount": Decimal("40.00")}),
+            ("zero", "draft", "0.00", {"back_to_back": True, "code": ""}),
+        )
+    ):
+        if "owner_change_type" in owner:
+            named = owner["owner_change_id"]
+            owner = owner | {"back_to_back": True, "owner_change_id": world.objects[named] if named else UNKNOWN}
+        world.objects[f"up_{name}"] = await world.fill(
+            "oe_subcontractors_change",
+            **{
+                "agreement_id": world.objects["ag_chain"],
+                "project_id": own,
+                "code": f"UP-{i}",
+                "title": name,
+                "status": status,
+                "amount": Decimal(amount),
+                "currency": "EUR",
+                "back_to_back": False,
+                "time_impact_days": 9 if name == "loss" else 1,
+                "markup_pct": Decimal("7.500") if name == "plain" else Decimal("0"),
+                "created_at": at + timedelta(minutes=i),
+            }
+            | owner,
+        )
+    # Billed above the plan, above the value of the agreement, below nothing, and not yet approved.
+    for i, (name, status, lines, reason) in enumerate(
+        (
+            ("first", "paid", {"walls": "400.00", "roof": "-20.00"}, None),
+            ("refused", "rejected", {"walls": "70.00"}, None),
+            ("second", "submitted", {"walls": "333.33"}, None),
+            ("reasoned", "finance_approved", {"walls": "250.00", "roof": "10.00"}, "Agreed on site"),
+            ("third", "submitted", {"walls": "900.00"}, None),
+        )
+    ):
+        gross = sum((Decimal(amount) for amount in lines.values()), Decimal("0"))
+        world.objects[f"st_{name}"] = await world.fill(
+            "oe_subcontractors_payment_application",
+            agreement_id=world.objects["ag_chain"],
+            application_number=f"S-{i}",
+            status=status,
+            gross_amount=gross,
+            net_amount=gross,
+            approved_gross_amount=gross if status == "paid" else None,
+            approved_net_amount=gross - 19 if status == "paid" else None,
+            currency="" if name == "second" else "EUR",
+            period_start=date(2026, 1, 1) if i else None,
+            period_end=date(2026, 1, 31) if i else None,
+            submitted_at=at + timedelta(hours=i) if i else None,
+            created_at=at,
+            metadata=json.dumps({"override_reason": reason} if reason else {}),
+        )
+        for package, amount in lines.items():
+            await world.fill(
+                "oe_subcontractors_payment_application_line",
+                payment_application_id=world.objects[f"st_{name}"],
+                work_package_id=world.objects[f"wp_{package}"],
+                claimed_amount=Decimal(amount),
+                approved_amount=Decimal(amount) if status in ("paid", "finance_approved") else Decimal("0"),
+            )
+
+
+UP = ROOT + "changes/{up_@}/approve/"
+PROVED = ROOT + "changes/{up_@}/validate/"
+REPORT = AGREEMENTS + "{ag_@}/validate/"
+STATEMENT = PAYMENTS + "{st_@}/statement"
+PREVIEW = AGREEMENTS + "{ag_chain}/statement-preview"
+RECORD = AGREEMENTS + "{ag_@}/payment-applications/{pa_i1}/deductions"
+
+
+def broken(*rules: str) -> object:
+    """A report in which these rules, and no others, have a finding."""
+    return lambda body: (
+        {row["rule_id"].removeprefix("subcontract.") for row in body["results"] if not row["passed"]} == set(rules)
+    )
+
+
+def preview(name: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    return own("POST", f"preview {name}", PREVIEW, body, expect, **{"leaves": {}} | how)
+
+
+CASES += [
+    own("POST", "approve a change", of(UP, "plain"), {"note": "gut"}, check=is_(status="approved")),
+    own("POST", "approve a change without an owner change", of(UP, "free"), {}),
+    own("POST", "approve a change above its variation", of(UP, "loss"), {}),
+    own("POST", "approve a change under a change order", of(UP, "order"), {"note": "x"}),
+    own("POST", "approve a change that is already in the value", of(UP, "kept"), {}, leaves=CHANGED),
+    own("POST", "approve an approved change", of(UP, "done"), {"note": "again"}, leaves={}),
+    own("POST", "approve a change twice", of(UP, "plain"), {}, again=200),
+    own("POST", "approve before the client", of(UP, "wait"), {}, 409, leaves={}),
+    own("POST", "approve under an order that is gone", of(UP, "gone"), {}, 409, leaves={}),
+    own("POST", "approve a draft", of(UP, "zero"), {}, 409, leaves={}),
+    own("POST", "approve without a body", of(UP, "plain"), by="python"),
+    own("POST", "approve with a long note", of(UP, "plain"), {"note": "x" * 5001}, 422, by="python"),
+    own("POST", "approve no change", ROOT + f"changes/{UNKNOWN}/approve/", {}, 404, by="python"),
+    own("POST", "approve a change of somebody else", ROOT + "changes/{sc_foreign_2}/approve/", {}, 404, leaves={}),
+    own("POST", "approve a change without the right", of(UP, "plain"), {}, 403, who="viewer", leaves={}),
+    asked("check a change", of(PROVED, "plain"), check=broken()),
+    asked("check a change without an owner change", of(PROVED, "free"), check=broken("change_owner_linked")),
+    asked("check a change before the client", of(PROVED, "wait"), check=broken("change_owner_approved")),
+    asked(
+        "check a change above its variation",
+        of(PROVED, "loss"),
+        check=broken("change_within_owner_value", "change_time_within_owner"),
+    ),
+    asked("check a change under an order", of(PROVED, "order"), check=broken()),
+    asked("check a change under an order that is gone", of(PROVED, "gone"), check=broken()),
+    asked("check a change of nothing", of(PROVED, "zero"), check=broken("change_owner_linked", "change_amount_set")),
+    asked("check a change, German", of(PROVED, "loss"), headers=GERMAN),
+    asked("check no change", ROOT + f"changes/{UNKNOWN}/validate/", 404, by="python"),
+    asked("check a change of somebody else", ROOT + "changes/{sc_foreign_0}/validate/", 404),
+    *changed_rules("subcontract_change", of(PROVED, "plain"), who="lead"),
+    asked("check an agreement", of(REPORT, "chain")),
+    asked(
+        "check an agreement that is astray",
+        of(REPORT, "astray"),
+        check=broken(
+            "package_scope_described",
+            "packages_within_value",
+            "agreement_dates_ordered",
+            "retention_within_bounds",
+            "insurance_valid_at_start",
+            "contact_linked",
+            "agreement_budget_line",
+            "required_documents",
+        ),
+    ),
+    asked("check a bare agreement", of(REPORT, "bare")),
+    asked("check an agreement that is written twice", of(REPORT, "ww")),
+    asked("check an agreement, German", of(REPORT, "astray"), headers=GERMAN),
+    *guarded("check an agreement", AGREEMENTS + "@/validate/", missing=404),
+    *changed_rules("subcontract", of(REPORT, "chain"), who="lead"),
+    asked("the first statement", of(STATEMENT, "first")),
+    asked(
+        "a statement after another",
+        of(STATEMENT, "second"),
+        check=lambda b: b["lines"][0]["previous"] == "400.00" and b["lines"][0]["total_completed"] == "733.33",
+    ),
+    asked("a statement with a reason", of(STATEMENT, "reasoned"), check=is_(override_reason="Agreed on site")),
+    asked("a statement above the agreement", of(STATEMENT, "third"), headers=GERMAN),
+    asked("a statement without work packages billed", PAYMENTS + "{due_draft}/statement"),
+    *paid("a statement", PAYMENTS + "@/statement", missing=404),
+    *changed_rules("subcontract_pay_app", of(STATEMENT, "first"), who="lead"),
+    preview("nothing", {}),
+    preview(
+        "lines",
+        {
+            "lines": [
+                {"work_package_id": "{wp_walls}", "claimed_amount": "12.345"},
+                {"work_package_id": "{wp_roof}", "this_period_percent": "33.3333"},
+                {"work_package_id": "{wp_walls}", "claimed_amount": 1},
+            ]
+        },
+    ),
+    preview(
+        "too much, with a reason",
+        {"lines": [{"work_package_id": "{wp_walls}", "claimed_amount": "5000"}], "overage_reason": "Agreed"},
+    ),
+    preview("a package of another", {"lines": [{"work_package_id": "{wp_bills}"}]}, 422),
+    preview(
+        "below nothing",
+        {"lines": [{"work_package_id": "{wp_walls}", "claimed_amount": "-1"}]},
+        422,
+        by="python",
+    ),
+    own("POST", "preview for no agreement", AGREEMENTS + UNKNOWN + "/statement-preview", {}, 404, by="python"),
+    own("POST", "preview for somebody else", AGREEMENTS + "{ag_foreign}/statement-preview", {}, 404, leaves={}),
+    # Python of this branch answers 500: it cannot keep the ids of the statement.
+    own(
+        "POST",
+        "keep the deductions",
+        of(RECORD, "ilapsed"),
+        leaves=one("UPDATE", "payment_application"),
+        alone=(200,),
+        check=lambda answers: answers[0]["work_value"] == "900.50" and len(answers[0]["levies"]) == 3,
+    ),
+    own("POST", "keep the deductions of another agreement", of(RECORD, "isound"), None, 404, by="python"),
+    own("POST", "keep the deductions without the right", of(RECORD, "ilapsed"), None, 403, who="viewer", leaves={}),
+    own(
+        "POST",
+        "keep the deductions of somebody else",
+        AGREEMENTS + "{ag_foreign}/payment-applications/{pa_foreign}/deductions",
+        None,
+        404,
+        who="stranger",
+        leaves={},
+    ),
+]
+BODY |= {"POST " + of(UP, "plain"): {"note": "gut"}, "POST " + PREVIEW: {}}
+BASE |= {
+    "GET " + ROOT + "changes/{change_id}/validate/": of(PROVED, "plain"),
+    "GET " + PAYMENTS + "{payment_id}/statement": of(STATEMENT, "first"),
+    "POST " + ROOT + "changes/{change_id}/approve/": of(UP, "plain"),
+}
+READERS |= dict.fromkeys(
+    (
+        "POST /api/v1/subcontractors/changes/{change_id}/approve/",
+        "GET /api/v1/subcontractors/changes/{change_id}/validate/",
+        "GET /api/v1/subcontractors/payment-applications/{payment_id}/statement",
+        "POST /api/v1/subcontractors/agreements/{agreement_id}/statement-preview",
+        "POST /api/v1/subcontractors/agreements/{agreement_id}/payment-applications/{payment_application_id}/deductions",
+    ),
+    Reader(("lead",), refused=404, by="rust"),
+)

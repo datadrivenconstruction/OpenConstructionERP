@@ -1,13 +1,16 @@
 //! What an invoice of a subcontract loses on the way to its payment: retention, levies, discount
 //! (`terms.py`, `SubcontractTermsService.deduction_statement`).
 
+use http::Method;
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, ask,
+    Access, Change, Ctx, Events, History, Module, Outcome, Principal, Reply, State, Stop, Update, Written, ask,
+    json::dumps,
     num::Num,
-    stored::{Id, failed},
+    stored::{Id, Record, failed},
     text::py_strip,
 };
 use serde::Serialize;
+use serde_json::Value;
 use sqlx::FromRow;
 use time::{Date, Duration};
 
@@ -21,16 +24,26 @@ const RULES: &str = "subcontract_terms";
 const KEPT: [&str; 2] = ["subcontract.levies_reconcile", "subcontract.payment_discount_reconciles"];
 
 pub(crate) fn routes(module: Module) -> Module {
-    module.get(
-        "get_deductions",
-        "/api/v1/subcontractors/agreements/{agreement_id}/deductions",
-        Access::NoProject {
-            permission: Some("subcontractors.read"),
-            reason: "the handler checks the project of the subcontract",
-        },
-        State::On,
-        get_deductions,
-    )
+    let of = |permission| Access::NoProject {
+        permission: Some(permission),
+        reason: "the handler checks the project of the subcontract",
+    };
+    module
+        .get(
+            "get_deductions",
+            "/api/v1/subcontractors/agreements/{agreement_id}/deductions",
+            of("subcontractors.read"),
+            State::On,
+            get_deductions,
+        )
+        .write(
+            "record_deductions",
+            Method::POST,
+            "/api/v1/subcontractors/agreements/{agreement_id}/payment-applications/{payment_application_id}/deductions",
+            of("subcontractors.update"),
+            State::On,
+            record_deductions,
+        )
 }
 
 #[derive(FromRow)]
@@ -222,18 +235,73 @@ async fn held(ctx: &Ctx, agreement: &str, without: Option<&str>) -> Result<Num, 
     accrued.minus(released)
 }
 
+/// What is asked for beside the agreement.
+#[derive(Default)]
+struct Asked<'a> {
+    payment: Option<&'a str>,
+    work: Option<Num>,
+    final_account: bool,
+    invoiced: Option<Date>,
+    paid: Option<Date>,
+}
+
 async fn get_deductions(ctx: Ctx, user: Principal) -> Outcome {
-    let payment = ask::id(&ctx, "payment_application_id")?;
-    let asked = amount(&ctx, "work_value")?;
-    let final_account = ask::flag(&ctx, "final_account")?.unwrap_or(false);
-    let (mut invoiced, mut paid) = (ask::day(&ctx, "invoice_date")?, ask::day(&ctx, "paid_on")?);
+    let asked = Asked {
+        payment: ask::id(&ctx, "payment_application_id")?,
+        work: amount(&ctx, "work_value")?,
+        final_account: ask::flag(&ctx, "final_account")?.unwrap_or(false),
+        invoiced: ask::day(&ctx, "invoice_date")?,
+        paid: ask::day(&ctx, "paid_on")?,
+    };
+    Reply::json(&statement(&ctx, &user, asked).await?)
+}
+
+/// The statement as it stands today, kept with the pay application. Later terms do not rewrite it.
+async fn record_deductions(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let payment = ctx.id("payment_application_id")?;
+    let statement = statement(&ctx, &user, Asked { payment: Some(payment), ..Asked::default() }).await?;
+    let stored: Option<String> = sqlx::query_scalar(
+        "SELECT COALESCE(NULLIF(metadata::text, 'null'), '{}') FROM oe_subcontractors_payment_application \
+          WHERE id = $1 FOR UPDATE",
+    )
+    .bind(payment)
+    .fetch_optional(change.db())
+    .await?;
+    let stored = stored.ok_or(Stop::Forward("a pay application that was just removed"))?;
+    let unread = |_| Stop::Forward("metadata of another shape");
+    let mut metadata: Record = serde_json::from_str(&stored).map_err(unread)?;
+    let now = change.now().await?;
+    metadata.insert("deductions".to_owned(), Value::Object(recorded(&statement, &now)?));
+    let mut update = Update::new("oe_subcontractors_payment_application");
+    update.put("metadata", dumps(&Value::Object(metadata)), "::text::json");
+    update.run(payment, change.db()).await?;
+    let history = History::Silent("Python keeps no history of this change");
+    Ok(change.done(Reply::json(&statement)?, history, Events::Silent("nor does it publish an event")))
+}
+
+/// The statement in the order Python keeps it: what it says of the agreement comes last.
+fn recorded(statement: &Statement, now: &str) -> Result<Record, Stop> {
+    let Ok(Value::Object(mut kept)) = serde_json::to_value(statement) else {
+        return Err(Stop::Forward("a statement that is no object"));
+    };
+    kept.shift_remove("validation");
+    for name in ["agreement_id", "payment_application_id", "application_number", "currency", "contract_sum"] {
+        let value = kept.shift_remove(name).unwrap_or_default();
+        kept.insert(name.to_owned(), value);
+    }
+    kept.insert("recorded_at".to_owned(), now.replace('Z', "+00:00").into());
+    Ok(kept)
+}
+
+async fn statement(ctx: &Ctx, user: &Principal, asked: Asked<'_>) -> Result<Statement, Stop> {
+    let Asked { payment, work: asked, final_account, mut invoiced, mut paid } = asked;
     if let Some(asked) = asked
         && asked.compare(Num::new(1_000_000_000_000_000, 0))?.is_gt()
     {
         return Err(Stop::Forward("a work value that Python refuses"));
     }
     let id = ctx.id("agreement_id")?;
-    of_agreement(&ctx, &user, id).await?;
+    of_agreement(ctx, user, id).await?;
     let agreement: Option<Agreement> = sqlx::query_as(
         "SELECT a.contract_id::text AS contract_id, a.total_value::text AS total_value, a.currency, \
                 a.retention_percent::text AS retention_percent, p.country_code AS country \
@@ -250,7 +318,7 @@ async fn get_deductions(ctx: Ctx, user: Principal) -> Outcome {
     ctx.state.runs_as_shipped(RULES)?;
 
     let application = match payment {
-        Some(payment) => Some(application(&ctx, payment, id).await?),
+        Some(payment) => Some(application(ctx, payment, id).await?),
         None => None,
     };
     if let Some(application) = &application {
@@ -258,7 +326,7 @@ async fn get_deductions(ctx: Ctx, user: Principal) -> Outcome {
         paid = paid.or(application.paid);
     }
     let work = asked.or(application.as_ref().map(|found| found.work)).unwrap_or(ZERO).round(2)?;
-    let (terms, agreed) = match terms(&ctx, id, agreement.contract_id.as_deref()).await? {
+    let (terms, agreed) = match terms(ctx, id, agreement.contract_id.as_deref()).await? {
         Some((terms, agreed)) => (Some(terms), agreed),
         None => (None, Vec::new()),
     };
@@ -269,7 +337,7 @@ async fn get_deductions(ctx: Ctx, user: Principal) -> Outcome {
     }
     let cap = terms.and_then(|terms| terms.retention_cap_percent);
     let cap = cap.map(|cap| percent_of(agreement.total_value, cap)).transpose()?;
-    let held = held(&ctx, id, payment).await?;
+    let held = held(ctx, id, payment).await?;
     let (retained, capped) = retention(work, agreement.retention_percent, cap, held)?;
     let net = work.minus(retained)?;
 
@@ -314,7 +382,7 @@ async fn get_deductions(ctx: Ctx, user: Principal) -> Outcome {
         element_ref: None,
         suggestion: None,
     };
-    Reply::json(&Statement {
+    Ok(Statement {
         agreement_id: Id(id.to_owned()),
         payment_application_id: payment.map(|payment| Id(payment.to_owned())),
         application_number: application.map(|found| found.application_number),

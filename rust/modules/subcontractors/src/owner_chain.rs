@@ -6,7 +6,7 @@ use oe_core::{
     stored::Id,
 };
 use serde::Serialize;
-use sqlx::FromRow;
+use sqlx::{FromRow, PgExecutor};
 
 use crate::{
     of_project,
@@ -41,6 +41,32 @@ const OF_CHANGE_ORDER: &str = "SELECT project_id, \
      COALESCE(code, '') AS code, COALESCE(title, '') AS title, COALESCE(status, '') AS status, \
      COALESCE(currency, '') AS currency, COALESCE(approved_time_days, time_impact_days) AS days \
      FROM oe_changeorders_order WHERE id = $1";
+
+/// What a subcontract change under it needs to know of a change of the client's.
+pub(crate) struct Standing {
+    pub value: Num,
+    pub status: String,
+    pub approved: bool,
+    pub days: Option<i32>,
+}
+
+/// `None` for one that is not on file, as for a kind Python does not know.
+pub(crate) async fn standing(db: impl PgExecutor<'_>, kind: &str, id: &str) -> Result<Option<Standing>, Stop> {
+    let Some((sql, approved)) = of_kind(kind) else { return Ok(None) };
+    let owner: Option<Owner> = sqlx::query_as(sql).bind(id).fetch_optional(db).await?;
+    let Some(owner) = owner else { return Ok(None) };
+    let value = Num::read(&owner.value)?.ok_or(Stop::Forward("a value that is no number"))?;
+    let approved = approved.contains(&owner.status.to_lowercase().as_str());
+    Ok(Some(Standing { value, status: owner.status, approved, days: owner.days }))
+}
+
+fn of_kind(kind: &str) -> Option<(&'static str, &'static [&'static str])> {
+    match kind {
+        "variation_order" => Some((OF_VARIATION, &APPROVED_VO)),
+        "change_order" => Some((OF_CHANGE_ORDER, &APPROVED_CO)),
+        _ => None,
+    }
+}
 
 #[derive(FromRow)]
 struct Totals {
@@ -91,11 +117,7 @@ struct Chain {
 pub(crate) async fn owner_change_chain(ctx: Ctx, user: Principal) -> Outcome {
     let kind = ctx.word("owner_change_type")?;
     let of = ctx.id("owner_change_id")?;
-    let (sql, approved): (_, &[&str]) = match kind {
-        "variation_order" => (OF_VARIATION, &APPROVED_VO),
-        "change_order" => (OF_CHANGE_ORDER, &APPROVED_CO),
-        _ => return Err(REFUSED),
-    };
+    let (sql, approved) = of_kind(kind).ok_or(REFUSED)?;
     let owner: Option<Owner> = sqlx::query_as(sql).bind(of).fetch_optional(&ctx.pool).await?;
     let owner = owner.ok_or(REFUSED)?;
     of_project(&ctx, &user, &owner.project_id).await?;

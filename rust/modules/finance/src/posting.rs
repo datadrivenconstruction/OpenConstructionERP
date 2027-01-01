@@ -667,15 +667,23 @@ async fn weigh(ctx: &Ctx, sent: &Sent, metadata: &Value, typed: &[(Option<String
 
 /// `ValidationReport.summary` with its results.
 fn report(rows: &[Row]) -> Result<Value, Stop> {
-    let failed = |severity| rows.iter().filter(|row| !row.passed && row.severity == severity).count();
+    let mut report = verdict(rows.iter().map(|row| (row.passed, row.severity)))?;
+    report["results"] = json!(rows);
+    Ok(report)
+}
+
+/// `status`, `score` and `counts` of a report, by what passed and how much it weighs.
+pub fn verdict(rows: impl Iterator<Item = (bool, Severity)>) -> Result<Value, Stop> {
+    let rows: Vec<(bool, Severity)> = rows.collect();
+    let failed = |severity| rows.iter().filter(|(passed, weighs)| !passed && *weighs == severity).count();
     let (errors, warnings, infos) = (failed(Severity::Error), failed(Severity::Warning), failed(Severity::Info));
     let weight = |severity: Severity| match severity {
         Severity::Error => 3.0,
         Severity::Warning => 1.5,
         Severity::Info => 0.4,
     };
-    let total: f64 = rows.iter().map(|row| weight(row.severity)).sum();
-    let passed: f64 = rows.iter().filter(|row| row.passed).map(|row| weight(row.severity)).sum();
+    let total: f64 = rows.iter().map(|(_, severity)| weight(*severity)).sum();
+    let passed: f64 = rows.iter().filter(|(passed, _)| *passed).map(|(_, severity)| weight(*severity)).sum();
     let mut ratio = if total > 0.0 { passed / total } else { 1.0 };
     if errors > 0 {
         ratio = ratio.min(0.5 / (1.0 + errors as f64));
@@ -693,12 +701,11 @@ fn report(rows: &[Row]) -> Result<Value, Stop> {
         "score": (!rows.is_empty()).then_some(score),
         "counts": {
             "total": rows.len(),
-            "passed": rows.iter().filter(|row| row.passed).count(),
+            "passed": rows.iter().filter(|(passed, _)| *passed).count(),
             "errors": errors,
             "warnings": warnings,
             "infos": infos,
             "engine_errors": 0,
         },
-        "results": rows,
     }))
 }

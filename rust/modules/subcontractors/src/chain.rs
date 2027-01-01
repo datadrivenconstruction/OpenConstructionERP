@@ -1,18 +1,20 @@
-//! The steps of a subcontract change that move no money, and a new work package.
+//! The steps of a subcontract change, and a new work package.
 
 use http::{Method, StatusCode};
 use oe_core::{
-    Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Refusal, Reply, State, Stop, Written,
+    Access, Change, Ctx, Event, Events, Fields, History, Input, Module, Principal, Refusal, Reply, State, Stop,
+    Written,
     body::{decimal, id, stripped},
+    finance::budget_sync,
     moment, new_id,
     num::Num,
     stored::{Id, failed},
 };
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::{
-    of_agreement, of_project,
+    of_agreement, of_project, owner_chain,
     records::{Change as ChangeRow, change},
 };
 
@@ -41,6 +43,14 @@ pub(crate) fn routes(module: Module) -> Module {
             withdraw,
         )
         .write_body(
+            "approve_subcontract_change",
+            Method::POST,
+            "/api/v1/subcontractors/changes/{change_id}/approve/",
+            of("subcontractors.approve_change"),
+            State::On,
+            approve,
+        )
+        .write_body(
             "reject_subcontract_change",
             Method::POST,
             "/api/v1/subcontractors/changes/{change_id}/reject/",
@@ -63,6 +73,18 @@ fn done(change: Change, reply: Reply) -> Result<Written, Stop> {
     Ok(change.done(reply, history, Events::Silent("nor does it publish an event")))
 }
 
+async fn read(change: &mut Change, id: &str) -> Result<ChangeRow, Stop> {
+    sqlx::query_as(concat!("SELECT ", change!(), "FROM oe_subcontractors_change t WHERE t.id = $1"))
+        .bind(id)
+        .fetch_one(change.db())
+        .await
+        .map_err(failed)
+}
+
+fn not_from(status: &str, to: &str) -> Stop {
+    Refusal::new(StatusCode::CONFLICT, format!("Cannot move a change from '{status}' to '{to}'")).into()
+}
+
 /// The step, from the states `_TRANSITIONS` of `change_chain.py` allows it from.
 async fn moved(
     ctx: Ctx,
@@ -82,8 +104,7 @@ async fn moved(
     let (project, status) = found.ok_or(Stop::Forward("no such change, which Python says"))?;
     of_project(&ctx, &user, &project).await?;
     if !from.contains(&status.as_str()) {
-        let detail = format!("Cannot move a change from '{status}' to '{to}'");
-        return Err(Refusal::new(StatusCode::CONFLICT, detail).into());
+        return Err(not_from(&status, to));
     }
     let set = if to == "submitted" {
         "UPDATE oe_subcontractors_change SET status = $2, submitted_at = clock_timestamp(), \
@@ -93,13 +114,7 @@ async fn moved(
          decision_note = $4, updated_at = clock_timestamp() WHERE id = $1"
     };
     sqlx::query(set).bind(id).bind(to).bind(&user.id).bind(note).execute(change.db()).await.map_err(failed)?;
-    let row: ChangeRow =
-        sqlx::query_as(concat!("SELECT ", change!(), "FROM oe_subcontractors_change t WHERE t.id = $1"))
-            .bind(id)
-            .fetch_one(change.db())
-            .await
-            .map_err(failed)?;
-    let reply = Reply::json(&row)?;
+    let reply = Reply::json(&read(&mut change, id).await?)?;
     done(change, reply)
 }
 
@@ -122,6 +137,103 @@ impl Input for Decision {
 
 async fn reject(ctx: Ctx, user: Principal, new: Decision, change: Change) -> Result<Written, Stop> {
     moved(ctx, user, change, "rejected", &["submitted"], &new.0).await
+}
+
+#[derive(sqlx::FromRow)]
+struct Waiting {
+    project_id: String,
+    agreement_id: String,
+    status: String,
+    back_to_back: bool,
+    owner_change_type: Option<String>,
+    owner_change_id: Option<String>,
+    applied: bool,
+    amount: String,
+    markup_pct: String,
+    days: i32,
+    currency: String,
+}
+
+/// The value of the agreement and what is committed for it grow by the amount, once.
+async fn approve(ctx: Ctx, user: Principal, new: Decision, mut change: Change) -> Result<Written, Stop> {
+    let id = ctx.id("change_id")?;
+    let row: Option<Waiting> = sqlx::query_as(
+        "SELECT project_id::text AS project_id, agreement_id::text AS agreement_id, status, back_to_back, \
+                owner_change_type, owner_change_id::text AS owner_change_id, applied_amount IS NOT NULL AS applied, \
+                amount::text AS amount, COALESCE(markup_pct::text, '0') AS markup_pct, \
+                COALESCE(time_impact_days, 0) AS days, currency \
+           FROM oe_subcontractors_change WHERE id = $1 FOR NO KEY UPDATE",
+    )
+    .bind(id)
+    .fetch_optional(change.db())
+    .await
+    .map_err(failed)?;
+    let row = row.ok_or(Stop::Forward("no such change, which Python says"))?;
+    of_project(&ctx, &user, &row.project_id).await?;
+    if row.status == "approved" {
+        let reply = Reply::json(&read(&mut change, id).await?)?;
+        return done(change, reply);
+    }
+    if row.status != "submitted" {
+        return Err(not_from(&row.status, "approved"));
+    }
+    if row.back_to_back
+        && let (Some(kind), Some(of)) = (&row.owner_change_type, &row.owner_change_id)
+    {
+        let owner = owner_chain::standing(&mut *change.db(), kind, of).await?;
+        if owner.as_ref().is_none_or(|owner| !owner.approved) {
+            let detail = json!({
+                "code": "subcontract.change_owner_not_approved",
+                "owner_status": owner.map(|owner| owner.status).unwrap_or_default(),
+                "message": "Owner change not approved yet",
+            });
+            return Err(Refusal::new(StatusCode::CONFLICT, detail).into());
+        }
+    }
+    sqlx::query(
+        "UPDATE oe_subcontractors_change SET status = 'approved', decided_at = clock_timestamp(), decided_by = $2, \
+                decision_note = $3, applied_amount = COALESCE(applied_amount, amount), updated_at = clock_timestamp() \
+          WHERE id = $1",
+    )
+    .bind(id)
+    .bind(&user.id)
+    .bind(&new.0)
+    .execute(change.db())
+    .await
+    .map_err(failed)?;
+    if row.applied {
+        let reply = Reply::json(&read(&mut change, id).await?)?;
+        return done(change, reply);
+    }
+    let (total, project): (String, String) = sqlx::query_as(
+        "UPDATE oe_subcontractors_agreement SET total_value = COALESCE(total_value, 0) + $2::text::numeric, \
+                updated_at = clock_timestamp() WHERE id = $1 RETURNING total_value::text, project_id::text",
+    )
+    .bind(&row.agreement_id)
+    .bind(&row.amount)
+    .fetch_one(change.db())
+    .await
+    .map_err(failed)?;
+    budget_sync::sync(change.db(), &project).await?;
+    let events = Events::Send(vec![Event {
+        name: "subcontractors.change.approved",
+        source_module: "subcontractors",
+        object: format!("change:{id}"),
+        data: json!({
+            "change_id": id,
+            "agreement_id": row.agreement_id,
+            "project_id": project,
+            "amount": row.amount,
+            "markup_pct": row.markup_pct,
+            "time_impact_days": row.days,
+            "currency": row.currency,
+            "agreement_total_value": total,
+            "owner_change_type": row.owner_change_type.unwrap_or_default(),
+            "owner_change_id": row.owner_change_id.unwrap_or_default(),
+        }),
+    }]);
+    let reply = Reply::json(&read(&mut change, id).await?)?;
+    Ok(change.done(reply, History::Silent("Python keeps no history of this change"), events))
 }
 
 struct Package {
