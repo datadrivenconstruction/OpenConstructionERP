@@ -275,7 +275,7 @@ struct NewCriterion {
     lower: Option<String>,
     upper: Option<String>,
     active: bool,
-    metadata: String,
+    metadata: Value,
 }
 
 /// The nullable text columns between `title` and `acceptance_rule`.
@@ -308,7 +308,7 @@ impl Input for NewCriterion {
         }
         let sent = fields.get("metadata", metadata)?.or(Map::new())?;
         let active = fields.get("is_active", flag)?.or(true)?;
-        Ok(Self { project, texts, rule, lower, upper, active, metadata: dumps(&Value::Object(sent)) })
+        Ok(Self { project, texts, rule, lower, upper, active, metadata: Value::Object(sent) })
     }
 }
 
@@ -332,10 +332,13 @@ async fn create_criterion(_: Ctx, user: Principal, new: NewCriterion, mut change
         .bind(new.upper)
         .bind(new.active)
         .bind(&user.id)
-        .bind(new.metadata)
+        .bind(dumps(&new.metadata))
         .execute(change.db())
         .await?;
-    plain::<AcceptanceCriterionResponse>(change, CRITERION, &row, true).await
+    let stored: AcceptanceCriterionResponse =
+        sqlx::query_as(CRITERION).bind(&row).fetch_one(change.db()).await.map_err(failed)?;
+    let reply = Reply::json(&stored)?.ordered_as(&new.metadata)?.created();
+    done(change, reply)
 }
 
 /// `_CRITERION_BOUND_FIELDS`, sorted.
