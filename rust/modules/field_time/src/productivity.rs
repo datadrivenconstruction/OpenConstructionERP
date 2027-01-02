@@ -211,10 +211,13 @@ fn sum<'a>(books: impl Iterator<Item = &'a Booking>) -> Result<Num, Stop> {
     books.map(|book| book.hours).try_fold(Num::ZERO, Num::plus)
 }
 
+/// A crew, its hours and who worked in it.
+type Group<'a> = (Option<&'a (String, String)>, Num, HashSet<&'a str>);
+
 /// The labour of a row by crew, in the order the crews come up, the most hours first.
 fn crews(books: &[&Booking]) -> Result<Vec<Crew>, Stop> {
     let total = sum(books.iter().copied().filter(|book| book.labour))?;
-    let mut groups: Vec<(Option<&(String, String)>, Num, HashSet<&str>)> = Vec::new();
+    let mut groups: Vec<Group<'_>> = Vec::new();
     for book in books.iter().filter(|book| book.labour) {
         let id = book.crew.as_ref().map(|crew| &crew.0);
         let at = groups.iter().position(|(crew, ..)| crew.map(|crew| &crew.0) == id).unwrap_or_else(|| {

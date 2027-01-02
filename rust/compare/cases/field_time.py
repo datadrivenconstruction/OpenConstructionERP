@@ -535,6 +535,7 @@ async def work_done(world: World) -> None:
             "oe_progress_entry",
             project_id=APART,
             boq_position_id=made(980 + at),
+            period_label=f"{moment:%Y-%m}",
             recorded_at=moment,
             percent_complete=Decimal(percent),
             photos="[]",
