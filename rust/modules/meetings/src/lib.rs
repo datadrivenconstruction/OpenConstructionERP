@@ -1,10 +1,12 @@
 //! Meetings: the register of a project, one meeting, the open actions, figures, attendance, minutes
 //! and their revisions, recordings and the glossary.
 
+mod calendar;
 mod glossary;
 mod minutes;
 mod records;
 mod register;
+mod series;
 
 use http::{Method, StatusCode};
 use oe_core::{
@@ -42,6 +44,11 @@ pub fn module() -> Module {
         .get("revisions", "/api/v1/meetings/{meeting_id}/minutes/revisions/", by_id, State::On, revisions)
         .reading(|ctx| revision_page(ctx).map(drop))
         .get("recordings", "/api/v1/meetings/{meeting_id}/recordings/", by_id, State::On, recordings)
+        .download("calendar", "/api/v1/meetings/{meeting_id}/calendar.ics", by_id, State::On, calendar::calendar)
+        .download("calendar_export", "/api/v1/meetings/{meeting_id}/export/ics/", by_id, State::On, calendar::calendar)
+        .get("series_actions", "/api/v1/meetings/series/{master_id}/actions/", by_id, State::On, series::register)
+        .get("series_list", "/api/v1/meetings/series/", of_project, State::On, series::list)
+        .reading(|ctx| revision_page(ctx).map(drop))
         .write_body("update_meeting_minutes", Method::PATCH, minutes_of, by_meeting, State::On, minutes::update)
         .write("revise_meeting_minutes", Method::POST, revision, by_meeting, State::On, minutes::revise)
         .write_body("add_glossary_term", Method::POST, terms, new_term, State::On, glossary::create)

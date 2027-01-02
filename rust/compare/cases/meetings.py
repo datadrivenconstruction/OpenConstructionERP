@@ -29,7 +29,9 @@ UNKNOWN = ID.format(9)
 DOCUMENT = "7c2e1111-0000-4000-8000-000000000001"
 # Meetings and terms of the writes.
 WRITTEN = "7c2e0000-0000-4000-8006-0000000000{:02}"
-DRAFT, ISSUED, THEIR_DRAFT, THEIR_ISSUED, ODD_NOTES = (WRITTEN.format(i) for i in range(5))
+DRAFT, ISSUED, THEIR_DRAFT, THEIR_ISSUED, ODD_NOTES = (
+    WRITTEN.format(i) for i in range(5)
+)
 # In the project of lead, where no case counts the meetings.
 CLOSED = WRITTEN.format(5)
 TERM = "7c2e0000-0000-4000-8007-0000000000{:02}"
@@ -50,7 +52,12 @@ _MANY = """
                 ELSE '[]' END::json
       FROM generate_series(1, $3::int) AS i"""
 
-PLAIN = {"meeting_type": "progress", "title": "meeting", "meeting_date": "2026-05-01", "status": "scheduled"}
+PLAIN = {
+    "meeting_type": "progress",
+    "title": "meeting",
+    "meeting_date": "2026-05-01",
+    "status": "scheduled",
+}
 
 
 def add_odd(**values: Any):  # noqa: ANN201
@@ -58,7 +65,14 @@ def add_odd(**values: Any):  # noqa: ANN201
 
     async def add(world: World) -> None:
         own = world.projects["own"]
-        await world.add("oe_meetings_meeting", **PLAIN, id=ODD, project_id=own, meeting_number="O-1", **values)
+        await world.add(
+            "oe_meetings_meeting",
+            **PLAIN,
+            id=ODD,
+            project_id=own,
+            meeting_number="O-1",
+            **values,
+        )
 
     return add
 
@@ -66,7 +80,9 @@ def add_odd(**values: Any):  # noqa: ANN201
 def choose(settings: str):  # noqa: ANN201
     async def change(world: World) -> None:
         await world.db.execute(
-            "UPDATE oe_projects_project SET metadata = $2::json WHERE id = $1", world.projects["company"], settings
+            "UPDATE oe_projects_project SET metadata = $2::json WHERE id = $1",
+            world.projects["company"],
+            settings,
         )
 
     return change
@@ -85,9 +101,16 @@ async def seed(world: World) -> None:
         }
         return await world.add("oe_meetings_meeting", **row)
 
-    await world.db.execute(_MANY, START, world.projects["shared"], min(world.scale, 5000))
+    await world.db.execute(
+        _MANY, START, world.projects["shared"], min(world.scale, 5000)
+    )
     actions = [
-        {"description": "Смета prüfen", "owner_id": world.people["ben"], "due_date": "2026-07-01", "status": "open"},
+        {
+            "description": "Смета prüfen",
+            "owner_id": world.people["ben"],
+            "due_date": "2026-07-01",
+            "status": "open",
+        },
         {"description": "erledigt", "status": "completed"},
         {"owner_id": None},
         {"description": "", "status": None},
@@ -99,7 +122,17 @@ async def seed(world: World) -> None:
         meeting_type="design",
         location="Büro 3",
         chairperson_id=world.people["ben"],
-        attendees=json.dumps([{"user_id": None, "name": "Ł. Öz", "company": "Bau", "status": "present"}, {}]),
+        attendees=json.dumps(
+            [
+                {
+                    "user_id": None,
+                    "name": "Ł. Öz",
+                    "company": "Bau",
+                    "status": "present",
+                },
+                {},
+            ]
+        ),
         agenda_items=json.dumps([{"number": "1", "topic": "Beton", "share": 0.5}]),
         action_items=json.dumps(actions),
         minutes='Смета «Б» "quoted"\n100% done',
@@ -134,7 +167,13 @@ async def seed_records(world: World) -> None:
 
     async def add(table: str, n: int, **values: Any) -> None:
         moment = START + timedelta(minutes=n, microseconds=n * 7)
-        await world.add(table, id=f"7c2e2222-0000-4000-8000-{n:012d}", created_at=moment, updated_at=START, **values)
+        await world.add(
+            table,
+            id=f"7c2e2222-0000-4000-8000-{n:012d}",
+            created_at=moment,
+            updated_at=START,
+            **values,
+        )
 
     await add(
         "oe_meetings_attendance",
@@ -182,8 +221,24 @@ async def seed_records(world: World) -> None:
         metadata="{}",
     )
     for n, key, extra in (
-        (5, "audio/a.webm", {"audio_filename": "a.webm", "audio_size_bytes": 10, "duration_seconds": 61}),
-        (6, "", {"audio_deleted_at": START, "language": "de", "consent_confirmed_at": START}),
+        (
+            5,
+            "audio/a.webm",
+            {
+                "audio_filename": "a.webm",
+                "audio_size_bytes": 10,
+                "duration_seconds": 61,
+            },
+        ),
+        (
+            6,
+            "",
+            {
+                "audio_deleted_at": START,
+                "language": "de",
+                "consent_confirmed_at": START,
+            },
+        ),
     ):
         await add(
             "oe_meetings_recording",
@@ -200,7 +255,10 @@ async def seed_records(world: World) -> None:
             metadata=json.dumps({"glossary_replacements": 3} if n == 5 else {}),
             **extra,
         )
-    for n, kind, term, expansion in ((7, "term", "Decke", None), (8, "acronym", "BÜ", "Bauüberwachung")):
+    for n, kind, term, expansion in (
+        (7, "term", "Decke", None),
+        (8, "acronym", "BÜ", "Bauüberwachung"),
+    ):
         await add(
             "oe_meetings_glossary_term",
             n,
@@ -216,8 +274,16 @@ async def seed_records(world: World) -> None:
 
 async def writes(world: World) -> None:
     """What the writes change. The meetings come after every other one by date."""
-    notes = {"summary": "Stand", "agenda": [{"topic": "Beton", "required": True}], "next_meeting_date": None}
-    meta = {"carry_over": {"count": 2, "next_meeting_id": FULL}, "transmittal_id": "T-1", "naming_violations": [{}]}
+    notes = {
+        "summary": "Stand",
+        "agenda": [{"topic": "Beton", "required": True}],
+        "next_meeting_date": None,
+    }
+    meta = {
+        "carry_over": {"count": 2, "next_meeting_id": FULL},
+        "transmittal_id": "T-1",
+        "naming_violations": [{}],
+    }
     for at, (id, project, status, noted) in enumerate(
         (
             (DRAFT, "shared", "draft", meta),
@@ -257,7 +323,10 @@ async def writes(world: World) -> None:
         meeting_number="W-5",
         created_at=START - timedelta(days=2),
     )
-    for id, term, project in ((REBAR, "Bewehrung", "shared"), (FORMWORK, "Schalung", "shared")):
+    for id, term, project in (
+        (REBAR, "Bewehrung", "shared"),
+        (FORMWORK, "Schalung", "shared"),
+    ):
         await glossary(world, id, term, project)
     await glossary(world, THEIR_TERM, "Mörtel", "foreign")
     world.objects |= {"term_id_shared": REBAR, "term_id_foreign": THEIR_TERM}
@@ -289,9 +358,17 @@ async def removals(world: World) -> None:
 
 async def with_tasks(world: World) -> None:
     """Two tasks of the draft. Other modules count the tasks, so they are not seeded; more than one case adds them."""
-    await world.db.execute("DELETE FROM oe_tasks_task WHERE id = ANY($1)", [OPEN_TASK, DONE_TASK])
+    await world.db.execute(
+        "DELETE FROM oe_tasks_task WHERE id = ANY($1)", [OPEN_TASK, DONE_TASK]
+    )
     for id, status in ((OPEN_TASK, "open"), (DONE_TASK, "completed")):
-        await world.fill("oe_tasks_task", id=id, project_id=world.projects["shared"], status=status, meeting_id=DRAFT)
+        await world.fill(
+            "oe_tasks_task",
+            id=id,
+            project_id=world.projects["shared"],
+            status=status,
+            meeting_id=DRAFT,
+        )
 
 
 async def glossary(world: World, id: str, term: str, project: str) -> None:
@@ -316,9 +393,19 @@ def of(meeting: str, tail: str) -> str:
 RECORD_CASES = [
     Case("figures", LIST + "stats/?project_id={shared}"),
     Case("figures of nothing", LIST + "stats/?project_id={mine}"),
-    Case("figures stranger", LIST + "stats/?project_id={shared}", who="stranger", expect=404),
+    Case(
+        "figures stranger",
+        LIST + "stats/?project_id={shared}",
+        who="stranger",
+        expect=404,
+    ),
     Case("glossary", LIST + "glossary/?project_id={shared}"),
-    Case("glossary stranger", LIST + "glossary/?project_id={shared}", who="stranger", expect=404),
+    Case(
+        "glossary stranger",
+        LIST + "glossary/?project_id={shared}",
+        who="stranger",
+        expect=404,
+    ),
     Case("attendance", of(FULL, "attendance/")),
     Case("attendance none", of(NULLS, "attendance/")),
     Case("attendance stranger", of(FULL, "attendance/"), who="stranger", expect=404),
@@ -328,7 +415,12 @@ RECORD_CASES = [
     Case("minutes stranger", of(FULL, "minutes/"), who="stranger", expect=404),
     Case("revisions", of(FULL, "minutes/revisions/")),
     Case("revisions page", of(FULL, "minutes/revisions/?offset=1&limit=1")),
-    Case("revisions bad page", of(FULL, "minutes/revisions/?limit=0"), expect=422, by="python"),
+    Case(
+        "revisions bad page",
+        of(FULL, "minutes/revisions/?limit=0"),
+        expect=422,
+        by="python",
+    ),
     Case("recordings", of(FULL, "recordings/")),
     Case("recordings none", of(NULLS, "recordings/")),
     Case("recordings stranger", of(FULL, "recordings/"), who="stranger", expect=404),
@@ -346,7 +438,11 @@ def first(title: str, size: int):  # noqa: ANN201
 FIRST = "Baubesprechung \u2013 Decke"
 SHARED, PROJECT = LIST + "?project_id={shared}", "?project_id={shared}"
 COMPANY = SETTINGS + "?project_id={company}"
-DEFAULTS = {"folder_template": "Meetings/{series}", "distribute_on_issue": True, "create_transmittal": False}
+DEFAULTS = {
+    "folder_template": "Meetings/{series}",
+    "distribute_on_issue": True,
+    "create_transmittal": False,
+}
 EMPTY = [
     Case("no meetings", SHARED, check=lambda body: body == []),
     Case("no open actions", ACTIONS + PROJECT, check=lambda body: body == []),
@@ -358,38 +454,73 @@ CASES = [
     Case("a page after the end", SHARED + "&offset=1000000", check=titles()),
     Case("by type", SHARED + "&type=design", check=titles(FIRST)),
     Case("by status", SHARED + "&status=cancelled", check=titles("meeting 3")),
-    Case("all filters", SHARED + "&type=safety&status=completed&search=compare&limit=5"),
+    Case(
+        "all filters", SHARED + "&type=safety&status=completed&search=compare&limit=5"
+    ),
     Case("by an unknown status", SHARED + "&status=nothing", check=titles()),
     Case("by an empty type", SHARED + "&type=", check=titles()),
-    Case("search in the title", SHARED + "&search=%20BAUBESPRECHUNG%20", check=titles(FIRST)),
-    Case("search in the minutes", SHARED + "&search=%D1%81%D0%BC%D0%B5%D1%82%D0%B0", check=titles(FIRST)),
+    Case(
+        "search in the title",
+        SHARED + "&search=%20BAUBESPRECHUNG%20",
+        check=titles(FIRST),
+    ),
+    Case(
+        "search in the minutes",
+        SHARED + "&search=%D1%81%D0%BC%D0%B5%D1%82%D0%B0",
+        check=titles(FIRST),
+    ),
     Case("search in the number", SHARED + "&search=mtg-002", check=titles("meeting 2")),
     Case("search with a wildcard", SHARED + "&search=b-_00001"),
     Case("search for blanks", SHARED + "&search=%20&limit=3"),
     Case("search for a backslash", SHARED + "&search=%5C", by="python"),
     *(
-        Case(f"sorted by {name}, {order}", f"{SHARED}&sort_by={name}&sort_order={order}&limit=10")
+        Case(
+            f"sorted by {name}, {order}",
+            f"{SHARED}&sort_by={name}&sort_order={order}&limit=10",
+        )
         for name in ("date", "meeting_date", "created_at", "title", "meeting_number")
         for order in ("asc", "desc")
     ),
     *(
-        Case(f"one status sorted by status, {order}", f"{SHARED}&type=design&sort_by=status&sort_order={order}")
+        Case(
+            f"one status sorted by status, {order}",
+            f"{SHARED}&type=design&sort_by=status&sort_order={order}",
+        )
         for order in ("asc", "desc")
     ),
-    Case("only the direction is given", SHARED + "&sort_order=asc", check=first("meeting 4", 50)),
+    Case(
+        "only the direction is given",
+        SHARED + "&sort_order=asc",
+        check=first("meeting 4", 50),
+    ),
     Case("sorted by nothing", SHARED + "&sort_by=", check=first("meeting 4", 50)),
     Case("sorted by an unknown name", SHARED + "&sort_by=nothing", by="python"),
     Case("German", SHARED + "&limit=5", headers={"Accept-Language": "de"}),
     *(
         Case(f"list with {query}", f"{SHARED}&{query}", expect=422, by="python")
-        for query in ("limit=0", "limit=101", "offset=-1", "limit=x", "sort_order=up", "search=" + "x" * 201)
+        for query in (
+            "limit=0",
+            "limit=101",
+            "offset=-1",
+            "limit=x",
+            "sort_order=up",
+            "search=" + "x" * 201,
+        )
     ),
     Case("no project", LIST, expect=422, by="python"),
-    Case("one meeting", LIST + FULL, check=lambda body: body["document_ids"] == [DOCUMENT]),
+    Case(
+        "one meeting",
+        LIST + FULL,
+        check=lambda body: body["document_ids"] == [DOCUMENT],
+    ),
     Case(
         "a meeting of nulls",
         LIST + NULLS,
-        check=lambda body: body["attendees"] == [] and body["chairperson_id"] is None and body["series_id"] == "",
+        check=lambda body: (
+            body["attendees"] == []
+            and body["chairperson_id"] is None
+            and body["series_id"] == ""
+        ),
     ),
     Case("meeting of a foreign project", LIST + FOREIGN, who="stranger", expect=404),
     Case("meeting of the default company", LIST + FOREIGN, who="clerk"),
@@ -400,7 +531,9 @@ CASES = [
     Case(
         "open actions",
         ACTIONS + PROJECT,
-        check=lambda body: [row["description"] for row in body[:3]] == ["Смета prüfen", "", "a"],
+        check=lambda body: (
+            [row["description"] for row in body[:3]] == ["Смета prüfen", "", "a"]
+        ),
     ),
     Case("open actions without a project", ACTIONS, expect=422, by="python"),
     Case("minutes never set", SETTINGS + PROJECT, check=lambda body: body == DEFAULTS),
@@ -416,14 +549,21 @@ CASES = [
         for settings, wanted, by in (
             ({}, {}, "rust"),
             (None, {}, "rust"),
-            ({"folder_template": " Prot/Öz ", "a": 1}, {"folder_template": "Prot/Öz"}, "rust"),
-            ({"distribute_on_issue": False, "create_transmittal": True},) * 2 + ("rust",),
+            (
+                {"folder_template": " Prot/Öz ", "a": 1},
+                {"folder_template": "Prot/Öz"},
+                "rust",
+            ),
+            ({"distribute_on_issue": False, "create_transmittal": True},) * 2
+            + ("rust",),
             ({"distribute_on_issue": "no"}, {"distribute_on_issue": False}, "python"),
             ({"folder_template": " ", "create_transmittal": True}, {}, "python"),
             ([], {}, "python"),
         )
     ),
-    Case("minutes with an empty project record", COMPANY, who="lead", before=choose("{}")),
+    Case(
+        "minutes with an empty project record", COMPANY, who="lead", before=choose("{}")
+    ),
     Case(
         "a document id in capitals",
         LIST + "?project_id={own}",
@@ -431,7 +571,9 @@ CASES = [
         by="python",
         before=add_odd(document_ids=json.dumps([DOCUMENT.replace("7c", "7C")])),
     ),
-    Case("a meeting with a document id in capitals", LIST + ODD, who="lead", by="python"),
+    Case(
+        "a meeting with a document id in capitals", LIST + ODD, who="lead", by="python"
+    ),
 ]
 CASES += RECORD_CASES
 
@@ -439,7 +581,10 @@ CASES += RECORD_CASES
 GLOSSARY = LIST + "glossary/"
 ADD, ONE_TERM = GLOSSARY + "?project_id={shared}", GLOSSARY + "{term_id}"
 MINUTES, REVISE = LIST + "{}/minutes/", LIST + "{}/minutes/revise/"
-NOTES_ROUTE, REVISE_ROUTE = LIST + "{meeting_id}/minutes/", LIST + "{meeting_id}/minutes/revise/"
+NOTES_ROUTE, REVISE_ROUTE = (
+    LIST + "{meeting_id}/minutes/",
+    LIST + "{meeting_id}/minutes/revise/",
+)
 GERMAN = {"Accept-Language": "de"}
 BASE = {
     "PATCH " + ONE_TERM: GLOSSARY + REBAR,
@@ -457,7 +602,15 @@ EVERY_PART = {
     "term": "  Fließestrich ",
     "kind": "abbreviation",
     "expansion": " Calciumsulfat ",
-    "aliases": ["Fliess Estrich", "FLIESSESTRICH", "fliessestrich", " x ", "12.5", "Стяжка  пола", "Fließ Estrich"],
+    "aliases": [
+        "Fliess Estrich",
+        "FLIESSESTRICH",
+        "fliessestrich",
+        " x ",
+        "12.5",
+        "Стяжка  пола",
+        "Fließ Estrich",
+    ],
 }
 
 
@@ -465,54 +618,130 @@ def add(name: str, body: Any, expect: int = 201, who: str = "ann", **how: Any) -
     return Case(name, ADD, method="POST", body=body, expect=expect, who=who, **how)
 
 
-def change(name: str, body: Any, expect: int = 200, term: str = REBAR, who: str = "ann", **how: Any) -> Case:
-    return Case(name, GLOSSARY + term, method="PATCH", body=body, expect=expect, who=who, **how)
+def change(
+    name: str,
+    body: Any,
+    expect: int = 200,
+    term: str = REBAR,
+    who: str = "ann",
+    **how: Any,
+) -> Case:
+    return Case(
+        name, GLOSSARY + term, method="PATCH", body=body, expect=expect, who=who, **how
+    )
 
 
-def drop(name: str, expect: int = 204, term: str = REBAR, who: str = "ann", **how: Any) -> Case:
+def drop(
+    name: str, expect: int = 204, term: str = REBAR, who: str = "ann", **how: Any
+) -> Case:
     return Case(name, GLOSSARY + term, method="DELETE", expect=expect, who=who, **how)
 
 
-def edit(name: str, body: Any, expect: int = 200, meeting: str = DRAFT, who: str = "ann", **how: Any) -> Case:
-    return Case(name, MINUTES.format(meeting), method="PATCH", body=body, expect=expect, who=who, **how)
+def edit(
+    name: str,
+    body: Any,
+    expect: int = 200,
+    meeting: str = DRAFT,
+    who: str = "ann",
+    **how: Any,
+) -> Case:
+    return Case(
+        name,
+        MINUTES.format(meeting),
+        method="PATCH",
+        body=body,
+        expect=expect,
+        who=who,
+        **how,
+    )
 
 
-def revise(name: str, expect: int = 201, meeting: str = ISSUED, who: str = "ann", query: str = "", **how: Any) -> Case:
-    return Case(name, REVISE.format(meeting) + query, method="POST", expect=expect, who=who, **how)
+def revise(
+    name: str,
+    expect: int = 201,
+    meeting: str = ISSUED,
+    who: str = "ann",
+    query: str = "",
+    **how: Any,
+) -> Case:
+    return Case(
+        name,
+        REVISE.format(meeting) + query,
+        method="POST",
+        expect=expect,
+        who=who,
+        **how,
+    )
 
 
 CASES += [
     add("a term with every part", EVERY_PART),
     add("a term with its defaults", {"term": "Estrich", "expansion": None}),
-    add("a term with empty parts", {"term": "Estrich", "expansion": "  ", "aliases": []}),
+    add(
+        "a term with empty parts", {"term": "Estrich", "expansion": "  ", "aliases": []}
+    ),
     add("a term of digits", {"term": "12.5"}, 422, leaves={}),
     add("a term of digits, German", {"term": "1 000"}, 422, headers=GERMAN, leaves={}),
     add("a term that is there", {"term": " BEWEHRUNG "}, 409, leaves={}),
-    add("a term that is there, German", {"term": "Bewehrung"}, 409, headers=GERMAN, leaves={}),
+    add(
+        "a term that is there, German",
+        {"term": "Bewehrung"},
+        409,
+        headers=GERMAN,
+        leaves={},
+    ),
     add("a term in greek letters", {"term": "Σκυρόδεμα"}, by="python"),
     add("a short term", {"term": "a"}, 422, by="python"),
     add("no term", {}, 422, by="python"),
     add("no such kind", {"term": "Estrich", "kind": "thing"}, 422, by="python"),
     add("a kind of null", {"term": "Estrich", "kind": None}, 422, by="python"),
-    add("too many aliases", {"term": "Estrich", "aliases": ["ab"] * 21}, 422, by="python"),
+    add(
+        "too many aliases",
+        {"term": "Estrich", "aliases": ["ab"] * 21},
+        422,
+        by="python",
+    ),
     add("a term by a viewer", {"term": "Estrich"}, 403, "viewer", leaves={}),
     add("a term from outside", {"term": "Estrich"}, 404, "stranger", leaves={}),
     add("a term twice", {"term": "Estrich"}, again=409),
-    add("a term four times at once", {"term": "Estrich"}, 0, together=4, statuses=(201, 409, 500)),
+    add(
+        "a term four times at once",
+        {"term": "Estrich"},
+        0,
+        together=4,
+        statuses=(201, 409, 500),
+    ),
     change("a term rewritten", EVERY_PART),
-    change("a term as it is", {"term": "Bewehrung", "kind": "term", "aliases": ["Bewerung"]}, leaves={}),
+    change(
+        "a term as it is",
+        {"term": "Bewehrung", "kind": "term", "aliases": ["Bewerung"]},
+        leaves={},
+    ),
     change("a term written in capitals", {"term": "BEWEHRUNG"}),
     change("an expansion emptied", {"expansion": ""}, leaves={}),
     change("nothing of a term", {}, leaves={}),
-    change("nulls of a term", {"term": None, "kind": None, "expansion": None, "aliases": None}, leaves={}),
+    change(
+        "nulls of a term",
+        {"term": None, "kind": None, "expansion": None, "aliases": None},
+        leaves={},
+    ),
     change("aliases without the term itself", {"aliases": ["bewehrung", "Armierung"]}),
     change("a term renamed onto another", {"term": "schalung"}, 409, leaves={}),
     change("a term turned into digits", {"term": "42"}, 422, leaves={}),
     change("an unknown term", {"kind": "boq"}, 404, TERM.format(99), leaves={}),
-    change("an unknown term, German", {"kind": "boq"}, 404, TERM.format(99), headers=GERMAN, leaves={}),
+    change(
+        "an unknown term, German",
+        {"kind": "boq"},
+        404,
+        TERM.format(99),
+        headers=GERMAN,
+        leaves={},
+    ),
     change("a foreign term", {"kind": "boq"}, 404, THEIR_TERM, leaves={}),
     change("a term changed by a viewer", {"kind": "boq"}, 403, who="viewer", leaves={}),
-    change("a term changed from outside", {"kind": "boq"}, 404, who="stranger", leaves={}),
+    change(
+        "a term changed from outside", {"kind": "boq"}, 404, who="stranger", leaves={}
+    ),
     change("a term changed twice", {"kind": "boq"}, again=200),
     change("a term changed four times at once", {"kind": "boq"}, together=4),
     drop("a term removed", leaves={"DELETE oe_meetings_glossary_term": 1}),
@@ -524,8 +753,14 @@ CASES += [
     drop("a term removed four times at once", 0, together=4, statuses=(204, 404)),
     edit(
         "minutes rewritten",
-        {"content": {"summary": "Neu — Öl", "agenda": []}, "next_meeting_date": " 2026-08-01 "},
-        check=lambda body: body["carry_over_count"] == 2 and body["content"]["next_meeting_date"] == "2026-08-01",
+        {
+            "content": {"summary": "Neu — Öl", "agenda": []},
+            "next_meeting_date": " 2026-08-01 ",
+        },
+        check=lambda body: (
+            body["carry_over_count"] == 2
+            and body["content"]["next_meeting_date"] == "2026-08-01"
+        ),
     ),
     edit("only the next date", {"next_meeting_date": "2026-08-02"}),
     edit("only the content", {"content": {}}),
@@ -533,19 +768,36 @@ CASES += [
     edit("nothing of the minutes", {}, leaves={}),
     edit("minutes with nulls", {"content": None, "next_meeting_date": None}, leaves={}),
     edit("issued minutes edited", {"content": {}}, 400, ISSUED, leaves={}),
-    edit("issued minutes edited, German", {"content": {}}, 400, ISSUED, headers=GERMAN, leaves={}),
+    edit(
+        "issued minutes edited, German",
+        {"content": {}},
+        400,
+        ISSUED,
+        headers=GERMAN,
+        leaves={},
+    ),
     edit("a meeting without minutes edited", {}, 404, NULLS, leaves={}),
     edit("an unknown meeting edited", {}, 404, UNKNOWN, leaves={}),
     edit("foreign minutes edited", {}, 404, THEIR_DRAFT, leaves={}),
     edit("minutes edited by a viewer", {}, 403, who="viewer", leaves={}),
     edit("minutes edited from outside", {}, 404, who="stranger", leaves={}),
-    edit("notes of an odd shape", {"content": {}}, meeting=ODD_NOTES, expect=0, by="python"),
+    edit(
+        "notes of an odd shape",
+        {"content": {}},
+        meeting=ODD_NOTES,
+        expect=0,
+        by="python",
+    ),
     edit("a day that is none", {"next_meeting_date": "soon"}, 422, by="python"),
     edit("a whole fraction", {"content": {"a": 1.0}}, by="python"),
     edit("minutes edited twice", {"content": {"summary": "Neu"}}, again=200),
-    edit("minutes edited four times at once", {"content": {"summary": "Neu"}}, together=4),
+    edit(
+        "minutes edited four times at once", {"content": {"summary": "Neu"}}, together=4
+    ),
     revise("a revision"),
-    revise("a revision with a summary", query="?change_summary=Zahl%20berichtigt%20%C3%9C"),
+    revise(
+        "a revision with a summary", query="?change_summary=Zahl%20berichtigt%20%C3%9C"
+    ),
     revise("a revision with an empty summary", query="?change_summary="),
     revise("a long summary", 422, query="?change_summary=" + "x" * 2001, by="python"),
     revise("a draft revised", 409, DRAFT, leaves={}),
@@ -571,7 +823,9 @@ BASE |= {
 BODY |= {"PUT " + SETTINGS: {"folder_template": "Protokolle/{series}"}}
 
 
-def remove(name: str, path: str, expect: int = 204, who: str = "ann", **how: Any) -> Case:
+def remove(
+    name: str, path: str, expect: int = 204, who: str = "ann", **how: Any
+) -> Case:
     how.setdefault("leaves", {} if expect != 204 else how.get("rows"))
     how.pop("rows", None)
     return Case(name, LIST + path, method="DELETE", expect=expect, who=who, **how)
@@ -599,14 +853,22 @@ CASES += [
     remove("a foreign meeting removed", THEIR_DRAFT, 404),
     remove("a meeting removed by a viewer", DRAFT, 403, who="viewer"),
     remove("a meeting removed from outside", DRAFT, 404, who="stranger"),
-    remove("an action removed", "actions/" + ACTION.format(1), rows={"DELETE oe_meetings_action_item": 1}),
+    remove(
+        "an action removed",
+        "actions/" + ACTION.format(1),
+        rows={"DELETE oe_meetings_action_item": 1},
+    ),
     remove(
         "an action whose task is done",
         "actions/" + ACTION.format(2),
         rows={"DELETE oe_meetings_action_item": 1},
         before=with_tasks,
     ),
-    remove("an action whose task is gone", "actions/" + ACTION.format(4), rows={"DELETE oe_meetings_action_item": 1}),
+    remove(
+        "an action whose task is gone",
+        "actions/" + ACTION.format(4),
+        rows={"DELETE oe_meetings_action_item": 1},
+    ),
     remove(
         "an action whose task is open",
         "actions/" + ACTION.format(3),
@@ -616,11 +878,25 @@ CASES += [
     ),
     remove("an unknown action removed", "actions/" + UNKNOWN, 404),
     remove("a foreign action removed", "actions/" + ACTION.format(5), 404),
-    remove("an action removed by a viewer", "actions/" + ACTION.format(1), 403, who="viewer"),
-    remove("an action removed from outside", "actions/" + ACTION.format(1), 404, who="stranger"),
+    remove(
+        "an action removed by a viewer",
+        "actions/" + ACTION.format(1),
+        403,
+        who="viewer",
+    ),
+    remove(
+        "an action removed from outside",
+        "actions/" + ACTION.format(1),
+        404,
+        who="stranger",
+    ),
     put(
         "settings chosen",
-        {"folder_template": " Protokolle/Ö ", "distribute_on_issue": False, "create_transmittal": True},
+        {
+            "folder_template": " Protokolle/Ö ",
+            "distribute_on_issue": False,
+            "create_transmittal": True,
+        },
         leaves={"UPDATE oe_projects_project": 1},
     ),
     put("settings by their defaults", {}, leaves={"UPDATE oe_projects_project": 1}),
@@ -654,7 +930,10 @@ RECORD = {
     "meeting_date": "2026-05-04",
     "location": "Container 3",
     "chairperson_id": None,
-    "attendees": [{"name": "Jürgen", "status": "excused"}, {"name": "Ö", "user_id": "not a user", "extra": 1}],
+    "attendees": [
+        {"name": "Jürgen", "status": "excused"},
+        {"name": "Ö", "user_id": "not a user", "extra": 1},
+    ],
     "agenda_items": [{"topic": "Bewehrung", "number": "1", "notes": " x "}],
     "action_items": [{"description": "Plan liefern", "due_date": "2026-05-11"}],
     "minutes": " offen ",
@@ -662,16 +941,43 @@ RECORD = {
     "metadata": {"b": 1.5, "a": [None, "Ü"]},
 }
 WEEKLY = RECORD | {"recurrence_rule": "FREQ=WEEKLY;BYDAY=MO;COUNT=6"}
-SHORT = {"project_id": "{shared}", "meeting_type": "progress", "title": "Jour fixe", "meeting_date": "2026-05-04"}
-ADDED = {"INSERT oe_meetings_meeting": 1, "INSERT oe_core_audit_log": 1, "INSERT oe_activity_log": 1}
+SHORT = {
+    "project_id": "{shared}",
+    "meeting_type": "progress",
+    "title": "Jour fixe",
+    "meeting_date": "2026-05-04",
+}
+ADDED = {
+    "INSERT oe_meetings_meeting": 1,
+    "INSERT oe_core_audit_log": 1,
+    "INSERT oe_activity_log": 1,
+}
 
 
-def record(name: str, body: Any, expect: int = 201, who: str = "ann", path: str = "", **how: Any) -> Case:
-    return Case(name, LIST + path, method="POST", body=body, expect=expect, who=who, **how)
+def record(
+    name: str,
+    body: Any,
+    expect: int = 201,
+    who: str = "ann",
+    path: str = "",
+    **how: Any,
+) -> Case:
+    return Case(
+        name, LIST + path, method="POST", body=body, expect=expect, who=who, **how
+    )
 
 
-def amend(name: str, body: Any, expect: int = 200, meeting: str = DRAFT, who: str = "ann", **how: Any) -> Case:
-    return Case(name, LIST + meeting, method="PATCH", body=body, expect=expect, who=who, **how)
+def amend(
+    name: str,
+    body: Any,
+    expect: int = 200,
+    meeting: str = DRAFT,
+    who: str = "ann",
+    **how: Any,
+) -> Case:
+    return Case(
+        name, LIST + meeting, method="PATCH", body=body, expect=expect, who=who, **how
+    )
 
 
 CASES += [
@@ -682,23 +988,54 @@ CASES += [
         SHORT
         | {
             "status": "scheduled",
-            "attendees": [{"name": "Ben", "user_id": "{ben}"}, {"name": "Ben again", "user_id": "{ben}"}],
+            "attendees": [
+                {"name": "Ben", "user_id": "{ben}"},
+                {"name": "Ben again", "user_id": "{ben}"},
+            ],
         },
     ),
     record("a meeting twice", SHORT, again=201),
-    record("a meeting with a document that is none", SHORT | {"document_ids": [UNKNOWN]}, 422, by="python"),
+    record(
+        "a meeting with a document that is none",
+        SHORT | {"document_ids": [UNKNOWN]},
+        422,
+        by="python",
+    ),
     record("a meeting of no kind", SHORT | {"meeting_type": "party"}, 422, by="python"),
     record("a meeting without a title", SHORT | {"title": "  "}, 422, by="python"),
-    record("an attendee without a name", SHORT | {"attendees": [{"company": "x"}]}, 422, by="python"),
+    record(
+        "an attendee without a name",
+        SHORT | {"attendees": [{"company": "x"}]},
+        422,
+        by="python",
+    ),
     record("a meeting by a viewer", SHORT, 403, "viewer", leaves={}),
     record("a meeting from outside", SHORT, 404, "stranger", leaves={}),
     record("a series", WEEKLY, path="series/"),
-    record("a series with its defaults", SHORT | {"recurrence_rule": "FREQ=DAILY"}, path="series/"),
-    record("a series with its dates", WEEKLY | {"materialize_until": "2026-06-01"}, path="series/", by="python"),
-    record("a series by another rule", WEEKLY | {"recurrence_rule": "FREQ=YEARLY"}, 422, path="series/", by="python"),
+    record(
+        "a series with its defaults",
+        SHORT | {"recurrence_rule": "FREQ=DAILY"},
+        path="series/",
+    ),
+    record(
+        "a series with its dates",
+        WEEKLY | {"materialize_until": "2026-06-01"},
+        path="series/",
+        by="python",
+    ),
+    record(
+        "a series by another rule",
+        WEEKLY | {"recurrence_rule": "FREQ=YEARLY"},
+        422,
+        path="series/",
+        by="python",
+    ),
     record("a series by a viewer", WEEKLY, 403, "viewer", path="series/", leaves={}),
     record("a series from outside", WEEKLY, 404, "stranger", path="series/", leaves={}),
-    amend("every field changed", {k: v for k, v in RECORD.items() if k != "project_id"} | {"document_ids": []}),
+    amend(
+        "every field changed",
+        {k: v for k, v in RECORD.items() if k != "project_id"} | {"document_ids": []},
+    ),
     amend("nothing changed", {}, leaves={}),
     amend("the same title again", {"title": "Jour fixe II"}, again=200),
     amend("texts emptied", {"location": None, "minutes": None, "chairperson_id": None}),
@@ -717,4 +1054,86 @@ CASES += [
 # A create answers its objects as they were written, not in the order jsonb keeps.
 CASES += [
     as_sent(CASES, "a meeting with every field", "attendees", "metadata"),
+]
+
+STAMP = r"DTSTAMP:\d{8}T\d{6}Z"
+SERIES = LIST + "series/"
+
+
+async def tracked(world: World) -> None:
+    rows = [
+        (
+            20,
+            "completed",
+            "2026-01-01",
+            {"task_id": OPEN_TASK, "references": [{"type": " RFI ", "id": "7"}]},
+        ),
+        (21, "open", "2026-01-02", {"owner_contact_id": None}),
+        (
+            22,
+            "in_progress",
+            None,
+            {"references": [{"type": "Rfi", "id": " a ", "label": "Ü"}, {"type": "x"}]},
+        ),
+        (23, "cancelled", "2099-01-01", {}),
+    ]
+    for at, status, due, metadata in rows:
+        await world.add(
+            "oe_meetings_action_item",
+            id=ACTION.format(at),
+            project_id=world.projects["shared"],
+            series_id=FULL,
+            origin_meeting_id=FULL,
+            description=f"action {at}",
+            status=status,
+            due_date=due,
+            metadata=json.dumps(metadata),
+            created_at=START + timedelta(minutes=at),
+        )
+
+
+def calendar(name: str, meeting: str, tail: str = "calendar.ics", **how: Any) -> Case:
+    return Case(name, LIST + meeting + "/" + tail, random=STAMP, **how)
+
+
+CASES += [
+    calendar("a calendar entry with everything", FULL),
+    calendar("a calendar entry by the export address", FULL, "export/ics/"),
+    calendar("a calendar entry of little", DRAFT),
+    calendar("the export of little", DRAFT, "export/ics/"),
+    Case("an unknown calendar entry", LIST + UNKNOWN + "/calendar.ics", expect=404),
+    Case(
+        "a foreign calendar entry",
+        LIST + FULL + "/calendar.ics",
+        who="stranger",
+        expect=404,
+    ),
+    Case("an unknown export", LIST + UNKNOWN + "/export/ics/", expect=404),
+    Case("a foreign export", LIST + FULL + "/export/ics/", who="stranger", expect=404),
+    Case("the actions of a series", SERIES + FULL + "/actions/", before=tracked),
+    Case("the actions of one meeting", SERIES + DRAFT + "/actions/"),
+    Case(
+        "the actions of an unknown series", SERIES + UNKNOWN + "/actions/", expect=404
+    ),
+    Case(
+        "the actions of a foreign series",
+        SERIES + FULL + "/actions/",
+        who="stranger",
+        expect=404,
+    ),
+    Case("the series of a project", SERIES + "?project_id={shared}", before=tracked),
+    Case("a page of series", SERIES + "?project_id={shared}&offset=1&limit=1"),
+    Case("no series", SERIES + "?project_id={mine}"),
+    Case(
+        "series with no page",
+        SERIES + "?project_id={shared}&limit=0",
+        expect=422,
+        by="python",
+    ),
+    Case(
+        "series from outside",
+        SERIES + "?project_id={shared}",
+        who="stranger",
+        expect=404,
+    ),
 ]
