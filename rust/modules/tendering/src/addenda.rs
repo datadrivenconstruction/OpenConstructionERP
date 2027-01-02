@@ -43,7 +43,7 @@ async fn now(change: &mut Change) -> Result<String, Stop> {
     Ok(change.now().await?.replace('Z', "+00:00"))
 }
 
-fn records(meta: &Meta, name: &str) -> Vec<Meta> {
+pub(crate) fn records(meta: &Meta, name: &str) -> Vec<Meta> {
     meta.get(name).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_object).cloned().collect()
 }
 
@@ -93,7 +93,7 @@ fn sent_to(meta: &Meta) -> Vec<Meta> {
 }
 
 /// `_addendum_to_response` of an addendum in the shape both servers write.
-fn shown(package: &str, entry: &Meta, meta: &Meta) -> Result<Value, Stop> {
+pub(crate) fn shown(package: &str, entry: &Meta, meta: &Meta) -> Result<Value, Stop> {
     let text = |name: &str| entry.get(name).cloned().unwrap_or(Value::Null);
     let list = |name: &str| Value::Array(records(entry, name).into_iter().map(Value::Object).collect());
     if records(entry, "acknowledged_by").iter().any(|one| !one.contains_key("user_id") || one.len() != 3) {

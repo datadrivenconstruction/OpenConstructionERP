@@ -5,9 +5,11 @@
 
 mod addenda;
 mod analysis;
+mod lifecycle;
 mod mirror;
 mod package_reads;
 mod packages;
+mod staff;
 mod write;
 
 use http::Method;
@@ -29,7 +31,70 @@ pub fn module() -> Module {
         permission: Some("tendering.clarification.read"),
         reason: "the handler checks the project of the package",
     };
+    let amending = Access::NoProject {
+        permission: Some("tendering.addendum.read"),
+        reason: "the handler checks the project of the package",
+    };
     Module::new("tendering")
+        .get("package_addenda", main_contract!("/packages/{package_id}/addenda/"), amending, State::On, staff::addenda)
+        .get("sealed_status", main_contract!("/packages/{package_id}/sealed/"), by_id, State::On, staff::sealed_status)
+        .get(
+            "bid_invitations",
+            main_contract!("/packages/{package_id}/bid-invitations/"),
+            by_id,
+            State::On,
+            staff::bid_invitations,
+        )
+        .get("reminder_plan", main_contract!("/packages/{package_id}/reminders/"), by_id, State::On, staff::reminders)
+        .get("rejections", main_contract!("/packages/{package_id}/rejections/"), by_id, State::On, staff::rejections)
+        .write_body(
+            "create_package",
+            Method::POST,
+            main_contract!("/packages/"),
+            changing("tendering.create"),
+            State::On,
+            lifecycle::create_package,
+        )
+        .write_body(
+            "update_package",
+            Method::PATCH,
+            main_contract!("/packages/{package_id}"),
+            changing("tendering.update"),
+            State::On,
+            lifecycle::update_package,
+        )
+        .write_body(
+            "cancel_package",
+            Method::POST,
+            main_contract!("/packages/{package_id}/cancel/"),
+            changing("tendering.delete"),
+            State::On,
+            lifecycle::cancel_package,
+        )
+        .write_body(
+            "create_bid",
+            Method::POST,
+            main_contract!("/packages/{package_id}/bids/"),
+            changing("tendering.bid.create"),
+            State::On,
+            lifecycle::create_bid,
+        )
+        .write_body(
+            "set_submission_mode",
+            Method::PUT,
+            main_contract!("/packages/{package_id}/submission-mode/"),
+            changing("tendering.sealed.manage"),
+            State::On,
+            lifecycle::submission_mode,
+        )
+        .write(
+            "open_sealed_bids",
+            Method::POST,
+            main_contract!("/packages/{package_id}/sealed/open/"),
+            changing("tendering.sealed.open"),
+            State::On,
+            lifecycle::open_sealed,
+        )
         .get("package", main_contract!("/packages/{package_id}"), by_id, State::On, package_reads::get_package)
         .get("bids", main_contract!("/packages/{package_id}/bids/"), by_id, State::On, package_reads::bids)
         .get(
