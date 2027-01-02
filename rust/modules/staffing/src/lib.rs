@@ -18,6 +18,7 @@ const PHASES: [&str; 3] = ["development", "execution", "operation"];
 /// The document that says whether a person is fit for the work.
 const HEALTH: &str = "occupational_health_certificate";
 
+mod absence;
 mod write;
 
 #[must_use]
@@ -39,7 +40,7 @@ pub fn module() -> Module {
             State::On,
             list_catalogues,
         );
-    write::declare(reads)
+    absence::declare(write::declare(reads))
 }
 
 async fn list_catalogues(ctx: Ctx, user: Principal) -> Outcome {

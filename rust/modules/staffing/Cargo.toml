@@ -12,6 +12,7 @@ reads = [
     "backend/app/modules/project_governance/**",
     "backend/app/modules/projects/models.py",
     "backend/app/modules/staffing/messages/**",
+    "backend/app/modules/teams/models.py",
 ]
 
 [lints]
@@ -23,3 +24,4 @@ oe-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sqlx.workspace = true
+time.workspace = true

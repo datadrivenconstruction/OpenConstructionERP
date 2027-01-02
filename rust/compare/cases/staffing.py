@@ -1,12 +1,17 @@
-"""Staffing: the staffing models a project can pin, the one it has pinned and the handovers between fills."""
+"""Staffing: the staffing models a project can pin, the one it has pinned, the handovers between fills, trips and leave."""
 
 from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from typing import Any
+from uuid import uuid4
 
 import catalogues
-from kit import Case, World
+from kit import Case, Reader, World
 
 TABLES = [
+    "oe_staffing_travel",
+    "oe_staffing_leave",
+    "oe_staffing_file",
     "oe_staffing_handover",
     "oe_staffing_fill",
     "oe_staffing_position",
@@ -88,10 +93,38 @@ async def arrive(world: World) -> None:
         catalogue_id="neutral",
         catalogue_version=1,
     )
+    await world.fill(
+        "oe_governance_area",
+        id=AREA,
+        project_id=world.projects["mine"],
+        code="resources",
+        owner_user_id=world.people["ann"],
+        deputy_user_id=world.people["admin"],
+    )
+    for at, (to_phase, day) in enumerate((("construction", "2026-07-10"), ("tender", "2026-09-10"))):
+        await world.fill(
+            "oe_governance_gate",
+            project_id=world.projects["mine"],
+            catalogue_id="neutral",
+            code=("award_to_construction", "detail_to_tender")[at],
+            from_phase=("award", "detail")[at],
+            to_phase=to_phase,
+            sort_order=at,
+            target_date=day,
+        )
+    await world.fill(
+        "oe_teams_roster_member",
+        id=ROSTERED,
+        project_id=world.projects["shared"],
+        user_id=world.people["manager"],
+        display_name="Kranführer",
+    )
 
 
 async def leave(world: World) -> None:
-    await world.db.execute(f"DELETE FROM {MODEL} WHERE project_id = $1", world.projects["mine"])
+    await world.db.execute("DELETE FROM oe_teams_roster_member WHERE id = $1", ROSTERED)
+    for table in ("oe_governance_gate", "oe_governance_area", MODEL):
+        await world.db.execute(f"DELETE FROM {table} WHERE project_id = $1", world.projects["mine"])
 
 
 def resolvable(some: bool) -> object:
@@ -155,6 +188,107 @@ async def seed_states(world: World) -> None:
                 status="planned",
                 **of,
             )
+        await seed_people(world, project, plan)
+
+
+#: Who leads somebody in every project. Ann leads too, but an editor does not hold the permission.
+LEADERS = ("manager", "lead", "clerk", "admin", "superuser", "ann")
+
+
+async def seed_people(world: World, project: str, plan: str) -> None:
+    """Personnel files: one of a person with running assignments, and in "shared" and "mine" some others."""
+    of = {"project_id": world.projects[project]}
+    record = world.objects
+
+    async def person(leaders: tuple[str, ...], state: str = "confirmed", **values: Any) -> str:
+        # Only who the person is asks for the entry of the roster, which would show in the lists of other modules.
+        member, status = values.pop("member", None) or str(uuid4()), values.pop("status", "active")
+        for at, leader in enumerate(leaders):
+            position = await world.add(
+                "oe_staffing_position",
+                plan_id=plan,
+                role_code="site_manager",
+                organisation="owner",
+                phase="execution",
+                custom_label="",
+                title="",
+                fte=1,
+                headcount=1,
+                key_role=at == 0,
+                required_before="construction_start" if at == 0 else None,
+                handover_role=False,
+                owner_user_id=world.people[leader],
+                status="open",
+                notes="",
+                sort_order=9,
+                **of,
+            )
+            await world.add(
+                "oe_staffing_fill",
+                position_id=position,
+                roster_member_id=member,
+                from_date=date(2026, 1, 1),
+                fte_share=Decimal("0.1"),
+                status=state,
+                **of,
+            )
+        return await world.add(
+            "oe_staffing_file",
+            roster_member_id=member,
+            employer_organisation="",
+            employment_basis="employee",
+            nationality_required=False,
+            lawful_basis="contract",
+            status=status,
+            hold_rationale="",
+            activity_counts="{}",
+            **of,
+        )
+
+    async def trip(file: str, kind: str, depart: date, **values: Any) -> str:
+        row = {"from_place": "Köln", "to_place": "Graz", "booking_ref": "", "currency": "", "status": "planned"}
+        return await world.add(
+            "oe_staffing_travel", personnel_file_id=file, kind=kind, depart_date=depart, **row | values, **of
+        )
+
+    async def leave_of(file: str, kind: str, first: date, last: date, **values: Any) -> str:
+        row = {"status": "requested"} | values
+        return await world.add(
+            "oe_staffing_leave", personnel_file_id=file, leave_type=kind, from_date=first, to_date=last, **row, **of
+        )
+
+    file = await person(LEADERS)
+    record[f"file_id_{project}"] = file
+    record[f"travel_id_{project}"] = await trip(
+        file, "mobilisation", date(2026, 3, 1), return_date=date(2026, 3, 9), cost=Decimal("120.5"), currency="EUR"
+    )
+    record[f"leave_id_{project}"] = await leave_of(file, "annual", date(2026, 7, 1), date(2026, 7, 14))
+    if project not in ("shared", "mine"):
+        return
+    record[f"booked_{project}"] = await trip(file, "rotation", date(2026, 5, 1), status="booked")
+    record[f"gone_{project}"] = await trip(file, "business", date(2026, 5, 2), status="cancelled")
+    record[f"approved_{project}"] = await leave_of(
+        file,
+        "sick",
+        date(2026, 8, 1),
+        date(2026, 8, 2),
+        status="approved",
+        approved_by=world.people["manager"],
+        approved_at=START,
+    )
+    record[f"taken_{project}"] = await leave_of(file, "other", date(2026, 1, 1), date(2026, 1, 1), status="taken")
+    record[f"erased_{project}"] = await person(("manager",), "ended", status="anonymised")
+    record[f"left_{project}"] = await person(("manager",), "ended")
+    record[f"nobody_{project}"] = await person(("ben",))
+    # Somebody runs this person now, so the manager of an assignment that has ended no longer does. The
+    # proposed one relates nobody.
+    record[f"proposed_{project}"] = await person(("manager",), "proposed")
+    if project == "shared":
+        record["self_shared"] = await person(("manager",), member=ROSTERED)
+
+
+ROSTERED = "57aff000-0000-4000-8000-000000000001"
+AREA = "57aff000-0000-4000-8000-000000000002"
 
 
 def planned(status: str) -> Any:
@@ -171,6 +305,24 @@ def planned(status: str) -> Any:
 IN_REVIEW = {"who": "ann", "before": planned("in_review")}
 APPROVED = {"who": "ann", "before": planned("approved")}
 BODY = {f"POST {ROOT}/{{project_id}}/handovers": {"from_fill_id": "{fill}", "to_position_id": "{taker}"}}
+
+OF_FILE = f"{ROOT}/{{project_id}}/personnel-files/{{file_id}}"
+BODY |= {
+    f"POST {OF_FILE}/travel": {"kind": "business", "depart_date": "2026-06-01"},
+    f"PATCH {OF_FILE}/travel/{{travel_id}}": {"to_place": "Wien"},
+    f"POST {OF_FILE}/travel/{{travel_id}}/status": {"status": "booked"},
+    f"POST {OF_FILE}/leave": {"leave_type": "sick", "from_date": "2026-10-01", "to_date": "2026-10-02"},
+    f"PATCH {OF_FILE}/leave/{{leave_id}}": {"to_date": "2026-07-10"},
+    f"POST {OF_FILE}/leave/{{leave_id}}/status": {"status": "approved"},
+}
+READERS = dict.fromkeys(
+    (
+        *(key for key in BODY if "personnel-files" in key),
+        f"DELETE {OF_FILE}/travel/{{travel_id}}",
+        f"DELETE {OF_FILE}/leave/{{leave_id}}",
+    ),
+    Reader(("manager", "lead", "clerk", "superuser"), by="rust"),
+)
 
 GERMAN = {"Accept-Language": "de"}
 UNKNOWN = "00000000-0000-4000-8000-000000000000"
@@ -230,7 +382,15 @@ def creations() -> list[Case]:
             by="python",
             leaves=None,
         ),
-        write("POST", "handover, no plan", f"{ROOT}/{{mine}}/handovers", 404, body("shared"), who="ann", before=planned("draft")),
+        write(
+            "POST",
+            "handover, no plan",
+            f"{ROOT}/{{mine}}/handovers",
+            404,
+            body("shared"),
+            who="ann",
+            before=planned("draft"),
+        ),
         write("POST", "handover, too many days", path, 422, body("shared", overlap_days=3651), by="python"),
         write("POST", "handover, unknown field", path, 422, body("shared", status="done"), by="python"),
         write("POST", "handover, a foreign project", f"{ROOT}/{{foreign}}/handovers", 404, body("foreign")),
@@ -317,7 +477,160 @@ WRITES = [
     ),
 ]
 
+TRAVEL, LEAVE = "oe_staffing_travel", "oe_staffing_leave"
+FILES = f"{ROOT}/{{shared}}/personnel-files"
+OWN_FILE = f"{FILES}/{{file_id_shared}}"
+IN_MINE = f"{ROOT}/{{mine}}/personnel-files"
+
+
+def guarded(method: str, what: str, tail: str, body: object, of: str) -> list[Case]:
+    """Who may not, and records that are not there. `tail` follows the file, `of` names the record in it."""
+
+    def asked(name: str, file: str, expect: int, **how: Any) -> Case:
+        return write(method, f"{what}, {name}", f"{FILES}/{file}/{tail}", expect, body, **how)
+
+    own = "{file_id_shared}"
+    cases = [
+        asked("an editor", own, 403, who="ann"),
+        asked("a viewer, German", own, 403, who="viewer", headers=GERMAN),
+        asked("no sign-in", own, 401, who=None),
+        asked("the own file", "{self_shared}", 403),
+        asked("somebody else's person", "{nobody_shared}", 403),
+        asked("a proposed assignment", "{proposed_shared}", 403),
+        asked("unknown file", UNKNOWN, 404),
+        asked("file of another project", "{file_id_own}", 404),
+        write(
+            method,
+            f"{what}, a foreign project",
+            f"{ROOT}/{{foreign}}/personnel-files/{{file_id_foreign}}/{tail}",
+            404,
+            body,
+        ),
+    ]
+    if of:
+        cases += [
+            write(method, f"{what}, unknown", f"{OWN_FILE}/{tail.replace(of, UNKNOWN)}", 404, body),
+            write(
+                method, f"{what}, unknown, German", f"{OWN_FILE}/{tail.replace(of, UNKNOWN)}", 404, body, headers=GERMAN
+            ),
+            asked("of another file", "{left_shared}", 404),
+        ]
+    return cases
+
+
+def trips() -> list[Case]:
+    new, one = f"{OWN_FILE}/travel", f"{OWN_FILE}/travel/{{travel_id_shared}}"
+    least = {"kind": "business", "depart_date": "2026-06-01"}
+    priced = {**least, "cost": "12.5", "currency": "EUR"}
+    made, changed = {"leaves": {f"INSERT {TRAVEL}": 1}}, {"leaves": {f"UPDATE {TRAVEL}": 1}}
+    full = {
+        "kind": "demobilisation",
+        "from_place": " Graz ",
+        "to_place": "Köln",
+        "depart_date": "2026-06-01",
+        "return_date": "2026-06-01",
+        "booking_ref": "AB 1",
+        "cost": 120,
+        "currency": "CHF",
+    }
+    return [
+        write("POST", "trip", new, 201, full, **made),
+        write("POST", "trip, the least", new, 201, least, **made),
+        write("POST", "trip with cents", new, 201, {**priced, "cost": "12.500"}, **made, check=lambda body: body["cost"] == "12.500"),
+        write("POST", "trip, no cost", new, 201, {**least, "cost": "", "return_date": None}, **made),
+        write("POST", "trip, twice", new, 201, priced, again=201, leaves={f"INSERT {TRAVEL}": 2}),
+        write("POST", "trip of somebody who has left", f"{FILES}/{{left_shared}}/travel", 201, least, **made),
+        write("POST", "trip of somebody erased", f"{FILES}/{{erased_shared}}/travel", 409, least),
+        write("POST", "trip, parts of a cent", new, 422, {**priced, "cost": "1.005"}),
+        write("POST", "trip, a cost below zero", new, 422, {**priced, "cost": "-1"}),
+        write("POST", "trip, a cost too high", new, 422, {**priced, "cost": "1000000000000"}),
+        write("POST", "trip, no currency", new, 422, {**least, "cost": "0"}),
+        write("POST", "trip, no currency, German", new, 422, {**least, "cost": "0"}, headers=GERMAN),
+        write("POST", "trip, no such currency", new, 422, {**priced, "currency": "E1"}),
+        write("POST", "trip, back before it starts", new, 422, {**least, "return_date": "2026-05-31"}),
+        write("POST", "trip for the deputy of the area", f"{IN_MINE}/{{nobody_mine}}/travel", 201, least, who="admin", **made),
+        write("POST", "trip for an owner who holds no right", f"{IN_MINE}/{{left_mine}}/travel", 403, least, who="ann"),
+        write("POST", "trip, a float", new, 422, {**priced, "cost": 1.5}, by="python"),
+        write("POST", "trip, unknown kind", new, 422, {**least, "kind": "holiday"}, by="python"),
+        write("POST", "trip, a status", new, 422, {**least, "status": "done"}, by="python"),
+        *guarded("POST", "trip", "travel", least, ""),
+        write("PATCH", "trip", one, 200, {"to_place": " Wien ", "cost": "99", "return_date": None}, **changed),
+        write("PATCH", "trip, every field", one, 200, full, **changed),
+        write("PATCH", "trip, nothing", one, 200, {}, check=lambda body: body["cost"] == "120.50"),
+        write("PATCH", "trip, the same", one, 200, {"cost": "120.5", "kind": "mobilisation"}, check=lambda body: body["cost"] == "120.5"),
+        write("PATCH", "trip, no cost", one, 200, {"cost": None, "currency": ""}, **changed),
+        write("PATCH", "trip, nulls", one, 422, {"kind": None, "currency": None, "cost": None}),
+        write("PATCH", "trip, no currency for the cost", one, 422, {"currency": ""}),
+        write("PATCH", "trip, back before it starts", one, 422, {"depart_date": "2026-03-10"}),
+        write("PATCH", "trip, a status", one, 422, {"status": "done"}, by="python"),
+        *guarded("PATCH", "trip", "travel/{travel_id_shared}", {"to_place": "x"}, "{travel_id_shared}"),
+        write("POST", "trip booked", f"{one}/status", 200, {"status": "booked"}, **changed),
+        write("POST", "trip booked, twice", f"{one}/status", 200, {"status": "booked"}, again=409, **changed),
+        write("POST", "trip done", f"{OWN_FILE}/travel/{{booked_shared}}/status", 200, {"status": "done"}, **changed),
+        write("POST", "trip cancelled", f"{one}/status", 200, {"status": "cancelled"}, **changed),
+        write("POST", "trip, no state", f"{one}/status", 200, {"status": ""}),
+        write("POST", "trip done too early", f"{one}/status", 409, {"status": "done"}),
+        write("POST", "trip, unknown state", f"{one}/status", 409, {"status": "lost"}, headers=GERMAN),
+        write("POST", "trip cancelled before", f"{OWN_FILE}/travel/{{gone_shared}}/status", 409, {"status": "booked"}),
+        write("POST", "trip, a state too long", f"{one}/status", 422, {"status": "x" * 21}, by="python"),
+        *guarded("POST", "trip booked", "travel/{travel_id_shared}/status", {"status": "booked"}, "{travel_id_shared}"),
+        write("DELETE", "trip", one, 204, leaves={f"DELETE {TRAVEL}": 1}),
+        write("DELETE", "trip, twice", one, 204, again=404, leaves={f"DELETE {TRAVEL}": 1}),
+        *guarded("DELETE", "trip", "travel/{travel_id_shared}", None, "{travel_id_shared}"),
+    ]  # fmt: skip
+
+
+def absences() -> list[Case]:
+    new, one = f"{OWN_FILE}/leave", f"{OWN_FILE}/leave/{{leave_id_shared}}"
+    asked = {"leave_type": "annual", "from_date": "2026-10-01", "to_date": "2026-10-10"}
+    made, changed = {"leaves": {f"INSERT {LEAVE}": 1}}, {"leaves": {f"UPDATE {LEAVE}": 1}}
+
+    def over(first: str, last: str) -> dict[str, str]:
+        return {**asked, "from_date": first, "to_date": last}
+
+    def warned(of: str | None) -> Any:
+        return lambda body: [row["detail"] for row in body["warnings"]] == ([of] if of else [])
+
+    return [
+        write("POST", "leave", new, 201, asked, **made, check=warned(None)),
+        write("POST", "leave over the mobilisation", new, 201, over("2026-03-01", "2026-03-01"), **made, check=warned("mobilisation")),
+        write("POST", "leave over a gate", f"{IN_MINE}/{{file_id_mine}}/leave", 201, over("2026-07-10", "2026-09-30"), who="admin", **made, check=warned("2026-07-10")),
+        write("POST", "leave over another gate", f"{IN_MINE}/{{file_id_mine}}/leave", 201, over("2026-09-01", "2026-09-30"), who="admin", **made, check=warned(None)),
+        write("POST", "leave over both", f"{IN_MINE}/{{file_id_mine}}/leave", 201, over("2026-02-01", "2026-09-30"), who="admin", **made, check=warned("mobilisation")),
+        write("POST", "leave, twice", new, 201, asked, again=201, leaves={f"INSERT {LEAVE}": 2}),
+        write("POST", "leave, unknown type", new, 422, {**asked, "leave_type": "moon"}),
+        write("POST", "leave, unknown type, German", new, 422, {**asked, "leave_type": "moon"}, headers=GERMAN),
+        write("POST", "leave, ends before it starts", new, 422, over("2026-10-02", "2026-10-01")),
+        write("POST", "leave of somebody erased", f"{FILES}/{{erased_shared}}/leave", 409, asked),
+        write("POST", "leave, a type in capitals", new, 422, {**asked, "leave_type": "Annual"}, by="python"),
+        write("POST", "leave, a reason", new, 422, {**asked, "reason": "x"}, by="python"),
+        *guarded("POST", "leave", "leave", asked, ""),
+        write("PATCH", "leave", one, 200, {"leave_type": "unpaid", "from_date": "2026-07-02", "to_date": "2026-07-02"}, **changed),
+        write("PATCH", "leave, nothing", one, 200, {}),
+        write("PATCH", "leave, the same", one, 200, {"leave_type": "annual", "to_date": "2026-07-14"}),
+        write("PATCH", "leave, nulls", one, 422, {"to_date": None, "from_date": None}),
+        write("PATCH", "leave, unknown type", one, 422, {"leave_type": "moon"}),
+        write("PATCH", "leave, ends before it starts", one, 422, {"to_date": "2026-06-30"}),
+        write("PATCH", "leave that is approved", f"{OWN_FILE}/leave/{{approved_shared}}", 409, {"to_date": "2026-08-03"}),
+        *guarded("PATCH", "leave", "leave/{leave_id_shared}", {"to_date": "2026-07-20"}, "{leave_id_shared}"),
+        write("POST", "leave approved", f"{one}/status", 200, {"status": "approved"}, **changed),
+        write("POST", "leave cancelled", f"{one}/status", 200, {"status": "cancelled"}, **changed),
+        write("POST", "approved leave taken", f"{OWN_FILE}/leave/{{approved_shared}}/status", 200, {"status": "taken"}, **changed, check=lambda body: body["approved_at"] == "2026-03-04T05:06:07+00:00"),
+        write("POST", "leave taken too early", f"{one}/status", 409, {"status": "taken"}),
+        write("POST", "leave, no state", f"{one}/status", 409, {"status": ""}),
+        write("POST", "leave taken before", f"{OWN_FILE}/leave/{{taken_shared}}/status", 409, {"status": "approved"}, headers=GERMAN),
+        write("POST", "leave, the same state", f"{one}/status", 409, {"status": "requested"}),
+        *guarded("POST", "leave approved", "leave/{leave_id_shared}/status", {"status": "approved"}, "{leave_id_shared}"),
+        write("DELETE", "leave", one, 204, leaves={f"DELETE {LEAVE}": 1}),
+        write("DELETE", "leave, twice", one, 204, again=404, leaves={f"DELETE {LEAVE}": 1}),
+        *guarded("DELETE", "leave", "leave/{leave_id_shared}", None, "{leave_id_shared}"),
+    ]  # fmt: skip
+
+
 CASES = [
+    # First: cases below leave another catalogue pinned.
+    *trips(),
+    *absences(),
     Case("catalogue with a governance model", MINE, check=resolvable(True)),
     Case("catalogue without a governance model", f"{ROOT}/{{shared}}/catalogue", check=resolvable(False)),
     Case("catalogue of a foreign project", f"{ROOT}/{{foreign}}/catalogue", who="lead", expect=404),
