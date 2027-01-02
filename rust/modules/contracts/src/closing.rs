@@ -1,6 +1,5 @@
 //! Closing a contract out: its figures at a glance, what still stands against a final account, opening
-//! one, voiding a release of retention that is on no claim, and the signing sessions of a contract that
-//! has none.
+//! one, billing and voiding a release of retention, and the signing sessions of a contract that has none.
 
 use http::Method;
 use oe_core::{
@@ -13,10 +12,10 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::{Map, Value, json};
-use sqlx::PgPool;
+use sqlx::{FromRow, PgPool};
 
 use crate::{
-    may_open,
+    lines, may_open,
     reads::{SPLIT, Split},
     records::{FINAL_ACCOUNT, FinalAccount, RELEASE, Release},
     settle::{ACCOUNT_STATUSES, exact_day, may_move},
@@ -65,6 +64,14 @@ pub(crate) fn add(module: Module) -> Module {
             may("contracts.update"),
             State::On,
             void,
+        )
+        .write_body(
+            "bill_retention_release",
+            Method::POST,
+            "/api/v1/contracts/retention-releases/{release_id}/bill",
+            may("contracts.update"),
+            State::On,
+            bill,
         )
 }
 
@@ -557,29 +564,102 @@ async fn create_account(ctx: Ctx, user: Principal, new: NewAccount, mut change: 
     Ok(change.done(reply, history, Events::Silent("and publishes no event")))
 }
 
-/// A release that is on no claim. One that is billed restates the retention of its claim, in Python.
-async fn void(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+const NOW: &str = "SELECT to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"+00:00\"')";
+
+#[derive(FromRow)]
+struct Billing {
+    status: String,
+    contract: String,
+    claim: Option<String>,
+    metadata: Option<String>,
+}
+
+const BILLING: &str = "SELECT status, contract_id AS contract, progress_claim_id AS claim, metadata::text AS metadata \
+                         FROM oe_contracts_retention_release WHERE id = $1";
+
+/// The contract and status of a claim, locked; none when the claim is gone.
+async fn claimed(change: &mut Change, claim: &str) -> Result<Option<(String, String)>, Stop> {
+    sqlx::query_as("SELECT contract_id, status FROM oe_contracts_progress_claim WHERE id = $1 FOR UPDATE")
+        .bind(claim)
+        .fetch_optional(change.db())
+        .await
+        .map_err(failed)
+}
+
+pub struct Bill(String);
+
+impl Input for Bill {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self(fields.get("progress_claim_id", id)?.required()?))
+    }
+}
+
+/// `bill_retention_release`: an approved release goes on a draft claim of its contract.
+async fn bill(ctx: Ctx, user: Principal, Bill(claim): Bill, mut change: Change) -> Result<Written, Stop> {
     let id = locked(&ctx, &user, &mut change, RELEASES, "release_id").await?;
-    let (status, metadata, now): (String, Option<String>, String) = sqlx::query_as(
-        "SELECT status, metadata::text, to_char(clock_timestamp() AT TIME ZONE 'UTC', \
-         'YYYY-MM-DD\"T\"HH24:MI:SS.US\"+00:00\"') FROM oe_contracts_retention_release WHERE id = $1",
-    )
-    .bind(&id)
-    .fetch_one(change.db())
-    .await
-    .map_err(failed)?;
-    if status == "void" || status == "billed" {
+    let (contract, claim_status) = claimed(&mut change, &claim).await?.ok_or(MISSING)?;
+    may_change(&ctx, &user, &mut change, &contract).await?;
+    let release: Billing = sqlx::query_as(BILLING).bind(&id).fetch_one(change.db()).await.map_err(failed)?;
+    if release.status != "approved" || release.contract != contract || claim_status != "draft" {
         return Err(MISSING);
     }
-    let mut metadata = record(metadata.as_deref())?;
+    let mut metadata = record(release.metadata.as_deref())?;
+    metadata.insert("billed_by".to_owned(), json!(user.id));
+    sqlx::query(
+        "UPDATE oe_contracts_retention_release SET released_on = COALESCE(released_on, \
+         (SELECT period_to FROM oe_contracts_progress_claim WHERE id = $2)) WHERE id = $1",
+    )
+    .bind(&id)
+    .bind(&claim)
+    .execute(change.db())
+    .await
+    .map_err(failed)?;
+    let mut update = Update::new(RELEASES);
+    update.put("status", "billed", "");
+    update.put("progress_claim_id", claim.clone(), "");
+    update.put("metadata", json::dumps(&Value::Object(metadata)), "::text::json");
+    update.run(&id, change.db()).await?;
+    lines::roll(&mut change, &claim, false).await?;
+    answered(change, &id).await
+}
+
+/// `void_retention_release`: one billed on a claim that still takes changes comes off that claim.
+async fn void(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let id = locked(&ctx, &user, &mut change, RELEASES, "release_id").await?;
+    let release: Billing = sqlx::query_as(BILLING).bind(&id).fetch_one(change.db()).await.map_err(failed)?;
+    if release.status == "void" {
+        return Err(MISSING);
+    }
+    let claim = release.claim.filter(|_| release.status == "billed");
+    let mut there = false;
+    if let Some(claim) = &claim {
+        if let Some((_, status)) = claimed(&mut change, claim).await? {
+            if status != "draft" {
+                return Err(MISSING);
+            }
+            there = true;
+        }
+    }
+    let now: String = sqlx::query_scalar(NOW).fetch_one(change.db()).await.map_err(failed)?;
+    let mut metadata = record(release.metadata.as_deref())?;
     metadata.insert("voided_by".to_owned(), json!(user.id));
     metadata.insert("voided_at".to_owned(), json!(now));
+    if let Some(claim) = &claim {
+        metadata.insert("billed_on_claim_id".to_owned(), json!(claim));
+    }
     let mut update = Update::new(RELEASES);
     update.put("status", "void", "");
     update.put("progress_claim_id", None::<String>, "");
     update.put("metadata", json::dumps(&Value::Object(metadata)), "::text::json");
     update.run(&id, change.db()).await?;
-    let row: Release = stored(&mut change, RELEASE, &id).await?;
+    if let Some(claim) = claim.filter(|_| there) {
+        lines::roll(&mut change, &claim, false).await?;
+    }
+    answered(change, &id).await
+}
+
+async fn answered(mut change: Change, id: &str) -> Result<Written, Stop> {
+    let row: Release = stored(&mut change, RELEASE, id).await?;
     let reply = Reply::json(&row)?;
     let history = History::Silent("Python logs no activity for these records");
     Ok(change.done(reply, history, Events::Silent("and publishes no event")))

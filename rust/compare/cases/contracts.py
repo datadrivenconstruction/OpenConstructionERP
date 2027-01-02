@@ -1090,6 +1090,7 @@ async def seed(world: World) -> None:
     await retained(world)
     await priced(world)
     await lined(world)
+    await billable(world)
     for table in TABLES:
         await world.db.execute(f"ANALYZE {table}")
 
@@ -2824,7 +2825,7 @@ CASES += [
     void("void twice", R_PROPOSED, again=409),
     void("void at once", R_PROPOSED, together=3, statuses=(200, 409)),
     void("void a void release", R_VOIDED, 409, by="python"),
-    void("void a billed release", R_ON_CLAIM, 0, by="python", leaves=None),
+    void("void a billed release of no claim", R_ON_CLAIM),
     void("void an unknown release", UNKNOWN, 404, by="python"),
     void("void a release of someone else", R_PROPOSED, 404, who="stranger"),
     void("void by a viewer", R_PROPOSED, 403, who="viewer"),
@@ -3766,3 +3767,57 @@ BODY |= {
     f"POST {_BY_HAND}": _HAND_LINE,
     f"PATCH {_BY_HAND}{{line_id}}": {"period_completed_value": "600"},
 }
+
+
+# -- a release billed on a claim, and taken off it again ---------------------------------------------------------------
+
+LR_FREE, LR_ON_DRAFT, LR_ON_SENT, LR_PROPOSED = (f"c0417ac9-0000-4000-8000-0000000009{i:02}" for i in range(1, 5))
+
+
+async def billable(world: World) -> None:
+    """Releases of the contract whose claims are worked out: one to bill, two billed, one only proposed."""
+    for id, status, claim in (
+        (LR_FREE, "approved", None),
+        (LR_ON_DRAFT, "billed", LN_DRAFT),
+        (LR_ON_SENT, "billed", LN_SENT),
+        (LR_PROPOSED, "proposed", None),
+    ):
+        await world.add(
+            "oe_contracts_retention_release",
+            id=id,
+            contract_id=LN_ON,
+            status=status,
+            progress_claim_id=claim,
+            event="manual",
+            withheld_for_open_items=Decimal("0"),
+            amount=Decimal("12.50"),
+            document_ids="[]",
+            metadata='{"z": "ü", "aa": 1}',
+        )
+
+
+_BILL = f"{ROOT}/retention-releases/{{release_id}}/bill"
+BASE |= {f"POST {_BILL}": _BILL.replace("{release_id}", LR_FREE)}
+BODY |= {f"POST {_BILL}": {"progress_claim_id": LN_DRAFT}}
+_ROLLED = {"UPDATE oe_contracts_retention_release": 1, "UPDATE oe_contracts_progress_claim": 1}
+
+
+def bill(name: str, release: str, claim: str, expect: int = 200, **how: Any) -> Case:
+    how = {"who": "manager", "leaves": _ROLLED if expect == 200 else {}, **how}
+    path = _BILL.replace("{release_id}", release)
+    return Case(name, path, method="POST", body={"progress_claim_id": claim}, expect=expect, **how)
+
+
+CASES += [
+    bill("bill an approved release on a draft", LR_FREE, LN_DRAFT, leaves=None),
+    bill("bill it twice", LR_FREE, LN_DRAFT, 409, by="python"),
+    bill("bill a release only proposed", LR_PROPOSED, LN_DRAFT, 409, by="python"),
+    bill("bill on a claim already sent", LR_FREE, LN_SENT, 422, by="python"),
+    bill("bill on a claim of another contract", LR_FREE, LN_HOURS, 422, by="python"),
+    bill("bill on an unknown claim", LR_FREE, UNKNOWN, 404, by="python"),
+    bill("bill an unknown release", UNKNOWN, LN_DRAFT, 404, by="python"),
+    bill("bill a release of someone else", LR_FREE, LN_DRAFT, 404, who="stranger"),
+    bill("bill by a viewer", LR_FREE, LN_DRAFT, 403, who="viewer"),
+    void("void a release billed on a draft", LR_ON_DRAFT, leaves=None),
+    void("void a release billed on a claim already sent", LR_ON_SENT, 409, by="python"),
+]

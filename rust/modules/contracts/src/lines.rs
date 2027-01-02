@@ -291,7 +291,7 @@ fn figure(update: &mut Update, column: &'static str, value: Num) {
 }
 
 /// `roll_claim_retention`
-async fn roll(change: &mut Change, claim: &str, follows_lines: bool) -> Result<(), Stop> {
+pub(crate) async fn roll(change: &mut Change, claim: &str, follows_lines: bool) -> Result<(), Stop> {
     // Read again: the lines and notes of the claim may just have been written.
     let head: Head = sqlx::query_as(HEAD).bind(claim).fetch_one(change.db()).await.map_err(failed)?;
     let (claims, at) = ordered(change, &head.contract, claim).await?;
