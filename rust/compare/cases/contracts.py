@@ -2725,7 +2725,8 @@ CASES += [
     line("by a viewer", {}, 403, who="viewer", by="python"),
     line("on a contract in force", {}, 409, by="python", before=put_in_force, borrowed=True),
     line("on a contract with an account", {}, 0, by="python", leaves=None, before=give_account, borrowed=True),
-    line("linked", {"metadata": {"boq_position_id": UNKNOWN}}, 201, by="python"),
+    # `link_line` has put this position on a line of the contract.
+    line("linked to what another line bills", {"metadata": {"boq_position_id": UNKNOWN}}, 409, by="python"),
     bulk("two", [_NEW_LINE, {"code": "B", "quantity": "2", "unit_rate": "1.005", "metadata": _LINE_META}]),
     bulk("none", []),
     bulk("twice", [{"code": "A"}, {"code": "A"}], again=201, leaves={"INSERT oe_contracts_contract_line": 4}),
@@ -2735,7 +2736,7 @@ CASES += [
     bulk("by a stranger", [{"code": "A"}], 404, who="stranger"),
     bulk("by a viewer", [{"code": "A"}], 403, who="viewer", by="python"),
     bulk("on a contract in force", [{"code": "A"}], 409, by="python", before=put_in_force, borrowed=True),
-    bulk("one of them linked", [{"code": "A"}, {"metadata": {"boq_position_id": UNKNOWN}}], by="python"),
+    bulk("one of them linked", [{"code": "A"}, {"metadata": {"boq_position_id": UNKNOWN}}], 409, by="python"),
 ]
 
 
