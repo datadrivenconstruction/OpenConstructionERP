@@ -5,7 +5,7 @@
 
 use oe_core::{
     Activity, Change, Ctx, Events, Fields, History, Input, Principal, Reply, Rule, Stop, Update, Written,
-    body::{amount, decimal, one_of, text},
+    body::{amount, day, decimal, id, one_of, text},
     json, new_id,
     num::Num,
     projects,
@@ -13,7 +13,7 @@ use oe_core::{
 };
 use serde_json::{Map, Value, json};
 
-use crate::{Party, Tolerances, tolerances};
+use crate::{Party, Right, Tolerances, tolerances};
 
 const MISSING: Stop = Stop::Forward("Python words this refusal");
 
@@ -221,5 +221,129 @@ pub(crate) async fn put_settings(
     let details = json!({ "old": old, "new": now });
     let row = audited(&mut change, &user, "update", "land_parcel_settings", &project, details).await?;
     let reply = Reply::json(&now)?;
+    Ok(done(change, reply, row))
+}
+
+/// The project and reference of the parcel in the path, locked.
+async fn parcel(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<(String, String, String), Stop> {
+    let parcel_id = ctx.id("parcel_id")?.to_owned();
+    let found: Option<(Id, String)> =
+        sqlx::query_as("SELECT project_id, parcel_ref FROM oe_land_parcel WHERE id = $1 FOR UPDATE")
+            .bind(&parcel_id)
+            .fetch_optional(change.db())
+            .await
+            .map_err(failed)?;
+    let (project, reference) = found.ok_or(MISSING)?;
+    projects::check(&ctx.pool, &project.0, user, Rule::Shared).await.map_err(|_| MISSING)?;
+    Ok((parcel_id, project.0, reference))
+}
+
+pub(crate) async fn delete_parcel(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let (id, _, reference) = parcel(&ctx, &user, &mut change).await?;
+    let details = json!({ "parcel_ref": reference });
+    let row = audited(&mut change, &user, "delete", "land_parcel", &id, details).await?;
+    // The database takes the corners and the rights of the parcel with it.
+    sqlx::query("DELETE FROM oe_land_parcel WHERE id = $1").bind(&id).execute(change.db()).await?;
+    Ok(done(change, Reply::empty(), row))
+}
+
+pub(crate) async fn delete_zone(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let zone_id = ctx.id("zone_id")?.to_owned();
+    let found: Option<(Id, String)> =
+        sqlx::query_as("SELECT project_id, name FROM oe_land_work_zone WHERE id = $1 FOR UPDATE")
+            .bind(&zone_id)
+            .fetch_optional(change.db())
+            .await
+            .map_err(failed)?;
+    let (project, name) = found.ok_or(MISSING)?;
+    projects::check(&ctx.pool, &project.0, &user, Rule::Shared).await.map_err(|_| MISSING)?;
+    let details = json!({ "name": name });
+    let row = audited(&mut change, &user, "delete", "land_work_zone", &zone_id, details).await?;
+    sqlx::query("DELETE FROM oe_land_work_zone WHERE id = $1").bind(&zone_id).execute(change.db()).await?;
+    Ok(done(change, Reply::empty(), row))
+}
+
+/// `RightIn`.
+pub(crate) struct RightBody {
+    party: Option<String>,
+    kind: String,
+    share: String,
+    description: String,
+    registry_ref: String,
+    valid_from: Option<String>,
+    valid_to: Option<String>,
+}
+
+fn date(value: &Value) -> Option<String> {
+    day(value)?;
+    value.as_str().map(str::to_owned)
+}
+
+impl Input for RightBody {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        const KINDS: [&str; 7] = ["ownership", "lease", "easement", "servitude", "mortgage", "restriction", "other"];
+        Ok(Self {
+            party: fields.get("party_id", id)?.optional(),
+            kind: fields.get("kind", one_of(&KINDS))?.or("ownership".to_owned())?,
+            share: fields.get("share", text(0, 20))?.or(String::new())?,
+            description: fields.get("description", text(0, 4000))?.or(String::new())?,
+            registry_ref: fields.get("registry_ref", text(0, 255))?.or(String::new())?,
+            valid_from: fields.get("valid_from", date)?.optional(),
+            valid_to: fields.get("valid_to", date)?.optional(),
+        })
+    }
+}
+
+pub(crate) async fn add_right(ctx: Ctx, user: Principal, new: RightBody, mut change: Change) -> Result<Written, Stop> {
+    let (parcel_id, project, reference) = parcel(&ctx, &user, &mut change).await?;
+    let mut party_name = String::new();
+    if let Some(party) = &new.party {
+        let found: Option<(Id, String)> =
+            sqlx::query_as("SELECT project_id, name FROM oe_land_party WHERE id = $1 FOR SHARE")
+                .bind(party)
+                .fetch_optional(change.db())
+                .await
+                .map_err(failed)?;
+        let (theirs, name) = found.ok_or(MISSING)?;
+        if theirs.0 != project {
+            return Err(MISSING);
+        }
+        party_name = name;
+    }
+    if new.valid_from.as_ref().zip(new.valid_to.as_ref()).is_some_and(|(from, to)| to < from) {
+        return Err(MISSING);
+    }
+    let right = Right {
+        party_id: new.party.map(Id),
+        kind: new.kind,
+        share: new.share,
+        description: new.description,
+        registry_ref: new.registry_ref,
+        valid_from: new.valid_from,
+        valid_to: new.valid_to,
+        id: Id(new_id()),
+        parcel_id: Id(parcel_id),
+        party_name,
+    };
+    sqlx::query(
+        "INSERT INTO oe_land_right (id, project_id, parcel_id, party_id, kind, share, description, registry_ref, \
+         valid_from, valid_to, created_at, updated_at) SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9::text::date, \
+         $10::text::date, t, t FROM clock_timestamp() t",
+    )
+    .bind(&right.id.0)
+    .bind(&project)
+    .bind(&right.parcel_id.0)
+    .bind(right.party_id.as_ref().map(|party| party.0.as_str()))
+    .bind(&right.kind)
+    .bind(&right.share)
+    .bind(&right.description)
+    .bind(&right.registry_ref)
+    .bind(&right.valid_from)
+    .bind(&right.valid_to)
+    .execute(change.db())
+    .await?;
+    let details = json!({ "parcel_ref": reference, "kind": right.kind });
+    let row = audited(&mut change, &user, "create", "land_right", &right.id.0, details).await?;
+    let reply = Reply::json(&right)?.created();
     Ok(done(change, reply, row))
 }

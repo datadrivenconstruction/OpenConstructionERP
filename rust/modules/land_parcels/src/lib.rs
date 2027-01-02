@@ -1,4 +1,4 @@
-//! Land parcels: the parties, the rights they hold and the tolerances of a project.
+//! Land parcels: the parties, the rights they hold, the tolerances of a project and removals.
 
 mod write;
 
@@ -45,6 +45,30 @@ pub fn module() -> Module {
             by_record,
             State::On,
             write::delete_right,
+        )
+        .write(
+            "delete_parcel",
+            Method::DELETE,
+            "/api/v1/land-parcels/parcels/{parcel_id}",
+            by_record,
+            State::On,
+            write::delete_parcel,
+        )
+        .write(
+            "delete_zone",
+            Method::DELETE,
+            "/api/v1/land-parcels/work-zones/{zone_id}",
+            by_record,
+            State::On,
+            write::delete_zone,
+        )
+        .write_body(
+            "add_right",
+            Method::POST,
+            "/api/v1/land-parcels/parcels/{parcel_id}/rights",
+            by_record,
+            State::On,
+            write::add_right,
         )
         .write_body(
             "put_settings",
