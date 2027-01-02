@@ -15,6 +15,8 @@ from kit import (
 ROOT = "/api/v1/credentials/"
 CREDENTIAL, REQUIREMENT = "oe_credentials_credential", "oe_credentials_requirement"
 TABLES = [CREDENTIAL, REQUIREMENT]
+#: The states come as the database groups them, in no promised order.
+UNORDERED = {"GET " + ROOT + "summary/"}
 MADE = "7c5e0000-0000-4000-8009-0000000000{:02d}"
 TODAY = datetime.now(UTC).date()
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
@@ -124,7 +126,7 @@ CASES = [
     Case("compliance of nothing", ROOT + "compliance/?project_id={company}", who="lead"),
     Case("compliance of a foreign project", ROOT + "compliance/?project_id={foreign}", who="stranger", expect=404),
     Case("compliance, a role that is none", of("compliance/"), who="nobody", expect=403),
-    Case("summary", of("summary/")),
+    Case("summary", of("summary/"), unordered=True),
     Case("summary of nothing", ROOT + "summary/?project_id={company}", who="lead"),
     Case("summary of a foreign project", ROOT + "summary/?project_id={foreign}", who="stranger", expect=404),
     Case("summary, a role that is none", of("summary/"), who="nobody", expect=403),
