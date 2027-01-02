@@ -17,10 +17,12 @@ TABLES = [
     "oe_qconcept_concept",
     "oe_permits_condition",
     "oe_permits_permit",
+    "oe_permits_requirement",
     "oe_requirements_item",
     "oe_requirements_set",
     "oe_contacts_contact",
     "oe_qconcept_acceptance_unit",
+    "oe_qconcept_proof",
     "oe_qconcept_stage_progress",
     "oe_qconcept_evidence_link",
     "oe_qconcept_preservation",
@@ -880,7 +882,7 @@ CASES += [
     Case("options without a kind", OPTIONS, expect=422, by="python"),
     Case("options of an unknown kind", OPTIONS + "?kind=luck", expect=422, by="python"),
     Case("options beyond the limit", OPTIONS + "?kind=contact&limit=201", expect=422, by="python"),
-    Case("options, stranger", OPTIONS + "?kind=contact", who="stranger", expect=404, by="python"),
+    Case("options, stranger", OPTIONS + "?kind=contact", who="stranger", expect=404),
     write("remove a proof as editor", "DELETE", PROOFS, expect=403, who="ann"),
     write(
         "remove a proof",
@@ -929,10 +931,19 @@ async def permitted(world: World) -> None:
     states = ("open", "evidence_submitted", "discharge_applied", "breach", "discharged", "in_compliance", "waived")
     permits = []
     for n, reference in enumerate(("b-2", "B-1"), 1):
+        requirement = await world.fill(
+            "oe_permits_requirement",
+            project_id=project,
+            permit_type_code="building_permit",
+            title=f"Quality {n}",
+            applicable=True,
+            sort_order=n,
+        )
         permits.append(
             await world.fill(
                 "oe_permits_permit",
                 project_id=project,
+                requirement_id=requirement,
                 application_id=str(uuid.uuid4()),
                 decision_id=str(uuid.uuid4()),
                 permit_type_code="building_permit",

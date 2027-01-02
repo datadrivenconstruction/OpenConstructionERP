@@ -1191,7 +1191,7 @@ CASES += [
     ours("set a model that is there", "PUT", "model", {}, 409),
     ours("withdraw nothing", "POST", "decision/withdraw", None, 409),
     ours("reopen what is not binding", "POST", "model/reopen", {"reason": "x"}, 409),
-    ours("close what is not open", "POST", "model/reopen/close", None, 409, before=state("under_evaluation")),
+    ours("close what is not open", "POST", "model/reopen/close", None, 409, before=state("draft")),
     Case("model while a proposal waits", OURS, who="lead", by="python", before=awaiting),
     ours(
         "withdraw the proposal",
