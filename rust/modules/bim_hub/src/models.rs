@@ -143,15 +143,15 @@ pub(crate) async fn list(ctx: Ctx, user: Principal) -> Outcome {
 
 pub(crate) async fn get(ctx: Ctx, user: Principal) -> Outcome {
     let id = ctx.id("model_id")?;
-    let mut db = ctx.pool.acquire().await?;
     let project: Option<String> = sqlx::query_scalar("SELECT project_id::text FROM oe_bim_model WHERE id = $1")
         .bind(id)
-        .fetch_optional(&mut *db)
+        .fetch_optional(&ctx.pool)
         .await
         .map_err(failed)?;
     let project = project.ok_or(MISSING)?;
     may_open(&ctx, &user, &project).await?;
     let blobs = Blobs::of(&roots(&ctx)?, &project, id)?;
+    let mut db = ctx.pool.acquire().await?;
     let mut model = write::model(&mut db, id).await?;
     let size = blobs.0.iter().filter(|(key, _)| !base(key).starts_with("original.")).map(|(_, bytes)| bytes).sum();
     model.conversion_artifact_size_mb = Some(megabytes(size)?);
