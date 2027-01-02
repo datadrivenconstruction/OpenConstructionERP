@@ -20,10 +20,10 @@ macro_rules! at {
     };
 }
 
-const FILE: &str = "modules/staffing/messages";
+pub(crate) const FILE: &str = "modules/staffing/messages";
 
 /// The body of a `StaffingError`.
-fn refused(ctx: &Ctx, status: StatusCode, code: &str, empty: &[&str]) -> Result<Stop, Stop> {
+pub(crate) fn refused(ctx: &Ctx, status: StatusCode, code: &str, empty: &[&str]) -> Result<Stop, Stop> {
     let key = format!("staffing.errors.{code}");
     let mut detail = json!({"code": code, "message_key": key, "message": ctx.texts(FILE)?.say(&key, &[])?});
     if !empty.is_empty() {
@@ -33,11 +33,17 @@ fn refused(ctx: &Ctx, status: StatusCode, code: &str, empty: &[&str]) -> Result<
     Ok(Refusal::new(status, detail).into())
 }
 
-fn refuse<T>(ctx: &Ctx, status: StatusCode, code: &str) -> Result<T, Stop> {
+pub(crate) fn refuse<T>(ctx: &Ctx, status: StatusCode, code: &str) -> Result<T, Stop> {
     Err(refused(ctx, status, code, &[])?)
 }
 
-fn done(change: Change, reply: Reply, entity_type: &'static str, row: &str, action: &'static str) -> Written {
+pub(crate) fn done(
+    change: Change,
+    reply: Reply,
+    entity_type: &'static str,
+    row: &str,
+    action: &'static str,
+) -> Written {
     let activity =
         Activity { entity_type, entity_id: row.to_owned(), action, module: Some("staffing"), metadata: Map::new() };
     change.done(reply, History::Rows(vec![activity]), Events::Silent("staffing publishes nothing for these changes"))
