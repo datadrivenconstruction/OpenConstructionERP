@@ -15,34 +15,21 @@ use oe_core::{
 use serde_json::{Map, Value, json};
 use sqlx::FromRow;
 
-use crate::{All, ItService, Limit, Spare, catalogue_of, owns_area};
+use crate::{All, ItService, Limit, Spare, catalogue_of, owns_area, views::STATES};
 
 const FILE: &str = "modules/plant_register/messages";
 const SPARE: &str = "plant_spare_part";
 const SERVICE: &str = "plant_it_service";
-/// The lifecycle of an item. A cancelled one is before all of these.
-const STATES: [&str; 10] = [
-    "identified",
-    "specified",
-    "enquired",
-    "route_set",
-    "ordered",
-    "manufactured",
-    "delivered",
-    "installed",
-    "commissioned",
-    "handed_over",
-];
 
 /// What a field of a change was sent with: nothing, a null or a value.
 type Sent<T> = Option<Option<T>>;
 
-fn message(ctx: &Ctx, key: &str) -> Result<String, Stop> {
+pub(crate) fn message(ctx: &Ctx, key: &str) -> Result<String, Stop> {
     ctx.texts(FILE)?.say(key, &[])
 }
 
 /// The body of a `PlantError`.
-fn refuse<T>(ctx: &Ctx, status: StatusCode, code: &str, info: Option<&str>) -> Result<T, Stop> {
+pub(crate) fn refuse<T>(ctx: &Ctx, status: StatusCode, code: &str, info: Option<&str>) -> Result<T, Stop> {
     let key = format!("plant.errors.{code}");
     let mut detail = json!({"code": code, "message_key": key, "message": message(ctx, &key)?});
     if let Some(info) = info {
@@ -51,15 +38,15 @@ fn refuse<T>(ctx: &Ctx, status: StatusCode, code: &str, info: Option<&str>) -> R
     Err(Refusal::new(status, detail).into())
 }
 
-fn invalid<T>(ctx: &Ctx, code: &str) -> Result<T, Stop> {
+pub(crate) fn invalid<T>(ctx: &Ctx, code: &str) -> Result<T, Stop> {
     refuse(ctx, StatusCode::UNPROCESSABLE_ENTITY, code, None)
 }
 
-fn conflict<T>(ctx: &Ctx, code: &str) -> Result<T, Stop> {
+pub(crate) fn conflict<T>(ctx: &Ctx, code: &str) -> Result<T, Stop> {
     refuse(ctx, StatusCode::CONFLICT, code, None)
 }
 
-fn missing<T>(ctx: &Ctx, code: &str) -> Result<T, Stop> {
+pub(crate) fn missing<T>(ctx: &Ctx, code: &str) -> Result<T, Stop> {
     refuse(ctx, StatusCode::NOT_FOUND, code, None)
 }
 
@@ -75,14 +62,14 @@ fn blocked<T>(ctx: &Ctx, code: &str) -> Result<T, Stop> {
 }
 
 /// Whoever manages the register may change it, and who owns the area that hosts it or stands in.
-async fn editor(ctx: &Ctx, user: &Principal) -> Result<(), Stop> {
+pub(crate) async fn editor(ctx: &Ctx, user: &Principal) -> Result<(), Stop> {
     if ctx.holds(user, "plant.manage")? || owns_area(ctx, user).await? {
         return Ok(());
     }
     refuse(ctx, StatusCode::FORBIDDEN, "not_equipment_owner", None)
 }
 
-fn done(
+pub(crate) fn done(
     change: Change,
     reply: Reply,
     (entity_type, entity_id): (&'static str, &str),
@@ -96,7 +83,7 @@ fn done(
 }
 
 /// A step of a state machine, as `EntityFSM.apply` notes it.
-fn moved(
+pub(crate) fn moved(
     change: Change,
     reply: Reply,
     (entity_type, entity_id): (&'static str, &str),
@@ -111,12 +98,12 @@ fn moved(
 }
 
 /// The entries of one group of the catalogue.
-fn entries<'a>(catalogue: &'a Record, group: &str) -> impl Iterator<Item = (&'a str, &'a Value)> {
+pub(crate) fn entries<'a>(catalogue: &'a Record, group: &str) -> impl Iterator<Item = (&'a str, &'a Value)> {
     let list = catalogue.get(group).and_then(Value::as_array);
     list.into_iter().flatten().filter_map(|entry| Some((entry.get("code")?.as_str()?, entry)))
 }
 
-fn lists(catalogue: &Record, group: &str, code: &str) -> bool {
+pub(crate) fn lists(catalogue: &Record, group: &str, code: &str) -> bool {
     entries(catalogue, group).any(|(known, _)| known == code)
 }
 
@@ -130,7 +117,7 @@ pub fn steps(catalogue: &Record) -> Vec<String> {
 }
 
 /// A null is refused before the database would refuse it, in the words of the schema.
-fn never_null<T>(sent: Sent<T>) -> Result<Option<T>, Stop> {
+pub(crate) fn never_null<T>(sent: Sent<T>) -> Result<Option<T>, Stop> {
     match sent {
         Some(None) => Err(Stop::Forward("a null the schema refuses")),
         sent => Ok(sent.flatten()),
@@ -142,12 +129,12 @@ fn no_package(fields: &Fields, name: &str) -> Result<(), Stop> {
     fields.get(name, |_| None::<()>).map(|_| ())
 }
 
-fn iso_day(value: &Value) -> Option<String> {
+pub(crate) fn iso_day(value: &Value) -> Option<String> {
     day(value).and_then(|_| value.as_str().map(str::to_owned))
 }
 
 /// `Decimal` with 18 digits, three of them behind the point, and more than nothing. No float.
-fn quantity(value: &Value) -> Option<Num> {
+pub(crate) fn quantity(value: &Value) -> Option<Num> {
     let below = |number: Num| number.compare(Num::new(10u128.pow(15), 0)).is_ok_and(std::cmp::Ordering::is_lt);
     amount(value).filter(|number| !value.is_f64() && number.is_positive() && number.places() <= 3 && below(*number))
 }

@@ -31,6 +31,10 @@ macro_rules! service_columns {
     };
 }
 
+mod checks;
+mod items;
+mod parts;
+mod views;
 mod write;
 
 const KIND: &str = "plant_register";
@@ -143,7 +147,7 @@ pub fn module() -> Module {
             State::On,
             it_services,
         );
-    write::declare(module)
+    parts::declare(items::declare(checks::declare(write::declare(module))))
 }
 
 /// A list that was not paged: the limit is the number of rows.
@@ -213,18 +217,21 @@ struct Quote {
     created_at: String,
 }
 
-const QUOTES: &str = of_item!(
-    concat!(
-        "s.id, s.plant_item_id, s.source, s.vendor_id, s.source_name, s.enquiry_date::text AS enquiry_date, ",
-        "s.response_date::text AS response_date, s.lead_weeks_min, s.lead_weeks_max, s.lead_basis, ",
-        "s.valid_until::text AS valid_until, s.document_ref, s.catalogue_entry_id, s.is_basis, s.superseded_by, ",
-        "s.note, s.created_by, ",
-        moment!("s.created_at"),
-        " AS created_at"
-    ),
-    "oe_plant_lead_time_quote",
-    "s.created_at"
-);
+macro_rules! quote_columns {
+    () => {
+        concat!(
+            "s.id, s.plant_item_id, s.source, s.vendor_id, s.source_name, s.enquiry_date::text AS enquiry_date, ",
+            "s.response_date::text AS response_date, s.lead_weeks_min, s.lead_weeks_max, s.lead_basis, ",
+            "s.valid_until::text AS valid_until, s.document_ref, s.catalogue_entry_id, s.is_basis, s.superseded_by, ",
+            "s.note, s.created_by, ",
+            oe_core::moment!("s.created_at"),
+            " AS created_at"
+        )
+    };
+}
+pub(crate) use quote_columns;
+
+const QUOTES: &str = of_item!(quote_columns!(), "oe_plant_lead_time_quote", "s.created_at");
 
 async fn quotes(ctx: Ctx, _: Principal) -> Outcome {
     all(of_item::<Quote>(&ctx, QUOTES).await?)
@@ -250,18 +257,21 @@ struct Slot {
     created_at: String,
 }
 
-const SLOTS: &str = of_item!(
-    concat!(
-        "s.id, s.plant_item_id, s.vendor_id, s.vendor_name, s.slot_from::text AS slot_from, ",
-        "s.slot_to::text AS slot_to, s.reservation_fee::text AS reservation_fee, s.currency, s.fee_refundable, ",
-        "s.fee_credited_to_order, s.convert_by_date::text AS convert_by_date, s.terms, s.commitment_item_id, ",
-        "s.document_ref, s.status, ",
-        moment!("s.created_at"),
-        " AS created_at"
-    ),
-    "oe_plant_slot_reservation",
-    "s.created_at"
-);
+macro_rules! slot_columns {
+    () => {
+        concat!(
+            "s.id, s.plant_item_id, s.vendor_id, s.vendor_name, s.slot_from::text AS slot_from, ",
+            "s.slot_to::text AS slot_to, s.reservation_fee::text AS reservation_fee, s.currency, s.fee_refundable, ",
+            "s.fee_credited_to_order, s.convert_by_date::text AS convert_by_date, s.terms, s.commitment_item_id, ",
+            "s.document_ref, s.status, ",
+            oe_core::moment!("s.created_at"),
+            " AS created_at"
+        )
+    };
+}
+pub(crate) use slot_columns;
+
+const SLOTS: &str = of_item!(slot_columns!(), "oe_plant_slot_reservation", "s.created_at");
 
 async fn slots(ctx: Ctx, _: Principal) -> Outcome {
     all(of_item::<Slot>(&ctx, SLOTS).await?)
@@ -358,19 +368,32 @@ struct Paper {
     created_at: String,
 }
 
-const PAPERS: &str = of_item!(
-    concat!(
-        "s.id, s.plant_item_id, s.question, s.options::text AS options, s.criteria::text AS criteria, ",
-        "s.recommendation, s.rationale, s.approval_instance_id, s.status, s.snapshot::text AS snapshot, ",
-        "s.supersedes_id, s.submitted_by, ",
-        moment!("s.decided_at"),
-        " AS decided_at, ",
-        moment!("s.created_at"),
-        " AS created_at"
-    ),
-    "oe_plant_decision_paper",
-    "s.created_at"
-);
+macro_rules! paper_columns {
+    () => {
+        concat!(
+            "s.id, s.plant_item_id, s.question, s.options::text AS options, s.criteria::text AS criteria, ",
+            "s.recommendation, s.rationale, s.approval_instance_id, s.status, s.snapshot::text AS snapshot, ",
+            "s.supersedes_id, s.submitted_by, ",
+            oe_core::moment!("s.decided_at"),
+            " AS decided_at, ",
+            oe_core::moment!("s.created_at"),
+            " AS created_at"
+        )
+    };
+}
+pub(crate) use paper_columns;
+
+const PAPERS: &str = of_item!(paper_columns!(), "oe_plant_decision_paper", "s.created_at");
+
+macro_rules! of_project {
+    ($columns:expr, $table:literal) => {
+        concat!("SELECT ", $columns, " FROM ", $table, " s WHERE s.project_id = $1 ORDER BY s.created_at")
+    };
+}
+const QUOTES_OF_PROJECT: &str = of_project!(quote_columns!(), "oe_plant_lead_time_quote");
+const SLOTS_OF_PROJECT: &str = of_project!(slot_columns!(), "oe_plant_slot_reservation");
+const PAPERS_OF_PROJECT: &str = of_project!(paper_columns!(), "oe_plant_decision_paper");
+const SPARES_OF_PROJECT: &str = of_project!(spare_columns!(), "oe_plant_spare_part");
 
 const ODD_SCORES: Stop = Stop::Forward("weights or scores Python reads its own way");
 
