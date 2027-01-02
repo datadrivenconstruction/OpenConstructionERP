@@ -25,6 +25,7 @@ macro_rules! iso {
 mod allocations;
 mod compare;
 mod items;
+mod model;
 mod write;
 
 const READ: &str = "delivery_model.read";
@@ -51,7 +52,7 @@ pub fn module() -> Module {
             State::On,
             decisions,
         );
-    allocations::routes(compare::routes(items::routes(write::routes(reads))))
+    model::routes(allocations::routes(compare::routes(items::routes(write::routes(reads)))))
 }
 
 /// `with_label_texts`: whatever has a key of a text but no text of its own gets the one of the reader.

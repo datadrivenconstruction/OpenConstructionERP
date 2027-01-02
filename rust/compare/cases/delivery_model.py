@@ -455,10 +455,11 @@ def filled(write: str, prefix: str, suffix: str) -> str:
 
 _OPTIONS = ["POST options", "PATCH criteria", "PUT scores", "POST scores/prefill"]
 _ALLOCATIONS = ["PUT allocations/{category_code}", "POST allocations/confirm"]
+_MODEL = ["PUT model", "PATCH model", "POST decision/withdraw", "POST model/reopen", "POST model/reopen/close"]
 RECORDS = {declared(write): filled(write, P, "_shared") for write in ROWS}
 BASE = {declared(write): filled(write, SHARED, "_shared") for write in ROWS}
 _ADDED = ["POST packages", "POST ofi", "POST contract-items"]
-READERS = {declared(write): _MANAGERS for write in [*ROWS, *_ADDED, *_OPTIONS, *_ALLOCATIONS]}
+READERS = {declared(write): _MANAGERS for write in [*ROWS, *_ADDED, *_OPTIONS, *_ALLOCATIONS, *_MODEL]}
 BODY = {
     "POST " + P + "packages": {"code": "N1", "title": "Neu", "kind": "design"},
     "PATCH " + P + "packages/{package_id}": {"title": "Umbenannt"},
@@ -476,6 +477,9 @@ BODY = {
     "PUT " + P + "scores": {"scores": []},
     "PUT " + P + "allocations/{category_code}": {"party": "contractor"},
     "POST " + P + "allocations/confirm": {},
+    "PUT " + P + "model": {},
+    "PATCH " + P + "model": {},
+    "POST " + P + "model/reopen": {"reason": "x"},
 }
 RECORDS["PUT " + P + "allocations/{category_code}"] = P + "allocations/design_errors"
 BASE["PUT " + P + "allocations/{category_code}"] = SHARED + "allocations/design_errors"
@@ -1047,6 +1051,195 @@ CASES += [
         before=no_chosen_form,
         check=lambda body: body["form_code"] == "design_build",
     ),
+]
+
+MODEL, DECISION = "oe_delivery_model_model", "oe_delivery_model_decision"
+CRITERION = "oe_delivery_model_criterion"
+OURS = COMPANY + "model"
+
+
+async def unmodelled(world: World) -> None:
+    project = world.projects["company"]
+    await world.db.execute(f"DELETE FROM {MODEL} WHERE project_id = $1", project)
+    await world.db.execute(f"DELETE FROM {CRITERION} WHERE project_id = $1", project)
+
+
+async def remodelled(world: World) -> None:
+    await world.fill(
+        MODEL,
+        project_id=world.projects["company"],
+        catalogue_source="shipped",
+        catalogue_id="neutral",
+        catalogue_version=1,
+        status="draft",
+        owner_capability="{}",
+        version=1,
+    )
+
+
+async def awaiting(world: World) -> None:
+    """A proposal waits in the company project, beside the decision that was approved before it."""
+    project = world.projects["company"]
+    waiting = await world.fill(
+        DECISION,
+        project_id=project,
+        form_code="cm_at_risk",
+        status="proposed",
+        rationale="",
+        snapshot="{}",
+        owner_capability="{}",
+        dispositions="{}",
+        approval_source="",
+        approval_blocked_reason="four_eyes",
+        created_at=at(9),
+    )
+    await world.db.execute(
+        f"UPDATE {MODEL} SET status = 'proposed', current_decision_id = $1, change_request_id = NULL, "
+        "selected_form_code = 'cm_at_risk' WHERE project_id = $2",
+        waiting,
+        project,
+    )
+
+
+async def binding(world: World) -> None:
+    """The approved decision is in force."""
+    await world.db.execute(
+        f"UPDATE {MODEL} SET status = 'binding', change_request_id = NULL, selected_form_code = 'design_build', "
+        f"current_decision_id = (SELECT id FROM {DECISION} WHERE project_id = $1 AND status = 'approved' LIMIT 1) "
+        "WHERE project_id = $1",
+        world.projects["company"],
+    )
+
+
+async def edited_since(world: World) -> None:
+    """Reopened: one allocation was changed since the approval and one was added."""
+    project = world.projects["company"]
+    frozen = (
+        '{"allocations": [{"category_code": "design_errors", "party": "owner", "basis": "contract", '
+        '"shares": {}, "rationale": "Alt", "not_applicable": false, "status": "confirmed"}]}'
+    )
+    await world.db.execute(
+        f"UPDATE {DECISION} SET snapshot = $1::text::json WHERE project_id = $2 AND status = 'approved'",
+        frozen,
+        project,
+    )
+    for category in ("design_errors", "insurance"):
+        await world.fill(
+            ALLOCATION,
+            project_id=project,
+            category_code=category,
+            party="contractor",
+            basis="contract",
+            shares="{}",
+            rationale="",
+            risk_item_ids="[]",
+        )
+    await world.db.execute(f"UPDATE {MODEL} SET status = 'reopened' WHERE project_id = $1", project)
+
+
+def ours(name: str, method: str, tail: str, body=None, expect: int = 200, **how) -> Case:
+    how.setdefault("by", "rust" if expect < 300 else "python")
+    if expect >= 300:
+        how.setdefault("leaves", {})
+    return Case(name, COMPANY + tail, method=method, body=body, expect=expect, who="lead", **how)
+
+
+def offered(body: Any) -> list[str]:
+    return [action for action, can in body["can"].items() if can["allowed"]]
+
+
+MOVE = {f"UPDATE {MODEL}": 1, f"INSERT {LOG}": 2}
+CASES += [
+    Case(
+        "model",
+        SHARED + "model",
+        who="manager",
+        check=lambda body: offered(body) == ["edit"] and body["selected_form"]["self_performs"] is True,
+    ),
+    Case(
+        "model, editor",
+        SHARED + "model",
+        check=lambda body: body["can"]["edit"]["reason"] == "not_area_owner" and offered(body) == [],
+    ),
+    Case("model, viewer", SHARED + "model", who="viewer"),
+    Case("model, German", SHARED + "model", headers={"Accept-Language": "de"}),
+    Case("model, stranger", SHARED + "model", who="stranger", expect=404),
+    Case("model of nothing", API + NOBODY + "/model", expect=404),
+    ours(
+        "change the model",
+        "PATCH",
+        "model",
+        {"underground_risk_sharing": True, "owner_capability": {"public_client": True, "funding_source": " Bund "}},
+        leaves={f"UPDATE {MODEL}": 1, f"INSERT {LOG}": 1},
+        check=lambda body: body["owner_capability"]["funding_source"] == "Bund" and body["version"] == 2,
+    ),
+    ours("change nothing", "PATCH", "model", {}, leaves={f"INSERT {LOG}": 1}),
+    ours("change to null", "PATCH", "model", {"underground_risk_sharing": None}, 422),
+    ours("change with an unknown field", "PATCH", "model", {"colour": "red"}, 422),
+    ours("capability of an unknown field", "PATCH", "model", {"owner_capability": {"colour": 1}}, 422),
+    write("change the model as editor", "PATCH", "model", {"underground_risk_sharing": True}, 403, "ann"),
+    ours("set a model that is there", "PUT", "model", {}, 409),
+    ours("withdraw nothing", "POST", "decision/withdraw", None, 409),
+    ours("reopen what is not binding", "POST", "model/reopen", {"reason": "x"}, 409),
+    ours("close what is not open", "POST", "model/reopen/close", None, 409),
+    Case("model while a proposal waits", OURS, who="lead", by="python", before=awaiting),
+    ours(
+        "withdraw the proposal",
+        "POST",
+        "decision/withdraw",
+        leaves={f"UPDATE {DECISION}": 1, f"UPDATE {MODEL}": 1, f"INSERT {LOG}": 2},
+        check=lambda body: body["status"] == "under_evaluation" and body["selected_form_code"] == "design_build",
+    ),
+    write("withdraw as editor", "POST", "decision/withdraw", None, 403, "ann"),
+    Case(
+        "binding model",
+        OURS,
+        who="lead",
+        before=binding,
+        check=lambda body: offered(body) == ["reopen"],
+    ),
+    ours("change a binding model", "PATCH", "model", {"underground_risk_sharing": True}, 409),
+    ours("reopen without a reason", "POST", "model/reopen", {"reason": "  "}, 422),
+    ours("reopen without a body", "POST", "model/reopen", None, 422),
+    ours(
+        "reopen",
+        "POST",
+        "model/reopen",
+        {"reason": " Neuer Baugrund "},
+        leaves=MOVE,
+        check=lambda body: body["status"] == "reopened" and offered(body) == ["edit", "propose", "close_reopening"],
+    ),
+    ours(
+        "close the reopening",
+        "POST",
+        "model/reopen/close",
+        before=edited_since,
+        leaves={f"UPDATE {ALLOCATION}": 1, f"DELETE {ALLOCATION}": 1, **MOVE},
+        check=lambda body: body["status"] == "binding",
+    ),
+    ours(
+        "set a model",
+        "PUT",
+        "model",
+        {},
+        201,
+        before=unmodelled,
+        leaves={f"INSERT {MODEL}": 1, f"INSERT {CRITERION}": 11, f"INSERT {LOG}": 1},
+        check=lambda body: body["status"] == "draft" and body["catalogue_id"] == "neutral",
+    ),
+    ours(
+        "set a named catalogue",
+        "PUT",
+        "model",
+        {"catalogue_source": "shipped", "catalogue_id": "neutral", "catalogue_version": 1},
+        201,
+        leaves={f"INSERT {MODEL}": 1, f"INSERT {CRITERION}": 11, f"INSERT {LOG}": 1},
+    ),
+    ours("set a catalogue nobody knows", "PUT", "model", {"catalogue_id": "nothing"}, 404),
+    ours("set a version that is gone", "PUT", "model", {"catalogue_id": "neutral", "catalogue_version": 9}, 404),
+    ours("read what is not set", "GET", "model", None, 404),
+    write("set as editor", "PUT", "model", {}, 403, "ann"),
+    Case("model back", OURS, who="lead", before=remodelled),
 ]
 
 
