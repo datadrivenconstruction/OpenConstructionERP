@@ -42,7 +42,7 @@ pub(crate) struct Bid {
     status: String,
     notes: String,
     line_items: Vec<Value>,
-    metadata: Map<String, Value>,
+    pub(crate) metadata: Map<String, Value>,
     created_at: String,
     updated_at: String,
     sealed: bool,

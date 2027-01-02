@@ -776,6 +776,8 @@ async def seed(world: World) -> None:
 
 
 AUDITED = {"INSERT oe_core_audit_log": 1, "INSERT oe_activity_log": 1}
+# The time the server says it is.
+MOMENTS = {PACKAGE.format(package) + "/sealed/": "server_now" for package in (AHEAD, FRESH)}
 CHANGE = {f"UPDATE {T}package": 1, **heard(1), **copied()}
 NEW_PACKAGE = {"name": " Fenster ", "project_id": "{own}", "deadline": "2026-09-30", "metadata": {"a": "S\u00fcd"}}
 RAISE = {f"INSERT {T}package": 1, **heard(1), **copied()}
@@ -826,7 +828,14 @@ CASES += [
     write("POST", "cancel, a reason that is none", at(OPEN, "/cancel/"), expect=422, body={"reason": 1}, by="python"),
     write("POST", "cancel no package", at(NONE, "/cancel/"), expect=404, body={}, by="python"),
     *guarded("POST", "cancel a package", at(OPEN, "/cancel/"), {}),
-    write("POST", "enter the first bid", at(FRESH, "/bids/"), expect=201, body=BIDDING, leaves=FIRST_BID),
+    write(
+        "POST",
+        "enter the first bid",
+        at(FRESH, "/bids/"),
+        expect=201,
+        body={**BIDDING, "metadata": {"source": "post", "a": 1}},
+        leaves=FIRST_BID,
+    ),
     write(
         "POST",
         "enter a bid while collecting",
