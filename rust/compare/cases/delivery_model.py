@@ -1308,6 +1308,62 @@ CASES += [
 ]
 
 
+async def repinnable(world: World) -> None:
+    """A plan drafted on codes the catalogue does not have: one option, one risk, no criteria."""
+    project = world.projects["shared"]
+    for table in ("oe_delivery_model_score", "oe_delivery_model_option", "oe_delivery_model_allocation", CRITERION):
+        await world.db.execute(f"DELETE FROM {table} WHERE project_id = $1", project)
+    await world.db.execute(
+        f"UPDATE {MODEL} SET selected_form_code = 'traditional', status = 'draft' WHERE project_id = $1", project
+    )
+    await world.fill("oe_delivery_model_option", project_id=project, form_code="traditional", overrides="{}", notes="")
+    await world.fill(
+        "oe_delivery_model_allocation",
+        project_id=project,
+        category_code="old_risk",
+        status="confirmed",
+        shares="{}",
+        risk_item_ids="[]",
+    )
+
+
+REPIN = "model/catalogue"
+PIN = {"catalogue_source": "shipped", "catalogue_id": "neutral", "form_mapping": {"traditional": "design_build"}}
+
+
+def repinned(criteria: int) -> dict[str, int]:
+    rows = {"oe_delivery_model_option": 1, "oe_delivery_model_allocation": 1, MODEL: 1}
+    return {**{f"UPDATE {table}": n for table, n in rows.items()}, f"INSERT {CRITERION}": criteria, f"INSERT {LOG}": 1}
+
+
+CASES += [
+    write(
+        "change the catalogue, a form left unmapped",
+        "POST",
+        REPIN,
+        {**PIN, "form_mapping": {}},
+        422,
+        before=repinnable,
+    ),
+    write(
+        "change the catalogue to a form that is none", "POST", REPIN, {**PIN, "form_mapping": {"traditional": "x"}}, 422
+    ),
+    write(
+        "change the catalogue, unknown risk target", "POST", REPIN, {**PIN, "category_mapping": {"old_risk": "x"}}, 422
+    ),
+    write("change the catalogue without naming one", "POST", REPIN, {"catalogue_source": "shipped"}, 422),
+    write("change the catalogue as editor", "POST", REPIN, PIN, 403, "ann"),
+    write("change the catalogue", "POST", REPIN, PIN, leaves=repinned(11)),
+    write(
+        "change the catalogue and move a risk",
+        "POST",
+        REPIN,
+        {**PIN, "catalogue_version": 1, "category_mapping": {"old_risk": "design_errors"}},
+        leaves=repinned(11),
+    ),
+]
+
+
 # The plant register holds this one, and the lists of its project are Python's from here on.
 async def held_by_plant(world: World) -> None:
     await world.fill(

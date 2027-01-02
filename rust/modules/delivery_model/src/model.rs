@@ -15,6 +15,7 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 use sqlx::{FromRow, PgConnection};
 
+use crate::items::{list_of, text_of};
 use crate::{
     NAMED, READ,
     items::effective_form,
@@ -29,6 +30,14 @@ pub(crate) fn routes(m: Module) -> Module {
     let edit = Access::Project { permission: Some("delivery_model.edit"), rule: Rule::Shared };
     let manage = Access::Project { permission: Some("delivery_model.manage"), rule: Rule::Shared };
     m.get("get_model", "/api/v1/delivery-model/projects/{project_id}/model", read, State::On, get_model)
+        .write_body(
+            "change_catalogue",
+            Method::POST,
+            "/api/v1/delivery-model/projects/{project_id}/model/catalogue",
+            manage,
+            State::On,
+            change_catalogue,
+        )
         .write_body(
             "set_model",
             Method::PUT,
@@ -367,6 +376,174 @@ async fn set_model(ctx: Ctx, user: Principal, new: Set, mut change: Change) -> R
 
 fn told(name: &'static str, id: &str, data: Value) -> Events {
     Events::Send(vec![Event { name, source_module: "delivery_model", object: format!("delivery_model:{id}"), data }])
+}
+
+struct Repin {
+    source: String,
+    id: String,
+    version: Option<i64>,
+    forms: Record,
+    categories: Record,
+}
+
+impl Input for Repin {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        const NAMES: &[&str] =
+            &["catalogue_source", "catalogue_id", "catalogue_version", "form_mapping", "category_mapping"];
+        fields.only_known(NAMES)?;
+        let texts = |value: &Value| body::record(value).filter(|map| map.values().all(Value::is_string));
+        Ok(Self {
+            source: fields.get("catalogue_source", word(SOURCES))?.required()?,
+            id: fields.get("catalogue_id", body::stripped(0, 64))?.required()?,
+            version: fields.get("catalogue_version", body::whole(i64::MIN, i64::MAX))?.optional(),
+            forms: fields.get("form_mapping", texts)?.or(Record::default())?,
+            categories: fields.get("category_mapping", texts)?.or(Record::default())?,
+        })
+    }
+}
+
+fn codes<'a>(body: &'a Record, name: &str) -> Vec<&'a str> {
+    list_of(body, name).iter().filter_map(|entry| text_of(entry, "code")).collect()
+}
+
+/// `change_catalogue` (rule 15): the pin moves, and the forms and risks follow the mapping of the caller.
+/// Every refusal, and an option with overrides to check against its new form, is left to Python.
+async fn change_catalogue(ctx: Ctx, user: Principal, new: Repin, mut change: Change) -> Result<Written, Stop> {
+    editing(&ctx, &user)?;
+    ungoverned(&ctx, change.db()).await?;
+    let project = ctx.project()?;
+    let model = row(&ctx, change.db(), true).await?;
+    if !matches!(model.status.as_str(), "draft" | "under_evaluation" | "reopened") || new.source != "shipped" {
+        return Err(refused());
+    }
+    let body = catalogues::body(&ctx, KIND, &new.id, new.version)?.ok_or_else(refused)?;
+    let version = body.get("version").and_then(Value::as_i64).and_then(|v| i32::try_from(v).ok());
+    let version = version.ok_or_else(refused)?;
+    let forms = codes(&body, "forms");
+    let categories = codes(&body, "risk_categories");
+    let target = |code: &str| {
+        let mapped = new.forms.get(code).and_then(Value::as_str);
+        if forms.contains(&code) { Some(code.to_owned()) } else { mapped.map(str::to_owned) }
+    };
+    let options: Vec<(String, String, String)> = sqlx::query_as(
+        "SELECT id, form_code, coalesce(overrides::text, '{}') FROM oe_delivery_model_option WHERE project_id = $1",
+    )
+    .bind(project)
+    .fetch_all(change.db())
+    .await?;
+    let mut taken: Vec<String> = Vec::with_capacity(options.len());
+    let mut moves = Vec::new();
+    for (id, form, overrides) in &options {
+        let to = target(form).ok_or_else(refused)?;
+        if !forms.contains(&to.as_str()) || taken.contains(&to) {
+            return Err(refused());
+        }
+        if !matches!(overrides.as_str(), "{}" | "null") {
+            return Err(Stop::Forward("overrides to check against the new form"));
+        }
+        if &to != form {
+            moves.push((id.clone(), to.clone()));
+        }
+        taken.push(to);
+    }
+    let selected = model.selected_form_code.as_deref().filter(|code| !code.is_empty());
+    let selected_to = match selected {
+        Some(code) if !forms.contains(&code) => Some(target(code).ok_or_else(refused)?),
+        _ => None,
+    };
+    if new.categories.values().filter_map(Value::as_str).any(|to| !categories.contains(&to)) {
+        return Err(refused());
+    }
+
+    let now = change.now().await?;
+    for (id, to) in moves {
+        sqlx::query(
+            "UPDATE oe_delivery_model_option SET form_code = $2, updated_at = $3::text::timestamptz WHERE id = $1",
+        )
+        .bind(id)
+        .bind(to)
+        .bind(&now)
+        .execute(change.db())
+        .await?;
+    }
+    let allocations: Vec<(String, String, String)> = sqlx::query_as(
+        "SELECT id, category_code, status FROM oe_delivery_model_allocation WHERE project_id = $1 FOR UPDATE",
+    )
+    .bind(project)
+    .fetch_all(change.db())
+    .await?;
+    let mut held: Vec<String> = allocations.iter().map(|(_, code, _)| code.clone()).collect();
+    for (id, code, status) in &allocations {
+        if categories.contains(&code.as_str()) {
+            continue;
+        }
+        let to = new.categories.get(code).and_then(Value::as_str).filter(|to| !held.iter().any(|had| had == to));
+        let sql = match to {
+            Some(_) => {
+                "UPDATE oe_delivery_model_allocation SET category_code = $2, \
+                        updated_at = $3::text::timestamptz WHERE id = $1"
+            }
+            None if status != "unconfirmed" => {
+                "UPDATE oe_delivery_model_allocation SET status = $2, \
+                        updated_at = $3::text::timestamptz WHERE id = $1"
+            }
+            None => continue,
+        };
+        sqlx::query(sql).bind(id).bind(to.unwrap_or("unconfirmed")).bind(&now).execute(change.db()).await?;
+        if let Some(to) = to {
+            held.retain(|had| had != code);
+            held.push(to.to_owned());
+        }
+    }
+    let have: Vec<String> = sqlx::query_scalar("SELECT code FROM oe_delivery_model_criterion WHERE project_id = $1")
+        .bind(project)
+        .fetch_all(change.db())
+        .await?;
+    for (order, code) in (100_i32..).zip(codes(&body, "criteria")) {
+        if have.iter().any(|had| had == code) {
+            continue;
+        }
+        sqlx::query(
+            "INSERT INTO oe_delivery_model_criterion (id, created_at, updated_at, project_id, code, weight, \
+             sort_order) VALUES ($1, $2::text::timestamptz, $2::text::timestamptz, $3, $4, 0, $5)",
+        )
+        .bind(new_id())
+        .bind(&now)
+        .bind(project)
+        .bind(code)
+        .bind(order)
+        .execute(change.db())
+        .await?;
+    }
+    let before = format!("{}:{}@{}", model.catalogue_source, model.catalogue_id, model.catalogue_version);
+    let repinned =
+        model.catalogue_source != "shipped" || model.catalogue_id != new.id || model.catalogue_version != version;
+    if repinned || selected_to.is_some() {
+        sqlx::query(
+            "UPDATE oe_delivery_model_model SET catalogue_source = 'shipped', catalogue_id = $2, \
+             catalogue_version = $3, selected_form_code = coalesce($4, selected_form_code), version = version + 1, \
+             updated_at = $5::text::timestamptz WHERE id = $1",
+        )
+        .bind(&model.id)
+        .bind(&new.id)
+        .bind(version)
+        .bind(selected_to)
+        .bind(&now)
+        .execute(change.db())
+        .await?;
+    }
+    let reply = reply(&ctx, &user, &mut change).await?;
+    let history = History::Between {
+        before: Some(json!({"catalogue": before})),
+        after: None,
+        history: Box::new(activity("delivery_model", &model.id, "catalogue_changed", json!({}))),
+    };
+    let told = told(
+        "delivery_model.model.catalogue_changed",
+        &model.id,
+        json!({"project_id": project, "catalogue_id": new.id}),
+    );
+    Ok(change.done(reply, history, told))
 }
 
 struct Patch {
