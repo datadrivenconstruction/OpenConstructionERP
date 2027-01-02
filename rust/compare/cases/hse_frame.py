@@ -213,6 +213,10 @@ def of(project: str, tail: str) -> str:
 
 
 # The link picker always names what it looks through.
+BODY = {
+    "POST " + API + "projects/{project_id}/items": {"topic": "security", "title": "x"},
+    "POST " + API + "projects/{project_id}/roles": {"role_code": "security_manager"},
+}
 QUERY = {API + "projects/{project_id}/link-candidates": "?kind=safety_incident"}
 CASES = [
     Case("register", of("shared", "items")),
@@ -324,7 +328,7 @@ def refused(name: str, method: str, tail: str, code: str, status: int, **how: An
     return send(name, method, tail, expect=status, check=said(code), **how)
 
 
-HEARD = "oe_core_event_outbox"
+HEARD = "oe_integrations_delivery"
 
 
 def told(events: int = 1) -> dict[str, int]:
