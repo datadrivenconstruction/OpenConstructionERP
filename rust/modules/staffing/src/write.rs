@@ -50,7 +50,7 @@ pub(crate) fn done(
 }
 
 /// The state of the project's plan, locked until the change is in.
-async fn plan(ctx: &Ctx, change: &mut Change) -> Result<String, Stop> {
+pub(crate) async fn not_in_review(ctx: &Ctx, change: &mut Change) -> Result<String, Stop> {
     let status: Option<String> =
         sqlx::query_scalar("SELECT status FROM oe_staffing_plan WHERE project_id = $1 FOR UPDATE")
             .bind(ctx.project()?)
@@ -67,7 +67,7 @@ async fn plan(ctx: &Ctx, change: &mut Change) -> Result<String, Stop> {
 
 /// `_open_for_edit`: an approved or binding plan opens a revision, which is Python's.
 pub(crate) async fn open_for_edit(ctx: &Ctx, change: &mut Change) -> Result<(), Stop> {
-    match plan(ctx, change).await?.as_str() {
+    match not_in_review(ctx, change).await?.as_str() {
         "draft" | "revising" => Ok(()),
         _ => Err(Stop::Forward("a change that opens a revision of the plan")),
     }
@@ -224,7 +224,7 @@ async fn delete_handover(ctx: Ctx, _: Principal, mut change: Change) -> Result<W
 }
 
 async fn delete_fill(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {
-    plan(&ctx, &mut change).await?;
+    not_in_review(&ctx, &mut change).await?;
     let row = ctx.id("fill_id")?;
     let status = child(
         &ctx,
