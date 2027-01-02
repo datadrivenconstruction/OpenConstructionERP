@@ -1095,6 +1095,29 @@ def share(
     return mine
 
 
+def piece_of(piece: str) -> tuple[int, int]:
+    """Which share of a module a piece is: every nth route from the kth. The last one has the own cases too."""
+    named = {"all": (1, 1), "first": (1, 2), "second": (2, 2)}.get(piece)
+    if named:
+        return named
+    number, parts = (int(value) for value in piece.split("of"))
+    if not 1 <= number <= parts:
+        raise ValueError(piece)
+    return number, parts
+
+
+def asked_pieces(asked: list[str]) -> tuple[list[str], dict[str, str]]:
+    """`--only ncr__1of2` is the first half of `ncr`, for a module too long for one quick run."""
+    chosen, pieces = [], {}
+    for name in asked:
+        module, _, piece = name.partition("__")
+        chosen.append(module)
+        if piece:
+            piece_of(piece)
+            pieces[module] = piece
+    return chosen, pieces
+
+
 def finished(run: Run, name: str, before: tuple[int, int, int], seconds: float) -> None:
     """Say how a module did as soon as it is done."""
     passed, failed, off = (now - then for now, then in zip(run.counts(), before, strict=True))
@@ -1161,8 +1184,7 @@ async def compare(args: argparse.Namespace) -> int:
     on = ",".join(f"{route['module']}.{route['name']}" for route in reads_off)
     changing = ",".join(f"{route['module']}.{route['name']}" for route in every if route["method"] != "GET")
     everything = sorted({route["module"] for route in every})
-    chosen = args.only or everything
-    pieces: dict[str, str] = {}
+    chosen, pieces = asked_pieces(args.only or everything)
     if unknown := set(chosen) - set(everything):
         raise Setup(f"no such module: {', '.join(sorted(unknown))}")
     #: What is wrong beside the cases.
@@ -1329,9 +1351,13 @@ async def compare(args: argparse.Namespace) -> int:
                 before = run.counts()
                 permissions: set[str | None] = set()
                 mine = [route for route in ready if route["module"] == name]
-                piece = pieces.get(name, "all")
-                halves = {"first": mine[::2], "second": mine[1::2]}
-                for route in halves.get(piece, mine):
+                number, parts = piece_of(pieces.get(name, "all"))
+                for index, route in enumerate(mine):
+                    if index % parts != number - 1:
+                        # As if it had run here, so that the pieces together have the cases of the whole.
+                        if route["method"] != "GET":
+                            permissions.add(route["permission"])
+                        continue
                     copies = StandIns(world, tuple(file.TABLES), references)
                     path = await copies.settle(route, paths[key_of(route)], good_cases(route, file.CASES))
                     # The matrix cases send the body that goes with this path.
@@ -1348,7 +1374,7 @@ async def compare(args: argparse.Namespace) -> int:
                         await copies.leave()
                     except Exception as exc:
                         fault(name, f"stand-ins of {key_of(route)}", exc)
-                for case in file.CASES if piece != "first" else []:
+                for case in file.CASES if number == parts else []:
                     await run.case(name, as_held(case, mine))
                 clock.lap(f"{name}: cases")
                 finished(run, name, before, clock.steps[f"{name}: cases"])
@@ -1358,7 +1384,7 @@ async def compare(args: argparse.Namespace) -> int:
                     raise Setup(f"oe-server stopped in {name}")
             if args.cases:
                 try:
-                    once = [route for route in ready if pieces.get(route["module"]) != "second"]
+                    once = [route for route in ready if piece_of(pieces.get(route["module"], "all"))[0] == 1]
                     await matrix_check(run, once, paths, admin, fault)
                 except Exception as exc:
                     fault("permissions", "matrix", exc)

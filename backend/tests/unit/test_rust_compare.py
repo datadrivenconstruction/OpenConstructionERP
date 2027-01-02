@@ -321,3 +321,21 @@ def test_what_a_borrowed_preparation_changes_is_taken_back(broken: bool) -> None
     assert table == {"a", "b"}
     assert not noting
     assert len(faults) == broken
+
+
+def test_pieces_of_a_module_take_every_route_once() -> None:
+    chosen, pieces = compare.asked_pieces(["ncr__1of2", "rfi"])
+    assert (chosen, pieces) == (["ncr", "rfi"], {"ncr": "1of2"})
+    routes = range(11)
+    for parts in (2, 3):
+        taken = [
+            route
+            for number in range(1, parts + 1)
+            for index, route in enumerate(routes)
+            if index % parts == compare.piece_of(f"{number}of{parts}")[0] - 1
+        ]
+        assert sorted(taken) == list(routes)
+    assert compare.piece_of("first") == compare.piece_of("1of2")
+    assert compare.piece_of("second") == compare.piece_of("2of2")
+    with pytest.raises(ValueError, match="3of2"):
+        compare.piece_of("3of2")
