@@ -317,7 +317,7 @@ pub(crate) fn audited(
 pub(crate) fn told(ctx: &Ctx, names: &[&'static str]) -> Result<Events, Stop> {
     let project = ctx.project()?;
     let events = names.iter().map(|name| oe_core::Event {
-        name: *name,
+        name,
         source_module: "hse_frame",
         object: format!("hse_frame:{project}"),
         data: json!({"project_id": project}),
