@@ -180,6 +180,9 @@ pub async fn register(ctx: Ctx, user: Principal) -> Outcome {
     }))
 }
 
+/// Where an action without a date is sorted.
+const FAR: &str = "9999-12-31";
+
 /// The strings that order a meeting's actions: soonest due, then earliest meeting.
 fn soonest(action: &Action) -> (String, String) {
     let or_last = |text: &Option<String>| text.clone().filter(|t| !t.is_empty()).unwrap_or_else(|| FAR.to_owned());

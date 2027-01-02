@@ -12,7 +12,6 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::{Value, json};
-use sqlx::{Postgres, QueryBuilder};
 
 use crate::catalogues::{Inputs, Item, breakdown, number};
 use crate::rates::{CONVENTIONS, Catalogue, NO_TABLE, TABLE_LOCK, superseded, table};
@@ -332,7 +331,7 @@ impl Input for Sets {
         let mut numbers = [None; 9];
         for (at, number) in numbers.iter_mut().enumerate() {
             *number = fields.get(COLUMNS[at], given(at))?.sent();
-            if at < 6 && *number == Some(None) {
+            if at < 6 && matches!(number, Some(None)) {
                 return Err(none());
             }
         }
