@@ -5,9 +5,18 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import catalogues
-from kit import Case, World
+from kit import Case, Reader, World
 
-TABLES = ["oe_delivery_model_decision", "oe_delivery_model_package", "oe_delivery_model_model"]
+TABLES = [
+    "oe_delivery_model_decision",
+    "oe_delivery_model_package",
+    "oe_delivery_model_model",
+    "oe_delivery_model_option",
+    "oe_delivery_model_criterion",
+    "oe_delivery_model_score",
+    "oe_delivery_model_ofi",
+    "oe_delivery_model_contract_item",
+]
 API = "/api/v1/delivery-model/projects/"
 SHARED = API + "{shared}/"
 MINE = API + "{mine}/"
@@ -24,7 +33,7 @@ async def seed(world: World) -> None:
     ann, ben = world.people["ann"], world.people["ben"]
 
     async def model(project: str, **values: Any) -> None:
-        fields = {"catalogue_source": "shipped", "catalogue_id": "neutral", "catalogue_version": 1, "status": "binding"}
+        fields = {"catalogue_source": "shipped", "catalogue_id": "neutral", "catalogue_version": 1, "status": "draft"}
         fields |= {"underground_risk_sharing": False, "owner_capability": "{}", "version": 1, **values}
         await world.add("oe_delivery_model_model", project_id=world.projects[project], **fields)
 
@@ -40,10 +49,10 @@ async def seed(world: World) -> None:
         fields |= {"scope": "", "wbs_ref": "", "boq_ref": "", "status": "planned", "sort_order": 0, **values}
         return await world.add("oe_delivery_model_package", project_id=world.projects[project], code=code, **fields)
 
-    async def contract(code: str, status: str) -> str:
+    async def contract(code: str, status: str, project: str = "mine") -> str:
         return await world.add(
             "oe_contracts_contract",
-            project_id=world.projects["mine"],
+            project_id=world.projects[project],
             code=code,
             title="Vertrag",
             contract_type="gmp",
@@ -126,6 +135,41 @@ async def seed(world: World) -> None:
         await package("mine", f"M{number:05}", designs=number % 2 == 0, sort_order=number % 3)
     await model("mine", current_decision_id=chosen)
 
+    world.objects["head_shared"] = head
+
+    # One row of every kind a write names, in each project the general cases open. The packages are
+    # cancelled, so that the plan the reads show stays as it is.
+    for name in ("shared", "own", "company", "foreign", "archived"):
+        target = await package(name, "W1", status="cancelled")
+        world.objects[f"package_{name}"] = target
+        linked = await contract(f"DM-W-{name}", "draft", name)
+        world.objects[f"contract_{name}"] = linked
+        world.objects[f"linked_{name}"] = await package(
+            name, "W2", status="cancelled", link_kind="contract", link_id=linked
+        )
+        project = world.projects[name]
+        option = await world.fill(
+            "oe_delivery_model_option", project_id=project, form_code="traditional", overrides="{}", notes=""
+        )
+        world.objects[f"option_{name}"] = option
+        criterion = await world.fill("oe_delivery_model_criterion", project_id=project, code="speed")
+        await world.fill(
+            "oe_delivery_model_score", project_id=project, option_id=option, criterion_id=criterion, score=3
+        )
+        world.objects[f"ofi_{name}"] = await world.fill("oe_delivery_model_ofi", project_id=project, code="O1")
+        world.objects[f"held_{name}"] = await world.fill(
+            "oe_delivery_model_ofi", project_id=project, code="O2", plant_item_id=NOBODY
+        )
+        for kind, status in (("item", "draft"), ("signed", "signed")):
+            world.objects[f"{kind}_{name}"] = await world.fill(
+                "oe_delivery_model_contract_item",
+                project_id=project,
+                code=f"C-{kind}",
+                group_code="a",
+                kind_code="b",
+                status=status,
+            )
+
 
 def state(status: str, change_request: str | None = None) -> Callable[[World], Awaitable[None]]:
     async def change(world: World) -> None:
@@ -200,4 +244,187 @@ CASES += [
     Case("catalogue, Arabic", SHARED + "catalogue", headers={"Accept-Language": "ar"}),
     Case("catalogue, stranger", SHARED + "catalogue", who="stranger", expect=404),
     *catalogues.pinned("oe_delivery_model_model", PINNED, 404),
+]
+
+# ── writes ────────────────────────────────────────────────────────────────
+
+P = API + "{project_id}/"
+ROWS = {
+    "PATCH packages/{package_id}": "package",
+    "DELETE packages/{package_id}": "package",
+    "POST packages/{package_id}/status": "package",
+    "PUT packages/{package_id}/link": "package",
+    "DELETE packages/{package_id}/link": "package",
+    "DELETE options/{option_id}": "option",
+    "DELETE ofi/{ofi_id}": "ofi",
+    "DELETE contract-items/{item_id}": "item",
+}
+_MANAGERS = Reader(("manager", "lead", "clerk", "stranger", "superuser"), refused=403)
+
+
+def declared(write: str) -> str:
+    method, tail = write.split(" ")
+    return f"{method} {P}{tail}"
+
+
+def filled(write: str, prefix: str, suffix: str) -> str:
+    """The path of a row write with the row of one project in it."""
+    tail = write.split(" ")[1]
+    start, rest = tail.split("{", 1)
+    return prefix + start + "{" + ROWS[write] + suffix + "}" + rest.split("}", 1)[1]
+
+
+RECORDS = {declared(write): filled(write, P, "_shared") for write in ROWS}
+BASE = {declared(write): filled(write, SHARED, "_shared") for write in ROWS}
+READERS = {declared(write): _MANAGERS for write in [*ROWS, "POST packages"]}
+BODY = {
+    "POST " + P + "packages": {"code": "N1", "title": "Neu", "kind": "design"},
+    "PATCH " + P + "packages/{package_id}": {"title": "Umbenannt"},
+    "POST " + P + "packages/{package_id}/status": {"status": "planned"},
+    "PUT " + P + "packages/{package_id}/link": {"link_kind": "contract", "link_id": "{contract_shared}"},
+}
+
+
+def write(name: str, method: str, tail: str, body=None, expect: int = 200, who: str = "manager", **how) -> Case:
+    how.setdefault("by", "rust" if expect < 300 else "python")
+    if expect >= 300:
+        how.setdefault("leaves", {})
+    return Case(name, SHARED + tail, method=method, body=body, expect=expect, who=who, **how)
+
+
+PACKAGE, LOG = "oe_delivery_model_package", "oe_activity_log"
+
+
+def changed(kind: str, table: str = PACKAGE) -> dict[str, int]:
+    return {f"{kind} {table}": 1, f"INSERT {LOG}": 1}
+
+
+NEW = {"code": "N1", "title": "Neu", "kind": "design"}
+ONE, LINKED = "packages/{package_shared}", "packages/{linked_shared}"
+FULL = {
+    "code": " N.2-a ",
+    "title": "Planung „Süd“",
+    "kind": "design_and_construction",
+    "designs": True,
+    "builds": True,
+    "manages": False,
+    "party": "designer",
+    "contracting_party": "manager",
+    "price_basis": "lump_sum",
+    "standard_form": "NEC4",
+    "parent_id": "{package_shared}",
+    "scope": "Alles\nund mehr",
+    "wbs_ref": "1.1",
+    "boq_ref": "01",
+    "need_date": "2026-09-30",
+}
+
+CASES += [
+    Case("catalogues", "/api/v1/delivery-model/catalogues", check=lambda body: body["total"] >= 1),
+    Case("catalogues, viewer", "/api/v1/delivery-model/catalogues", who="viewer"),
+    write(
+        "add a package",
+        "POST",
+        "packages",
+        NEW,
+        201,
+        leaves=changed("INSERT"),
+        check=lambda body: body["status"] == "planned" and body["link"] is None and body["party"] == "contractor",
+    ),
+    write(
+        "add a package with everything",
+        "POST",
+        "packages",
+        FULL,
+        201,
+        leaves=changed("INSERT"),
+        check=lambda body: body["code"] == "N.2-a" and body["need_date"] == "2026-09-30",
+    ),
+    write("add a package with a code twice", "POST", "packages", {**NEW, "code": "P1"}, 409),
+    write("add a package, code with a space", "POST", "packages", {**NEW, "code": "N 1"}, 422),
+    write("add a package, unknown party", "POST", "packages", {**NEW, "party": "nobody"}, 422),
+    write("add a package, unknown kind", "POST", "packages", {**NEW, "kind": "magic"}, 422),
+    write("add a package, unknown field", "POST", "packages", {**NEW, "status": "closed"}, 422),
+    write("add a package under one of another project", "POST", "packages", {**NEW, "parent_id": "{package_own}"}, 422),
+    write("add a package as editor", "POST", "packages", NEW, 403, "ann"),
+    write(
+        "change a package",
+        "PATCH",
+        ONE,
+        {"title": "Neu", "designs": True, "party": "supplier", "price_basis": "gmp", "sort_order": 9},
+        leaves=changed("UPDATE"),
+    ),
+    write(
+        "change a package to what it is",
+        "PATCH",
+        ONE,
+        {"builds": True, "price_basis": None, "sort_order": 0},
+        leaves={f"INSERT {LOG}": 1},
+    ),
+    write("change a package, nothing sent", "PATCH", ONE, {}, leaves={f"INSERT {LOG}": 1}),
+    write("change a package, null title", "PATCH", ONE, {"title": None}, 422),
+    write("change a package, its own parent", "PATCH", ONE, {"parent_id": "{package_shared}"}, 422),
+    write("change a package, unknown party", "PATCH", ONE, {"party": "nobody"}, 422),
+    write("change a package of another project", "PATCH", "packages/{package_own}", {"title": "X"}, 404),
+    write("remove a package", "DELETE", ONE, expect=204, leaves=changed("DELETE")),
+    write("remove a linked package", "DELETE", LINKED, expect=409),
+    write("remove a package with children", "DELETE", "packages/{head_shared}", expect=409),
+    write("remove a package of another project", "DELETE", "packages/{package_own}", expect=404),
+    write("reinstate a package", "POST", ONE + "/status", {"status": "planned"}, leaves=changed("UPDATE")),
+    write("close a cancelled package", "POST", ONE + "/status", {"status": "closed"}, 409),
+    write("cancel a cancelled package", "POST", ONE + "/status", {"status": "cancelled"}, 409),
+    write("package state unknown", "POST", ONE + "/status", {"status": "awarded"}, 422),
+    write("state of a package of another project", "POST", "packages/{package_own}/status", {"status": "planned"}, 404),
+    write(
+        "link a package",
+        "PUT",
+        ONE + "/link",
+        {"link_kind": "contract", "link_id": "{contract_shared}"},
+        leaves=changed("UPDATE"),
+        check=lambda body: body["link"]["status"] == "draft" and body["link"]["missing"] is False,
+    ),
+    write(
+        "link to what is linked",
+        "PUT",
+        LINKED + "/link",
+        {"link_kind": "contract", "link_id": "{contract_shared}"},
+        leaves={f"INSERT {LOG}": 1},
+    ),
+    write(
+        "link to another project",
+        "PUT",
+        ONE + "/link",
+        {"link_kind": "contract", "link_id": "{contract_own}"},
+        404,
+    ),
+    write("link of unknown kind", "PUT", ONE + "/link", {"link_kind": "letter", "link_id": "{contract_shared}"}, 422),
+    write("unlink a package", "DELETE", LINKED + "/link", leaves=changed("UPDATE")),
+    write("unlink a package without a link", "DELETE", ONE + "/link", leaves={f"INSERT {LOG}": 1}),
+    write("unlink a package of another project", "DELETE", "packages/{linked_own}/link", expect=404),
+    write(
+        "remove an option",
+        "DELETE",
+        "options/{option_shared}",
+        expect=204,
+        leaves={**changed("DELETE", "oe_delivery_model_option"), "DELETE oe_delivery_model_score": 1},
+    ),
+    write("remove an option of another project", "DELETE", "options/{option_own}", expect=404),
+    write(
+        "remove an item of supply",
+        "DELETE",
+        "ofi/{ofi_shared}",
+        expect=204,
+        leaves=changed("DELETE", "oe_delivery_model_ofi"),
+    ),
+    write("remove an item a plant item may hold", "DELETE", "ofi/{held_shared}", expect=204, by="python"),
+    write("remove an item of supply of another project", "DELETE", "ofi/{ofi_own}", expect=404),
+    write(
+        "remove an agreement",
+        "DELETE",
+        "contract-items/{item_shared}",
+        expect=204,
+        leaves=changed("DELETE", "oe_delivery_model_contract_item"),
+    ),
+    write("remove a signed agreement", "DELETE", "contract-items/{signed_shared}", expect=409),
+    write("remove an agreement of another project", "DELETE", "contract-items/{item_own}", expect=404),
 ]
