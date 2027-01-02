@@ -1165,8 +1165,9 @@ CASES[:0] = [
         "the working-time record without dates", SHEETS + "working-time/?project_id={shared}", expect=422, by="python"
     ),
     Case("a payroll preview", PREVIEW + LAYOUT + "&project_id={shared}", who="manager"),
-    Case("a payroll preview of every project the user reaches", PREVIEW + LAYOUT, who="manager"),
-    Case("a payroll preview of an administrator", PREVIEW + LAYOUT, who="admin"),
+    # Corrections whose hours are gone have no project code, and Python gives such rows no order.
+    Case("a payroll preview of every project the user reaches", PREVIEW + LAYOUT, who="manager", unordered=True),
+    Case("a payroll preview of an administrator", PREVIEW + LAYOUT, who="admin", unordered=True),
     Case("a payroll preview of no layout", PREVIEW + UNKNOWN, who="manager", expect=404),
     Case("a payroll preview without the right", PREVIEW + LAYOUT, who="viewer", expect=403),
     Case(

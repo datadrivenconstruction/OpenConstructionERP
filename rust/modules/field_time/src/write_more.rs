@@ -216,7 +216,6 @@ pub(crate) async fn create(_: Ctx, user: Principal, new: NewSheet, mut change: C
     open_day(change.db(), &new.project, &new.date).await?;
     let mut metadata = new.metadata;
     metadata.entry("created_by").or_insert_with(|| Value::String(user.id.clone()));
-    let metadata = Value::Object(metadata);
     let id = new_id();
     sqlx::query(
         "INSERT INTO oe_field_time_timesheet (id, created_at, updated_at, project_id, reference, date, status, note, \
@@ -230,14 +229,14 @@ pub(crate) async fn create(_: Ctx, user: Principal, new: NewSheet, mut change: C
     .bind(&new.date)
     .bind(&new.note)
     .bind(&new.regime)
-    .bind(json::dumps(&metadata))
+    .bind(json::dumps(&Value::Object(metadata)))
     .execute(change.db())
     .await?;
     for line in &new.lines {
         line.insert(change.db(), &id).await?;
     }
     let answer = sheet(change.db(), &id).await?;
-    Ok(change.done(Reply::json(&answer)?.ordered_as(&metadata)?.created(), NO_HISTORY, NO_EVENT))
+    Ok(change.done(Reply::json(&answer)?.created(), NO_HISTORY, NO_EVENT))
 }
 
 pub(crate) struct SheetChange {
