@@ -23,6 +23,7 @@ import signal
 import subprocess
 import sys
 import urllib.request
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -108,6 +109,8 @@ async def work(args: argparse.Namespace, number: int, url: str) -> int:
         if args.only is not None:
             what += ["--only", args.only, "--time", args.time, "--rounds", "12"]
         alone = args.only is not None and number == 1
+        if args.only is not None and args.workers > 1:
+            what += ["--exchange", str(exchanged(args))]
         what += ["--after", str(args.report.parent / OTHERS_DONE)] if alone else ["--no-timing"]
         comparison = await asyncio.create_subprocess_exec(
             sys.executable, str(HERE / "compare.py"), "--python", f"http://127.0.0.1:{port}", "--server", str(server),
@@ -128,6 +131,9 @@ async def work(args: argparse.Namespace, number: int, url: str) -> int:
                 comparison.kill()
     finally:
         python.kill()
+        if args.only is not None and not (told := exchanged(args) / f"{number}.json").exists():
+            # The others wait for it.
+            told.write_text("{}", encoding="utf-8")
 
 
 async def run(args: argparse.Namespace) -> int:
@@ -138,6 +144,8 @@ async def run(args: argparse.Namespace) -> int:
             await stop(args.python_pid)
         urls = await copy_database(os.environ["DATABASE_URL"], args.workers)
         (args.report.parent / OTHERS_DONE).unlink(missing_ok=True)
+        shutil.rmtree(exchanged(args), ignore_errors=True)
+        exchanged(args).mkdir()
         first, *others = [asyncio.create_task(work(args, number, url)) for number, url in enumerate(urls, 1)]
         done = await asyncio.gather(*others, return_exceptions=True)
         (args.report.parent / OTHERS_DONE).touch()
@@ -165,7 +173,35 @@ def not_whole(args: argparse.Namespace, reports: list[dict[str, Any]]) -> list[s
     chosen = [name for name in args.only.split(",") if name]
     routes = [route for route in json.loads(told) if not chosen or route["module"] in chosen]
     heavy = [f"worker {number}: {text}" for number, one in enumerate(reports, 1) for text in one.get("heavy", [])]
-    return missing(routes, [{**report, "different": []} for report in reports], timed_too=False) + heavy
+    wrong, lines = whole(reports, {route["permission"] for route in routes if route["permission"]})
+    print("\n".join(lines), flush=True)
+    return missing(routes, [{**report, "different": []} for report in reports], timed_too=False) + wrong + heavy
+
+
+def exchanged(args: argparse.Namespace) -> Path:
+    return args.report.parent / "exchanged"
+
+
+def whole(reports: list[dict[str, Any]], permissions: set[str]) -> tuple[list[str], list[str]]:
+    """What is wrong, and a line per module: together the workers ask each case of a run in one piece, as often."""
+    wrong, lines = [], []
+    for name in sorted({name for report in reports for name in report.get("plan", {})}):
+        asked: Counter[str] = Counter()
+        for report in reports:
+            asked.update(report.get("asked", {}).get(name, {}))
+        plans = [Counter(report["plan"][name]) for report in reports if name in report.get("plan", {})]
+        plan = plans[0]
+        wrong += [f"{name}: the workers do not agree which cases there are"] if any(p != plan for p in plans) else []
+        wrong += [f"{name}: not asked: {case}" for case in (plan - asked).elements()]
+        wrong += [f"{name}: asked too often: {case}" for case in (asked - plan).elements()]
+        lines.append(
+            f"CASES  {name}: {asked.total()} asked, {len(asked)} distinct;"
+            f" in one piece {plan.total()}, {len(plan)} distinct"
+        )
+    followed = Counter(permission for report in reports for permission in report.get("followed", []))
+    wrong += [f"matrix of {one}: followed {followed[one]} times" for one in sorted(permissions) if followed[one] != 1]
+    lines.append(f"CASES  permission matrix: {followed.total()} followed, {len(permissions)} there are")
+    return wrong, lines
 
 
 def share(text: str) -> tuple[int, int]:

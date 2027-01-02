@@ -22,6 +22,7 @@ import compare
 import complete
 import kit
 import standin
+import workers
 import writes
 
 PACKAGE, NOTE = "oe_tendering_package", "oe_tendering_clarification"
@@ -407,3 +408,19 @@ def test_a_route_needs_every_piece_of_its_module() -> None:
     assert found("1/2", "1/2")
     assert found()
     assert found("1/2", "2/2", successes=0)
+    assert found("first", "second") == []
+    assert found("first", "first")
+
+
+def test_the_workers_of_a_quick_run_ask_what_one_piece_would() -> None:
+    plan = {"m": {"GET /a  [x]": 2, "GET /a  [y]": 1}}
+
+    def wrong(*asked: dict[str, int], followed: tuple[str, ...] = ("m.read",)) -> list[str]:
+        reports = [{"plan": plan, "asked": {"m": one}, "followed": []} for one in asked]
+        reports[0]["followed"] = list(followed)
+        return workers.whole(reports, {"m.read"})[0]
+
+    assert wrong({"GET /a  [x]": 1}, {"GET /a  [x]": 1, "GET /a  [y]": 1}) == []
+    assert wrong({"GET /a  [x]": 1}, {"GET /a  [x]": 1})
+    assert wrong({"GET /a  [x]": 1}, {"GET /a  [x]": 2, "GET /a  [y]": 1})
+    assert wrong({"GET /a  [x]": 2, "GET /a  [y]": 1}, {}, followed=())

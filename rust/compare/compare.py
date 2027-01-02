@@ -868,11 +868,13 @@ async def matrix_check(
     paths: dict[str, str],
     admin: dict[str, str],
     fault: Callable[[str, str, Exception], None],
-    asked_here: set[str],
-) -> None:
+    good: set[str],
+    here: set[str] | None,
+) -> list[str]:
     """Edit the permission matrix through Python and see Rust follow, or step back when in doubt.
 
-    A permission belongs to the part that has the general cases of its first route.
+    `good` are the routes whose general cases have had a success. Every worker of a quick run picks the same route
+    for a permission, and the one that has it `here` goes on. Returns the permissions this part has followed.
     """
 
     short = request_headers(Case("matrix", SHORT), run.world)
@@ -902,16 +904,13 @@ async def matrix_check(
     async def follow(permission: str) -> None:
         # A route everybody with the permission may read proves the most, so it goes first, and of those one
         # whose general cases have had a success: a refusal for another reason says nothing of the permission.
-        def rank(r: dict[str, Any], answered: bool) -> tuple[bool, ...]:
-            return r["upload"], not answered, r["method"] != "GET", r["reader"] is not None
-
-        candidates = [r for r in routes if r["permission"] == permission]
-        if key_of(min(candidates, key=lambda r: rank(r, True))) not in asked_here:
-            return
         route = min(
-            candidates,
-            key=lambda r: rank(r, bool(run.answered[r["method"], paths[key_of(r)].partition("?")[0]])),
+            (r for r in routes if r["permission"] == permission),
+            key=lambda r: (r["upload"], key_of(r) not in good, r["method"] != "GET", r["reader"] is not None),
         )
+        if here is not None and key_of(route) not in here:
+            return
+        followed.append(permission)
         path = paths[key_of(route)]
         await run.enter(route["module"])
         StandIns(run.world, (), {}).placed(route)
@@ -929,11 +928,31 @@ async def matrix_check(
         restored = [Case("matrix restored", path, who=who, expect=200)]
         await run.case("matrix", *for_route(route, for_readers(restored, route["reader"])))
 
+    followed: list[str] = []
     for permission in sorted({route["permission"] for route in routes if route["permission"]}):
         try:
             await follow(permission)
         except Exception as exc:
             fault("permissions", f"matrix of {permission}", exc)
+    return followed
+
+
+async def exchange(place: Path, number: int, parts: int, paths: dict[str, str], run: Run) -> set[str]:
+    """The routes whose general cases have had a success in any worker of this quick run.
+
+    `workers.py` leaves an empty answer for a worker that has ended without one.
+    """
+    answered = [list(request) for request, count in run.answered.items() if count]
+    draft = place / f"{number}.draft"
+    draft.write_text(json.dumps({"paths": paths, "answered": answered}), encoding="utf-8")
+    draft.replace(place / f"{number}.json")
+    files = [place / f"{one}.json" for one in range(1, parts + 1)]
+    while not all(file.exists() for file in files):
+        await asyncio.sleep(0.2)
+    told = [json.loads(file.read_text(encoding="utf-8")) for file in files]
+    known = {tuple(request) for one in told for request in one.get("answered", [])}
+    every = {key: path for one in told for key, path in one.get("paths", {}).items()}
+    return {key for key, path in every.items() if (key.split(" ")[0], path.partition("?")[0]) in known}
 
 
 def holder(permission: str) -> str:
@@ -1071,8 +1090,7 @@ def every_route(server: str) -> list[dict[str, Any]]:
 
 #: The seconds each module took on GitHub, for an even split.
 SECONDS = HERE / "seconds.json"
-#: A module of more seconds is compared in two pieces, which two workers may take. Each has its share of the
-#: cases every route gets and of those in the case file, in the order and on the rows of a run in one piece.
+#: A module of more seconds is compared in two pieces, which two workers may take.
 HALVED = 1500
 #: What a case file may say per route.
 PER_ROUTE = (
@@ -1102,7 +1120,8 @@ def share(
 ) -> dict[str, str]:
     """The modules of one part. Every part works out the same split, by the time the modules take.
 
-    A module that takes longer than `HALVED` is done in two pieces, "1/2" and "2/2". Any other is there with "all".
+    A module that takes longer than `HALVED` is done in two pieces. Each has the cases every route gets for
+    one half of the routes, and "second" those of the case file as well. Any other module is there with "all".
     """
 
     measured = json.loads(SECONDS.read_text(encoding="utf-8"))
@@ -1116,7 +1135,8 @@ def share(
         seconds = float(measured.get(name, 0.02 * (own + general)))
         if seconds <= HALVED:
             return {"all": seconds}
-        return {"1/2": seconds / 2, "2/2": seconds / 2}
+        half = seconds * general / (own + general) / 2
+        return {"first": half, "second": seconds - half}
 
     work = [(seconds, name, piece) for name in files for piece, seconds in pieces(name).items()]
     loads: list[tuple[float, int, list[tuple[str, str]]]] = [(0, number, []) for number in range(1, parts + 1)]
@@ -1130,7 +1150,7 @@ def share(
 
 
 def owned(piece: str, heavy: list[bool]) -> list[bool]:
-    """Which of these belong to a piece such as "1/4". The heavy ones are dealt out first, then the others."""
+    """Which of these a worker of a quick run has in its piece, such as "1/4". The heavy ones are dealt out first."""
     number, parts = part(piece) if piece != "all" else (1, 1)
     place = {at: turn for turn, at in enumerate(sorted(range(len(heavy)), key=lambda at: not heavy[at]))}
     return [place[at] % parts == number - 1 for at in range(len(heavy))]
@@ -1320,7 +1340,7 @@ async def compare(args: argparse.Namespace) -> int:
 
     def leads(name: str) -> bool:
         """Whether what is asked once per module is asked here."""
-        return pieces.get(name, "all").startswith(("all", "1/"))
+        return pieces.get(name, "all").partition("/")[0] in ("all", "first", "second", "1")
 
     def fault(name: str, step: str, exc: Exception) -> None:
         """A module that cannot go on. The others do."""
@@ -1397,8 +1417,12 @@ async def compare(args: argparse.Namespace) -> int:
             ready = [route for route in routes if route["module"] in seeded and key_of(route) in paths]
             await refresh()
             references: dict[str, dict[str, str]] = {}
+            followed: list[str] = []
             #: The routes whose general cases this part has.
             asked_here: set[str] = set()
+            #: The cases a run in one piece would ask, and those this part has asked.
+            plan: dict[str, Counter[str]] = {}
+            asked: dict[str, Counter[str]] = {name: Counter() for name in files}
             for name, file in seeded.items() if args.cases else []:
                 try:
                     await run.enter(name)
@@ -1409,10 +1433,16 @@ async def compare(args: argparse.Namespace) -> int:
                 permissions: set[str | None] = set()
                 mine = [route for route in ready if route["module"] == name]
                 piece = pieces.get(name, "all")
-                for route, here in zip(mine, owned(piece, [r["method"] != "GET" for r in mine]), strict=True):
+                # The full comparison halves a module by its routes, and "second" has the cases of the file.
+                halves = {"first": mine[::2], "second": mine[1::2]}
+                dealt = "all" if piece in halves else piece
+                mine_now = halves.get(piece, mine)
+                planned = plan.setdefault(name, Counter())
+                for route, here in zip(mine_now, owned(dealt, [r["method"] != "GET" for r in mine_now]), strict=True):
                     if not here:
                         # Which cases a write gets depends on the writes before it.
-                        general_cases(route, paths[key_of(route)], permissions)
+                        skipped = general_cases(route, paths[key_of(route)], permissions)
+                        planned.update(f"{key_of(route)}  [{case.name}]" for case in skipped)
                         continue
                     asked_here.add(key_of(route))
                     copies = StandIns(world, tuple(file.TABLES), references)
@@ -1426,13 +1456,20 @@ async def compare(args: argparse.Namespace) -> int:
                         # Its project cases stay as they were and tell for themselves whether that is enough.
                         print(f"NOTE  {key_of(route)}: no stand-ins: {type(exc).__name__}: {exc}", flush=True)
                     for case in general:
+                        label = f"{key_of(route)}  [{case.name}]"
+                        planned[label] += 1
+                        asked[name][label] += 1
                         await run.case(name, case)
                     try:
                         await copies.leave()
                     except Exception as exc:
                         fault(name, f"stand-ins of {key_of(route)}", exc)
-                for case, here in zip(file.CASES, owned(piece, [writes(c) for c in file.CASES]), strict=True):
+                own = file.CASES if piece != "first" else []
+                for case, here in zip(own, owned(dealt, [writes(c) for c in own]), strict=True):
+                    label = f"{case.method} {case.path}  [{case.name}]"
+                    planned[label] += 1
                     if here:
+                        asked[name][label] += 1
                         await run.case(name, as_held(case, mine))
                     elif not case.borrowed:
                         await prepare_only(case.before, world)
@@ -1444,7 +1481,15 @@ async def compare(args: argparse.Namespace) -> int:
                     raise Setup(f"oe-server stopped in {name}")
             if args.cases:
                 try:
-                    await matrix_check(run, ready, paths, admin, fault, asked_here)
+                    once = [route for route in ready if pieces.get(route["module"]) != "second"]
+                    good = {key_of(r) for r in once if run.answered[r["method"], paths[key_of(r)].partition("?")[0]]}
+                    if args.exchange:
+                        here = {key: paths[key] for key in asked_here}
+                        good = await exchange(args.exchange, number, parts, here, run)
+                        clock.lap("wait for the answers of the other parts")
+                    followed = await matrix_check(
+                        run, once, paths, admin, fault, good, asked_here if args.exchange else None
+                    )
                 except Exception as exc:
                     fault("permissions", "matrix", exc)
                 clock.lap("permission matrix")
@@ -1576,6 +1621,10 @@ async def compare(args: argparse.Namespace) -> int:
             "by_module": run.modules,
             "modules": sorted(files),
             "pieces": pieces if args.cases else {},
+            # For `workers.py`, which adds up a quick run.
+            "plan": plan if args.only else {},
+            "asked": asked if args.only else {},
+            "followed": followed,
             "compared": {key_of(route): successes(run, route) for route in ready} if args.cases else {},
             "timed": timed,
             "seconds": clock.steps,
@@ -1696,6 +1745,7 @@ def main() -> int:
     parser.add_argument("--time", type=names, help="time the routes of these modules only")
     parser.add_argument("--part", type=part, help="compare one part, such as 1/3; with --only that part of each module")
     parser.add_argument("--after", type=Path, help="wait for this file before the timing")
+    parser.add_argument("--exchange", type=Path, help="where the workers of a quick run tell each other what succeeded")
     parser.add_argument("--no-cases", dest="cases", action="store_false", help="only time")
     parser.add_argument("--no-timing", dest="timing", action="store_false", help="only compare")
     parser.add_argument("--scale", type=int, default=1000, help="rows to seed where volume matters")
