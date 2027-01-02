@@ -1536,6 +1536,7 @@ async def seed(world: World) -> None:  # noqa: F811
     )
     for _ in range(51):
         await world.fill(PUNCH, project_id=own, status="open")
+    await world.one_by_one(PLAN, INSPECTION, NCR, PUNCH, AUDIT)
 
 
 def review(name: str, body: dict, expect: int = 200, **how) -> Case:  # noqa: ANN003

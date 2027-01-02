@@ -1270,7 +1270,8 @@ CASES += [
     journal("a manager's right", entry("J-12", BALANCED), 0, 403, who="ann"),
     journal("somebody outside", entry("J-13", BALANCED), 0, 404, who="stranger"),
     reverse("an entry", "T1", again=201),
-    reverse("at once", "T2", together=3),
+    # Those that come second are answered by Python with the entry that is there.
+    reverse("at once", "T2", together=3, statuses=(201,)),
     reverse("in dollars", "T7"),
     reverse("unknown", "T99", 0, 404, by="python"),
     reverse("an editor", "T1", 0, 403, who="ann"),

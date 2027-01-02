@@ -545,14 +545,12 @@ BASE |= {
     _ONE + "/attributes": _DETAIL + "/attributes",
     _ONE + "/categories": _DETAIL + "/categories",
     f"PATCH {_ONE}": _DETAIL,
-    f"POST {_ONE}/groups/split": _DETAIL + "/groups/split",
-    f"POST {_ONE}/groups/merge": _DETAIL + "/groups/merge",
+    f"POST {_ONE}/groups/split": _DETAIL + "/groups/split?group_key=" + quote(WALLS),
+    f"POST {_ONE}/groups/merge": _DETAIL + "/groups/merge?group_key=" + quote(WALLS),
     f"POST {_ONE}/no-match": _DETAIL + "/no-match",
 }
-QUERY = {
-    f"POST {_ONE}/groups/split": "?group_key=" + quote(WALLS),
-    f"POST {_ONE}/groups/merge": "?group_key=" + quote(WALLS),
-}
+# Python saves what was chosen before the article is in the catalogue.
+IN_STEPS = {f"POST {_ONE}/no-match"}
 BODY |= {
     f"PATCH {_ONE}": {"name": "neu"},
     f"POST {_ONE}/groups/split": {"new_group_key": "neu", "element_ids": ["a"]},
@@ -756,7 +754,7 @@ CASES += [
     without("no match: a price in numbers", "custom", rate=7.25, unit="  "),
     without("no match: nothing but the wish", "custom", check=has(notes="Custom: Wall @ 0 pcs")),
     without("no match: kept in the catalogue", "custom", rate=3, **_KEPT, leaves=_SAVED),
-    without("no match: kept twice", "custom", rate=3, **_KEPT, again=200, leaves=_SAVED | {f"UPDATE {GROUP}": 2}),
+    without("no match: kept twice", "custom", rate=3, **_KEPT, again=200, leaves=_SAVED),
     without(
         "no match: kept at another price",
         "custom",

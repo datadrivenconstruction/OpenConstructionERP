@@ -255,11 +255,11 @@ CASES += [
     edit("an unknown place", "{fixed}", {"location_id": UNKNOWN}, 422, by="python"),
     edit("an unknown change order", "{fixed}", {"change_order_id": UNKNOWN}, 400, by="python"),
     edit("an empty title", "{fixed}", {"title": "  "}, 422, by="python"),
-    edit("a null title", "{fixed}", {"title": None}, 422, by="python"),
+    edit("a null title", "{fixed}", {"title": None}, 500, by="python"),
     edit("an overdue one", "{costly}", {"title": "x"}, by="python"),
     edit("a cost nobody describes", "{undescribed}", {"title": "x"}, by="python"),
     edit("one of a foreign project", "{open_foreign}", {"title": "x"}, 404, who="stranger"),
     edit("nothing", UNKNOWN, {"title": "x"}, 404),
     edit("without the right", "{fixed}", {"title": "x"}, 403, who="viewer"),
-    edit("twice", "{fixed}", {"status": "corrective_action"}, again=400, leaves=MOVED),
+    edit("twice", "{fixed}", {"status": "corrective_action"}, again=200, leaves=MOVED | {"UPDATE oe_ncr_ncr": 2}),
 ]

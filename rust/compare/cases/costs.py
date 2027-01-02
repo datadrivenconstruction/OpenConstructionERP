@@ -652,7 +652,7 @@ def patched(name: str, body: dict[str, object], expect: int = 200, **how: object
 CASES += [
     patched("renamed", {"name": "  Mine Ü  ", "description": "neu"}),
     patched("the same again", {"name": "ann", "description": "Notes"}, leaves={}),
-    patched("description that is null", {"description": None}, leaves={}),
+    patched("description that is null", {"description": None}, leaves={"UPDATE oe_costs_catalog": 1}),
     patched("its currency with items", {"currency": "chf"}, 409, by="python"),
     patched("its own currency", {"currency": "eur"}, leaves={}),
     patched("a name in use", {"name": "BEN"}, 409, by="python"),

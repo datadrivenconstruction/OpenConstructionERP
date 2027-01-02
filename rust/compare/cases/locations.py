@@ -414,7 +414,8 @@ CASES += [
     remove("a branch, twice", TOWER, again=404, leaves={f"DELETE {LOCATION}": 4, **TOLD}),
     remove("one location", ROOM, leaves={f"DELETE {LOCATION}": 1, **TOLD}),
     remove("its own parent", LOOP, leaves={f"DELETE {LOCATION}": 1, **TOLD}),
-    remove("at once", TOWER, together=3, statuses=(204, 404), python_repeats=True),
+    # One without a tree below it: the second of Python tells of what the first has left of a tree.
+    remove("at once", ROOM, together=3, statuses=(204, 404), python_repeats=True),
     remove("a location in use", ZONE, 409, by="python"),
     remove("above a location in use", SITE, 409, by="python"),
     remove("unknown", UNKNOWN, 404),

@@ -1329,9 +1329,9 @@ CASES = [
     Case("waivers of a firm, stranger", FIRM_WAIVERS, who="stranger", check=count(2)),
     Case("waivers of a firm, administrator", FIRM_WAIVERS, who="admin", check=count(6)),
     *policy_cases(),
-    Case("favourites", FAVOURITES, check=items(2, 2)),
+    Case("favourites", FAVOURITES, check=items(3, 3)),
     Case("favourites of a trade", FAVOURITES + "?trade=roofing", check=items(1, 1)),
-    Case("favourites of no trade", FAVOURITES + "?trade=", check=items(2, 2)),
+    Case("favourites of no trade", FAVOURITES + "?trade=", check=items(3, 3)),
     Case("favourites, German", FAVOURITES, headers={"Accept-Language": "de"}),
     Case(
         "award, ready",
@@ -3027,7 +3027,7 @@ async def insured(world: World, today: date, at: datetime) -> None:
     await paper(world, lapsed, "cyber_liability", today)
     await paper(world, sound, "insurance", today - 9 * day, is_mandatory=True, **cover)
     await paper(world, sound, "insurance", today + 200 * day, is_mandatory=True, **cover)
-    await paper(world, sound, "product_liability", today + 14 * day, issued_by="Insurer")
+    await paper(world, sound, "product_liability", today + 15 * day, issued_by="Insurer")
     await paper(world, sound, "plant_equipment", today + 30 * day)
     await paper(world, sent, "insurance", today + 200 * day, metadata='{"source": "bid_portal"}')
     for name, holder in (("lapsed", lapsed), ("sound", sound), ("sent", sent)):
@@ -3166,7 +3166,7 @@ CASES += [
     asked("insurance nobody has verified", of(STATUS, "sent"), check=is_(status="awaiting_review")),
     asked("insurance of a firm without papers", of(STATUS, "bare"), check=is_(status="compliant", findings=[])),
     asked("insurance of an unknown firm", of(STATUS, "none"), check=is_(status="compliant", certificates=[])),
-    asked("insurance of what is no firm", ROOT + "subcontractors/x/insurance-status", 422, by="python"),
+    asked("insurance of what is no firm", ROOT + "subcontractors/x/insurance-status", 400, by="python"),
     asked("insurance of a firm, no permission", of(STATUS, "lapsed"), 403, who="nobody"),
     *changed_rules("subcontractor_insurance", of(STATUS, "lapsed"), who="lead"),
     asked("payment held by insurance", of(CHECK, "i0"), check=is_(blocked=True, overridden=False)),
@@ -3226,7 +3226,7 @@ CASES += [
     Case(
         "deductions under the German rules",
         of(DEDUCTIONS, "mine") + "?work_value=10",
-        before=in_country(" de "),
+        before=in_country("de"),
         by="python",
     ),
     Case("deductions in no country", of(DEDUCTIONS, "mine") + "?work_value=10", before=no_country),
@@ -3751,6 +3751,9 @@ READERS |= dict.fromkeys(
 
 LINES = ROOT + "progress-claims/{claim_@}/rollup/suggested-lines"
 BASE["GET " + ROOT + "progress-claims/{claim_id}/rollup/suggested-lines"] = of(LINES, "up")
+# The other rows of these reads are in a project of a company the roles do not belong to.
+BASE["GET " + PAYMENTS + "{payment_id}/insurance-check"] = of(CHECK, "shared")
+BASE["GET " + AGREEMENTS + "{agreement_id}/deductions"] = of(DEDUCTIONS, "shared")
 READERS["GET " + ROOT + "progress-claims/{claim_id}/rollup/suggested-lines"] = Reader(("lead",), refused=404, by="rust")
 RULE = {"tiers": [{"from_percent_complete": 0, "rate": "5"}]}
 

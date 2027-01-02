@@ -1133,8 +1133,8 @@ async def arrive(world: World) -> None:  # noqa: F811
     for name, state in (("w_daywork", sent), ("w_undone", passed)):
         name_it(world, name, await sheet(name, date(2026, 6, 11), *work, **state))
     name_it(world, "w_bare", await sheet("bare", date(2026, 6, 12)))
-    name_it(world, "w_uncoded", await sheet("uncoded", date(2026, 6, 12), {"cost_code": " "}))
-    name_it(world, "w_too_long", await sheet("long", date(2026, 6, 12), {"hours": Decimal("24.5")}))
+    name_it(world, "w_uncoded", await sheet("uncoded", date(2026, 6, 13), {"cost_code": " "}))
+    name_it(world, "w_too_long", await sheet("long", date(2026, 6, 14), {"hours": Decimal("24.5")}))
     name_it(world, "w_closed", await sheet("closed", date(2028, 6, 1), {}))
 
     # Two days of closed shifts, the second with a clock outside, and two days that have their sheet.
@@ -1280,7 +1280,7 @@ CASES += [
     tap("clock out", kind="out", resource_id=WORKER, check=lambda body: body["pair_event_id"] == made(901)),
     tap("clock in twice", again=409),
     tap("clock in twice with one key", client_op_id="W tap 2", again=201),
-    tap("clock in four times at once", 0, together=4, statuses=(201, 409)),
+    tap("clock in four times at once", 0, together=4, statuses=(201, 409), python_repeats=True),
     tap("clock in who is in", 409, resource_id=WORKER, check=code("already_clocked_in")),
     tap("clock in who is in, German", 409, resource_id=WORKER, headers={"Accept-Language": "de"}),
     tap("clock out who is out", 409, kind="out", check=code("not_clocked_in")),

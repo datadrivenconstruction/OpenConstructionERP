@@ -1045,6 +1045,8 @@ def fingerprint() -> str:
 async def arrive(world: World) -> None:
     """Activities, people and posts of my project, in tables of other modules, and what is booked on them."""
     mine = {"project_id": world.projects["mine"]}
+    # Bookings of a project that is over do not move, and the seed of another module ends this one.
+    await world.db.execute("UPDATE oe_projects_project SET status = 'active' WHERE id = $1", *mine.values())
     contact = await world.add(
         "oe_contacts_contact",
         id=PLANNED["contact"],

@@ -289,7 +289,7 @@ CASES += [
     figures("of a day that has some", {"cpi": "1"}, leaves=SAME_DAY, check=lambda b: b["open_defects"] == 0),
     figures("as they are", {"cpi": "1.02", "open_defects": 3, "open_rfis": 1, "metadata": {"a": 1}}, leaves=TOLD),
     figures("with other notes", {"cpi": "1.02", "open_defects": 3, "open_rfis": 1}, leaves=SAME_DAY),
-    figures("sent twice", {"snapshot_date": "2026-02-06"}, leaves=NEW_DAY, again=201),
+    figures("sent twice", {"snapshot_date": "2026-02-06"}, leaves=NEW_DAY | {name: 2 * count for name, count in TOLD.items()}, again=201),
     figures("without a day", {"snapshot_date": None}, 422, by="python"),
     figures("with a long text", {"cpi": "1" * 21}, 422, by="python"),
     figures("without a count", {"open_rfis": None}, 422, by="python"),
@@ -338,7 +338,7 @@ CASES += [
         "paused", SCOPED, {"schedule_cron": "0 9 1 1 *", "is_scheduled": False}, check=lambda b: not b["is_scheduled"]
     ),
     plan("taken away", SCOPED, {}, check=lambda b: b["next_run_at"] is None and b["project_id_scope"] is None),
-    plan("taken away where there is none", OPEN, {}, leaves=TOLD),
+    plan("taken away where there is none", OPEN, {}, leaves={"UPDATE oe_reporting_template": 1} | TOLD),
     *(
         plan(f"refused: {cron or 'nothing'}", OPEN, {"schedule_cron": cron}, 400, by="python")
         for cron in ("", "0 9 * *", "61 * * * *", "5-1 * * * *", "*/0 * * * *", "0 9 * * MON", "0 0 30 2 *")

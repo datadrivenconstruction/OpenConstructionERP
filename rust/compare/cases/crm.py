@@ -493,6 +493,8 @@ NEW_STAGE = {
 }
 NEW_REASON = {"code": "late", "label": "Late", "category": "timing", "is_win_reason": True, "is_loss_reason": False}
 
+# Python writes the state of a lead before the deal it became.
+IN_STEPS = {"POST /api/v1/crm/leads/{lead_id}/convert"}
 BODY = {
     f"POST {ACCOUNTS}": {"name": "Neu"},
     f"PATCH {ACCOUNTS}{{account_id}}": {"name": "Renamed"},

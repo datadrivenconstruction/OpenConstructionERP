@@ -107,7 +107,7 @@ CASES = [
     Case("for no project", f"{AWARD}?project_id=x", expect=422, by="python"),
     Case("a language that is too long", f"{AWARD}?language=abcdefghijk", expect=422, by="python"),
     Case("an unknown letter", f"{LIST}tendering.none", expect=404, by="python"),
-    Case("two of one moment", f"{AWARD}?language=de", by="python", before=two_of_one_moment),
+    Case("two of one moment", f"{AWARD}?language=de", by="python", before=two_of_one_moment, borrowed=True),
     Case("a published one", f"{AWARD}?language=de", by="python", before=published("tendering.award_letter")),
     Case("a published one of another kind", REJECTION, before=published("tendering.award_letter")),
     Case("no longer published", AWARD, before=published(None), check=is_so("default", "en")),

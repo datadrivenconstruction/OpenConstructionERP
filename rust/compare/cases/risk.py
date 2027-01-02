@@ -386,7 +386,7 @@ def remove(name: str, id: str, expect: int = 204, who: str = "manager", **how: A
 
 CASES += [
     remove("a risk removed", FULL, again=404),
-    remove("a risk removed twice at once", BLANK, together=2, statuses=(204, 404)),
+    remove("a risk removed twice at once", BLANK, together=2, statuses=(204, 404), python_repeats=True),
     remove("a risk removed by an editor", FULL, 403, "ann", by="python"),
     remove("a risk removed from outside the project", FULL, 404, "stranger", by="python"),
     remove("a foreign risk removed", FOREIGN, 404, by="python"),
@@ -401,7 +401,7 @@ def told(events: int, **rows: int) -> dict[str, int]:
 
 
 def edit(name: str, body: Any, id: str = FULL, expect: int = 200, **how: Any) -> Case:
-    if expect >= 400:
+    if expect >= 400 or not expect:
         how.setdefault("leaves", {})
     elif "leaves" not in how:
         how["leaves"] = told(1, oe_risk_register=1)

@@ -216,7 +216,7 @@ async def arrive(world: World) -> None:
 
 async def steps(world: World) -> None:
     """A batch and a period in every state a step starts from, in each project, and with nothing to pay."""
-    places = [name for name in world.projects if name != "mine"]
+    places = ("shared", "own", "foreign", "company", "archived")
     for at, name in enumerate(places):
         project = APART if name == "shared" else world.projects[name]
         for state, label in enumerate(("draft", "submitted", "approved")):

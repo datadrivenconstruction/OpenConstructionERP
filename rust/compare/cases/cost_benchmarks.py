@@ -69,7 +69,7 @@ CASES = [
         LIST,
         check=lambda body: body["total"] == 3 and [e["code"] for e in body["items"][2]["elements"]] == ["300", "400"],
     ),
-    Case("of another user", LIST, who="ben", check=names("record 6", "record 4")),
+    Case("of another user", LIST, who="ben", check=names("record 6", "record 4", "Somebody else's")),
     Case("of one kind", LIST + "?kind=external", check=names("record 3")),
     Case("of one kind of building", LIST + "?project_type=school", check=names("record 2", "Schule Süd")),
     Case("of one country", LIST + "?country=us", check=names("record 2")),
@@ -272,6 +272,8 @@ def rules(body: Any) -> set[str]:
 
 
 BODY[f"POST {COMPARE}"] = ON
+#: The estimate belongs to one person, and nobody else is told that it is there.
+READERS[f"POST {COMPARE}"] = Reader(("lead",), refused=404, admin=False, by="rust")
 CASES += [
     compared(
         "an office beside the own ones and the open bands",

@@ -1841,7 +1841,7 @@ BODY = {
 }
 
 # Python adds an item and then writes its next date, so only the end counts.
-IN_STEPS = {"POST " + _ONE + ITEMS}
+IN_STEPS = {"POST " + _ONE + ITEMS, "PATCH " + _ONE + ITEMS + "/{item_id}"}
 
 # Each of these writes is also told to the history: case name and the number of entries.
 LOGGED = dict.fromkeys(

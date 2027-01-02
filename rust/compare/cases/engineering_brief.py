@@ -270,6 +270,7 @@ async def leave(world: World) -> None:
     tables = ("oe_engbrief_issue", "oe_engbrief_brief", "oe_governance_gate", "oe_governance_model")
     await world.db.execute("DELETE FROM oe_requirements_item WHERE requirement_set_id = $1", SET)
     await world.clear_apart(APART, *tables, "oe_requirements_set")
+    world.projects.pop("apart")
 
 
 def pinned_to(**pin: Any):

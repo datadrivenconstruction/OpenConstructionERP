@@ -7,6 +7,7 @@ from kit import Case, Reader, World
 
 ROOT = "/api/v1/central-purchasing/cost-lines"
 LINES = ROOT + "?project_id={shared}"
+BASE = {ROOT: LINES}
 
 TABLES = [
     "oe_central_purchasing_split",

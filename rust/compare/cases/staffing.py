@@ -359,7 +359,7 @@ def creations() -> list[Case]:
     return [
         write("POST", "handover", path, 201, full, **new),
         write("POST", "handover, the least", path, 201, body("shared"), **new),
-        write("POST", "handover, twice", path, 201, full, again=201, leaves={f"INSERT {HANDOVER}": 2}),
+        write("POST", "handover, twice", path, 201, full, again=201, leaves={f"INSERT {HANDOVER}": 2, NOTED: 2}),
         write("POST", "handover to the giver", path, 422, body("shared", to_position_id="{giver_shared}")),
         write(
             "POST",

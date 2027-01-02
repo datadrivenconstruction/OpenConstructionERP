@@ -369,7 +369,7 @@ CASES += [
     checked(
         "everything wrong",
         ONE.format(TIED),
-        before=doubtful,
+        before=doubtful, borrowed=True,
         check=broken(
             "errors",
             "rate_present",
@@ -382,9 +382,9 @@ CASES += [
             "boq_position_linked",
         ),
     ),
-    checked("everything wrong, German", ONE.format(TIED), before=doubtful, headers={"Accept-Language": "de"}),
-    checked("everything wrong, another locale asked for", ONE.format(TIED) + "?locale=fr", before=doubtful),
-    checked("linked", ONE.format(MAIN), before=doubtful),
+    checked("everything wrong, German", ONE.format(TIED), before=doubtful, borrowed=True, headers={"Accept-Language": "de"}),
+    checked("everything wrong, another locale asked for", ONE.format(TIED) + "?locale=fr", before=doubtful, borrowed=True),
+    checked("linked", ONE.format(MAIN), before=doubtful, borrowed=True),
     checked("no area", ONE.format(BARE), check=broken("info", "boq_position_linked")),
     checked("someone else's", ONE.format(FOREIGN), 404),
     checked("unknown", ONE.format(NOWHERE), 404, by="python"),
@@ -392,7 +392,7 @@ CASES += [
     checked(
         "a project with a line charged twice",
         "/validate?project_id={shared}",
-        before=doubtful,
+        before=doubtful, borrowed=True,
         check=broken("errors", "currency_consistent", "boq_position_unique"),
     ),
     checked("a project in one currency", "/validate?project_id={mine}", check=broken("passed")),

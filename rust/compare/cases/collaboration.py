@@ -66,7 +66,7 @@ def mark(name: str, body: dict[str, Any], expect: int = 201, **how: Any) -> Case
     return Case(name, VIEWPOINTS, method="POST", body=body, expect=expect, **how)
 
 
-BODY = {"POST " + VIEWPOINTS: spot("project", "{mine}")}
+BODY = {"POST " + VIEWPOINTS: spot("project", "{shared}")}
 CASES = [
     *CASES,
     mark("a viewpoint of a project", spot("project", "{shared}")),

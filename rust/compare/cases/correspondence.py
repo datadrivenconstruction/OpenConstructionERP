@@ -299,7 +299,8 @@ CASES += [
     removed("no such one", 404, LIST + UNKNOWN, who="manager", by="python"),
     removed("a foreign one", 404, LIST + FOREIGN, who="lead"),
     removed("twice", who="manager", again=404),
-    removed("at once", 0, who="manager", together=4, statuses=(204, 404), leaves=heard({f"DELETE {TABLES[0]}": 1}, 1, 0)),
+    removed("at once", 0, who="manager", together=4, statuses=(204, 404), python_repeats=True,
+            leaves=heard({f"DELETE {TABLES[0]}": 1}, 1, 0)),
 ]
 
 # ── Attachments ──

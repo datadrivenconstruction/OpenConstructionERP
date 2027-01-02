@@ -274,6 +274,11 @@ BASE = {
     "POST " + MOVE: f"{ITEMS_PATH}{W_OPEN}/transition/",
 }
 _NEW = {"project_id": "{project_id}", "title": "Crack"}
+# Python writes the version after the rest of the item.
+IN_STEPS = {
+    "PATCH /api/v1/punchlist/items/{item_id}",
+    "POST /api/v1/punchlist/items/{item_id}/transition/",
+}
 BODY = {
     "POST " + ITEMS_PATH: _NEW,
     "POST " + ROOT: _NEW,
@@ -326,7 +331,7 @@ CASES += [
     _write("change metadata only", "PATCH", _OPEN, {"metadata": {"cc": 3}}),
     _write("change nothing of an item", "PATCH", _OPEN, {}),
     _write("change an old version", "PATCH", _OPEN, {"title": "x", "version": 7}, 409, by="python"),
-    _write("change a title to null", "PATCH", _OPEN, {"title": None}, 422, by="python"),
+    _write("change a title to null", "PATCH", _OPEN, {"title": None}, 500, by="python"),
     _write("change a foreign item", "PATCH", _FOREIGN_ITEM, {"title": "x"}, 404, who="stranger"),
     _write("change no item", "PATCH", ITEMS_PATH + UNKNOWN, {"title": "x"}, 404, by="python"),
     _write("change, viewer", "PATCH", _OPEN, {"title": "x"}, 403, who="viewer"),

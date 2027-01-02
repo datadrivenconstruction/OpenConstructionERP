@@ -1173,7 +1173,9 @@ CASES += [
     saving("layout replaced", "b mine", leaves=REPLACED),
     saving("layout of another's name", "a shared"),
     saving("layout saved twice", again=201),
-    saving("layout saved at once", together=3, python_repeats=True),
+    # Python fails those that come second to insert.
+    saving("layout saved at once", expect=0, by="rust", leaves={"INSERT oe_boq_layout": 1}, together=3,
+           statuses=(201, 500), python_repeats=True),
     saving("layout of a bill without columns", of="empty", expect=422),
     saving("layout with no name", "  ", expect=422),
     saving("layout of no bill", body={"name": "x", "boq_id": NOTHING}, expect=404),

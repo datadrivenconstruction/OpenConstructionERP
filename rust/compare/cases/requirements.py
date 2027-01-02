@@ -290,7 +290,8 @@ EVERY = {
     "deliverable_type": "pset", "lod": None, "loi": "3", "due_milestone_id": DUE,
     "submitted_at": None, "notes": " Ü ",
 }  # fmt: skip
-SET_GONE = {f"DELETE {SETS}": 1, f"DELETE {ITEMS}": 1, f"DELETE {DELIVERABLES}": 1}
+#: The set has a requirement and one below it.
+SET_GONE = {f"DELETE {SETS}": 1, f"DELETE {ITEMS}": 2, f"DELETE {DELIVERABLES}": 1}
 CASES = [
     *CASES,
     write("every field", "PATCH", WRITTEN, 200, "ann", body=EVERY, leaves=CHANGED),
@@ -310,7 +311,8 @@ CASES = [
     write("a foreign set deleted", "DELETE", API + F_SET, 404, "lead"),
     write("an unknown set deleted", "DELETE", API + UNKNOWN, 404, by="python"),
     write("a set deleted twice", "DELETE", API + W_SET, 204, again=404),
-    write("a set deleted at once", "DELETE", API + W_SET, 0, together=4, statuses=(204, 404), leaves=SET_GONE),
+    write("a set deleted at once", "DELETE", API + W_SET, 0, together=4, statuses=(204, 404), leaves=SET_GONE,
+          python_repeats=True),
 ]
 
 
@@ -395,16 +397,17 @@ CASES += [
 
 # -- single requirements: add, delete, change, link ----------------------------------------------
 
-W_BILL, W_PLACE, W_CHILD = ID.format(860), ID.format(861), ID.format(862)
+F_BILL, W_PLACE, W_CHILD = (ID.format(i) for i in range(860, 863))
 _written_seed = seed
 
 
 async def seed(world: World) -> None:  # noqa: F811
     await _written_seed(world)
-    await world.fill("oe_boq_boq", id=W_BILL, project_id=world.projects["mine"], metadata="{}")
-    await world.fill(
-        "oe_boq_position", id=W_PLACE, boq_id=W_BILL, classification="{}", cad_element_ids="[]", metadata="{}"
-    )
+    await world.fill("oe_boq_boq", id=F_BILL, project_id=world.projects["foreign"], metadata="{}")
+    for bill, place in ((BILL, W_PLACE), (F_BILL, OUTSIDE)):
+        await world.fill(
+            "oe_boq_position", id=place, boq_id=bill, classification="{}", cad_element_ids="[]", metadata="{}"
+        )
     await world.fill(
         ITEMS, id=W_CHILD, requirement_set_id=W_SET, parent_requirement_id=W_ITEM, metadata="{}"
     )
@@ -437,7 +440,7 @@ BASE = {
     "PATCH " + BIM: _W + W_ITEM + "/bim-links/",
     "POST " + LINK: _W + W_ITEM + "/link/" + W_PLACE,
     "POST " + ATTACH: _W + W_ITEM + "/positions/",
-    "DELETE " + DETACH: _W + W_ITEM + "/positions/" + W_PLACE,
+    "DELETE " + DETACH: f"{API}{SET}/requirements/{FULL}/positions/{SECOND}",
 }
 BODY |= {
     **BODY,
@@ -480,7 +483,8 @@ CASES += [
     write("a requirement of another set deleted", "DELETE", _W + F_ITEM, 400, by="python"),
     write("a foreign requirement deleted", "DELETE", _F + F_ITEM, 404, "lead"),
     write("a requirement deleted twice", "DELETE", _W + W_ITEM, 204, again=404, leaves=None),
-    write("a requirement deleted at once", "DELETE", _W + W_ITEM, 0, together=4, statuses=(204, 404), leaves=None),
+    write("a requirement deleted at once", "DELETE", _W + W_ITEM, 0, together=4, statuses=(204, 404), leaves=None,
+           python_repeats=True),
     _write(
         "change every field",
         "PATCH",
@@ -505,7 +509,7 @@ CASES += [
     _write("pin through another set", "PATCH", _W + FULL + "/bim-links/", {"bim_element_ids": []}, 400, by="python"),
     write("link a position", "POST", _W + W_ITEM + "/link/" + W_PLACE, 200, leaves=None),
     write("link twice", "POST", _W + W_ITEM + "/link/" + W_PLACE, 200, again=200, leaves=None),
-    write("link somebody else's position", "POST", _W + W_ITEM + "/link/" + POSITION, 404, by="python"),
+    write("link somebody else's position", "POST", _W + W_ITEM + "/link/" + OUTSIDE, 404, by="python"),
     _write("attach", "POST", API + _MINE + LEGACY + "/positions/", {"position_id": POSITION}, 201, leaves=None),
     _write(
         "attach a suggestion",
@@ -521,7 +525,7 @@ CASES += [
         "attach somebody else's position",
         "POST",
         _W + W_ITEM + "/positions/",
-        {"position_id": POSITION},
+        {"position_id": OUTSIDE},
         404,
         who="manager",
         by="python",

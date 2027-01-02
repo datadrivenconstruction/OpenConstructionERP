@@ -40,6 +40,8 @@ async def seed(world: World) -> None:
     for name in ("shared", "own", "company", "foreign", "archived"):
         world.objects[f"entity_type_{name}"] = "interface"
         world.objects[f"entity_id_{name}"] = "record-1"
+    # A kind that is known, so that the unknown project is what is refused.
+    world.objects["entity_type_unknown"] = "interface"
 
 
 async def arrive(world: World) -> None:
