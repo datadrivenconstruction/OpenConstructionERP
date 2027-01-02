@@ -2587,3 +2587,12 @@ CASES += [
         expect=403,
     ),
 ]
+CASES += [
+    Case(
+        "a hire of a retired machine",
+        HIRE,
+        method="POST",
+        body=hire(equipment_id=BARE),
+        expect=409,
+    ),
+]
