@@ -129,6 +129,8 @@ struct Preview {
     rule_source: &'static str,
     statute_reference: Option<String>,
     required_documents: Vec<String>,
+    /// Kept with a proposal; the answer of a preview has no such field.
+    #[serde(skip)]
     required_documents_when_bonded: Vec<String>,
     release_period_days: Option<i64>,
     release_period_reference: Option<String>,
@@ -351,6 +353,7 @@ struct Told {
 struct Made {
     id: String,
     figures: Preview,
+    metadata: Map<String, Value>,
     events: Events,
 }
 
@@ -358,11 +361,12 @@ const UNLOGGED: History = History::Silent("Python logs no activity for these rec
 
 /// `create_retention_release`
 async fn create(ctx: Ctx, user: Principal, new: Proposed, mut change: Change) -> Result<Written, Stop> {
-    let Made { id, figures, events } = propose(&ctx, &user, &mut change, &new).await?;
+    let Made { id, figures, metadata, events } = propose(&ctx, &user, &mut change, &new).await?;
     let mut row: Release = stored(&mut change, RELEASE, &id).await?;
     // Python answers with the new object, whose amounts keep the places they were worked out with.
     row.amount = amounted(figures.amount)?;
     row.withheld_for_open_items = amounted(figures.withheld_for_open_items)?;
+    row.metadata.0 = metadata;
     let reply = Reply::json(&row)?.created();
     Ok(change.done(reply, UNLOGGED, events))
 }
@@ -374,7 +378,7 @@ async fn propose_by_event(
     ByEvent(new): ByEvent,
     mut change: Change,
 ) -> Result<Written, Stop> {
-    let Made { id, figures, events } = propose(&ctx, &user, &mut change, &new).await?;
+    let Made { id, figures, events, .. } = propose(&ctx, &user, &mut change, &new).await?;
     let reply = Reply::json(&Told {
         release_id: id,
         status: "proposed",
@@ -409,7 +413,7 @@ async fn propose(ctx: &Ctx, user: &Principal, change: &mut Change, new: &Propose
         .iter()
         .filter(|name| !figures.required_documents_when_bonded.contains(name))
         .collect();
-    let metadata = json!({
+    let Value::Object(metadata) = json!({
         "held_at_proposal": figures.held.to_string(),
         "percent_of_held": figures.percent_of_held.map(|percent| percent.to_string()),
         "open_items_value": figures.open_items_value.to_string(),
@@ -419,7 +423,9 @@ async fn propose(ctx: &Ctx, user: &Principal, change: &mut Change, new: &Propose
         "required_documents": proposal,
         "required_documents_when_bonded": figures.required_documents_when_bonded,
         "notes": new.notes,
-    });
+    }) else {
+        return Err(REFUSED);
+    };
     let id = new_id();
     sqlx::query(
         "INSERT INTO oe_contracts_retention_release (id, created_at, updated_at, contract_id, event, status, amount, \
@@ -434,7 +440,7 @@ async fn propose(ctx: &Ctx, user: &Principal, change: &mut Change, new: &Propose
     .bind(figures.withheld_for_open_items.to_string())
     .bind(&new.released_on)
     .bind(&user.id)
-    .bind(json::dumps(&metadata))
+    .bind(json::dumps(&Value::Object(metadata.clone())))
     .execute(change.db())
     .await?;
     let events = Events::Send(vec![Event {
@@ -449,5 +455,5 @@ async fn propose(ctx: &Ctx, user: &Principal, change: &mut Change, new: &Propose
             "actor": user.id,
         }),
     }]);
-    Ok(Made { id, figures, events })
+    Ok(Made { id, figures, metadata, events })
 }
