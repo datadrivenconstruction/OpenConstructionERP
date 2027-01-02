@@ -98,8 +98,8 @@ pub(crate) const OF_BIDDER: &str = "SELECT package_id FROM oe_bid_management_bid
 pub(crate) const OF_INVITATION: &str = "SELECT package_id FROM oe_bid_management_invitation WHERE id = $1";
 const OF_QUESTION: &str = "SELECT package_id FROM oe_bid_management_qa WHERE id = $1";
 pub(crate) const OF_COMPARISON: &str = "SELECT package_id FROM oe_bid_management_comparison WHERE id = $1";
-const OF_AWARD: &str = "SELECT package_id FROM oe_bid_management_award WHERE id = $1";
-const OF_REJECTION: &str = "SELECT package_id FROM oe_bid_management_rejection WHERE id = $1";
+pub(crate) const OF_AWARD: &str = "SELECT package_id FROM oe_bid_management_award WHERE id = $1";
+pub(crate) const OF_REJECTION: &str = "SELECT package_id FROM oe_bid_management_rejection WHERE id = $1";
 
 /// Take one row away. What hangs on it goes with it, as the database is told to.
 pub(crate) async fn remove(mut change: Change, statement: &'static str, record: &str) -> Result<Written, Stop> {
@@ -733,7 +733,7 @@ impl Input for RejectionChange {
 }
 
 #[derive(sqlx::FromRow, Serialize)]
-struct Rejection {
+pub(crate) struct Rejection {
     id: String,
     package_id: String,
     bidder_id: String,
@@ -744,7 +744,7 @@ struct Rejection {
     updated_at: String,
 }
 
-const REJECTION: &str = concat!(
+pub(crate) const REJECTION: &str = concat!(
     "SELECT r.id, r.package_id, r.bidder_id, r.rejection_code, r.rejection_reason, r.notified_at, ",
     oe_core::moment!("r.created_at"),
     " AS created_at, ",

@@ -5,6 +5,7 @@
 //! asks for `legacy_source IS NULL`, as the Python queries do. Only the tenders show the copies.
 
 mod dec;
+mod decide;
 mod leveling;
 mod packages;
 mod parity;
@@ -275,7 +276,7 @@ pub fn module() -> Module {
             State::On,
             write::delete_rejection,
         );
-    reconcile::declare(tenders::declare(write_more::routes(module), of_project, by_id))
+    reconcile::declare(tenders::declare(decide::routes(write_more::routes(module)), of_project, by_id))
 }
 
 /// An id that the query has to carry.
