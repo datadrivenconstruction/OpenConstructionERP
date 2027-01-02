@@ -2,6 +2,7 @@
 //! its writes.
 
 mod access;
+mod bill_edits;
 mod bill_writes;
 mod bills;
 mod branches;
@@ -13,6 +14,7 @@ mod edit;
 mod feed;
 mod flags;
 mod guard;
+mod insights;
 mod layouts;
 mod links;
 mod log;
@@ -41,6 +43,9 @@ const READ: Access = Access::Permission("boq.read");
 /// The project is found through the bill or the line in the path, and checked in `access`.
 const BILL: Access =
     Access::NoProject { permission: Some("boq.read"), reason: "the handler checks the project of the bill" };
+/// A template has no project; the handler looks for its owner.
+const TEMPLATE: Access =
+    Access::NoProject { permission: Some("boq.read"), reason: "the handler checks the owner of the template" };
 /// The check of `dependencies.verify_project_access`.
 const PROJECT_SHARED: Access = Access::Project { permission: Some("boq.read"), rule: Rule::Shared };
 const PROJECT: Access = Access::Project { permission: Some("boq.read"), rule: Rule::Live };
@@ -52,7 +57,7 @@ pub fn module() -> Module {
         .get("layouts", "/api/v1/boq/boq-layouts/", READ, State::On, layouts::list)
         .reading(|ctx| layouts::page(ctx).map(drop))
         .get("limits", "/api/v1/boq/limits/", READ, State::On, limits)
-        .get("get_template", "/api/v1/boq/boqs/templates/{template_id}/", READ, State::On, templates::one)
+        .get("get_template", "/api/v1/boq/boqs/templates/{template_id}/", TEMPLATE, State::On, templates::one)
         .get(
             "get_pdf_details",
             "/api/v1/boq/projects/{project_id}/pdf-details/",
@@ -92,6 +97,21 @@ pub fn module() -> Module {
         )
         .get("list_rate_cards", "/api/v1/boq/rate-cards/", READ, State::On, cards::list)
         .get("client_view", "/api/v1/boq/boqs/{boq_id}/client-view/", BILL, State::On, widgets::client_view)
+        .get(
+            "get_classification",
+            "/api/v1/boq/boqs/{boq_id}/classification/",
+            BILL,
+            State::On,
+            insights::classification,
+        )
+        .get(
+            "get_cost_breakdown",
+            "/api/v1/boq/boqs/{boq_id}/cost-breakdown/",
+            BILL,
+            State::On,
+            insights::cost_breakdown,
+        )
+        .get("compare_boqs", "/api/v1/boq/boqs/{boq_id}/compare/{other_id}", BILL, State::On, insights::compare)
         .get("get_line_items", "/api/v1/boq/line-items/", PROJECT_SHARED, State::On, widgets::line_items)
         .get("get_anomalies", "/api/v1/boq/anomalies/", PROJECT_SHARED, State::On, widgets::anomalies)
         .get(

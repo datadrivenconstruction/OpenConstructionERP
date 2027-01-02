@@ -228,7 +228,7 @@ async fn priced(pool: &PgPool, project: &str) -> Result<Vec<Priced>, Stop> {
 }
 
 /// `_str_to_float`: what is no finite number counts as nothing.
-fn number(text: Option<&str>) -> Result<f64, Stop> {
+pub(crate) fn number(text: Option<&str>) -> Result<f64, Stop> {
     let Some(text) = text else { return Ok(0.0) };
     if !text.is_ascii() || text.contains('_') {
         return Err(Stop::Forward("a number only Python reads"));
@@ -237,7 +237,7 @@ fn number(text: Option<&str>) -> Result<f64, Stop> {
 }
 
 /// `sum` of floats as CPython 3.12 adds them, with the lost parts kept.
-fn total(values: impl Iterator<Item = f64>) -> f64 {
+pub(crate) fn total(values: impl Iterator<Item = f64>) -> f64 {
     let (mut sum, mut lost) = (0.0_f64, 0.0_f64);
     for value in values {
         let next = sum + value;
@@ -248,7 +248,7 @@ fn total(values: impl Iterator<Item = f64>) -> f64 {
 }
 
 /// `round(value, places)`.
-fn rounded(value: f64, places: usize) -> f64 {
+pub(crate) fn rounded(value: f64, places: usize) -> f64 {
     format!("{value:.places$}").parse().unwrap_or(value)
 }
 

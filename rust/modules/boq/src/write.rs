@@ -6,8 +6,8 @@ use http::Method;
 use oe_core::{Access, Change, Events, History, Module, Reply, Rule, State, Stop, Written};
 
 use crate::{
-    bill_writes, bills, cards, columns, copy, edit, flags, layouts, markup_writes, position_writes, remove, state,
-    templates,
+    bill_edits, bill_writes, bills, cards, columns, copy, edit, flags, layouts, markup_writes, position_writes, remove,
+    state, templates,
 };
 
 /// The project is found through the row in the path, and checked by the handler.
@@ -183,6 +183,22 @@ pub(crate) fn declare(module: Module) -> Module {
             new_copy,
             State::On,
             templates::from_bill,
+        )
+        .write_rows(
+            "replace_variables",
+            Method::PUT,
+            "/api/v1/boq/boqs/{boq_id}/variables/",
+            update,
+            State::On,
+            bill_edits::replace_variables,
+        )
+        .write_body(
+            "renumber",
+            Method::POST,
+            "/api/v1/boq/boqs/{boq_id}/renumber/",
+            update,
+            State::On,
+            bill_edits::renumber,
         )
         .write_body("save_layout", Method::POST, "/api/v1/boq/boq-layouts/", update, State::On, layouts::save)
         .write(
