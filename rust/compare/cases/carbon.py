@@ -324,6 +324,7 @@ async def seed(world: World) -> None:
             **row,
         )
     await comparisons(world)
+    await analysed(world)
     for i, (who, status) in enumerate((("ann", "confirmed"), ("ann", "suggested"), ("ben", "confirmed"))):
         await world.add(
             "oe_carbon_company_activity",
@@ -906,7 +907,13 @@ def booked(name: str, path: str, body: dict[str, Any], table: str, full: dict[st
         post(f"{name}: defaults", path, body, table),
         post(f"{name}: twice", path, body, table, again=201, leaves={f"INSERT {table}": 2}),
         post(f"{name}: at once", path, body, table, together=3, leaves={f"INSERT {table}": 3}),
-        post(f"{name}: no such inventory", path.replace(RECORD["shared"], UNKNOWN), {**body, "inventory_id": UNKNOWN}, table, 404),
+        post(
+            f"{name}: no such inventory",
+            path.replace(RECORD["shared"], UNKNOWN),
+            {**body, "inventory_id": UNKNOWN},
+            table,
+            404,
+        ),
         post(f"{name}: from outside", path, body, table, 404, who="stranger"),
         post(f"{name}: without the right", path, body, table, 403, who="nobody"),
         post(f"{name}: a bad quality", path, {**body, "data_quality": "x"}, table, 422, by="python"),
@@ -1124,8 +1131,174 @@ COMPARED = [
     ),
 ]
 
+# The analysis of an inventory and the lines of the transport and construction stages.
+
+PROJECTS = ROOT + "projects/"
+ANALYSED = "ca4b0000-0000-4000-8000-000000000060"
+HOTSPOTS = ROOT + f"inventories/{ANALYSED}/hotspots"
+BUDGET = PROJECTS + "{own}/budget"
+WIDGET = PROJECTS + "{own}/widget"
+SWAP = ROOT + "embodied/{entry_id}/swap"
+
+
+async def analysed(world: World) -> None:
+    """A bill with codes and a budget in the project of the lead, and a budget of one the company has spent."""
+    start = datetime(2019, 6, 1, tzinfo=UTC)
+    of = {"created_at": start, "updated_at": start}
+    bill = await world.add(
+        "oe_boq_boq", project_id=world.projects["own"], name="Costed", description="", status="draft", metadata={}
+    )
+    positions = []
+    for i, codes in enumerate(({"din276": "331.1", "masterformat": "03 30"}, {"din276": "340"}, {"din276": "33"})):
+        positions.append(
+            await world.add(
+                "oe_boq_position",
+                boq_id=bill,
+                ordinal=f"{i:02}",
+                description=f"Wall {i}",
+                unit="m2",
+                quantity="2",
+                unit_rate="1",
+                total="2",
+                source="manual",
+                validation_status="pending",
+                sort_order=i,
+                classification=codes,
+                metadata={},
+            )  # fmt: skip
+        )
+    await world.add(
+        "oe_carbon_inventory", id=ANALYSED, project_id=world.projects["own"], name="Analysed",
+        scope="cradle_to_gate", status="draft", totals="{}", metadata="{}", **of,
+    )  # fmt: skip
+    lines = (
+        (positions[0], "600", "a1a3"),
+        (positions[1], "300.5", "a4"),
+        (positions[2], "50", "c2"),
+        (None, "1000.25", "a5"),
+        ("nothing", "0", "a1a3"),
+    )
+    for position, carbon, stage in lines:
+        await world.fill(
+            "oe_carbon_embodied_entry", inventory_id=ANALYSED, carbon_kg=Decimal(carbon), stage=stage,
+            source="manual", unit="kg", metadata=json.dumps({"boq_position_id": position} if position else {}),
+        )  # fmt: skip
+    for project, value in (("own", "5000"), ("company", "1")):
+        await world.fill(
+            "oe_carbon_target", project_id=world.projects[project], name="Budget", target_type="budget",
+            target_value=Decimal(value), status="active", metadata="{}", **of,
+        )  # fmt: skip
+    await world.fill(
+        "oe_carbon_embodied_entry", inventory_id=RECORD["company"], carbon_kg=Decimal("12.5"), stage="a1a3",
+        source="manual", unit="kg", metadata="{}",
+    )  # fmt: skip
+
+
+def _swap(entry: str, factor: str, extra: str = "") -> str:
+    return ROOT + f"embodied/{{compare_{entry}}}/swap?alternative_factor_id={factor}{extra}"
+
+
+ANALYSIS = [
+    Case("budget", BUDGET, who="lead", check=lambda body: body["actual_kg"].startswith("1950.75")),
+    Case("budget of a project without one", PROJECTS + "{shared}/budget", check=lambda body: body["used_pct"] == 0),
+    Case("budget, spent", PROJECTS + "{company}/budget", who="admin", by="python"),
+    Case("budget, foreign", BUDGET, who="stranger", expect=404),
+    Case("widget", WIDGET, who="lead", check=lambda body: body["top_hotspot"]["group"] == "331"),
+    Case("widget of the shared project", PROJECTS + "{shared}/widget"),
+    Case("widget, spent", PROJECTS + "{company}/widget", who="admin", by="python"),
+    Case("widget, foreign", WIDGET, who="stranger", expect=404),
+    Case("hotspots", HOTSPOTS, who="lead", check=lambda body: body["total"] == 4 and len(body["items"]) == 4),
+    Case("hotspots by masterformat", HOTSPOTS + "?system=masterformat&limit=1", who="lead"),
+    Case("hotspots by nrm, a later page", HOTSPOTS + "?system=nrm&offset=1", who="lead"),
+    Case("hotspots of nothing", ROOT + f"inventories/{BARE}/hotspots", check=lambda body: body["items"] == []),
+    Case("hotspots, a bad system", HOTSPOTS + "?system=x", who="lead", expect=422, by="python"),
+    Case("hotspots, foreign", HOTSPOTS, who="stranger", expect=404, by="python"),
+    Case(
+        "swap",
+        _swap("even", FACTOR, "&current_unit_rate=12.50&alternative_unit_rate=14"),
+        check=lambda body: body["entry_id"] and body["co2_delta_kg"] != "0",
+    ),
+    Case("swap of an uneven amount", _swap("uneven", FACTOR)),
+    Case("swap of a line without carbon", _swap("weightless", FACTOR)),
+    Case("swap of a line without a factor value", _swap("unfactored", FACTOR)),
+    Case("swap, an unknown factor", _swap("even", UNKNOWN), expect=404),
+    Case("swap, a negative rate", _swap("even", FACTOR, "&current_unit_rate=-1"), expect=422, by="python"),
+    Case("swap without a factor", ROOT + "embodied/{compare_even}/swap", expect=422, by="python"),
+    Case("swap, foreign", _swap("even", FACTOR), who="stranger", expect=404, by="python"),
+]
+
+_FINALIZE = ONE_INVENTORY + "/finalize"
+_A4 = ONE_INVENTORY + "/a4-transport"
+_WASTE = ONE_INVENTORY + "/a5-waste"
+_TRANSPORT = {"mass_kg": "12500", "distance_km": 80.5}
+_SPOIL = {"material_carbon_kg": "420.75", "material_mass_kg": 1200, "waste_rate_pct": "5"}
+_LINE = "oe_carbon_embodied_entry"
+_MINE = ROOT + f"inventories/{RECORD['shared']}"
+
+
+def _finalize(name: str, path: str, expect: int = 200, **how: Any) -> Case:
+    leaves = {"UPDATE oe_carbon_inventory": 1} if expect == 200 else {}
+    how.setdefault("who", "manager")
+    return Case(name, path, method="POST", expect=expect, **{"leaves": leaves, **how})
+
+
+STAGES = [
+    _finalize("finalize", f"{INVENTORIES}/{INVENTORY}/finalize", check=lambda body: body["totals"]["total"] != "0"),
+    _finalize("finalize as current", f"{_MINE}/finalize?status_value=current"),
+    _finalize("finalize, a bad status", f"{_MINE}/finalize?status_value=draft", 422, by="python"),
+    _finalize("finalize, archived", f"{INVENTORIES}/{FROZEN}/finalize", 409),
+    _finalize("finalize, unknown", f"{INVENTORIES}/{UNKNOWN}/finalize", 404),
+    _finalize("finalize, foreign", f"{_MINE}/finalize", 404, who="stranger"),
+    post("transport: defaults", f"{_MINE}/a4-transport", _TRANSPORT, _LINE, who="manager"),
+    post(
+        "transport: every field",
+        f"{_MINE}/a4-transport",
+        {
+            "mass_kg": 999.5,
+            "distance_km": "0.5",
+            "mode": "rail",
+            "factor_per_tkm": "0.0300",
+            "supplier": "Werk Süd",
+            "description": "Bahn",
+            "data_quality": "measured",
+        },
+        _LINE,
+        who="manager",
+    ),
+    post("transport: nothing moved", f"{_MINE}/a4-transport", {"mass_kg": 0, "distance_km": 0}, _LINE, who="manager"),
+    *(
+        post(f"transport: {name}", f"{_MINE}/a4-transport", _TRANSPORT | bad, _LINE, 422, who="manager", by="python")
+        for name, bad in (("a negative mass", {"mass_kg": -1}), ("a bad mode", {"mode": "sledge"}))
+    ),
+    post("transport: unknown", f"{INVENTORIES}/{UNKNOWN}/a4-transport", _TRANSPORT, _LINE, 404, who="manager"),
+    post("transport: foreign", f"{_MINE}/a4-transport", _TRANSPORT, _LINE, 404, who="stranger"),
+    post("waste: defaults", f"{_MINE}/a5-waste", _SPOIL, _LINE, who="manager"),
+    post(
+        "waste: every field",
+        f"{_MINE}/a5-waste",
+        _SPOIL | {"waste_rate_pct": 12.5, "treatment": "recycling", "description": "Reste", "data_quality": "measured"},
+        _LINE,
+        who="manager",
+    ),
+    post(
+        "waste: too much", f"{_MINE}/a5-waste", _SPOIL | {"waste_rate_pct": 101}, _LINE, 422, who="manager", by="python"
+    ),
+    post("waste: unknown", f"{INVENTORIES}/{UNKNOWN}/a5-waste", _SPOIL, _LINE, 404, who="manager"),
+    post("waste: foreign", f"{_MINE}/a5-waste", _SPOIL, _LINE, 404, who="stranger"),
+]
+BODY |= {f"POST {_A4}": _TRANSPORT, f"POST {_WASTE}": _SPOIL}
+RECORDS |= {
+    **{f"POST {path}": True for path in (_FINALIZE, _A4, _WASTE)},
+    f"GET {ONE_INVENTORY}/hotspots": True,
+    f"GET {SWAP}": True,
+}
+QUERY = {f"GET {SWAP}": f"alternative_factor_id={FACTOR}"}
+
+
 CASES = [
     *COMPUTED,
+    *ANALYSIS,
+    *STAGES,
     *COMPARED,
     *WRITES,
     *ENTRY_WRITES,

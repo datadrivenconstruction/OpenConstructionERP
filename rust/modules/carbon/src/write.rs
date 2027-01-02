@@ -6,7 +6,8 @@
 
 use http::StatusCode;
 use oe_core::{
-    Change, Ctx, Events, Field, Fields, History, Input, Money, Principal, Refusal, Reply, Rule, Stop, Update, Written,
+    Change, Ctx, Event, Events, Field, Fields, History, Input, Money, Principal, Refusal, Reply, Rule, Stop, Update,
+    Written,
     body::{decimal, id, list, one_of, record, stripped, text, whole},
     json, new_id,
     num::Num,
@@ -25,6 +26,7 @@ use crate::{
     FACTOR, INVENTORY,
     generated::{CarbonInventoryResponse, CarbonTargetResponse, MaterialCarbonFactorResponse, carbon_target_response},
     records::{EPDRecordResponse, SustainabilityReportResponse, epd_record_response, sustainability_report_response},
+    summaries::{Sums, TOTALS, totals_body},
 };
 
 const EPD_ROW: &str = concat!("SELECT ", epd_record_response!(), "FROM oe_carbon_epd_record t WHERE t.id = $1");
@@ -623,6 +625,40 @@ async fn open_inventory(
         return Err(refused(StatusCode::CONFLICT, archived));
     }
     Ok(row)
+}
+
+/// Freeze the totals of an inventory as its baseline or its current state.
+pub async fn finalize_inventory(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let status = ctx.query("status_value").unwrap_or("baseline");
+    if !["baseline", "current"].contains(&status) {
+        return Err(Stop::Forward("Python words the refused query"));
+    }
+    let row = open_inventory(&ctx, &user, &mut change, "Cannot finalize an archived inventory").await?;
+    let sums: Sums = sqlx::query_as(TOTALS).bind(&row.id.0).fetch_one(change.db()).await.map_err(failed)?;
+    if sums.odd {
+        return Err(Stop::Forward("a stage in a spelling Python reads"));
+    }
+    let totals = serde_json::to_value(totals_body(&row.id.0, &sums))
+        .map_err(|_| Stop::Forward("totals that do not write out"))?;
+    sqlx::query(
+        "UPDATE oe_carbon_inventory SET status = $2, totals = $3::text::json, updated_at = clock_timestamp() \
+         WHERE id = $1",
+    )
+    .bind(&row.id.0)
+    .bind(status)
+    .bind(json::dumps(&totals))
+    .execute(change.db())
+    .await?;
+    let events = Events::Send(vec![Event {
+        name: "carbon.inventory.finalized",
+        source_module: "carbon",
+        object: format!("carbon_inventory:{}", row.id.0),
+        data: serde_json::json!({
+            "project_id": row.project_id.0, "inventory_id": row.id.0, "status": status, "totals": totals,
+        }),
+    }]);
+    let row: CarbonInventoryResponse = stored(&mut change, INVENTORY, &row.id.0).await?;
+    Ok(change.done(Reply::json(&row)?, History::Silent("carbon keeps no history"), events))
 }
 
 pub async fn update_inventory(

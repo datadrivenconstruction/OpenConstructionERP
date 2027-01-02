@@ -70,9 +70,7 @@ async def seed(world: World) -> None:
     await item(CLOSED, "M-2", "mine", status="cancelled")
     await item(OPEN, "M-3", "mine", status="specified")
 
-    async def add(
-        table: str, at: int, item_id: str = FULL, project: str = "shared", **values: Any
-    ) -> str:
+    async def add(table: str, at: int, item_id: str = FULL, project: str = "shared", **values: Any) -> str:
         row = {
             "project_id": world.projects[project],
             "created_at": START + timedelta(minutes=at, microseconds=at % 3 * 1200),
@@ -99,9 +97,7 @@ async def seed(world: World) -> None:
         )
         await add(SLOT, at, item_id, project)
         spare = await add(SPARE, at, item_id, project, category=f"filter {at}")
-        service = await add(
-            SERVICE, at, item_id, project, kind=f"bms {at}", access_roles="[]"
-        )
+        service = await add(SERVICE, at, item_id, project, kind=f"bms {at}", access_roles="[]")
         if at != 2:
             world.objects |= {
                 f"spare_id_{project}": spare,
@@ -111,9 +107,7 @@ async def seed(world: World) -> None:
         '[{"code": "a", "title": "Ä", "scores": {"price": "5", "time": 2}}, '
         '{"code": "b", "scores": {"price": "1"}}, {"title": "no code"}]'
     )
-    criteria = (
-        '[{"code": "price", "weight": "2"}, {"code": "time"}, {"title": "unnamed"}]'
-    )
+    criteria = '[{"code": "price", "weight": "2"}, {"code": "time"}, {"title": "unnamed"}]'
     for at, item_id, project in (
         (1, FULL, "shared"),
         (2, FULL, "shared"),
@@ -137,9 +131,7 @@ async def seed(world: World) -> None:
         ("company", ID.format(2)),
         ("archived", ID.format(4)),
     ):
-        world.objects[f"spare_id_{project}"] = await add(
-            SPARE, 4, item_id, project, category="seal"
-        )
+        world.objects[f"spare_id_{project}"] = await add(SPARE, 4, item_id, project, category="seal")
         world.objects[f"service_id_{project}"] = await add(
             SERVICE, 4, item_id, project, kind="telecom", access_roles="[]"
         )
@@ -159,9 +151,7 @@ async def seed(world: World) -> None:
         ("delivered", OPEN, {"category": "special_tools", "status": "delivered"}),
         ("waived", OPEN, {"category": "special_tools", "status": "waived"}),
     ):
-        world.objects[f"plant_spare_{name}"] = await add(
-            SPARE, 5, item_id, "mine", **values
-        )
+        world.objects[f"plant_spare_{name}"] = await add(SPARE, 5, item_id, "mine", **values)
     for name, values in (
         ("cde", {"kind": "cde_access"}),
         (
@@ -254,9 +244,7 @@ PAPER = "oe_plant_decision_paper"
 
 async def seed_register(world: World, item: Any, add: Any) -> None:
     mine = world.projects["mine"]
-    submittal = await world.fill(
-        "oe_submittals_submittal", project_id=mine, review_period_days=10
-    )
+    submittal = await world.fill("oe_submittals_submittal", project_id=mine, review_period_days=10)
     schedule = await world.fill("oe_schedule_schedule", project_id=mine)
     activity = await world.fill(
         "oe_schedule_activity",
@@ -294,9 +282,7 @@ async def seed_register(world: World, item: Any, add: Any) -> None:
     )
     await item(DONE, "V-4", "mine", status="commissioned", critical_override=False)
 
-    async def quote(
-        at: int, item_id: str, project: str, source: str, weeks: int, **values: Any
-    ) -> str:
+    async def quote(at: int, item_id: str, project: str, source: str, weeks: int, **values: Any) -> str:
         return await add(
             QUOTE,
             at,
@@ -319,27 +305,18 @@ async def seed_register(world: World, item: Any, add: Any) -> None:
         response_date=date(2026, 5, 10),
         lead_basis="from_approved_drawings",
     )
-    world.objects["plant_quote_other"] = await quote(
-        21, QUOTED, "mine", "expert_estimate", 50
-    )
+    world.objects["plant_quote_other"] = await quote(21, QUOTED, "mine", "expert_estimate", 50)
     await quote(22, ENQUIRED, "mine", "expert_estimate", 8, is_basis=True)
     await quote(23, SLOTTED, "mine", "historic_order", 60, is_basis=True)
     terms = {"fee_refundable": "full", "convert_by_date": date(2027, 12, 1)}
     world.objects["plant_slot"] = await add(SLOT, 20, QUOTED, "mine", **terms)
-    world.objects["plant_slot_held"] = await add(
-        SLOT, 21, SLOTTED, "mine", status="held", **terms
-    )
+    world.objects["plant_slot_held"] = await add(SLOT, 21, SLOTTED, "mine", status="held", **terms)
     await add(LIMIT, 20, SLOTTED, "mine", step="supply", party="owner")
     paper = {"options": '[{"code": "a"}]', "criteria": "[]", "question": "Which?"}
-    world.objects["plant_paper"] = await add(
-        PAPER, 20, QUOTED, "mine", status="draft", **paper
-    )
+    world.objects["plant_paper"] = await add(PAPER, 20, QUOTED, "mine", status="draft", **paper)
     await add(PAPER, 21, ENQUIRED, "mine", status="approved", **paper)
 
-    ids = {
-        name: world.objects[f"item_id_{name}"]
-        for name in ("own", "company", "archived")
-    }
+    ids = {name: world.objects[f"item_id_{name}"] for name in ("own", "company", "archived")}
     for at, project in enumerate(("shared", "own", "company", "foreign", "archived")):
         free = BARE if project == "shared" else FREE.format(at)
         if project != "shared":
@@ -356,13 +333,9 @@ async def seed_register(world: World, item: Any, add: Any) -> None:
             f"done_id_{project}": READY.format(at),
         }
     for project, item_id in ids.items():
-        world.objects[f"quote_id_{project}"] = await quote(
-            24, item_id, project, "expert_estimate", 5
-        )
+        world.objects[f"quote_id_{project}"] = await quote(24, item_id, project, "expert_estimate", 5)
         world.objects[f"slot_id_{project}"] = await add(SLOT, 24, item_id, project)
-        world.objects[f"paper_id_{project}"] = await add(
-            PAPER, 24, item_id, project, status="draft", **paper
-        )
+        world.objects[f"paper_id_{project}"] = await add(PAPER, 24, item_id, project, status="draft", **paper)
     for project, item_id in (("shared", FULL), ("foreign", FOREIGN)):
         for name, table in (
             ("quote_id", QUOTE),
@@ -378,11 +351,7 @@ async def seed_register(world: World, item: Any, add: Any) -> None:
 
 
 def count(wanted: int):  # noqa: ANN201
-    return lambda body: (
-        body["total"] == wanted
-        and body["limit"] == wanted
-        and len(body["items"]) == wanted
-    )
+    return lambda body: body["total"] == wanted and body["limit"] == wanted and len(body["items"]) == wanted
 
 
 def item_cases(what: str, rows: int) -> list[Case]:
@@ -467,9 +436,7 @@ def area(owner: str | None, deputy: str | None) -> Any:
     """Who owns the area that hosts the plant in the project "mine", and who stands in."""
 
     async def before(world: World) -> None:
-        await world.db.execute(
-            f"DELETE FROM {AREA} WHERE project_id = $1", world.projects["mine"]
-        )
+        await world.db.execute(f"DELETE FROM {AREA} WHERE project_id = $1", world.projects["mine"])
         await world.fill(
             AREA,
             project_id=world.projects["mine"],
@@ -482,12 +449,8 @@ def area(owner: str | None, deputy: str | None) -> Any:
 
 
 async def leave(world: World) -> None:
-    await world.db.execute(
-        f"DELETE FROM {AREA} WHERE project_id = $1", world.projects["mine"]
-    )
-    await world.db.execute(
-        f"DELETE FROM {MODEL} WHERE project_id = $1", world.projects["mine"]
-    )
+    await world.db.execute(f"DELETE FROM {AREA} WHERE project_id = $1", world.projects["mine"])
+    await world.db.execute(f"DELETE FROM {MODEL} WHERE project_id = $1", world.projects["mine"])
 
 
 CASES += [
@@ -522,23 +485,13 @@ CASES += [
 
 #: What the general cases send.
 BODY = {
-    "PUT " + ROOT + "{project_id}/items/{item_id}/delivery-limits": {
-        "limits": [{"step": "supply", "party": "owner"}]
-    },
-    "POST " + ROOT + "{project_id}/items/{item_id}/spares": {
-        "category": "special_tools"
-    },
+    "PUT " + ROOT + "{project_id}/items/{item_id}/delivery-limits": {"limits": [{"step": "supply", "party": "owner"}]},
+    "POST " + ROOT + "{project_id}/items/{item_id}/spares": {"category": "special_tools"},
     "PATCH " + ROOT + "{project_id}/items/{item_id}/spares/{spare_id}": {"unit": "set"},
-    "POST " + ROOT + "{project_id}/items/{item_id}/spares/{spare_id}/transition": {
-        "target": "specified"
-    },
+    "POST " + ROOT + "{project_id}/items/{item_id}/spares/{spare_id}/transition": {"target": "specified"},
     "POST " + ROOT + "{project_id}/it-services": {"kind": "cctv"},
-    "PATCH " + ROOT + "{project_id}/it-services/{service_id}": {
-        "description": "two masts"
-    },
-    "POST " + ROOT + "{project_id}/it-services/{service_id}/transition": {
-        "target": "provisioned"
-    },
+    "PATCH " + ROOT + "{project_id}/it-services/{service_id}": {"description": "two masts"},
+    "POST " + ROOT + "{project_id}/it-services/{service_id}/transition": {"target": "provisioned"},
 }
 GERMAN = {"Accept-Language": "de"}
 MY_SERVICES = ROOT + "{mine}/it-services"
@@ -557,15 +510,11 @@ def send(
     how = {"who": "admin", "leaves": left or {}} | how
     if expect == 422 and "check" not in how:
         how.setdefault("by", "python")
-    return Case(
-        f"{method} {name}", path, method=method, body=body, expect=expect, **how
-    )
+    return Case(f"{method} {name}", path, method=method, body=body, expect=expect, **how)
 
 
 def says(code: str, info: str | None = None) -> Any:
-    return lambda body: (
-        body["detail"]["code"] == code and body["detail"].get("info") == info
-    )
+    return lambda body: body["detail"]["code"] == code and body["detail"].get("info") == info
 
 
 def blocks(code: str) -> Any:
@@ -600,9 +549,7 @@ CASES += [
         "the matrix",
         ROOT + "{shared}/delivery-limits",
         check=lambda body: (
-            body["steps"] == list(STEPS)
-            and len(body["rows"]) == 3
-            and len(body["rows"][0]["cells"]) == 3
+            body["steps"] == list(STEPS) and len(body["rows"]) == 3 and len(body["rows"][0]["cells"]) == 3
         ),
     ),
     Case("the matrix, nothing pinned", ROOT + "{foreign}/delivery-limits", who="admin"),
@@ -749,9 +696,7 @@ CASES += [
         {"category": "special_tools"},
         201,
         {MADE + SPARE: 1},
-        check=lambda body: (
-            (body["quantity"], body["unit"], body["status"]) == ("1", "pcs", "required")
-        ),
+        check=lambda body: (body["quantity"], body["unit"], body["status"]) == ("1", "pcs", "required"),
     ),
     send(
         "spare with everything",
@@ -768,10 +713,7 @@ CASES += [
         },
         201,
         {MADE + SPARE: 1},
-        check=lambda body: (
-            (body["quantity"], body["unit"], body["description"])
-            == ("12.50", "", "Ölfilter")
-        ),
+        check=lambda body: (body["quantity"], body["unit"], body["description"]) == ("12.50", "", "Ölfilter"),
     ),
     send(
         "spare, a whole number",
@@ -856,9 +798,7 @@ CASES += [
         },
         200,
         {CHANGED + SPARE: 1},
-        check=lambda body: (
-            body["quantity"] == "3.10" and body["supply_package_id"] is None
-        ),
+        check=lambda body: body["quantity"] == "3.10" and body["supply_package_id"] is None,
     ),
     send(
         "spare, the quantity it has",
@@ -1038,10 +978,7 @@ CASES += [
         },
         201,
         {MADE + SERVICE: 1},
-        check=lambda body: (
-            body["access_roles"] == ["Polier", "ß"]
-            and body["needed_until"] == "2027-02-01"
-        ),
+        check=lambda body: body["access_roles"] == ["Polier", "ß"] and body["needed_until"] == "2027-02-01",
     ),
     send(
         "service, no kind",
@@ -1137,9 +1074,7 @@ CASES += [
         409,
         check=says("it_service_retired"),
     ),
-    send(
-        "service, a null", "PATCH", service_of("network"), {"access_roles": None}, 422
-    ),
+    send("service, a null", "PATCH", service_of("network"), {"access_roles": None}, 422),
     send(
         "service, unknown container",
         "PATCH",
@@ -1271,10 +1206,7 @@ CASES.append(
     Case(
         "decision-paper, weighted scores",
         of(FULL, "decision-paper"),
-        check=lambda body: (
-            body["items"][0]["scores"]
-            == {"a": "4.0000", "b": "0.6667", "None": "0.0000"}
-        ),
+        check=lambda body: body["items"][0]["scores"] == {"a": "4.0000", "b": "0.6667", "None": "0.0000"},
     )
 )
 
@@ -1298,9 +1230,7 @@ def mine(item_id: str, what: str = "") -> str:
 
 
 CASES += [
-    Case(
-        "items of a project", ITEMS + f"?{TODAY}", check=lambda body: body["total"] == 3
-    ),
+    Case("items of a project", ITEMS + f"?{TODAY}", check=lambda body: body["total"] == 3),
     Case("items, German", ITEMS + f"?{TODAY}", headers=GERMAN),
     Case("items, viewer", ITEMS + f"?{TODAY}", who="viewer"),
     *(
@@ -1328,9 +1258,7 @@ CASES += [
         read(
             f"item {name}",
             mine(item_id) + f"?{TODAY}",
-            check=lambda body: (
-                body["latest_order_date"] is None or body["latest_order_date"] > "2000"
-            ),
+            check=lambda body: body["latest_order_date"] is None or body["latest_order_date"] > "2000",
         )
         for name, item_id in (
             ("quoted", QUOTED),
@@ -1485,9 +1413,7 @@ CASES += [
         before=area("ann", None),
         check=says("manage_required"),
     ),
-    send(
-        "item, a code with a space", "POST", MINE_ITEMS, NEW_ITEM | {"code": "a b"}, 422
-    ),
+    send("item, a code with a space", "POST", MINE_ITEMS, NEW_ITEM | {"code": "a b"}, 422),
     send("item by a viewer", "POST", MINE_ITEMS, NEW_ITEM, 403, who="viewer"),
     send(
         "title of an item",
@@ -1932,9 +1858,7 @@ CASES += [
         404,
         check=says("slot_not_found"),
     ),
-    send(
-        "slot held", "POST", ASKED + "/transition", {"target": "held"}, 200, SLOT_MOVED
-    ),
+    send("slot held", "POST", ASKED + "/transition", {"target": "held"}, 200, SLOT_MOVED),
     send(
         "slot released",
         "POST",
@@ -2005,9 +1929,7 @@ PAPER_MADE, PAPER_MOVED = {MADE + PAPER: 1}, {CHANGED + PAPER: 1}
 DRAFT = mine(QUOTED, "decision-paper/{plant_paper}")
 CASES += [
     send("paper", "POST", mine(OPEN, "decision-paper"), A_PAPER, 201, PAPER_MADE),
-    send(
-        "paper, nothing said", "POST", mine(OPEN, "decision-paper"), {}, 201, PAPER_MADE
-    ),
+    send("paper, nothing said", "POST", mine(OPEN, "decision-paper"), {}, 201, PAPER_MADE),
     send(
         "paper over an approved one",
         "POST",
@@ -2101,9 +2023,7 @@ BODY |= {
     },
     "PATCH " + ITEM_PATH: {"title": "z"},
     "POST " + ITEM_PATH + "/transition": {"target": "cancelled"},
-    "PUT " + ITEM_PATH + "/route": {
-        "procurement_route": "contractor_furnished_installed"
-    },
+    "PUT " + ITEM_PATH + "/route": {"procurement_route": "contractor_furnished_installed"},
     "POST " + ITEM_PATH + "/handover": {"confirm": True, "no_asset_reason": "none"},
     "POST " + ITEM_PATH + "/quotes": A_QUOTE,
     "POST " + ITEM_PATH + "/slot": {"vendor_name": "x"},
@@ -2115,7 +2035,6 @@ BODY |= {
 #: The general cases need an item that has nothing yet, or one that is ready to be handed over.
 RECORDS = {
     "POST " + ITEM_PATH + "/slot": ROOT + "{project_id}/items/{free_id}/slot",
-    "POST " + ITEM_PATH + "/decision-paper": ROOT
-    + "{project_id}/items/{free_id}/decision-paper",
+    "POST " + ITEM_PATH + "/decision-paper": ROOT + "{project_id}/items/{free_id}/decision-paper",
     "POST " + ITEM_PATH + "/handover": ROOT + "{project_id}/items/{done_id}/handover",
 }

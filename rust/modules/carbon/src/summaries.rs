@@ -82,7 +82,7 @@ async fn get_epd(ctx: Ctx, user: Principal) -> Outcome {
 }
 
 /// A bucket of zeros only is `0`, without decimals: Python takes a zero amount for no amount.
-const TOTALS: &str = r"
+pub(crate) const TOTALS: &str = r"
 WITH e AS (
     SELECT lower(replace(coalesce(nullif(stage, ''), 'a1a3'), ' ', '')) AS s, nullif(carbon_kg, 0) AS c,
            coalesce(stage, '') !~ '^[A-Za-z0-9 ]*$' AS odd
@@ -110,25 +110,25 @@ FROM m, o, s
 ";
 
 #[derive(sqlx::FromRow)]
-struct Sums {
-    odd: bool,
-    a13: String,
-    a4: String,
-    a5: String,
-    a15: String,
-    b: String,
-    c: String,
-    d: String,
-    b6: String,
-    s1: String,
-    s2: String,
-    s3: String,
-    operational: String,
-    total: String,
+pub(crate) struct Sums {
+    pub(crate) odd: bool,
+    pub(crate) a13: String,
+    pub(crate) a4: String,
+    pub(crate) a5: String,
+    pub(crate) a15: String,
+    pub(crate) b: String,
+    pub(crate) c: String,
+    pub(crate) d: String,
+    pub(crate) b6: String,
+    pub(crate) s1: String,
+    pub(crate) s2: String,
+    pub(crate) s3: String,
+    pub(crate) operational: String,
+    pub(crate) total: String,
 }
 
 #[derive(Serialize)]
-struct Totals<'a> {
+pub(crate) struct Totals<'a> {
     inventory_id: &'a str,
     unit: &'static str,
     embodied_a1a3: &'a str,
@@ -154,6 +154,11 @@ async fn totals(ctx: Ctx, user: Principal) -> Outcome {
     if t.odd {
         return Err(Stop::Forward("a stage in a spelling Python reads"));
     }
+    Reply::json(&totals_body(id, &t))
+}
+
+/// The answer of the totals, which a finished inventory also keeps.
+pub(crate) fn totals_body<'a>(id: &'a str, t: &'a Sums) -> Totals<'a> {
     let basis = [
         "All figures are in kgCO2e (kilograms of CO2 equivalent).".to_owned(),
         format!("Product stage A1-A3 (materials): {}", t.a13),
@@ -170,7 +175,7 @@ async fn totals(ctx: Ctx, user: Principal) -> Outcome {
             t.d
         ),
     ];
-    Reply::json(&Totals {
+    Totals {
         inventory_id: id,
         unit: "kgCO2e",
         embodied_a1a3: &t.a13,
@@ -188,7 +193,7 @@ async fn totals(ctx: Ctx, user: Principal) -> Outcome {
         end_of_life: &t.c,
         total: &t.total,
         basis,
-    })
+    }
 }
 
 /// The project, the baseline and the target value.

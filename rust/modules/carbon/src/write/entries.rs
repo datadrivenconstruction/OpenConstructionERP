@@ -754,3 +754,176 @@ pub async fn create_activity(ctx: Ctx, user: Principal, new: NewActivity, mut ch
     row.co2e_kg = amounted(co2e)?;
     created(change, &row)
 }
+
+// Lines of the transport and construction stages.
+
+const SHARE: Num = Num::new(1000, 0);
+const MODES: [(&str, Num); 6] = [
+    ("road_truck", Num::new(107, 3)),
+    ("road_van", Num::new(600, 3)),
+    ("rail", Num::new(28, 3)),
+    ("inland_barge", Num::new(31, 3)),
+    ("sea_container", Num::new(16, 3)),
+    ("air", Num::new(1130, 3)),
+];
+const FREIGHT_SOURCE: &str = "Generic freight defaults (well-to-wheel, 2023), needs expert review per country";
+const TREATMENTS: [(&str, Num); 4] = [
+    ("landfill_inert", Num::new(13, 4)),
+    ("landfill_mixed", Num::new(450, 3)),
+    ("recycling", Num::new(10, 3)),
+    ("incineration", Num::new(900, 3)),
+];
+
+fn unsigned(value: &Value) -> Option<Num> {
+    amount(value).filter(|amount| !amount.is_negative())
+}
+
+fn named(table: &[(&'static str, Num)], sent: &str) -> Option<(&'static str, Num)> {
+    table.iter().copied().find(|(name, _)| *name == sent)
+}
+
+/// A line a stage route writes: a calculated amount with what it was calculated from.
+struct Line {
+    stage: &'static str,
+    description: String,
+    quantity: Num,
+    unit: &'static str,
+    factor_value: Num,
+    carbon: Num,
+    quality: String,
+    metadata: Value,
+}
+
+async fn add_line(ctx: &Ctx, user: &Principal, mut change: Change, line: Line) -> Result<Written, Stop> {
+    let inventory = ctx.id("inventory_id")?.to_owned();
+    may_book(ctx, user, &mut change, &inventory).await?;
+    let Value::Object(metadata) = line.metadata else { return Err(Stop::Forward("metadata that is no record")) };
+    let new = NewEmbodied {
+        quality: line.quality,
+        element_ref: None,
+        element: None,
+        description: line.description,
+        quantity: line.quantity,
+        unit: line.unit.to_owned(),
+        factor: None,
+        factor_value: line.factor_value,
+        carbon: line.carbon,
+        stage: line.stage.to_owned(),
+        source: "manual".to_owned(),
+        confidence: None,
+        metadata,
+    };
+    let id = add_embodied(&mut change, &inventory, &new, new.carbon).await?;
+    let mut row: EmbodiedCarbonEntryResponse = stored(&mut change, EMBODIED_ROW, &id).await?;
+    row.quantity = amounted(new.quantity)?;
+    row.factor_value_used = amounted(new.factor_value)?;
+    row.carbon_kg = amounted(new.carbon)?;
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
+    Ok(done(change, reply))
+}
+
+pub struct Transport {
+    mass: Num,
+    distance: Num,
+    mode: &'static str,
+    mode_factor: Num,
+    factor: Option<Num>,
+    supplier: Option<String>,
+    description: String,
+    quality: String,
+}
+
+impl Input for Transport {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let mode = fields.get("mode", text(0, 20))?.or("road_truck".into())?;
+        let (mode, mode_factor) = named(&MODES, &mode).ok_or(Stop::Forward("Python words the refused mode"))?;
+        Ok(Self {
+            mass: fields.get("mass_kg", unsigned)?.required()?,
+            distance: fields.get("distance_km", unsigned)?.required()?,
+            mode,
+            mode_factor,
+            factor: fields.get("factor_per_tkm", unsigned)?.optional(),
+            supplier: fields.get("supplier", text(0, 255))?.optional(),
+            description: fields.get("description", text(0, 500))?.or(String::new())?,
+            quality: fields.get("data_quality", word(&QUALITIES))?.or("calculated".into())?,
+        })
+    }
+}
+
+pub async fn add_transport(ctx: Ctx, user: Principal, sent: Transport, change: Change) -> Result<Written, Stop> {
+    let factor = sent.factor.unwrap_or(sent.mode_factor);
+    let tonne_km = sent.mass.over(SHARE)?.times(sent.distance)?;
+    let description = if sent.description.is_empty() {
+        format!("Transport {} {} km", sent.mode, sent.distance)
+    } else {
+        sent.description
+    };
+    let metadata = serde_json::json!({
+        "kind": "transport",
+        "mode": sent.mode,
+        "mass_kg": sent.mass.to_string(),
+        "distance_km": sent.distance.to_string(),
+        "supplier": sent.supplier,
+        "factor_source": if sent.factor.is_some() { "user" } else { FREIGHT_SOURCE },
+    });
+    let line = Line {
+        stage: "a4",
+        description,
+        quantity: tonne_km,
+        unit: "tkm",
+        factor_value: factor,
+        carbon: tonne_km.times(factor)?,
+        quality: sent.quality,
+        metadata,
+    };
+    add_line(&ctx, &user, change, line).await
+}
+
+pub struct Waste {
+    carbon: Num,
+    mass: Num,
+    rate: Num,
+    treatment: &'static str,
+    treatment_factor: Num,
+    description: String,
+    quality: String,
+}
+
+impl Input for Waste {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let treatment = fields.get("treatment", text(0, 30))?.or("landfill_mixed".into())?;
+        let (treatment, treatment_factor) =
+            named(&TREATMENTS, &treatment).ok_or(Stop::Forward("Python words the refused treatment"))?;
+        let share = |value: &Value| unsigned(value).filter(|n| n.compare(Num::HUNDRED).is_ok_and(|o| o.is_le()));
+        Ok(Self {
+            carbon: fields.get("material_carbon_kg", unsigned)?.required()?,
+            mass: fields.get("material_mass_kg", unsigned)?.required()?,
+            rate: fields.get("waste_rate_pct", share)?.required()?,
+            treatment,
+            treatment_factor,
+            description: fields.get("description", text(0, 500))?.or(String::new())?,
+            quality: fields.get("data_quality", word(&QUALITIES))?.or("estimated".into())?,
+        })
+    }
+}
+
+pub async fn add_waste(ctx: Ctx, user: Principal, sent: Waste, change: Change) -> Result<Written, Stop> {
+    let share = sent.rate.over(Num::HUNDRED)?;
+    let carbon = share.times(sent.carbon)?.plus(share.times(sent.mass)?.times(sent.treatment_factor)?)?;
+    let description =
+        if sent.description.is_empty() { format!("Construction waste ({})", sent.treatment) } else { sent.description };
+    let metadata = serde_json::json!({
+        "kind": "waste", "treatment": sent.treatment, "waste_rate_pct": sent.rate.to_string(),
+    });
+    let line = Line {
+        stage: "a5",
+        description,
+        quantity: sent.mass.times(sent.rate)?.over(Num::HUNDRED)?,
+        unit: "kg",
+        factor_value: sent.treatment_factor,
+        carbon,
+        quality: sent.quality,
+        metadata,
+    };
+    add_line(&ctx, &user, change, line).await
+}

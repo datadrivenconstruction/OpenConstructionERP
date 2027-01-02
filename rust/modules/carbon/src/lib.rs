@@ -10,6 +10,7 @@ use oe_core::{
 };
 
 mod alternatives;
+mod analysis;
 mod generated;
 mod records;
 mod summaries;
@@ -31,6 +32,8 @@ pub fn module() -> Module {
 }
 
 fn reads() -> Module {
+    let project = Access::Project { permission: None, rule: Rule::Shared };
+    let record = |reason| Access::NoProject { permission: None, reason };
     summaries::declare(generated::declare(Module::new("carbon")).get(
         "list_sustainability_reports",
         "/api/v1/carbon/reports",
@@ -38,6 +41,22 @@ fn reads() -> Module {
         State::On,
         list_sustainability_reports,
     ))
+    .get("budget", "/api/v1/carbon/projects/{project_id}/budget", project, State::On, analysis::budget)
+    .get("widget", "/api/v1/carbon/projects/{project_id}/widget", project, State::On, analysis::widget)
+    .get(
+        "hotspots",
+        "/api/v1/carbon/inventories/{inventory_id}/hotspots",
+        record("the handler checks the project of the inventory"),
+        State::On,
+        analysis::hotspots,
+    )
+    .get(
+        "swap",
+        "/api/v1/carbon/embodied/{entry_id}/swap",
+        record("the handler checks the project of the entry"),
+        State::On,
+        analysis::swap,
+    )
 }
 
 /// The writes of the registers, and the removal of an inventory's entries.
@@ -52,6 +71,30 @@ fn writes(module: Module) -> Module {
         reason: "a register without a project, the handler checks whose record it is",
     };
     module
+        .write(
+            "finalize_inventory",
+            Method::POST,
+            "/api/v1/carbon/inventories/{inventory_id}/finalize",
+            record("carbon.finalize_inventory"),
+            State::On,
+            write::finalize_inventory,
+        )
+        .write_body(
+            "add_transport",
+            Method::POST,
+            "/api/v1/carbon/inventories/{inventory_id}/a4-transport",
+            record("carbon.create"),
+            State::On,
+            write::add_transport,
+        )
+        .write_body(
+            "add_waste",
+            Method::POST,
+            "/api/v1/carbon/inventories/{inventory_id}/a5-waste",
+            record("carbon.create"),
+            State::On,
+            write::add_waste,
+        )
         .write_body(
             "create_epd",
             Method::POST,
