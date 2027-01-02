@@ -573,6 +573,9 @@ pub(crate) async fn update_bid(
         .execute(change.db())
         .await?;
     }
+    if !fields.is_empty() {
+        mirror::refresh(change.db(), &package).await?;
+    }
     let row: StoredBid = sqlx::query_as(select_bid!()).bind(&id).fetch_one(change.db()).await.map_err(failed)?;
     let mut changed = bid(row)?;
     if let Some(metadata) = metadata {

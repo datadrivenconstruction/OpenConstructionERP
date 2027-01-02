@@ -1010,7 +1010,8 @@ def bid(ident: str) -> str:
 
 
 # One bid of an open package, one of an awarded one and one of a sealed one.
-LOOSE, DECIDED, HIDDEN, AWARDED_PACKAGE = (ID.format(i) for i in range(45, 49))
+LOOSE, WON, HIDDEN, AWARDED_PACKAGE = (ID.format(i) for i in range(45, 49))
+SHUT = ID.format(59)
 rows_before_the_change = seed
 
 
@@ -1025,7 +1026,17 @@ async def seed(world: World) -> None:
         status="awarded",
         metadata=json.dumps({}),
     )
-    for ident, package in ((LOOSE, COMPARED), (DECIDED, AWARDED_PACKAGE), (HIDDEN, AHEAD)):
+    await world.add(
+        "oe_tendering_package",
+        id=SHUT,
+        project_id=world.projects["own"],
+        name="Versiegelt",
+        description="",
+        status="collecting",
+        metadata=json.dumps({}),
+    )
+    await world.fill("oe_tendering_sealing", package_id=SHUT, dual_opening=False)
+    for ident, package in ((LOOSE, UNBILLED), (WON, AWARDED_PACKAGE), (HIDDEN, SHUT)):
         await world.add(
             "oe_tendering_bid",
             id=ident,
@@ -1063,8 +1074,8 @@ CASES += [
     ),
     patch("a bid, its date taken back", LOOSE, {"submitted_at": None}),
     patch("a bid, nothing sent", LOOSE, {}),
-    patch("a decided bid, its note", DECIDED, {"notes": "later", "total_amount": "100"}),
-    patch("a decided bid, its money", DECIDED, {"total_amount": "90"}, 409),
+    patch("a decided bid, its note", WON, {"notes": "later", "total_amount": "100"}),
+    patch("a decided bid, its money", WON, {"total_amount": "90"}, 409),
     patch("a bid, somebody else's project", LOOSE, {"notes": "x"}, 404, who="stranger"),
     patch("no such bid", NONE, {"notes": "x"}, 404, by="python"),
     patch("a bid, no company", LOOSE, {"company_name": " "}, 422, by="python"),
