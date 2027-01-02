@@ -3843,11 +3843,11 @@ async def certified(world: World, at: datetime) -> None:
         tax_id="1234567890",
         address=json.dumps({"street": " Main  St 1 ", "postal_code": "06100", "city": "Town", "country": "TR"}),
     )
-    own_lines = {"hakedis": {"preset": "tr", "advance_amount": "20.00"}, "agreement_number": "SC-7"}
+    own_lines = {"hakedis": {"preset": "TR", "advance_amount": "20.00"}, "agreement_number": "SC-7"}
     for name, value, metadata in (
         ("used", "1000.00", own_lines),
-        ("past", "3000.00", {"hakedis": {"preset": "tr"}}),
-        ("idle", "0", {"hakedis": {"preset": "tr"}}),
+        ("past", "3000.00", {"hakedis": {"preset": "TR"}}),
+        ("idle", "0", {"hakedis": {"preset": "TR"}}),
         ("plain", "10.00", {}),
     ):
         world.objects[f"ag_hk_{name}"] = await world.fill(

@@ -2796,8 +2796,8 @@ async def billed(world: World, claim: str, line: str, quantity: str, amount: str
 async def hakedis(world: World) -> None:
     """Contracts with a certificate: measured, at a lump sum, at cost, one that has a frozen one, one without."""
     shared = world.projects["shared"]
-    preset = {"hakedis": {"preset": "tr"}}
-    advanced = {"hakedis": {"preset": "tr", "advance_amount": "20.00"}}
+    preset = {"hakedis": {"preset": "TR"}}
+    advanced = {"hakedis": {"preset": "TR", "advance_amount": "20.00"}}
     for name, kind, party, party_id, total, terms, more in (
         ("measured", "unit_price", "subcontractor", TRADE, "3000.00", advanced, {}),
         ("lump", "lump_sum", "client", COMPANY, "1000.00", preset, {"start_date": "2026-01-01", "end_date": ""}),
