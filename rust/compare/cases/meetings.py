@@ -1110,7 +1110,12 @@ CASES += [
     ),
     Case("an unknown export", LIST + UNKNOWN + "/export/ics/", expect=404),
     Case("a foreign export", LIST + FULL + "/export/ics/", who="stranger", expect=404),
-    Case("the actions of a series", SERIES + FULL + "/actions/", before=tracked),
+    Case(
+        "the actions of a series",
+        SERIES + FULL + "/actions/",
+        before=tracked,
+        borrowed=True,
+    ),
     Case("the actions of one meeting", SERIES + DRAFT + "/actions/"),
     Case(
         "the actions of an unknown series", SERIES + UNKNOWN + "/actions/", expect=404
@@ -1121,7 +1126,12 @@ CASES += [
         who="stranger",
         expect=404,
     ),
-    Case("the series of a project", SERIES + "?project_id={shared}", before=tracked),
+    Case(
+        "the series of a project",
+        SERIES + "?project_id={shared}",
+        before=tracked,
+        borrowed=True,
+    ),
     Case("a page of series", SERIES + "?project_id={shared}&offset=1&limit=1"),
     Case("no series", SERIES + "?project_id={mine}"),
     Case(
@@ -1151,39 +1161,39 @@ BASE |= {
 BODY |= {"POST " + ONE_CHECK: {}, "POST " + ONE_WALK: {"name": "Gast"}}
 
 
-def arrive(
+def arriving(
     name: str, path: str, body: Any, expect: int = 200, who: str = "ann", **how: Any
 ) -> Case:
     return Case(name, path, method="POST", body=body, expect=expect, who=who, **how)
 
 
 CASES += [
-    arrive("a check-in", CHECK_IN.format(DRAFT), {}, leaves=ARRIVED),
-    arrive(
+    arriving("a check-in", CHECK_IN.format(DRAFT), {}, leaves=ARRIVED),
+    arriving(
         "a check-in twice",
         CHECK_IN.format(DRAFT),
         {"signature_image_data": ""},
         again=200,
     ),
-    arrive("a check-in to no meeting", CHECK_IN.format(UNKNOWN), {}, 404, leaves={}),
-    arrive(
+    arriving("a check-in to no meeting", CHECK_IN.format(UNKNOWN), {}, 404, leaves={}),
+    arriving(
         "a check-in to a foreign meeting",
         CHECK_IN.format(THEIR_DRAFT),
         {},
         404,
         leaves={},
     ),
-    arrive(
+    arriving(
         "a check-in by a viewer", CHECK_IN.format(DRAFT), {}, 403, "viewer", leaves={}
     ),
-    arrive(
+    arriving(
         "a walk-in",
         WALK_IN.format(DRAFT),
         {"name": "  Łukasz Gast "},
         201,
         leaves=ARRIVED,
     ),
-    arrive(
+    arriving(
         "a walk-in without a name",
         WALK_IN.format(DRAFT),
         {"name": " "},
@@ -1191,21 +1201,21 @@ CASES += [
         by="python",
         leaves={},
     ),
-    arrive(
+    arriving(
         "a walk-in to no meeting",
         WALK_IN.format(UNKNOWN),
         {"name": "Gast"},
         404,
         leaves={},
     ),
-    arrive(
+    arriving(
         "a walk-in to a foreign meeting",
         WALK_IN.format(THEIR_DRAFT),
         {"name": "Gast"},
         404,
         leaves={},
     ),
-    arrive(
+    arriving(
         "a walk-in from outside",
         WALK_IN.format(DRAFT),
         {"name": "Gast"},
@@ -1218,8 +1228,15 @@ CASES += [
 OF_ONE = LIST + "{}/actions/"
 BASE |= {"GET " + LIST + "{meeting_id}/actions/": OF_ONE.format(DRAFT)}
 CASES += [
-    Case("the actions a meeting raised", OF_ONE.format(FULL), before=tracked),
-    Case("a meeting without actions", OF_ONE.format(DRAFT), before=tracked),
+    Case(
+        "the actions a meeting raised",
+        OF_ONE.format(FULL),
+        before=tracked,
+        borrowed=True,
+    ),
+    Case(
+        "a meeting without actions", OF_ONE.format(DRAFT), before=tracked, borrowed=True
+    ),
     Case("the actions of an unknown meeting", OF_ONE.format(UNKNOWN), expect=404),
     Case("the actions of a foreign meeting", OF_ONE.format(THEIR_DRAFT), expect=404),
 ]

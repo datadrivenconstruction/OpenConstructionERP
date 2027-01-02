@@ -174,6 +174,7 @@ fn trend(readings: &[Reading]) -> Trend {
 
 #[derive(Serialize)]
 struct Health {
+    equipment_id: String,
     health_score: Fraction,
     band: &'static str,
     anomaly_detected: bool,
@@ -237,6 +238,7 @@ fn health(readings: &[Reading], open: i64, overdue: bool, now: i64) -> Health {
         reasons.push("All monitored signals within normal range".to_owned());
     }
     Health {
+        equipment_id: String::new(),
         health_score: Fraction(cut(score, 1)),
         band,
         anomaly_detected: !anomalies.is_empty(),
@@ -291,12 +293,9 @@ async fn machine(ctx: &Ctx, id: &str) -> Result<Machine, Stop> {
 
 async fn health_analytics(ctx: Ctx, _: Principal) -> Outcome {
     let id = ctx.id("equipment_id")?;
-    let health = machine(&ctx, id).await?.health;
-    let mut reply = serde_json::to_value(&health).map_err(|_| Stop::Forward("a figure that JSON cannot hold"))?;
-    if let Value::Object(fields) = &mut reply {
-        fields.insert("equipment_id".into(), json!(id));
-    }
-    Reply::json(&reply)
+    let mut health = machine(&ctx, id).await?.health;
+    id.clone_into(&mut health.equipment_id);
+    Reply::json(&health)
 }
 
 fn confidence(trend: &Trend, band: &str, scheduled: bool) -> f64 {

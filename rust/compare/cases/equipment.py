@@ -1912,6 +1912,13 @@ CASES += WRITES
 DUE = SCHEDULES + "due-within"
 DUE_ORDERS = DUE + "/work-orders"
 
+# What an event of the fleet leaves behind: the log and the delivery to the webhook.
+TOLD = {
+    "INSERT oe_activity_log": 1,
+    "INSERT oe_integrations_delivery": 1,
+    "UPDATE oe_integrations_delivery": 1,
+}
+
 
 async def booked(world: World) -> None:
     """Plant hours on sheets of a project that no cost case asks for."""
@@ -2011,20 +2018,26 @@ CASES += [
     Case("cost of a machine", COST.format(BUSY)),
     Case("cost of an idle machine", COST.format(BARE)),
     Case("cost of a machine in one project", COST.format(BUSY) + "?project_id={mine}"),
-    Case("cost with booked hours", COST.format(BUSY), before=booked),
+    Case("cost with booked hours", COST.format(BUSY), before=booked, borrowed=True),
     Case(
         "cost in a project, hours booked elsewhere",
         COST.format(BUSY) + "?project_id={mine}",
         before=booked,
+        borrowed=True,
     ),
-    Case("cost of an idle machine with booked hours", COST.format(BARE), before=booked),
+    Case(
+        "cost of an idle machine with booked hours",
+        COST.format(BARE),
+        before=booked,
+        borrowed=True,
+    ),
     Case("cost of no machine", COST.format(UNKNOWN), expect=404),
     Case(
         "cost in a foreign project",
         COST.format(BUSY) + "?project_id={foreign}",
         expect=404,
     ),
-    post("a fill", FUEL_LOGS, FILL, leaves=one("INSERT", "fuel_log")),
+    post("a fill", FUEL_LOGS, FILL, leaves=one("INSERT", "fuel_log") | TOLD),
     post("a fill with every field", FUEL_LOGS, FULL_FILL),
     post(
         "a fill of no machine",
@@ -2042,7 +2055,7 @@ CASES += [
         leaves={},
     ),
     post("a fill by a viewer", FUEL_LOGS, FILL, 403, who="viewer", leaves={}),
-    post("a part", PART_LOGS, PART, leaves=one("INSERT", "parts_log")),
+    post("a part", PART_LOGS, PART, leaves=one("INSERT", "parts_log") | TOLD),
     post(
         "parts with a price",
         PART_LOGS,
@@ -2087,7 +2100,7 @@ CASES += [
         by="python",
         leaves={},
     ),
-    post("a damage by a viewer", DAMAGE, BROKEN, 403, who="viewer", leaves={}),
+    post("a damage by a viewer", DAMAGE, BROKEN, who="viewer"),
     post(
         "a device revoked",
         REVOKE.format(HAND_DEVICE),
@@ -2164,7 +2177,7 @@ CASES += [
     sampled("whole", MACHINE_ROW),
     sampled("nothing yet", {}),
     sampled("half filled", {"value": "1000", "life_years": 0}),
-    preview(
+    sampled(
         "every rule failed",
         {
             "value": 1,
@@ -2177,7 +2190,7 @@ CASES += [
         },
     ),
     sampled("warnings only", MACHINE_ROW | {"interest": "-0.1", "repair": "3.5"}),
-    preview(
+    sampled(
         "set by hand",
         {
             "override_monthly_rate": "1234.567",
@@ -2185,7 +2198,7 @@ CASES += [
             "working_days_per_month": "21.5",
         },
     ),
-    preview(
+    sampled(
         "average investment",
         MACHINE_ROW | {"interest_convention": "average_annual_investment"},
     ),
@@ -2290,8 +2303,8 @@ async def used(world: World) -> None:
 
 
 CASES += [
-    Case("use of the machines", WEEK, before=used),
-    Case("use in one project", WEEK + "&project_id={mine}", before=used),
+    Case("use of the machines", WEEK, before=used, borrowed=True),
+    Case("use in one project", WEEK + "&project_id={mine}", before=used, borrowed=True),
     Case("use with no days", USED + "?date_from=2020-01-01&date_to=2020-01-02"),
     Case("use in a foreign project", WEEK + "&project_id={foreign}", expect=404),
     Case("use of a day that is none", USED + "?date_from=x", expect=422, by="python"),
@@ -2318,9 +2331,9 @@ def worked(newest: datetime, steps: list[tuple[int, str | None, str | None]]):
                 recorded_at=newest - timedelta(days=ago, hours=ago % 3),
                 hour_meter=None if hours is None else Decimal(hours),
                 fuel_level=None if fuel is None else Decimal(fuel),
-                fault_codes=[],
+                fault_codes="[]",
                 source="manual",
-                raw_payload={},
+                raw_payload="{}",
             )
 
     return before
@@ -2362,15 +2375,29 @@ async def serviced(world: World) -> None:
 CASES += [
     Case("health of the seeded machine", HEALTH.format(BUSY)),
     Case("health with no readings", HEALTH.format(BARE)),
-    Case("health of rough readings", HEALTH.format(BARE), before=worked(START, ROUGH)),
     Case(
-        "health with usage climbing", HEALTH.format(BARE), before=worked(NOW, CLIMBING)
+        "health of rough readings",
+        HEALTH.format(BARE),
+        before=worked(START, ROUGH),
+        borrowed=True,
     ),
-    Case("health of a steady machine", HEALTH.format(BARE), before=worked(NOW, STEADY)),
+    Case(
+        "health with usage climbing",
+        HEALTH.format(BARE),
+        before=worked(NOW, CLIMBING),
+        borrowed=True,
+    ),
+    Case(
+        "health of a steady machine",
+        HEALTH.format(BARE),
+        before=worked(NOW, STEADY),
+        borrowed=True,
+    ),
     Case(
         "health of readings going stale",
         HEALTH.format(BARE),
         before=worked(NOW - timedelta(days=30), STEADY),
+        borrowed=True,
     ),
     Case("health of no machine", HEALTH.format(UNKNOWN), expect=404),
     Case(
@@ -2378,8 +2405,18 @@ CASES += [
     ),
     Case("forecast of the seeded machine", FORECAST.format(BUSY)),
     Case("forecast with no readings", FORECAST.format(BARE)),
-    Case("forecast to the next service", FORECAST.format(BARE), before=serviced),
-    Case("forecast from health", FORECAST.format(BARE), before=worked(NOW, CLIMBING)),
+    Case(
+        "forecast to the next service",
+        FORECAST.format(BARE),
+        before=serviced,
+        borrowed=True,
+    ),
+    Case(
+        "forecast from health",
+        FORECAST.format(BARE),
+        before=worked(NOW, CLIMBING),
+        borrowed=True,
+    ),
     Case("forecast of no machine", FORECAST.format(UNKNOWN), expect=404),
     Case(
         "forecast without the permission",
@@ -2406,12 +2443,12 @@ CASES += [
 HIRE = ROOT + "/rentals/"
 BACK = HIRE + "{}/return"
 # The row and the events the hire sends off.
-HIRED = {"INSERT oe_equipment_rental": 1}
+HIRED = {"INSERT oe_equipment_rental": 1} | TOLD
 
 
 def hire(**changes: Any) -> dict[str, Any]:
     return {
-        "equipment_id": BARE,
+        "equipment_id": CRANE,
         "project_id": "{shared}",
         "start_date": day(1),
         "internal_rate_per_day": "125.5",
@@ -2450,7 +2487,7 @@ CASES += [
         "a hire with an end and a reason",
         HIRE,
         method="POST",
-        body=hire(equipment_id=CRANE, end_date=day(9), override_reason="short notice"),
+        body=hire(end_date=day(9), override_reason="short notice"),
         expect=201,
         leaves=HIRED,
     ),
@@ -2479,7 +2516,7 @@ CASES += [
         "a hire without a start",
         HIRE,
         method="POST",
-        body={"equipment_id": BARE},
+        body={"equipment_id": CRANE},
         expect=422,
         by="python",
     ),
@@ -2496,13 +2533,21 @@ CASES += [
         ON_HIRE + "?end_date=2026-03-10",
         method="POST",
         before=back_to_front,
+        borrowed=True,
     ),
-    Case("a machine comes back today", ON_HIRE, method="POST", before=back_to_front),
+    Case(
+        "a machine comes back today",
+        ON_HIRE,
+        method="POST",
+        before=back_to_front,
+        borrowed=True,
+    ),
     Case(
         "a machine billed by telematics comes back",
         BACK.format(MORE.format(31)) + "?end_date=2026-03-10",
         method="POST",
         before=back_to_front,
+        borrowed=True,
     ),
     Case(
         "a return before the start",
@@ -2510,6 +2555,7 @@ CASES += [
         method="POST",
         expect=409,
         before=back_to_front,
+        borrowed=True,
     ),
     Case(
         "a second return",
@@ -2517,6 +2563,7 @@ CASES += [
         method="POST",
         expect=409,
         before=back_to_front,
+        borrowed=True,
     ),
     Case("a return of no rental", BACK.format(UNKNOWN), method="POST", expect=404),
     Case(

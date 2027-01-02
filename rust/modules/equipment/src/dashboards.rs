@@ -120,19 +120,19 @@ async fn machine(ctx: Ctx, _: Principal) -> Outcome {
         "equipment_id": id,
         "code": code,
         "name": name,
+        "status": status,
         "utilization_pct": rounded(share(&rentals.iter().collect::<Vec<_>>(), &month))?,
         "fuel_cost_mtd": money(fuel)?,
         "open_work_orders": open,
         "expiring_inspections": expiring,
         "blocked": status != "active" || expired,
-        "status": status,
         "last_telemetry_at": last,
     }))
 }
 
 async fn all(ctx: Ctx, _: Principal) -> Outcome {
     let units: Vec<(String, String, String)> =
-        sqlx::query_as("SELECT id, status, type_code FROM oe_equipment_equipment ORDER BY id LIMIT 10001")
+        sqlx::query_as("SELECT id, status, type_code FROM oe_equipment_equipment ORDER BY code, id LIMIT 10001")
             .fetch_all(&ctx.pool)
             .await?;
     if units.len() > 10_000 {
@@ -242,11 +242,14 @@ fn percent(part: Num, whole: Num) -> Result<String, Stop> {
     Ok(part.over(whole)?.times(Num::new(100, 0))?.round_even(1)?.to_string())
 }
 
-/// The figures of a row and the two shares of them.
-fn shares(row: &mut Map<String, Value>, figures: &[Num; 6]) -> Result<(), Stop> {
+fn written(row: &mut Map<String, Value>, figures: &[Num; 6]) {
     for (name, figure) in FIGURES.into_iter().zip(figures) {
         row.insert(name.into(), json!(figure.to_string()));
     }
+}
+
+/// The two shares of the figures of a row.
+fn shares(row: &mut Map<String, Value>, figures: &[Num; 6]) -> Result<(), Stop> {
     let [worked, idle, off, ..] = *figures;
     let engine = worked.plus(idle)?;
     row.insert("utilisation_pct".into(), json!(percent(worked, engine.plus(off)?)?));
@@ -316,6 +319,7 @@ async fn utilisation(ctx: Ctx, user: Principal) -> Outcome {
             .map_or(("", ""), |(_, code, name)| (code.as_str(), name.as_str()));
         let mut row = Map::new();
         row.insert("equipment_id".into(), json!(machine.equipment_id));
+        written(&mut row, &machine.figures);
         row.insert("days".into(), json!(machine.days));
         row.insert("counter_reset_days".into(), json!(machine.resets));
         row.insert("project_ids".into(), json!(machine.projects));
@@ -329,6 +333,7 @@ async fn utilisation(ctx: Ctx, user: Principal) -> Outcome {
     }
     rows.sort_by(|a, b| a.0.cmp(&b.0));
     let mut summary = Map::new();
+    written(&mut summary, &totals);
     shares(&mut summary, &totals)?;
     summary.insert("machines".into(), json!(rows.len()));
     let rows: Vec<Map<String, Value>> = rows.into_iter().map(|(_, row)| row).collect();
