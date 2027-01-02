@@ -25,7 +25,9 @@ PATH = f"{ROOT}/{{shared}}/handovers"
 
 
 async def seed(world: World) -> None:
-    await catalogues.seed(world, "staffing_model", "ca7a0006-0000-4000-8000-00000000000{}")
+    await catalogues.seed(
+        world, "staffing_model", "ca7a0006-0000-4000-8000-00000000000{}"
+    )
     for project, rows in (
         ("shared", ((14, "Übergabe Rohbau", "planned"), (0, "", "done"))),
         ("foreign", ((3, "x", "planned"),)),
@@ -62,7 +64,12 @@ async def seed(world: World) -> None:
             **of,
         )
         fill = await world.add(
-            "oe_staffing_fill", position_id=position, from_date=date(2026, 1, 1), fte_share=1, status="proposed", **of
+            "oe_staffing_fill",
+            position_id=position,
+            from_date=date(2026, 1, 1),
+            fte_share=1,
+            status="proposed",
+            **of,
         )
         for at, (days, scope, status) in enumerate(rows):
             made = await world.add(
@@ -101,7 +108,9 @@ async def arrive(world: World) -> None:
         owner_user_id=world.people["ann"],
         deputy_user_id=world.people["admin"],
     )
-    for at, (to_phase, day) in enumerate((("construction", "2026-07-10"), ("tender", "2026-09-10"))):
+    for at, (to_phase, day) in enumerate(
+        (("construction", "2026-07-10"), ("tender", "2026-09-10"))
+    ):
         await world.fill(
             "oe_governance_gate",
             project_id=world.projects["mine"],
@@ -124,11 +133,15 @@ async def arrive(world: World) -> None:
 async def leave(world: World) -> None:
     await world.db.execute("DELETE FROM oe_teams_roster_member WHERE id = $1", ROSTERED)
     for table in ("oe_governance_gate", "oe_governance_area", MODEL):
-        await world.db.execute(f"DELETE FROM {table} WHERE project_id = $1", world.projects["mine"])
+        await world.db.execute(
+            f"DELETE FROM {table} WHERE project_id = $1", world.projects["mine"]
+        )
 
 
 def resolvable(some: bool) -> object:
-    return lambda body: any(option["resolvable"] for option in body["required_before_options"]) == some
+    return lambda body: (
+        any(option["resolvable"] for option in body["required_before_options"]) == some
+    )
 
 
 def fixed(name: str) -> str:
@@ -142,7 +155,9 @@ async def seed_states(world: World) -> None:
     # state sets it itself, and only in "mine", which no standard case writes to.
     for project in ("shared", "own", "company", "foreign", "archived", "mine"):
         of = {"project_id": world.projects[project]}
-        plan = await world.db.fetchval("SELECT id FROM oe_staffing_plan WHERE project_id = $1", of["project_id"])
+        plan = await world.db.fetchval(
+            "SELECT id FROM oe_staffing_plan WHERE project_id = $1", of["project_id"]
+        )
         if plan is None:
             plan = await world.add(
                 "oe_staffing_plan",
@@ -207,9 +222,14 @@ async def seed_people(world: World, project: str, plan: str) -> None:
     of = {"project_id": world.projects[project]}
     record = world.objects
 
-    async def person(leaders: tuple[str, ...], state: str = "confirmed", **values: Any) -> str:
+    async def person(
+        leaders: tuple[str, ...], state: str = "confirmed", **values: Any
+    ) -> str:
         # Only who the person is asks for the entry of the roster, which would show in the lists of other modules.
-        member, status = values.pop("member", None) or str(uuid4()), values.pop("status", "active")
+        member, status = (
+            values.pop("member", None) or str(uuid4()),
+            values.pop("status", "active"),
+        )
         for at, leader in enumerate(leaders):
             position = await world.add(
                 "oe_staffing_position",
@@ -253,27 +273,57 @@ async def seed_people(world: World, project: str, plan: str) -> None:
         )
 
     async def trip(file: str, kind: str, depart: date, **values: Any) -> str:
-        row = {"from_place": "Köln", "to_place": "Graz", "booking_ref": "", "currency": "", "status": "planned"}
+        row = {
+            "from_place": "Köln",
+            "to_place": "Graz",
+            "booking_ref": "",
+            "currency": "",
+            "status": "planned",
+        }
         return await world.add(
-            "oe_staffing_travel", personnel_file_id=file, kind=kind, depart_date=depart, **row | values, **of
+            "oe_staffing_travel",
+            personnel_file_id=file,
+            kind=kind,
+            depart_date=depart,
+            **row | values,
+            **of,
         )
 
-    async def leave_of(file: str, kind: str, first: date, last: date, **values: Any) -> str:
+    async def leave_of(
+        file: str, kind: str, first: date, last: date, **values: Any
+    ) -> str:
         row = {"status": "requested"} | values
         return await world.add(
-            "oe_staffing_leave", personnel_file_id=file, leave_type=kind, from_date=first, to_date=last, **row, **of
+            "oe_staffing_leave",
+            personnel_file_id=file,
+            leave_type=kind,
+            from_date=first,
+            to_date=last,
+            **row,
+            **of,
         )
 
     file = await person(LEADERS)
     record[f"file_id_{project}"] = file
     record[f"travel_id_{project}"] = await trip(
-        file, "mobilisation", date(2026, 3, 1), return_date=date(2026, 3, 9), cost=Decimal("120.5"), currency="EUR"
+        file,
+        "mobilisation",
+        date(2026, 3, 1),
+        return_date=date(2026, 3, 9),
+        cost=Decimal("120.5"),
+        currency="EUR",
     )
-    record[f"leave_id_{project}"] = await leave_of(file, "annual", date(2026, 7, 1), date(2026, 7, 14))
+    record[f"leave_id_{project}"] = await leave_of(
+        file, "annual", date(2026, 7, 1), date(2026, 7, 14)
+    )
     if project not in ("shared", "mine"):
         return
-    record[f"booked_{project}"] = await trip(file, "rotation", date(2026, 5, 1), status="booked")
-    record[f"gone_{project}"] = await trip(file, "business", date(2026, 5, 2), status="cancelled")
+    record[f"booked_{project}"] = await trip(
+        file, "rotation", date(2026, 5, 1), status="booked"
+    )
+    record[f"gone_{project}"] = await trip(
+        file, "business", date(2026, 5, 2), status="cancelled"
+    )
     record[f"approved_{project}"] = await leave_of(
         file,
         "sick",
@@ -283,8 +333,12 @@ async def seed_people(world: World, project: str, plan: str) -> None:
         approved_by=world.people["manager"],
         approved_at=START,
     )
-    record[f"taken_{project}"] = await leave_of(file, "other", date(2026, 1, 1), date(2026, 1, 1), status="taken")
-    record[f"erased_{project}"] = await person(("manager",), "ended", status="anonymised")
+    record[f"taken_{project}"] = await leave_of(
+        file, "other", date(2026, 1, 1), date(2026, 1, 1), status="taken"
+    )
+    record[f"erased_{project}"] = await person(
+        ("manager",), "ended", status="anonymised"
+    )
     record[f"left_{project}"] = await person(("manager",), "ended")
     record[f"nobody_{project}"] = await person(("ben",))
     # Somebody runs this person now, so the manager of an assignment that has ended no longer does. The
@@ -303,7 +357,9 @@ def planned(status: str) -> Any:
 
     async def before(world: World) -> None:
         await world.db.execute(
-            "UPDATE oe_staffing_plan SET status = $1 WHERE project_id = $2", status, world.projects["mine"]
+            "UPDATE oe_staffing_plan SET status = $1 WHERE project_id = $2",
+            status,
+            world.projects["mine"],
         )
 
     return before
@@ -311,14 +367,24 @@ def planned(status: str) -> Any:
 
 IN_REVIEW = {"who": "ann", "before": planned("in_review")}
 APPROVED = {"who": "ann", "before": planned("approved")}
-BODY = {f"POST {ROOT}/{{project_id}}/handovers": {"from_fill_id": "{fill}", "to_position_id": "{taker}"}}
+BODY = {
+    f"POST {ROOT}/{{project_id}}/handovers": {
+        "from_fill_id": "{fill}",
+        "to_position_id": "{taker}",
+    },
+    f"PATCH {ROOT}/{{project_id}}/plan": {"requires_accommodation": True},
+}
 
 OF_FILE = f"{ROOT}/{{project_id}}/personnel-files/{{file_id}}"
 BODY |= {
     f"POST {OF_FILE}/travel": {"kind": "business", "depart_date": "2026-06-01"},
     f"PATCH {OF_FILE}/travel/{{travel_id}}": {"to_place": "Wien"},
     f"POST {OF_FILE}/travel/{{travel_id}}/status": {"status": "booked"},
-    f"POST {OF_FILE}/leave": {"leave_type": "sick", "from_date": "2026-10-01", "to_date": "2026-10-02"},
+    f"POST {OF_FILE}/leave": {
+        "leave_type": "sick",
+        "from_date": "2026-10-01",
+        "to_date": "2026-10-02",
+    },
     f"PATCH {OF_FILE}/leave/{{leave_id}}": {"to_date": "2026-07-10"},
     f"POST {OF_FILE}/leave/{{leave_id}}/status": {"status": "approved"},
 }
@@ -337,15 +403,23 @@ HANDOVER = "oe_staffing_handover"
 NOTED = "INSERT oe_activity_log"
 
 
-def write(method: str, name: str, path: str, expect: int, body: object = None, **how: Any) -> Case:
+def write(
+    method: str, name: str, path: str, expect: int, body: object = None, **how: Any
+) -> Case:
     how.setdefault("leaves", {})
     # "lead" is in no team of the shared project.
     how.setdefault("who", "manager" if "{shared}" in path else "lead")
-    return Case(f"{method} {name}", path, method=method, expect=expect, body=body, **how)
+    return Case(
+        f"{method} {name}", path, method=method, expect=expect, body=body, **how
+    )
 
 
 def body(project: str, **over: object) -> dict[str, object]:
-    return {"from_fill_id": f"{{fill_{project}}}", "to_position_id": f"{{taker_{project}}}", **over}
+    return {
+        "from_fill_id": f"{{fill_{project}}}",
+        "to_position_id": f"{{taker_{project}}}",
+        **over,
+    }
 
 
 def creations() -> list[Case]:
@@ -359,8 +433,22 @@ def creations() -> list[Case]:
     return [
         write("POST", "handover", path, 201, full, **new),
         write("POST", "handover, the least", path, 201, body("shared"), **new),
-        write("POST", "handover, twice", path, 201, full, again=201, leaves={f"INSERT {HANDOVER}": 2, NOTED: 2}),
-        write("POST", "handover to the giver", path, 422, body("shared", to_position_id="{giver_shared}")),
+        write(
+            "POST",
+            "handover, twice",
+            path,
+            201,
+            full,
+            again=201,
+            leaves={f"INSERT {HANDOVER}": 2, NOTED: 2},
+        ),
+        write(
+            "POST",
+            "handover to the giver",
+            path,
+            422,
+            body("shared", to_position_id="{giver_shared}"),
+        ),
         write(
             "POST",
             "handover to the giver, German",
@@ -369,9 +457,27 @@ def creations() -> list[Case]:
             body("shared", to_position_id="{giver_shared}"),
             headers=GERMAN,
         ),
-        write("POST", "handover, unknown fill", path, 404, body("shared", from_fill_id=UNKNOWN)),
-        write("POST", "handover, fill of another project", path, 404, body("shared", from_fill_id="{fill_own}")),
-        write("POST", "handover, unknown position", path, 404, body("shared", to_position_id=UNKNOWN)),
+        write(
+            "POST",
+            "handover, unknown fill",
+            path,
+            404,
+            body("shared", from_fill_id=UNKNOWN),
+        ),
+        write(
+            "POST",
+            "handover, fill of another project",
+            path,
+            404,
+            body("shared", from_fill_id="{fill_own}"),
+        ),
+        write(
+            "POST",
+            "handover, unknown position",
+            path,
+            404,
+            body("shared", to_position_id=UNKNOWN),
+        ),
         write(
             "POST",
             "handover, position of another project",
@@ -379,7 +485,14 @@ def creations() -> list[Case]:
             404,
             body("shared", to_position_id="{taker_foreign}"),
         ),
-        write("POST", "handover, plan in review", f"{ROOT}/{{mine}}/handovers", 409, body("mine"), **IN_REVIEW),
+        write(
+            "POST",
+            "handover, plan in review",
+            f"{ROOT}/{{mine}}/handovers",
+            409,
+            body("mine"),
+            **IN_REVIEW,
+        ),
         write(
             "POST",
             "handover, approved plan",
@@ -399,9 +512,29 @@ def creations() -> list[Case]:
             who="ann",
             before=planned("draft"),
         ),
-        write("POST", "handover, too many days", path, 422, body("shared", overlap_days=3651), by="python"),
-        write("POST", "handover, unknown field", path, 422, body("shared", status="done"), by="python"),
-        write("POST", "handover, a foreign project", f"{ROOT}/{{foreign}}/handovers", 404, body("foreign")),
+        write(
+            "POST",
+            "handover, too many days",
+            path,
+            422,
+            body("shared", overlap_days=3651),
+            by="python",
+        ),
+        write(
+            "POST",
+            "handover, unknown field",
+            path,
+            422,
+            body("shared", status="done"),
+            by="python",
+        ),
+        write(
+            "POST",
+            "handover, a foreign project",
+            f"{ROOT}/{{foreign}}/handovers",
+            404,
+            body("foreign"),
+        ),
         write("POST", "handover, a viewer", path, 403, body("shared"), who="viewer"),
         write("POST", "handover, no sign-in", path, 401, body("shared"), who=None),
     ]
@@ -412,14 +545,54 @@ def changes() -> list[Case]:
     open_path = f"{ROOT}/{{shared}}/handovers/{{handover_shared}}"
     once = {"leaves": {f"UPDATE {HANDOVER}": 1, NOTED: 1}}
     return [
-        write("PATCH", "handover", open_path, 200, {"overlap_days": 9, "scope": " neu ", "status": "done"}, **once),
+        write(
+            "PATCH",
+            "handover",
+            open_path,
+            200,
+            {"overlap_days": 9, "scope": " neu ", "status": "done"},
+            **once,
+        ),
         write("PATCH", "handover, nothing", open_path, 200, {}, leaves={NOTED: 1}),
-        write("PATCH", "handover, the same", open_path, 200, {"status": "planned"}, leaves={NOTED: 1}),
-        write("PATCH", "handover, twice", open_path, 200, {"status": "done"}, again=200,
-              leaves={f"UPDATE {HANDOVER}": 1, NOTED: 2}),  # fmt: skip
-        write("PATCH", "handover, a null", open_path, 422, {"status": None, "overlap_days": None}),
-        write("PATCH", "handover, a null, German", open_path, 422, {"scope": None}, headers=GERMAN),
-        write("PATCH", "handover, unknown", f"{ROOT}/{{shared}}/handovers/{UNKNOWN}", 404, {"status": "done"}),
+        write(
+            "PATCH",
+            "handover, the same",
+            open_path,
+            200,
+            {"status": "planned"},
+            leaves={NOTED: 1},
+        ),
+        write(
+            "PATCH",
+            "handover, twice",
+            open_path,
+            200,
+            {"status": "done"},
+            again=200,
+            leaves={f"UPDATE {HANDOVER}": 1, NOTED: 2},
+        ),  # fmt: skip
+        write(
+            "PATCH",
+            "handover, a null",
+            open_path,
+            422,
+            {"status": None, "overlap_days": None},
+        ),
+        write(
+            "PATCH",
+            "handover, a null, German",
+            open_path,
+            422,
+            {"scope": None},
+            headers=GERMAN,
+        ),
+        write(
+            "PATCH",
+            "handover, unknown",
+            f"{ROOT}/{{shared}}/handovers/{UNKNOWN}",
+            404,
+            {"status": "done"},
+        ),
         write(
             "PATCH",
             "handover of another project",
@@ -427,9 +600,32 @@ def changes() -> list[Case]:
             404,
             {"status": "done"},
         ),
-        write("PATCH", "handover, plan in review", mine, 409, {"status": "done"}, **IN_REVIEW),
-        write("PATCH", "handover, approved plan", mine, 200, {"status": "done"}, **APPROVED, by="python", leaves=None),
-        write("PATCH", "handover, bad status", open_path, 422, {"status": "lost"}, by="python"),
+        write(
+            "PATCH",
+            "handover, plan in review",
+            mine,
+            409,
+            {"status": "done"},
+            **IN_REVIEW,
+        ),
+        write(
+            "PATCH",
+            "handover, approved plan",
+            mine,
+            200,
+            {"status": "done"},
+            **APPROVED,
+            by="python",
+            leaves=None,
+        ),
+        write(
+            "PATCH",
+            "handover, bad status",
+            open_path,
+            422,
+            {"status": "lost"},
+            by="python",
+        ),
         write("PATCH", "handover, a viewer", open_path, 403, {}, who="viewer"),
     ]
 
@@ -440,11 +636,35 @@ def removals(what: str, segment: str, table: str, row: str, **taken: Any) -> lis
     return [
         write("DELETE", what, path, 204, **gone, **taken),
         write("DELETE", f"{what}, twice", path, 204, again=404, **gone),
-        write("DELETE", f"{what}, unknown", f"{ROOT}/{{shared}}/{segment}/{UNKNOWN}", 404),
-        write("DELETE", f"{what}, unknown, German", f"{ROOT}/{{shared}}/{segment}/{UNKNOWN}", 404, headers=GERMAN),
-        write("DELETE", f"{what} of another project", f"{ROOT}/{{shared}}/{segment}/{{{row}_own}}", 404),
-        write("DELETE", f"{what}, plan in review", f"{ROOT}/{{mine}}/{segment}/{{{row}_mine}}", 409, **IN_REVIEW),
-        write("DELETE", f"{what}, a foreign project", f"{ROOT}/{{foreign}}/{segment}/{{{row}_foreign}}", 404),
+        write(
+            "DELETE", f"{what}, unknown", f"{ROOT}/{{shared}}/{segment}/{UNKNOWN}", 404
+        ),
+        write(
+            "DELETE",
+            f"{what}, unknown, German",
+            f"{ROOT}/{{shared}}/{segment}/{UNKNOWN}",
+            404,
+            headers=GERMAN,
+        ),
+        write(
+            "DELETE",
+            f"{what} of another project",
+            f"{ROOT}/{{shared}}/{segment}/{{{row}_own}}",
+            404,
+        ),
+        write(
+            "DELETE",
+            f"{what}, plan in review",
+            f"{ROOT}/{{mine}}/{segment}/{{{row}_mine}}",
+            409,
+            **IN_REVIEW,
+        ),
+        write(
+            "DELETE",
+            f"{what}, a foreign project",
+            f"{ROOT}/{{foreign}}/{segment}/{{{row}_foreign}}",
+            404,
+        ),
         write("DELETE", f"{what}, a viewer", path, 403, who="viewer"),
     ]
 
@@ -460,8 +680,19 @@ WRITES = [
         leaves={f"DELETE {HANDOVER}": 1, NOTED: 1},
     ),
     write("DELETE", "handover, unknown", f"{ROOT}/{{shared}}/handovers/{UNKNOWN}", 404),
-    write("DELETE", "handover of another project", f"{ROOT}/{{shared}}/handovers/{{handover_own}}", 404),
-    write("DELETE", "handover, plan in review", f"{ROOT}/{{mine}}/handovers/{{handover_mine}}", 409, **IN_REVIEW),
+    write(
+        "DELETE",
+        "handover of another project",
+        f"{ROOT}/{{shared}}/handovers/{{handover_own}}",
+        404,
+    ),
+    write(
+        "DELETE",
+        "handover, plan in review",
+        f"{ROOT}/{{mine}}/handovers/{{handover_mine}}",
+        409,
+        **IN_REVIEW,
+    ),
     write(
         "DELETE",
         "handover, approved plan",
@@ -471,11 +702,24 @@ WRITES = [
         by="python",
         leaves=None,
     ),
-    write("DELETE", "handover, a viewer", f"{ROOT}/{{shared}}/handovers/{{handover_shared}}", 403, who="viewer"),
+    write(
+        "DELETE",
+        "handover, a viewer",
+        f"{ROOT}/{{shared}}/handovers/{{handover_shared}}",
+        403,
+        who="viewer",
+    ),
     *removals("fill", "fills", "oe_staffing_fill", "fill"),
-    write("DELETE", "confirmed fill", f"{ROOT}/{{shared}}/fills/{{confirmed_shared}}", 409),
+    write(
+        "DELETE", "confirmed fill", f"{ROOT}/{{shared}}/fills/{{confirmed_shared}}", 409
+    ),
     *removals("position", "positions", "oe_staffing_position", "spare"),
-    write("DELETE", "position with fills", f"{ROOT}/{{shared}}/positions/{{giver_shared}}", 409),
+    write(
+        "DELETE",
+        "position with fills",
+        f"{ROOT}/{{shared}}/positions/{{giver_shared}}",
+        409,
+    ),
     write(
         "DELETE",
         "position, approved plan",
@@ -497,7 +741,9 @@ def guarded(method: str, what: str, tail: str, body: object, of: str) -> list[Ca
     """Who may not, and records that are not there. `tail` follows the file, `of` names the record in it."""
 
     def asked(name: str, file: str, expect: int, **how: Any) -> Case:
-        return write(method, f"{what}, {name}", f"{FILES}/{file}/{tail}", expect, body, **how)
+        return write(
+            method, f"{what}, {name}", f"{FILES}/{file}/{tail}", expect, body, **how
+        )
 
     own = "{file_id_shared}"
     cases = [
@@ -519,9 +765,20 @@ def guarded(method: str, what: str, tail: str, body: object, of: str) -> list[Ca
     ]
     if of:
         cases += [
-            write(method, f"{what}, unknown", f"{OWN_FILE}/{tail.replace(of, UNKNOWN)}", 404, body),
             write(
-                method, f"{what}, unknown, German", f"{OWN_FILE}/{tail.replace(of, UNKNOWN)}", 404, body, headers=GERMAN
+                method,
+                f"{what}, unknown",
+                f"{OWN_FILE}/{tail.replace(of, UNKNOWN)}",
+                404,
+                body,
+            ),
+            write(
+                method,
+                f"{what}, unknown, German",
+                f"{OWN_FILE}/{tail.replace(of, UNKNOWN)}",
+                404,
+                body,
+                headers=GERMAN,
             ),
             asked("of another file", "{left_shared}", 404),
         ]
@@ -532,7 +789,10 @@ def trips() -> list[Case]:
     new, one = f"{OWN_FILE}/travel", f"{OWN_FILE}/travel/{{travel_id_shared}}"
     least = {"kind": "business", "depart_date": "2026-06-01"}
     priced = {**least, "cost": "12.5", "currency": "EUR"}
-    made, changed = {"leaves": {f"INSERT {TRAVEL}": 1}}, {"leaves": {f"UPDATE {TRAVEL}": 1}}
+    made, changed = (
+        {"leaves": {f"INSERT {TRAVEL}": 1}},
+        {"leaves": {f"UPDATE {TRAVEL}": 1}},
+    )
     full = {
         "kind": "demobilisation",
         "from_place": " Graz ",
@@ -593,13 +853,18 @@ def trips() -> list[Case]:
 def absences() -> list[Case]:
     new, one = f"{OWN_FILE}/leave", f"{OWN_FILE}/leave/{{leave_id_shared}}"
     asked = {"leave_type": "annual", "from_date": "2026-10-01", "to_date": "2026-10-10"}
-    made, changed = {"leaves": {f"INSERT {LEAVE}": 1}}, {"leaves": {f"UPDATE {LEAVE}": 1}}
+    made, changed = (
+        {"leaves": {f"INSERT {LEAVE}": 1}},
+        {"leaves": {f"UPDATE {LEAVE}": 1}},
+    )
 
     def over(first: str, last: str) -> dict[str, str]:
         return {**asked, "from_date": first, "to_date": last}
 
     def warned(of: str | None) -> Any:
-        return lambda body: [row["detail"] for row in body["warnings"]] == ([of] if of else [])
+        return lambda body: (
+            [row["detail"] for row in body["warnings"]] == ([of] if of else [])
+        )
 
     return [
         write("POST", "leave", new, 201, asked, **made, check=warned(None)),
@@ -637,26 +902,110 @@ def absences() -> list[Case]:
     ]  # fmt: skip
 
 
+def plans() -> list[Case]:
+    shared, mine = f"{ROOT}/{{shared}}/plan", f"{ROOT}/{{mine}}/plan"
+    changed = {"leaves": {"UPDATE oe_staffing_plan": 1, NOTED: 1}}
+    draft = {"who": "ann", "before": planned("draft")}
+
+    def flags(**expected: bool) -> Any:
+        return lambda body: all(
+            body["can"][name]["allowed"] is value for name, value in expected.items()
+        )
+
+    return [
+        Case("plan", shared, check=lambda body: body["status"] == "draft" and body["gates_in_use"] is False),
+        Case("plan with gates", mine, check=lambda body: body["gates_in_use"] is True, **draft),
+        Case("plan for a viewer", shared, who="viewer", check=flags(edit=False, manage=False)),
+        Case("plan in review", mine, check=flags(edit=False, approve=False), **IN_REVIEW),
+        Case("plan that is approved", mine, check=flags(edit=True), **APPROVED),
+        Case("plan of an own project", f"{ROOT}/{{own}}/plan", who="lead"),
+        Case("plan of a foreign project", f"{ROOT}/{{foreign}}/plan", who="lead", expect=404),
+        Case("plan of an unknown project", f"{ROOT}/{UNKNOWN}/plan", expect=404),
+        Case("plan, no sign-in", shared, who=None, expect=401),
+        write("PATCH", "plan", shared, 200, {"requires_accommodation": True}, **changed),
+        write("PATCH", "plan, both settings", shared, 200, {"requires_accommodation": True, "commissioning_date": "2027-03-01"}, **changed),
+        write("PATCH", "plan, nothing", shared, 200, {}),
+        write("PATCH", "plan, the same", shared, 200, {"requires_accommodation": False, "commissioning_date": None}),
+        write("PATCH", "plan, twice", shared, 200, {"commissioning_date": "2027-03-01"}, again=200, **changed),
+        write("PATCH", "plan, a setting cannot be empty", shared, 422, {"requires_accommodation": None}),
+        write("PATCH", "plan, a setting cannot be empty, German", shared, 422, {"requires_accommodation": None}, headers=GERMAN),
+        write("PATCH", "plan, no such day", shared, 422, {"commissioning_date": "2027-02-30"}, by="python"),
+        write("PATCH", "plan, unknown field", shared, 422, {"status": "binding"}, by="python"),
+        write("PATCH", "plan in review", mine, 409, {"requires_accommodation": True}, **IN_REVIEW),
+        write("PATCH", "plan in review, nothing changes", mine, 200, {}, **IN_REVIEW),
+        write("PATCH", "approved plan", mine, 200, {"requires_accommodation": True}, **APPROVED, by="python", leaves=None),
+        write("PATCH", "plan of a foreign project", f"{ROOT}/{{foreign}}/plan", 404, {"requires_accommodation": True}),
+        write("PATCH", "plan, a viewer", shared, 403, {"requires_accommodation": True}, who="viewer"),
+    ]  # fmt: skip
+
+
 CASES = [
     # First: cases below leave another catalogue pinned.
+    *plans(),
     *trips(),
     *absences(),
     Case("catalogue with a governance model", MINE, check=resolvable(True)),
-    Case("catalogue without a governance model", f"{ROOT}/{{shared}}/catalogue", check=resolvable(False)),
-    Case("catalogue of a foreign project", f"{ROOT}/{{foreign}}/catalogue", who="lead", expect=404),
-    Case("catalogue, no governance version", MINE, before=catalogues.pin(MODEL, version=99), check=resolvable(False)),
-    Case("catalogue, an unknown model", MINE, before=catalogues.pin(MODEL, code="nothing"), check=resolvable(False)),
-    Case("catalogue, a model of a pack", MINE, before=catalogues.pin(MODEL, source="pack"), by="python"),
-    Case("catalogue, the governance model again", MINE, before=catalogues.pin(MODEL), check=resolvable(True)),
-    Case("handovers", PATH, check=lambda body: body["total"] == 2 and body["items"][0]["overlap_days"] == 14),
+    Case(
+        "catalogue without a governance model",
+        f"{ROOT}/{{shared}}/catalogue",
+        check=resolvable(False),
+    ),
+    Case(
+        "catalogue of a foreign project",
+        f"{ROOT}/{{foreign}}/catalogue",
+        who="lead",
+        expect=404,
+    ),
+    Case(
+        "catalogue, no governance version",
+        MINE,
+        before=catalogues.pin(MODEL, version=99),
+        check=resolvable(False),
+    ),
+    Case(
+        "catalogue, an unknown model",
+        MINE,
+        before=catalogues.pin(MODEL, code="nothing"),
+        check=resolvable(False),
+    ),
+    Case(
+        "catalogue, a model of a pack",
+        MINE,
+        before=catalogues.pin(MODEL, source="pack"),
+        by="python",
+    ),
+    Case(
+        "catalogue, the governance model again",
+        MINE,
+        before=catalogues.pin(MODEL),
+        check=resolvable(True),
+    ),
+    Case(
+        "handovers",
+        PATH,
+        check=lambda body: (
+            body["total"] == 2 and body["items"][0]["overlap_days"] == 14
+        ),
+    ),
     Case("handovers of an own project", f"{ROOT}/{{own}}/handovers", who="lead"),
-    Case("handovers of a foreign project", f"{ROOT}/{{foreign}}/handovers", who="lead", expect=404),
+    Case(
+        "handovers of a foreign project",
+        f"{ROOT}/{{foreign}}/handovers",
+        who="lead",
+        expect=404,
+    ),
     *catalogues.listed(CATALOGUES, 4),
     *WRITES,
     # Last, for it takes the plan of "mine" away.
     *catalogues.pinned("oe_staffing_plan", f"{ROOT}/{{}}/catalogue", 404),
 ]
 EMPTY = [
-    Case("no handovers", PATH, check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 0}),
-    Case("only what the code brings", CATALOGUES, check=lambda body: body["total"] == 4),
+    Case(
+        "no handovers",
+        PATH,
+        check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 0},
+    ),
+    Case(
+        "only what the code brings", CATALOGUES, check=lambda body: body["total"] == 4
+    ),
 ]

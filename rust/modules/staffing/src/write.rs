@@ -66,7 +66,7 @@ async fn plan(ctx: &Ctx, change: &mut Change) -> Result<String, Stop> {
 }
 
 /// `_open_for_edit`: an approved or binding plan opens a revision, which is Python's.
-async fn open_for_edit(ctx: &Ctx, change: &mut Change) -> Result<(), Stop> {
+pub(crate) async fn open_for_edit(ctx: &Ctx, change: &mut Change) -> Result<(), Stop> {
     match plan(ctx, change).await?.as_str() {
         "draft" | "revising" => Ok(()),
         _ => Err(Stop::Forward("a change that opens a revision of the plan")),

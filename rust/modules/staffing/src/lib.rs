@@ -19,6 +19,7 @@ const PHASES: [&str; 3] = ["development", "execution", "operation"];
 const HEALTH: &str = "occupational_health_certificate";
 
 mod absence;
+mod plan;
 mod write;
 
 #[must_use]
@@ -40,7 +41,7 @@ pub fn module() -> Module {
             State::On,
             list_catalogues,
         );
-    absence::declare(write::declare(reads))
+    plan::declare(absence::declare(write::declare(reads)))
 }
 
 async fn list_catalogues(ctx: Ctx, user: Principal) -> Outcome {
