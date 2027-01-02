@@ -709,11 +709,11 @@ jobs:
           nohup nice -n 10 sh -c 'cargo build --release --locked --keep-going -p oe-server; echo $? > "$RUNNER_TEMP/build.code"' \
             > "$RUNNER_TEMP/build.log" 2>&1 &
       - &room
-        name: Room for four Python servers in PostgreSQL
+        name: Room for six Python servers in PostgreSQL
         env:
           PGPASSWORD: oe
         run: |
-          psql -q -h 127.0.0.1 -U oe -d postgres -c 'ALTER SYSTEM SET max_connections = 400' \
+          psql -q -h 127.0.0.1 -U oe -d postgres -c 'ALTER SYSTEM SET max_connections = 600' \
             -c 'ALTER SYSTEM SET max_locks_per_transaction = 256'
           docker restart ${{ job.services.postgres.id }}
           for _ in $(seq 60); do pg_isready -q -h 127.0.0.1 -U oe -d oe_compare && exit 0; sleep 1; done
@@ -798,7 +798,7 @@ jobs:
         if: ${{ !cancelled() && steps.ready.outcome == 'success' && steps.choose.outcome == 'success' }}
         run: |
           mkdir -p "$RUNNER_TEMP/report"
-          nohup sh -c 'python rust/compare/workers.py --server rust/target/release/oe-server \
+          nohup sh -c 'python rust/compare/workers.py --server rust/target/release/oe-server --workers 6 \
             --built "$RUNNER_TEMP/build.code" --only "${{ steps.choose.outputs.only }}" \
             --time "${{ steps.choose.outputs.time }}" --python-pid "${{ steps.python.outputs.pid }}" \
             --report "$RUNNER_TEMP/report"; echo $? > "$RUNNER_TEMP/compare.code"' \
@@ -821,7 +821,7 @@ jobs:
           fi
           ls -l target/release/oe-server
           target/release/oe-server routes
-      # Four workers, each with its share of the cases of every module. The job ends here if the build failed.
+      # Six workers, each with its share of the cases of every module. The job ends here if the build failed.
       - name: Compare with Python
         id: compare
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.workers.outcome == 'success' }}

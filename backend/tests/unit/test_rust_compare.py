@@ -395,6 +395,26 @@ def test_the_pieces_of_a_module_have_every_case_once() -> None:
     assert all(compare.owned("all", heavy))
 
 
+def test_the_workers_of_a_quick_run_open_every_route_together() -> None:
+    every = [
+        {"module": module, "name": f"{method}_{state}".lower(), "method": method, "state": state}
+        for module in "abcde"
+        for method in ("GET", "POST")
+        for state in ("on", "off")
+    ]
+    names = {compare.name_of(route) for route in every}
+    opened: set[str] = set()
+    for number in range(6):
+        on, writes, off = compare.switches(every, lambda at, module, number=number: module == "b" or at % 6 == number)
+        named = set(on.split(",")) | set(writes.split(","))
+        by_default = {compare.name_of(r) for r in every if r["method"] == "GET" and r["state"] == "on"}
+        now = (named | by_default) - set(off.split(",")) - {""}
+        assert {name for name in names if name.startswith("b.")} <= now
+        assert now == {compare.name_of(r) for at, r in enumerate(every) if r["module"] == "b" or at % 6 == number}
+        opened |= now
+    assert opened == names
+
+
 def test_a_route_needs_every_piece_of_its_module() -> None:
     routes = [{"method": "GET", "path": "/a", "module": "m"}]
 

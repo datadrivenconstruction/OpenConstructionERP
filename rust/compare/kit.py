@@ -223,6 +223,8 @@ class Case:
     python_repeats: bool = False
     #: Python takes these rows in no order (LIMIT or SELECT without ORDER BY): lists are compared as sets.
     unordered: bool = False
+    #: A subscriber writes so long after the answer that the usual pause can miss it. `LATE_EVENTS` says it of a route.
+    late: bool = False
     #: Ask Rust alone, because Python gets it wrong: the statuses of the requests sent at once. "{nth}" in the
     #: body is the number of the request. The row has to hold what was accepted, and `check` sees each refusal.
     #: Without a body, `check` sees the list of all answers.

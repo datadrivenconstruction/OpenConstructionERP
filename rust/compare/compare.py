@@ -258,7 +258,9 @@ def differences(
             return "(well formed)"
         if name == "content-length" and "content-encoding" in response.headers:
             return "(compressed)"
-        if name == "content-length" and case.random and value == str(len(response.content)):
+        # A moment without a fraction is written shorter, and the bodies are compared without their moments.
+        changing = case.random or moment or without_new
+        if name == "content-length" and changing and value == str(len(response.content)):
             return "(as long as the body)"
         return GENERATED_ID.sub("(id)", value) if generated and name == "x-request-id" else value
 
@@ -572,7 +574,7 @@ class Run:
             # A busy Python, slow to answer, is as slow to publish what it does after the answer.
             slow = min(3.0, (datetime.now(UTC) - since).total_seconds())
             quiet = SOON if by_rust or not done else max(QUIET, slow)
-            if done and any(matching(one, [(case.method, path)]) for one in self.late_events):
+            if done and (case.late or any(matching(one, [(case.method, path)]) for one in self.late_events)):
                 quiet = max(3.0, quiet)
             changes = await self.watch.finish(quiet)
             if only_the_end:
@@ -1041,6 +1043,7 @@ async def start(
     """Start oe-server and wait until it answers for itself, or until it forwards when switched off.
 
     `only` takes the number of a route and its module, and says whether this part asks it. Another part asks the others.
+    `off` names modules or routes, and only the routes it names have to go to Python.
     """
     port = free_port()
     env = {**os.environ, "OE_RUST_LISTEN": f"127.0.0.1:{port}", "OE_RUST_UPSTREAM": python, "OE_RUST_MARK": "1"}
@@ -1051,7 +1054,13 @@ async def start(
     requests = [(route["method"], re.sub(r"\{\w+\}", unknown, route["path"])) for route in routes]
     # This asks without a token, so a route that also answers without sign-in stays with Python. So does an
     # upload, which is refused only once its body is read.
-    expected = ["python" if off or route["anonymous"] or route["upload"] else "rust" for route in routes]
+    switched_off = set(off.split(","))
+    expected = [
+        "python"
+        if route["anonymous"] or route["upload"] or switched_off & {route["module"], name_of(route)}
+        else "rust"
+        for route in routes
+    ]
     wrong: list[str] = []
     async with httpx.AsyncClient(base_url=base, timeout=60) as client:
         until = time.monotonic() + 180
@@ -1081,6 +1090,33 @@ async def start(
                 continue
     process.kill()
     raise Setup("oe-server did not take over its routes within three minutes" + "".join(f"\n  {one}" for one in wrong))
+
+
+def name_of(route: dict[str, Any]) -> str:
+    """What the switches of oe-server call it."""
+    return f"{route['module']}.{route['name']}"
+
+
+def switches(every: list[dict[str, Any]], here: Callable[[int, str], bool]) -> tuple[str, str, str]:
+    """The reads to switch on, the writes to switch on and the routes to switch off, so that only these are open."""
+    mine = {name_of(route) for at, route in enumerate(every) if here(at, route["module"])}
+    named = [(name_of(route), route["method"] != "GET", route["state"] == "off") for route in every]
+    return (
+        ",".join(name for name, write, off in named if name in mine and off and not write),
+        ",".join(name for name, write, _ in named if name in mine and write),
+        ",".join(name for name, write, off in named if name not in mine and not off and not write),
+    )
+
+
+def visits(routes: list[dict[str, Any]], every: list[dict[str, Any]], files: dict[str, Any]) -> set[str]:
+    """The other modules whose routes the cases of these files ask."""
+    asked = {(case.method, case.path) for file in files.values() for case in file.CASES}
+    asked |= {(one[0], one[1]) for file in files.values() for case in file.CASES for one in case.then}
+    for route in routes:
+        if asked:
+            own = set(matching(route, asked))
+            asked = {one for one in asked if one[1].split("?")[0] not in own}
+    return {route["module"] for route in every if asked and matching(route, asked)}
 
 
 def every_route(server: str) -> list[dict[str, Any]]:
@@ -1227,8 +1263,8 @@ async def compare(args: argparse.Namespace) -> int:
     if not every:
         raise Setup("oe-server owns no route, so there is nothing to compare")
     reads_off = [route for route in every if route["state"] == "off" and route["method"] == "GET"]
-    on = ",".join(f"{route['module']}.{route['name']}" for route in reads_off)
-    changing = ",".join(f"{route['module']}.{route['name']}" for route in every if route["method"] != "GET")
+    on = ",".join(name_of(route) for route in reads_off)
+    changing = ",".join(name_of(route) for route in every if route["method"] != "GET")
     everything = sorted({route["module"] for route in every})
     chosen = args.only or everything
     pieces: dict[str, str] = {}
@@ -1319,9 +1355,17 @@ async def compare(args: argparse.Namespace) -> int:
     await seed_projects(world)
 
     number, parts = args.part or (1, 1)
-    process, base = await start(
-        args.server, args.python, on, changing, only=lambda at, module: module in files or at % parts == number - 1
-    )
+
+    visited = visits(routes, every, files) if args.only else set()
+
+    def here(at: int, module: str) -> bool:
+        return module in files or module in visited or at % parts == number - 1
+
+    off = ""
+    if args.only:
+        # A route asks Python before it opens, so each worker opens its share, and together they open them all.
+        on, changing, off = switches(every, here)
+    process, base = await start(args.server, args.python, on, changing, off=off, only=here)
     used = {"oe-server after start": memory(process.pid), "python after start": memory(args.python_pid)}
     clock.lap("start")
 

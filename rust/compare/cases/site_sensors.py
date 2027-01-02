@@ -249,7 +249,7 @@ async def pours(world: World, project: str, first: str) -> None:
             **values,
         )
         await readings(world, world.objects[name], temps)
-    many = [(cast + timedelta(minutes=10 * i), 20.0 + (i % 7) * 0.3) for i in range(230)]
+    many = [(cast + timedelta(minutes=10 * i), 20.0 + (i % 7) * 0.25) for i in range(230)]
     await readings(world, world.objects["ss_long"], many)
 
 
@@ -501,14 +501,14 @@ def record_writes() -> list[Case]:
         write("POST", "add readings: imported", path("ss_kept"), {**calm, "source": "import"}, 200, two),
         write("POST", "add readings: a moment twice and one taken", path("ss_noise"), twice, 200, again=200),
         write("POST", "add readings: all taken", path("ss_noise"), sent(("2026-05-06T07:08:09Z", 1)), 200, {}),
-        write("POST", "add readings: too loud", path("ss_noise"), sent((early, 63), (late, 81.55))),
-        write("POST", "add readings: louder, then quieter", path("ss_noise"), sent((early, 80), (late, 70))),
-        write("POST", "add readings: too little", path("ss_flow"), sent((early, 3), (late, 2.25))),
-        write("POST", "add readings: too much, then too little", path("ss_flow"), sent((early, 95), (late, 2))),
-        write("POST", "add readings: mean of a day", path("ss_dust"), sent((early, 90.5), (late, 20))),
-        write("POST", "add readings: shaken", path("ss_shake"), sent((early, 21), frequency_hz=12.5)),
-        write("POST", "add readings: shaken, no frequency", path("ss_shake"), sent((early, 21))),
-        write("POST", "add readings: at night", path("ss_night"), sent(("2026-05-06T20:30:00+02:00", 54.5))),
+        write("POST", "add readings: too loud", path("ss_noise"), sent((early, 63), (late, 81.55)), late=True),
+        write("POST", "add readings: louder, then quieter", path("ss_noise"), sent((early, 80), (late, 70)), late=True),
+        write("POST", "add readings: too little", path("ss_flow"), sent((early, 3), (late, 2.25)), late=True),
+        write("POST", "add readings: too much, then too little", path("ss_flow"), sent((early, 95), (late, 2)), late=True),
+        write("POST", "add readings: mean of a day", path("ss_dust"), sent((early, 90.5), (late, 20)), late=True),
+        write("POST", "add readings: shaken", path("ss_shake"), sent((early, 21), frequency_hz=12.5), late=True),
+        write("POST", "add readings: shaken, no frequency", path("ss_shake"), sent((early, 21)), late=True),
+        write("POST", "add readings: at night", path("ss_night"), sent(("2026-05-06T20:30:00+02:00", 54.5)), late=True),
         write("POST", "add readings: by day", path("ss_night"), sent((early, 54.5)), 200),
         write("POST", "add readings: back in touch", path("ss_hand"), sent((late, 20.5))),
         write("POST", "add readings: strong enough", path("ss_curing"), sent(("2026-05-10T12:00:00Z", 20))),

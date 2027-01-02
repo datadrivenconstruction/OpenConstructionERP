@@ -230,7 +230,7 @@ class Watch:
                 list(self.restless),
             )
             if row["told"]:
-                quiet = EVENTS
+                quiet = max(quiet, EVENTS)
             if row["seen"] != last or (row["waiting"] and time.monotonic() < give_up):
                 last, since = row["seen"], time.monotonic()
         rows = await self.db.fetch("SELECT tab, op, old, new FROM oe_compare.change ORDER BY n")
@@ -402,8 +402,9 @@ class Watch:
             old = dict(zip(columns, fields(change.old), strict=True)) if change.old else {}
             new = dict(zip(columns, fields(change.new), strict=True)) if change.new else {}
             new |= {name: "(counted)" for name in COUNTED.get(change.table, ()) if new.get(name)}
-            if change.table == DELIVERY and new.get("payload"):
-                new["payload"] = sets_in_order(new["payload"])
+            for row in (old, new) if change.table == DELIVERY else ():
+                if row.get("payload"):
+                    row["payload"] = sets_in_order(row["payload"])
             shown = [
                 f"{name}={plain(old[name]) + ' -> ' if old else ''}{plain(new[name]) if new else 'gone'}"
                 for name in columns
