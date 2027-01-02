@@ -43,6 +43,13 @@ pub(crate) fn routes(module: Module) -> Module {
             State::On,
             curve,
         )
+        .get(
+            "get_evm_summary",
+            "/api/v1/schedule/schedules/{schedule_id}/evm-summary/",
+            of("schedule.read"),
+            State::On,
+            evm_summary,
+        )
         .get("get_dashboard", "/api/v2/schedules/{schedule_id}/dashboard", of("schedule.read"), State::On, dashboard)
         .write(
             "dismiss_strike_suggestion",
@@ -312,6 +319,65 @@ async fn dashboard(ctx: Ctx, user: Principal) -> Outcome {
         "activity_count": rows.len(),
         "has_cost_data": any_cost,
         "currency": currency,
+    }))
+}
+
+/// `compute_evm_summary`: the earned value of a schedule as single figures.
+async fn evm_summary(ctx: Ctx, user: Principal) -> Outcome {
+    let schedule = ctx.id("schedule_id")?;
+    let asked = ask::text(&ctx, "as_of_date", 0, 40)?.filter(|text| !text.is_empty());
+    let on = iso(asked.ok_or(ODD)?)?.ok_or(ODD)?;
+    let (rows, currency) = costed(&ctx.pool, &user, schedule).await?;
+    // Python reads no more than this many.
+    if rows.len() > 5000 {
+        return Err(ODD);
+    }
+    let places = minor_units(&currency);
+    let money = |value: Num| -> Result<String, Stop> { Ok(value.round(places)?.to_string()) };
+    let (mut planned, mut earned, mut spent, mut budget) = (Num::ZERO, Num::ZERO, Num::ZERO, Num::ZERO);
+    let mut any_cost = false;
+    for row in &rows {
+        let cost = row.planned.unwrap_or(Num::ZERO);
+        any_cost |= row.planned.is_some() || row.actual.is_some();
+        let done = share_done(&row.progress)?;
+        if let (Some(start), Some(end)) = (row.start, row.end)
+            && !cost.is_zero()
+        {
+            planned = planned.plus(due(start, end, cost, on)?)?;
+        }
+        if !cost.is_zero() {
+            earned = earned.plus(cost.times(done)?)?;
+        }
+        spent = spent.plus(row.actual.unwrap_or(Num::ZERO))?;
+        budget = budget.plus(cost)?;
+    }
+    let ratio = |base: Num| -> Result<Option<f64>, Stop> {
+        if any_cost && base.is_positive() { Ok(Some(earned.over(base)?.float()?)) } else { Ok(None) }
+    };
+    let (spi, cpi) = (ratio(planned)?, ratio(spent)?);
+    // At completion by the cost index, as it is before rounding.
+    let at_end = match cpi.filter(|index| *index > 0.0) {
+        Some(index) => Some(budget.over(Num::read(&index.to_string())?.ok_or(ODD)?)?),
+        None => None,
+    };
+    let to_go = at_end.map(|total| money(total.minus(spent)?)).transpose()?;
+    let left = at_end.map(|total| money(budget.minus(total)?)).transpose()?;
+    Reply::json(&json!({
+        "schedule_id": schedule,
+        "as_of_date": on.to_string(),
+        "currency": currency,
+        "planned_value": money(planned)?,
+        "earned_value": money(earned)?,
+        "actual_cost": money(spent)?,
+        "budget_at_completion": money(budget)?,
+        "schedule_variance": money(earned.minus(planned)?)?,
+        "cost_variance": money(earned.minus(spent)?)?,
+        "estimate_at_completion": at_end.map(money).transpose()?,
+        "estimate_to_complete": to_go,
+        "variance_at_completion": left,
+        "spi": spi.map(four).transpose()?,
+        "cpi": cpi.map(four).transpose()?,
+        "has_cost_data": any_cost,
     }))
 }
 

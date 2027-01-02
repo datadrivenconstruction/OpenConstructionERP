@@ -2195,3 +2195,22 @@ def w11_views() -> list[Case]:
 
 
 CASES += w11_views()
+
+
+def w11_earned() -> list[Case]:
+    def summary(name: str, id: str, query: str = "?as_of_date=2026-03-06", expect: int = 200, **how: Any) -> Case:
+        path = f"{API}/schedules/{id}/evm-summary/{query}"
+        return Case(f"earned value summary: {name}", path, expect=expect, **how)
+
+    return [
+        summary("in the middle", LIVE),
+        summary("with actual cost", BLANK, "?as_of_date=2026-03-04"),
+        summary("before the start", LIVE, "?as_of_date=2026-01-01"),
+        summary("without cost", SHELVED),
+        summary("a bad day", LIVE, "?as_of_date=x", 422, by="python"),
+        summary("unknown", UNKNOWN, expect=404, by="python"),
+        summary("foreign", FOREIGN, expect=404),
+    ]
+
+
+CASES += w11_earned()
