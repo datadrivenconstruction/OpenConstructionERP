@@ -283,7 +283,7 @@ async fn create_contact(_: Ctx, user: Principal, new: NewContact, mut change: Ch
     )
     .bind(&id)
     .bind(&new.firm)
-    .bind(linked)
+    .bind(None::<String>)
     .bind(&new.person.name)
     .bind(&new.role)
     .bind(&new.person.email)
@@ -291,6 +291,10 @@ async fn create_contact(_: Ctx, user: Principal, new: NewContact, mut change: Ch
     .bind(new.primary)
     .execute(change.db())
     .await?;
+    // Python saves the person first and links the book entry in a write of its own.
+    let mut link = Update::new("oe_subcontractors_subcontractor_contact");
+    link.set("contact_id", &None, linked);
+    link.run(&id, change.db()).await?;
     let reply = Reply::json(&contact(&mut change, &id).await?)?.created();
     done(change, reply)
 }
@@ -326,11 +330,14 @@ async fn update_contact(ctx: Ctx, user: Principal, new: ContactSets, mut change:
         update.put("\"primary\"", value, "");
     }
     // A new address, or a person not yet in the contact book, is looked up there.
-    if update.changes() && (addressed || person.contact_id.is_none()) {
-        let linked = in_book(&mut change, &user, &person).await?;
-        update.set("contact_id", &person.contact_id, linked);
-    }
+    let relink = update.changes() && (addressed || person.contact_id.is_none());
     update.run(id, change.db()).await?;
+    if relink {
+        let linked = in_book(&mut change, &user, &person).await?;
+        let mut link = Update::new("oe_subcontractors_subcontractor_contact");
+        link.set("contact_id", &person.contact_id, linked);
+        link.run(id, change.db()).await?;
+    }
     let reply = Reply::json(&contact(&mut change, id).await?)?;
     done(change, reply)
 }

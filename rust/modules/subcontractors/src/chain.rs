@@ -192,7 +192,7 @@ async fn approve(ctx: Ctx, user: Principal, new: Decision, mut change: Change) -
     }
     sqlx::query(
         "UPDATE oe_subcontractors_change SET status = 'approved', decided_at = clock_timestamp(), decided_by = $2, \
-                decision_note = $3, applied_amount = COALESCE(applied_amount, amount), updated_at = clock_timestamp() \
+                decision_note = $3, updated_at = clock_timestamp() \
           WHERE id = $1",
     )
     .bind(id)
@@ -205,6 +205,14 @@ async fn approve(ctx: Ctx, user: Principal, new: Decision, mut change: Change) -
         let reply = Reply::json(&read(&mut change, id).await?)?;
         return done(change, reply);
     }
+    // A second write of the change, as Python makes one.
+    sqlx::query(
+        "UPDATE oe_subcontractors_change SET applied_amount = amount, updated_at = clock_timestamp() WHERE id = $1",
+    )
+    .bind(id)
+    .execute(change.db())
+    .await
+    .map_err(failed)?;
     let (total, project): (String, String) = sqlx::query_as(
         "UPDATE oe_subcontractors_agreement SET total_value = COALESCE(total_value, 0) + $2::text::numeric, \
                 updated_at = clock_timestamp() WHERE id = $1 RETURNING total_value::text, project_id::text",

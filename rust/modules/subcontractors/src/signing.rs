@@ -232,6 +232,8 @@ async fn create(ctx: Ctx, user: Principal, new: NewAgreement, mut change: Change
     .execute(change.db())
     .await?;
     let mut row = stored(&mut change, &id).await?;
+    // The rate is answered as it was sent, not as the column holds it.
+    row.retention_percent = money_of(&mut change, &new.retention.to_string()).await?;
     if new.total.is_none() {
         // Python answers with the default as it is written, not as the column holds it.
         row.total_value = money_of(&mut change, "0").await?;
