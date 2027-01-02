@@ -41,19 +41,19 @@ pub(crate) struct Parcel {
     boq_position_id: Option<Id>,
     sent_at: Option<String>,
     parent_ids: Option<String>,
-    superseded: bool,
+    pub superseded: bool,
 }
 
 #[derive(Debug, FromRow)]
 pub(crate) struct Point {
     parcel_id: Id,
     seq: i32,
-    label: String,
-    e: Num,
-    n: Num,
-    mark: String,
-    accuracy_m: Option<Num>,
-    corner_status: String,
+    pub label: String,
+    pub e: Num,
+    pub n: Num,
+    pub mark: String,
+    pub accuracy_m: Option<Num>,
+    pub corner_status: String,
     accuracy_class: String,
 }
 
@@ -278,6 +278,14 @@ pub(crate) struct Told {
 }
 
 impl Told {
+    pub fn is(&self, rule: &str) -> bool {
+        self.rule_id == rule
+    }
+
+    pub fn element(&self) -> &str {
+        &self.element_ref
+    }
+
     /// A finding between two parcels names both.
     fn of(found: Finding) -> Result<Self, Stop> {
         let whole = serde_json::to_value(&found).map_err(|_| UNREADABLE)?;
@@ -326,7 +334,7 @@ pub(crate) struct Out {
     boq_position_id: Option<String>,
     sent_at: Option<String>,
     parent_ids: Vec<String>,
-    superseded: bool,
+    pub superseded: bool,
     findings: Vec<Told>,
 }
 
@@ -356,6 +364,55 @@ impl Detail {
         if let Some(cost) = cost {
             self.base.acquisition_cost = Some(cost);
         }
+    }
+}
+
+impl Report {
+    pub fn into_findings(self) -> Vec<Told> {
+        self.findings
+    }
+}
+
+/// One parcel as the plan editor reads it.
+#[derive(Serialize)]
+pub(crate) struct PlanRow {
+    id: String,
+    #[serde(rename = "ref")]
+    reference: String,
+    name: String,
+    status: String,
+    legal_area: Option<String>,
+    computed_area: Option<String>,
+    tolerance_m2: Option<String>,
+    points: serde_json::Value,
+}
+
+impl PlanRow {
+    pub fn with_points(mut self, points: serde_json::Value) -> Self {
+        self.points = points;
+        self
+    }
+}
+
+impl Register {
+    pub fn gap_tolerance(&self) -> String {
+        Plain(self.gap_m).to_string()
+    }
+
+    /// The figures of one parcel in `_context`, without its corners.
+    pub fn plan_row(&self, p: &Parcel) -> Result<PlanRow, Stop> {
+        let computed = p.computed_area.map(|area| area.round(AREA_DECIMALS)).transpose()?;
+        let allowed = p.legal_area.map(|legal| self.tolerance(legal)).transpose()?;
+        Ok(PlanRow {
+            id: p.id.0.clone(),
+            reference: p.parcel_ref.clone(),
+            name: p.name.clone(),
+            status: p.status.clone(),
+            legal_area: p.legal_area.map(|value| Plain(value).to_string()),
+            computed_area: computed.map(|value| Plain(value).to_string()),
+            tolerance_m2: allowed.map(|(value, _)| Plain(value).to_string()),
+            points: serde_json::Value::Null,
+        })
     }
 }
 

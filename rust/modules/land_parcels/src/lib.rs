@@ -2,10 +2,12 @@
 
 mod geometry;
 mod points;
+mod points_register;
 mod profiles;
 mod read;
 mod rules;
 mod write;
+mod zones;
 
 use http::Method;
 use oe_core::{Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, ask, stored::Id};
@@ -117,6 +119,37 @@ pub fn module() -> Module {
             write::validate,
         )
         .get("get_parcel", "/api/v1/land-parcels/parcels/{parcel_id}", of_record, State::On, read::get_parcel)
+        .get("get_zone", "/api/v1/land-parcels/work-zones/{zone_id}", of_record, State::On, zones::get)
+        .write_body(
+            "put_zone",
+            Method::PUT,
+            "/api/v1/land-parcels/work-zones/{zone_id}",
+            by_record,
+            State::On,
+            zones::put,
+        )
+        .write_body(
+            "create_zone",
+            Method::POST,
+            "/api/v1/land-parcels/projects/{project_id}/work-zones",
+            writing,
+            State::On,
+            zones::create,
+        )
+        .get(
+            "plan_grid",
+            "/api/v1/land-parcels/projects/{project_id}/plan-grid",
+            of_project,
+            State::On,
+            zones::plan_grid,
+        )
+        .get(
+            "boundary_points",
+            "/api/v1/land-parcels/projects/{project_id}/boundary-points",
+            of_project,
+            State::On,
+            points_register::boundary_points,
+        )
         .write_body(
             "create_parcel",
             Method::POST,

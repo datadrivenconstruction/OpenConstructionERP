@@ -10,7 +10,8 @@ ROOT = "/api/v1/land-parcels/projects/"
 PARCEL, PARTY = "oe_land_parcel", "oe_land_party"
 RIGHT, SETTINGS = "oe_land_right", "oe_land_parcel_settings"
 ZONE, POINT = "oe_land_work_zone", "oe_land_parcel_point"
-TABLES = [POINT, RIGHT, PARTY, PARCEL, SETTINGS, ZONE]
+EDIT = "oe_survey_edit"
+TABLES = [POINT, RIGHT, PARTY, PARCEL, SETTINGS, ZONE, EDIT]
 MADE = "7c5e0000-0000-4000-800c-0000000000{:02d}"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 PARTIES = [MADE.format(at) for at in range(5)]
@@ -798,4 +799,86 @@ CASES += [
         404,
         who="stranger",
     ),
+]
+
+
+def zone(at: int, extra: str = "") -> str:
+    return f"/api/v1/land-parcels/work-zones/{{lp_zone{at}}}{extra}"
+
+
+NEW_ZONES = of("work-zones")
+HAUL = {
+    "name": " Baustraße ",
+    "ring": [[-5, 2], [17, 2], [17, 4.00005], [-5, 4], [-5, 2]],
+}
+FLAT = {"name": "z", "ring": [[0, 0], [1, 0], [0, 0]]}
+ZONE_LOGGED = {f"INSERT {AUDIT}": 2, f"INSERT {ACTIVITY}": 2, f"INSERT {EDIT}": 1}
+MADE_ZONE = {f"INSERT {ZONE}": 1} | ZONE_LOGGED
+MOVED_ZONE = {f"UPDATE {ZONE}": 1} | ZONE_LOGGED
+
+CASES += [
+    Case("a zone over parcels", zone(0)),
+    Case("a zone that is open", zone(1, "?locale=de")),
+    Case("a zone without corners", zone(3)),
+    Case("a zone of one corner", zone(4)),
+    Case("a zone of another project", zone(0), who="stranger", expect=404, by="python"),
+    Case(
+        "no zone", "/api/v1/land-parcels/work-zones/" + NOBODY, expect=404, by="python"
+    ),
+    write("POST", "new zone", NEW_ZONES, HAUL, 201, leaves=MADE_ZONE),
+    refused("POST", "new zone of two corners", NEW_ZONES, FLAT, 422),
+    refused("POST", "new zone without a name", NEW_ZONES, {"ring": HAUL["ring"]}, 422),
+    refused("POST", "new zone as viewer", NEW_ZONES, HAUL, 403, who="viewer"),
+    refused(
+        "POST",
+        "new zone from outside",
+        of("work-zones", project="foreign"),
+        HAUL,
+        404,
+        who="stranger",
+    ),
+    refused(
+        "POST",
+        "new zone without a CRS",
+        of("work-zones", project="own"),
+        HAUL,
+        409,
+        who="lead",
+    ),
+    write("PUT", "move a zone", zone(0), HAUL, leaves=MOVED_ZONE),
+    write(
+        "PUT",
+        "move a zone from its revision",
+        zone(0, "?base_rev=0"),
+        HAUL,
+        leaves=MOVED_ZONE,
+    ),
+    refused(
+        "PUT", "move a zone from a stale revision", zone(0, "?base_rev=3"), HAUL, 409
+    ),
+    refused("PUT", "move a zone to two corners", zone(0), FLAT, 422),
+    refused("PUT", "move a zone as viewer", zone(0), HAUL, 403, who="viewer"),
+    refused(
+        "PUT", "move a zone of another project", zone(0), HAUL, 404, who="stranger"
+    ),
+    Case("plan grid", of("plan-grid")),
+    Case(
+        "plan grid of another project",
+        of("plan-grid", project="foreign"),
+        who="stranger",
+        expect=404,
+        by="python",
+    ),
+    Case("boundary points", of("boundary-points")),
+    Case(
+        "boundary points of another project",
+        of("boundary-points", project="foreign"),
+        who="stranger",
+        expect=404,
+        by="python",
+    ),
+]
+EMPTY += [
+    Case("no plan", of("plan-grid")),
+    Case("no boundary points", of("boundary-points"), check=listed(0, 0)),
 ]

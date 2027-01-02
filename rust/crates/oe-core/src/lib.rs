@@ -32,6 +32,7 @@ pub mod num;
 pub mod page;
 pub mod party;
 pub mod permissions;
+pub mod plan_edit;
 pub mod projects;
 pub mod records;
 pub mod registry;
