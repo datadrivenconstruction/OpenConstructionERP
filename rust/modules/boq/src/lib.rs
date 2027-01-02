@@ -28,6 +28,7 @@ mod reads;
 mod remove;
 mod state;
 mod stored;
+mod summary;
 mod supplier;
 mod templates;
 mod totals;
@@ -112,6 +113,13 @@ pub fn module() -> Module {
             insights::cost_breakdown,
         )
         .get("compare_boqs", "/api/v1/boq/boqs/{boq_id}/compare/{other_id}", BILL, State::On, insights::compare)
+        .get(
+            "get_resource_summary",
+            "/api/v1/boq/boqs/{boq_id}/resource-summary/",
+            BILL,
+            State::On,
+            summary::resource_summary,
+        )
         .get("get_line_items", "/api/v1/boq/line-items/", PROJECT_SHARED, State::On, widgets::line_items)
         .get("get_anomalies", "/api/v1/boq/anomalies/", PROJECT_SHARED, State::On, widgets::anomalies)
         .get(

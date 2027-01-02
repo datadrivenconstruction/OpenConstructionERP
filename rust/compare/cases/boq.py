@@ -2812,7 +2812,7 @@ READERS |= dict.fromkeys(
         "POST /api/v1/boq/boqs/templates/{template_id}/duplicate/",
     ),
     Reader(("ann",), refused=404, admin=False, by="rust"),
-) | {"POST /api/v1/boq/boqs/templates/from-boq/": Reader(("ann",), refused=404)}
+)
 
 
 async def long_bills(add: Seed) -> None:
@@ -2821,6 +2821,19 @@ async def long_bills(add: Seed) -> None:
         "UPDATE oe_projects_project SET country_code = 'CA' WHERE id = $1",
         add.world.projects["company"],
     )
+    for name, source, day in (("card to review", "tariff", 1), ("card of no source", " ", 2)):
+        await add.world.fill(
+            "oe_boq_rate_card",
+            id=fixed(name),
+            family_id=fixed(name),
+            version=1,
+            name=name,
+            currency="EUR",
+            status="draft",
+            source=source,
+            bands="[]",
+            valid_from=date(2026, 7, day),
+        )
     await add.bill("ordinals", "mine")
     rows = (
         ("ordinals.b", None, "section", "0", 2, {}),
@@ -2861,6 +2874,7 @@ async def long_bills(add: Seed) -> None:
 
 
 NUMBER = bill("ordinals", "/renumber/")
+SUMMARY = "/resource-summary/"
 VARIABLES = bill("ordinals", "/variables/")
 RENUMBERED = {"UPDATE oe_boq_position": 8}
 GFA = {"name": "$GFA", "type": "number", "value": "1250.5", "description": "Gross floor area"}
@@ -2957,3 +2971,38 @@ READERS |= dict.fromkeys(
     ),
     Reader(("ann",), refused=404),
 )
+
+
+def reviewed(name: str, card: str, expect: int = 200, **how: Any) -> Case:
+    how.setdefault("leaves", {"UPDATE oe_boq_rate_card": 1} if expect == 200 else {})
+    return change(name, f"{CARDS}{card}/review/", expect, **{"who": "lead", **how})
+
+
+CASES += access(SUMMARY)
+CASES += [
+    Case(f"resources of {name}", bill(name, SUMMARY), who=who)
+    for name, who in (
+        ("base", "ann"),
+        ("empty", "ann"),
+        ("ordinals", "ann"),
+        ("priced", "ann"),
+        ("priced yen", "lead"),
+        ("large", "ann"),
+    )
+]
+CASES += [
+    Case(
+        "resources added up",
+        bill("ordinals", SUMMARY),
+        check=lambda body: body["total_resources"] > 3 and body["resources"][0]["abc_class"] == "A",
+    ),
+    reviewed("a card reviewed", fixed("card to review")),
+    reviewed("a card reviewed twice", fixed("card to review"), again=409),
+    reviewed("a card without a source reviewed", fixed("card of no source"), 422),
+    reviewed("no card reviewed", NOTHING, 404),
+    reviewed("a card reviewed by a viewer", fixed("card to review"), 403, who="viewer"),
+]
+BASE |= {
+    "GET /api/v1/boq/boqs/{boq_id}/resource-summary/": bill("base", SUMMARY),
+    "POST /api/v1/boq/rate-cards/{card_id}/review/": f"{CARDS}{fixed('card to review')}/review/",
+}

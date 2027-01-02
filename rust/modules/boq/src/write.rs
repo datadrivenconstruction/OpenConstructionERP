@@ -96,6 +96,14 @@ pub(crate) fn declare(module: Module) -> Module {
             cards::version,
         )
         .write(
+            "review_rate_card",
+            Method::POST,
+            "/api/v1/boq/rate-cards/{card_id}/review/",
+            by_row("boq.rate_card_review"),
+            State::On,
+            cards::review,
+        )
+        .write(
             "withdraw_rate_card",
             Method::POST,
             "/api/v1/boq/rate-cards/{card_id}/withdraw/",

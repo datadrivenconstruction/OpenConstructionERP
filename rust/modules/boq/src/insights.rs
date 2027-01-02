@@ -21,7 +21,7 @@ use crate::{
 };
 
 /// `_resolve_project_fx`, with the country of the project.
-async fn project(ctx: &Ctx, bill: &str) -> Result<(Fx, Option<String>), Stop> {
+pub(crate) async fn project(ctx: &Ctx, bill: &str) -> Result<(Fx, Option<String>), Stop> {
     let (currency, rates, country): (Option<String>, Option<String>, Option<String>) = sqlx::query_as(
         "SELECT p.currency, p.fx_rates::text, p.country_code FROM oe_boq_boq b \
          JOIN oe_projects_project p ON p.id = b.project_id WHERE b.id = $1",
@@ -295,7 +295,7 @@ const EQUIPMENT: &[&str] =
     &["geruest", "scaffold", "equipment", "geraet", "container", "transport", "miete", "rental", "hire"];
 
 /// `_classify_position_category`: the first list with a word found in the description.
-fn category_of_text(description: &str) -> &'static str {
+pub(crate) fn category_of_text(description: &str) -> &'static str {
     let text = description.to_lowercase();
     [("material", MATERIAL), ("labor", LABOR), ("machinery", MACHINERY), ("equipment", EQUIPMENT)]
         .into_iter()
@@ -385,7 +385,7 @@ impl Breakdown {
         let mut shares: Vec<(&'static str, String, f64)> = Vec::new();
         let rows = position.metadata.get("resources").and_then(Value::as_array);
         for row in rows.into_iter().flatten().filter_map(Value::as_object) {
-            let given = |name| row.get(name).filter(|value| !value.is_null());
+            let given = |name: &str| row.get(name).filter(|value| !value.is_null());
             let weight = match (given("quantity"), given("unit_rate")) {
                 (Some(quantity), Some(rate)) => float(Some(quantity))? * float(Some(rate))?,
                 _ => float(row.get("total"))?,

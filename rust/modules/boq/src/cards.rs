@@ -6,7 +6,7 @@ use oe_core::{
     json::dumps,
     moment, new_id,
     stored::{Id, Stored, failed},
-    text,
+    text::{self, py_strip},
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -164,6 +164,40 @@ pub(crate) async fn version(ctx: Ctx, user: Principal, new: Version, mut change:
     }
     let reply = Reply::json(&read(&mut change, &draft).await?)?;
     done(change, reply.created())
+}
+
+/// A draft with a source starts to count, unless its day is taken. Python words each refusal.
+pub(crate) async fn review(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let id = ctx.id("card_id")?;
+    sqlx::query(
+        "SELECT id FROM oe_boq_rate_card WHERE family_id = (SELECT family_id FROM oe_boq_rate_card WHERE id = $1) \
+         ORDER BY id FOR UPDATE",
+    )
+    .bind(id)
+    .fetch_all(change.db())
+    .await?;
+    let held: Option<(String, String, bool)> = sqlx::query_as(
+        "SELECT c.status, c.source, EXISTS (SELECT 1 FROM oe_boq_rate_card o WHERE o.family_id = c.family_id \
+         AND o.status = 'reviewed' AND o.valid_from = c.valid_from) FROM oe_boq_rate_card c WHERE c.id = $1",
+    )
+    .bind(id)
+    .fetch_optional(change.db())
+    .await?;
+    let ready =
+        held.is_some_and(|(status, source, taken)| status == "draft" && !py_strip(&source).is_empty() && !taken);
+    if !ready {
+        return Err(Stop::Forward("a card that cannot be reviewed"));
+    }
+    sqlx::query(
+        "UPDATE oe_boq_rate_card SET status = 'reviewed', reviewed_by = $2, reviewed_at = clock_timestamp(), \
+         updated_at = clock_timestamp() WHERE id = $1",
+    )
+    .bind(id)
+    .bind(&user.id)
+    .execute(change.db())
+    .await?;
+    let reply = Reply::json(&read(&mut change, id).await?)?;
+    done(change, reply)
 }
 
 pub(crate) async fn withdraw(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {
