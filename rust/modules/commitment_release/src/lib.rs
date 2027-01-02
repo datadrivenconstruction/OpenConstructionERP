@@ -1,6 +1,7 @@
 //! Commitment release: who fills each project role of the authority matrix, the authority schedules,
 //! what was decided on an item, the terms of stopping it and the saved what-if runs.
 
+mod evaluate;
 mod history;
 mod matrix;
 mod references;
@@ -117,6 +118,14 @@ pub fn module() -> Module {
             Access::Permission("commitment.read"),
             State::On,
             abort_bases,
+        )
+        .write_body(
+            "evaluate_schedule",
+            Method::POST,
+            "/api/v1/commitment-release/authority-schedules/evaluate",
+            Access::Permission("commitment.read"),
+            State::On,
+            evaluate::evaluate_schedule,
         )
         .get(
             "diff_schedule",
