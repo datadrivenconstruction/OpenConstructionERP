@@ -314,12 +314,15 @@ struct Position {
     total: Option<String>,
 }
 
-/// The texts of a stored list of element ids. Nothing at all names no element.
-fn named(stored: Option<&str>) -> Result<HashSet<String>, Stop> {
+/// The element ids a stored value names: the texts of a list. A task also reads the keys of an object,
+/// every other record takes only a list.
+fn named(stored: Option<&str>, keys: bool) -> Result<HashSet<String>, Stop> {
     let value: Value = serde_json::from_str(stored.unwrap_or("null")).map_err(|_| ODD)?;
     match value {
         Value::Null => Ok(HashSet::new()),
         Value::Array(items) => Ok(items.into_iter().filter_map(|item| item.as_str().map(str::to_owned)).collect()),
+        Value::Object(items) if keys => Ok(items.into_iter().map(|(key, _)| key).collect()),
+        _ if !keys => Ok(HashSet::new()),
         _ => Err(ODD),
     }
 }
@@ -466,7 +469,7 @@ async fn work(ctx: &Ctx, project: &str, places: &HashMap<&str, usize>, items: &m
     .await
     .map_err(failed)?;
     for row in tasks {
-        let names = named(row.elements.as_deref())?;
+        let names = named(row.elements.as_deref(), true)?;
         let brief = TaskBrief {
             id: row.id,
             project_id: row.project_id,
@@ -487,7 +490,7 @@ async fn work(ctx: &Ctx, project: &str, places: &HashMap<&str, usize>, items: &m
     .await
     .map_err(failed)?;
     for row in activities {
-        let names = named(row.elements.as_deref())?;
+        let names = named(row.elements.as_deref(), false)?;
         let share = figure(row.progress_pct.as_deref())?.unwrap_or(Fraction(0.0));
         let brief = ActivityBrief {
             id: row.id,
@@ -513,7 +516,7 @@ async fn work(ctx: &Ctx, project: &str, places: &HashMap<&str, usize>, items: &m
     .await
     .map_err(failed)?;
     for row in requirements {
-        let names = named(row.elements.as_deref())?;
+        let names = named(row.elements.as_deref(), false)?;
         let brief = row.brief;
         let required = [&brief.entity, &brief.attribute, &brief.constraint_value];
         if !names.is_empty() && required.iter().any(|text| text.is_empty()) {

@@ -115,7 +115,7 @@ pub fn module() -> Module {
         .get(
             "project_completeness",
             "/api/v1/bim-hub/projects/{project_id}/completeness/",
-            Access::Project { permission, rule: Rule::Mapped },
+            Access::Project { permission, rule: Rule::Shared },
             State::On,
             reports::completeness,
         )
