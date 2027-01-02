@@ -2,10 +2,14 @@
 //! what was decided on an item, the terms of stopping it and the saved what-if runs.
 
 mod history;
+mod matrix;
+mod references;
+mod removals;
 mod targets;
 
 use std::{collections::HashMap, sync::Arc};
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop,
     catalogues::{self, Named},
@@ -26,7 +30,38 @@ pub fn module() -> Module {
         permission: PERMISSION,
         reason: "a catalogue belongs to the user who wrote it, and only that user finds it",
     };
+    let may = |permission| Access::Project { permission: Some(permission), rule: Rule::Shared };
     Module::new("commitment_release")
+        .get(
+            "get_matrix",
+            "/api/v1/commitment-release/projects/{project_id}/matrix",
+            of_project,
+            State::On,
+            matrix::get_matrix,
+        )
+        .get(
+            "project_references",
+            "/api/v1/commitment-release/projects/{project_id}/references",
+            of_project,
+            State::On,
+            references::project_references,
+        )
+        .write(
+            "remove_link",
+            Method::DELETE,
+            "/api/v1/commitment-release/projects/{project_id}/items/{item_id}/links/{link_id}",
+            may("commitment.edit"),
+            State::On,
+            removals::remove_link,
+        )
+        .write(
+            "remove_precondition",
+            Method::DELETE,
+            "/api/v1/commitment-release/projects/{project_id}/items/{item_id}/preconditions/{precondition_id}",
+            may("commitment.manage"),
+            State::On,
+            removals::remove_precondition,
+        )
         .get(
             "list_assignments",
             "/api/v1/commitment-release/projects/{project_id}/assignments",
