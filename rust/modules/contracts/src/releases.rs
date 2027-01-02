@@ -6,18 +6,22 @@ use std::cmp::Ordering;
 
 use http::Method;
 use oe_core::{
-    Access, Change, Ctx, Event, Events, Fields, History, Input, Module, Principal, Reply, State, Stop, Written,
-    bill::minor_units, body::amount, json, new_id, num::Num, stored::failed,
+    Access, Change, Ctx, Event, Events, Fields, History, Input, Module, Principal, Reply, State, Stop, Update, Written,
+    bill::minor_units,
+    body::{amount, id, list},
+    json, new_id,
+    num::Num,
+    stored::{Id, failed},
 };
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
 use crate::{
-    closing::record,
+    closing::{NOW, record},
     records::{RELEASE, Release},
     retention::{Balances, balances, contract},
     settle::exact_day,
-    write::{MISSING, amounted, may_change, money, stored},
+    write::{MISSING, amounted, locked, may_change, money, stored},
 };
 
 /// The events no lien period runs before.
@@ -54,6 +58,14 @@ pub(crate) fn add(module: Module) -> Module {
             may("contracts.update"),
             State::On,
             propose_by_event,
+        )
+        .write_body(
+            "approve_retention_release",
+            Method::POST,
+            "/api/v1/contracts/retention-releases/{release_id}/approve",
+            may("contracts.approve_retention_release"),
+            State::On,
+            approve,
         )
 }
 
@@ -138,6 +150,8 @@ struct Preview {
     already_released: bool,
 }
 
+const BONDED: &str = "SELECT EXISTS (SELECT 1 FROM oe_contracts_security WHERE contract_id = $1 \
+                      AND status = 'active' AND security_type IN ('performance_bond', 'payment_bond'))";
 const RULES: &str = "SELECT release_rule::text FROM oe_contracts_retention_schedule WHERE contract_id = $1 \
                      ORDER BY created_at DESC NULLS LAST, id";
 
@@ -249,14 +263,7 @@ async fn figures(ctx: &Ctx, user: &Principal, change: &mut Change, asked: &Asked
     if !paid.is_positive() {
         return Err(REFUSED);
     }
-    let bonded: bool = sqlx::query_scalar(
-        "SELECT EXISTS (SELECT 1 FROM oe_contracts_security WHERE contract_id = $1 AND status = 'active' \
-          AND security_type IN ('performance_bond', 'payment_bond'))",
-    )
-    .bind(&id)
-    .fetch_one(change.db())
-    .await
-    .map_err(failed)?;
+    let bonded: bool = sqlx::query_scalar(BONDED).bind(&id).fetch_one(change.db()).await.map_err(failed)?;
     let when_bonded = names(spec.get("required_documents_when_bonded"))?;
     let mut required: Vec<String> = Vec::new();
     let more = if bonded { when_bonded.as_slice() } else { &[] };
@@ -456,4 +463,67 @@ async fn propose(ctx: &Ctx, user: &Principal, change: &mut Change, new: &Propose
         }),
     }]);
     Ok(Made { id, figures, metadata, events })
+}
+
+/// `RetentionReleaseApprove`
+pub struct Approval {
+    documents: Vec<String>,
+}
+
+impl Input for Approval {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        if fields.get("period_started_on", exact_day)?.sent().flatten().is_some() {
+            return Err(Stop::Forward("a lien period recorded with the approval"));
+        }
+        Ok(Self { documents: fields.get("document_ids", list(0, 2000, id))?.or(Vec::new())? })
+    }
+}
+
+/// `approve_retention_release` for an event no lien period runs before. The amount of a proposed release
+/// is part of what it is measured against, so only a missing document can block it, which Python tells.
+async fn approve(ctx: Ctx, user: Principal, sent: Approval, mut change: Change) -> Result<Written, Stop> {
+    let release = locked(&ctx, &user, &mut change, "oe_contracts_retention_release", "release_id").await?;
+    let row: Release = stored(&mut change, RELEASE, &release).await?;
+    if row.status != "proposed" || !EVENTS.contains(&row.event.as_str()) {
+        return Err(REFUSED);
+    }
+    let contract_id = row.contract_id.0.clone();
+    let mut documents: Vec<String> = Vec::new();
+    for document in row.document_ids.0.iter().chain(&sent.documents) {
+        if !documents.contains(document) {
+            documents.push(document.clone());
+        }
+    }
+    let registered: Vec<(Id, String)> =
+        sqlx::query_as("SELECT id, doc_role FROM oe_contracts_document WHERE contract_id = $1")
+            .bind(&contract_id)
+            .fetch_all(change.db())
+            .await
+            .map_err(failed)?;
+    let mut attached = Vec::with_capacity(documents.len());
+    for document in &documents {
+        let (_, role) = registered.iter().find(|(id, _)| id.0 == *document).ok_or(REFUSED)?;
+        attached.push(role.as_str());
+    }
+    let mut metadata = row.metadata.0.clone();
+    let mut required = names(metadata.get("required_documents"))?;
+    let bonded: bool = sqlx::query_scalar(BONDED).bind(&contract_id).fetch_one(change.db()).await.map_err(failed)?;
+    if bonded {
+        required.extend(names(metadata.get("required_documents_when_bonded"))?);
+    }
+    if required.iter().any(|role| !attached.contains(&role.as_str())) {
+        return Err(REFUSED);
+    }
+    let now: String = sqlx::query_scalar(NOW).fetch_one(change.db()).await.map_err(failed)?;
+    metadata.insert("approved_by".to_owned(), json!(user.id));
+    metadata.insert("approved_at".to_owned(), json!(now));
+    let listed = Value::Array(documents.into_iter().map(Value::String).collect());
+    let mut update = Update::new("oe_contracts_retention_release");
+    update.put("status", "approved", "");
+    update.put("document_ids", json::dumps(&listed), "::text::json");
+    update.put("metadata", json::dumps(&Value::Object(metadata)), "::text::json");
+    update.run(&release, change.db()).await?;
+    let row: Release = stored(&mut change, RELEASE, &release).await?;
+    let reply = Reply::json(&row)?;
+    Ok(change.done(reply, UNLOGGED, Events::Silent("and publishes no event")))
 }

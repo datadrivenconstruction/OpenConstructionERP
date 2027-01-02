@@ -564,7 +564,8 @@ async fn create_account(ctx: Ctx, user: Principal, new: NewAccount, mut change: 
     Ok(change.done(reply, history, Events::Silent("and publishes no event")))
 }
 
-const NOW: &str = "SELECT to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"+00:00\"')";
+pub(crate) const NOW: &str =
+    "SELECT to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"+00:00\"')";
 
 #[derive(FromRow)]
 struct Billing {

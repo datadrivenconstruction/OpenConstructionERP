@@ -3904,6 +3904,7 @@ CASES += [
 # -- a release previewed and proposed from the contract's own schedule ---------------------------------------------------
 
 LR_RULED, LR_UNRULED = (f"c0417ac9-0000-4000-8000-0000000009{i:02}" for i in range(11, 13))
+LR_PLAIN, LR_NEEDS, LR_DONE, LR_PAPER = (f"c0417ac9-0000-4000-8000-0000000009{i:02}" for i in range(31, 35))
 
 
 async def release_ruled(world: World) -> None:
@@ -3934,6 +3935,26 @@ async def release_ruled(world: World) -> None:
             prior_claims_total=Decimal("0"),
             net_due=Decimal("8999.67"),
         )
+    held = {"contract_id": LR_RULED, "amount": Decimal("10"), "withheld_for_open_items": Decimal("0")}
+    needs = '{"required_documents": ["final_certificate"], "z": "\\u00fc"}'
+    for id, event, status, metadata in (
+        (LR_PLAIN, "rate_step_down", "proposed", '{"required_documents": []}'),
+        (LR_NEEDS, "defects_period_end", "proposed", needs),
+        (LR_DONE, "rate_step_down", "approved", "{}"),
+    ):
+        await world.add(
+            "oe_contracts_retention_release",
+            id=id,
+            event=event,
+            status=status,
+            document_ids="[]",
+            metadata=metadata,
+            **held,
+            **when(1),
+        )
+    await world.add(
+        "oe_contracts_document", id=LR_PAPER, contract_id=LR_RULED, doc_role="final_certificate", title="Abnahme"
+    )
 
 
 _PREVIEW_RELEASE = f"{ROOT}/contracts/{{contract_id}}/retention/releases/preview"
@@ -3977,12 +3998,34 @@ BASE[f"POST {_BY_EVENT}"] = _BY_EVENT.replace("{contract_id}", LR_RULED)
 BODY[f"POST {_BY_EVENT}"] = _END
 
 
+_APPROVE_RELEASE = f"{ROOT}/retention-releases/{{release_id}}/approve"
+BASE[f"POST {_APPROVE_RELEASE}"] = _APPROVE_RELEASE.replace("{release_id}", LR_PLAIN)
+BODY[f"POST {_APPROVE_RELEASE}"] = {}
+
+
+def approved(name: str, release: str, body: dict[str, Any], expect: int = 200, **how: Any) -> Case:
+    how = {"who": "manager", "leaves": {"UPDATE oe_contracts_retention_release": 1} if expect == 200 else {}, **how}
+    path = _APPROVE_RELEASE.replace("{release_id}", release)
+    return Case(f"release approval: {name}", path, method="POST", body=body, expect=expect, **how)
+
+
 def by_event(name: str, contract_id: str, body: Any, expect: int = 200, **how: Any) -> Case:
     path = _BY_EVENT.replace("{contract_id}", contract_id)
     how = {"who": "manager", "leaves": {"INSERT oe_contracts_retention_release": 1} if expect == 200 else {}, **how}
     return Case(f"release by event: {name}", path, method="POST", body=body, expect=expect, **how)
 
 
+CASES += [
+    approved("nothing to attach", LR_PLAIN, {}),
+    approved("with the document it needs", LR_NEEDS, {"document_ids": [LR_PAPER, LR_PAPER]}),
+    approved("without the document it needs", LR_NEEDS, {}, 422, by="python"),
+    approved("a document of another contract", LR_PLAIN, {"document_ids": [UNKNOWN]}, 422, by="python"),
+    approved("twice", LR_PLAIN, {}, again=409),
+    approved("already approved", LR_DONE, {}, 409, by="python"),
+    approved("of an unknown release", UNKNOWN, {}, 404, by="python"),
+    approved("of someone else", LR_PLAIN, {}, 404, who="stranger"),
+    approved("by a viewer", LR_PLAIN, {}, 403, who="viewer"),
+]
 CASES += [
     by_event("at the end of the defects period", LR_RULED, _END, check=shows(amount_released="500.17")),
     by_event("by an older name", LR_RULED, {"event": "defects_liability_end", "notes": 7}),
