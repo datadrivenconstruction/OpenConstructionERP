@@ -1911,6 +1911,7 @@ CASES += WRITES
 DUE = SCHEDULES + "due-within"
 DUE_ORDERS = DUE + "/work-orders"
 COST = FLEET + "{}/cost-summary"
+PART_LOGS = ROOT + "/parts-logs/"
 REVOKE = ROOT + "/telematics/devices/{}/revoke"
 HAND_DEVICE = MORE.format(40)
 FILL = {"equipment_id": BUSY, "logged_at": "2026-06-01"}
@@ -1961,7 +1962,7 @@ BASE |= {
 }
 BODY |= {
     "POST " + ROOT + "/fuel-logs/": FILL,
-    "POST " + PARTS: PART,
+    "POST " + PART_LOGS: PART,
     "POST " + DAMAGE: BROKEN,
 }
 CASES += [
@@ -2017,10 +2018,10 @@ CASES += [
         leaves={},
     ),
     post("a fill by a viewer", FUEL_LOGS, FILL, 403, who="viewer", leaves={}),
-    post("a part", PARTS, PART, leaves=one("INSERT", "parts_log")),
+    post("a part", PART_LOGS, PART, leaves=one("INSERT", "parts_log")),
     post(
         "parts with a price",
-        PARTS,
+        PART_LOGS,
         PART
         | {
             "quantity": "3.5",
@@ -2030,17 +2031,21 @@ CASES += [
         },
     ),
     post(
-        "a part of no machine", PARTS, PART | {"equipment_id": UNKNOWN}, 404, leaves={}
+        "a part of no machine",
+        PART_LOGS,
+        PART | {"equipment_id": UNKNOWN},
+        404,
+        leaves={},
     ),
     post(
         "a part without a number",
-        PARTS,
+        PART_LOGS,
         {"equipment_id": BUSY},
         422,
         by="python",
         leaves={},
     ),
-    post("a part by a viewer", PARTS, PART, 403, who="viewer", leaves={}),
+    post("a part by a viewer", PART_LOGS, PART, 403, who="viewer", leaves={}),
     post("a damage", DAMAGE, BROKEN, leaves=DAMAGED),
     post("a bad damage", DAMAGE, WORSE, leaves=DAMAGED),
     post(
