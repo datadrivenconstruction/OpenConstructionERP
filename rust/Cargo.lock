@@ -2638,6 +2638,7 @@ version = "0.1.0"
 dependencies = [
  "http",
  "oe-core",
+ "oe-mod-schedule",
  "serde",
  "serde_json",
  "sqlx",

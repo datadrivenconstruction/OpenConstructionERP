@@ -27,6 +27,7 @@ use oe_core::{
 use serde::Serialize;
 
 use activity::{ActivityRow, activity};
+pub use activity_write::new_milestone;
 use generated::{
     BaselineResponse, ListProgressUpdates, ListSchedules, ProgressUpdateResponse, ScheduleListResponse,
     ScheduleResponse, baseline_response, progress_update_response, schedule_response,

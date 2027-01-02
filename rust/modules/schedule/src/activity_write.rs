@@ -4,8 +4,8 @@ use std::collections::{HashMap, HashSet};
 
 use http::Method;
 use oe_core::{
-    Access, Change, Ctx, Events, Fields, History, Input, Module, Money, Principal, Reply, Rule, State, Stop, Update,
-    Written,
+    Access, Change, Ctx, Event, Events, Fields, History, Input, Module, Money, Principal, Reply, Rule, State, Stop,
+    Update, Written,
     body::{decimal, id, list, one_of, record, stripped, whole},
     json, new_id,
     num::Num,
@@ -13,6 +13,7 @@ use oe_core::{
     text::{day, py_strip},
 };
 use serde_json::{Map, Value, json};
+use time::Date;
 
 use crate::{
     activity::{self, ActivityRow, activity},
@@ -368,6 +369,83 @@ fn next_code(codes: &[String]) -> Result<String, Stop> {
     Ok(format!("ACT-{:03}", last + 1))
 }
 
+async fn free_code(change: &mut Change, schedule: &str) -> Result<String, Stop> {
+    let codes: Vec<String> = sqlx::query_scalar(
+        "SELECT activity_code FROM oe_schedule_activity WHERE schedule_id = $1 AND activity_code LIKE 'ACT-%'",
+    )
+    .bind(schedule)
+    .fetch_all(change.db())
+    .await?;
+    next_code(&codes)
+}
+
+/// The place after the last activity.
+async fn last_place(change: &mut Change, schedule: &str) -> Result<i32, Stop> {
+    let last: i32 =
+        sqlx::query_scalar("SELECT COALESCE(max(sort_order), -1) FROM oe_schedule_activity WHERE schedule_id = $1")
+            .bind(schedule)
+            .fetch_one(change.db())
+            .await?;
+    last.checked_add(1).ok_or(Stop::Forward("a place beyond what the column holds"))
+}
+
+/// `create_activity` for a milestone that another module sets on the top level of a programme. Gives the
+/// activity and the event to send. The caller has checked that the programme is open to the user.
+pub async fn new_milestone(
+    change: &mut Change,
+    schedule: &str,
+    name: &str,
+    day: Date,
+    duration: i32,
+) -> Result<(String, Event), Stop> {
+    lock(change, schedule).await?;
+    let rows: Vec<Row> = sqlx::query_as(wbs::OUTLINE).bind(schedule).fetch_all(change.db()).await.map_err(failed)?;
+    if foreign_digits(&rows) {
+        return Err(Stop::Forward("digits of another script"));
+    }
+    let wbs_code = suggest(None, &rows)?;
+    if taken(&rows, &wbs_code) {
+        return Err(Stop::Forward("a code in use, which Python says"));
+    }
+    let (place, code) = (last_place(change, schedule).await?, free_code(change, schedule).await?);
+    let new = NewActivity {
+        parent: None,
+        name: name.to_owned(),
+        description: String::new(),
+        wbs_code: String::new(),
+        start: day.to_string(),
+        end: day.to_string(),
+        duration,
+        progress: 0.0,
+        status: "not_started".to_owned(),
+        kind: "milestone".to_owned(),
+        task_type: "construct".to_owned(),
+        dependencies: Vec::new(),
+        resources: Vec::new(),
+        positions: Vec::new(),
+        color: "#0071e3".to_owned(),
+        sort_order: 0,
+        constraint: None,
+        constraint_date: None,
+        code: None,
+        elements: None,
+        cost_planned: None,
+        cost_actual: None,
+        measured: "physical".to_owned(),
+        remaining: None,
+        budgeted: None,
+        installed: None,
+        assignee: None,
+        assignee_text: None,
+        metadata: Map::new(),
+    };
+    let id = new_id();
+    insert(change, &id, schedule, &new, &wbs_code, &code, place).await?;
+    sync_end_date(change, schedule).await?;
+    let data = json!({"activity_id": id, "schedule_id": schedule, "wbs_code": wbs_code});
+    Ok((id, event("schedule.activity.created", schedule, data)))
+}
+
 async fn create_activity(ctx: Ctx, user: Principal, new: NewActivity, mut change: Change) -> Result<Written, Stop> {
     let schedule = ctx.id("schedule_id")?;
     let project = schedule_project(&ctx, &user, &mut change, schedule).await?;
@@ -386,13 +464,10 @@ async fn create_activity(ctx: Ctx, user: Principal, new: NewActivity, mut change
     if taken(&rows, &wbs_code) {
         return Err(Stop::Forward("a code in use, which Python says"));
     }
-    let codes: Vec<String> = sqlx::query_scalar(
-        "SELECT activity_code FROM oe_schedule_activity WHERE schedule_id = $1 AND activity_code LIKE 'ACT-%'",
-    )
-    .bind(schedule)
-    .fetch_all(change.db())
-    .await?;
-    let code = new.code.clone().map_or_else(|| next_code(&codes), Ok)?;
+    let code = match &new.code {
+        Some(code) => code.clone(),
+        None => free_code(&mut change, schedule).await?,
+    };
     positions_in_project(&mut change, &project, &new.positions).await?;
     // The last of several links to one activity counts, at the place of the first.
     let mut links: Vec<&Dependency> = Vec::new();
@@ -407,15 +482,7 @@ async fn create_activity(ctx: Ctx, user: Principal, new: NewActivity, mut change
     }
     let (sort_order, moved) = match (&new.parent, new.sort_order) {
         (Some(section), 0) => plan_new(section, &rows),
-        (None, 0) => {
-            let last: i32 = sqlx::query_scalar(
-                "SELECT COALESCE(max(sort_order), -1) FROM oe_schedule_activity WHERE schedule_id = $1",
-            )
-            .bind(schedule)
-            .fetch_one(change.db())
-            .await?;
-            (last.checked_add(1).ok_or(Stop::Forward("a place beyond what the column holds"))?, HashMap::new())
-        }
+        (None, 0) => (last_place(&mut change, schedule).await?, HashMap::new()),
         (_, place) => (place, HashMap::new()),
     };
     if !moved.is_empty() {

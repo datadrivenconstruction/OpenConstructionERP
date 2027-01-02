@@ -142,13 +142,13 @@ struct Permit {
 }
 
 #[derive(Serialize)]
-struct Warning {
+pub(crate) struct Warning {
     level: &'static str,
     days: i32,
 }
 
 /// `lapse_warning`
-fn warning(days: i32) -> Option<Warning> {
+pub(crate) fn warning(days: i32) -> Option<Warning> {
     let level = match days {
         ..=-1 => "lapsed",
         0..=7 => "d7",
