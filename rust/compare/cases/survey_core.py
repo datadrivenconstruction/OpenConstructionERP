@@ -1061,6 +1061,14 @@ BODY |= {f"PUT {OWN}": THRESHOLDS}
 READERS |= {f"PUT {OWN}": Reader(("manager", "superuser", "lead", "clerk", "stranger"))}
 
 
+def both(*hooks: Any):  # noqa: ANN201
+    async def run(world: World) -> None:
+        for hook in hooks:
+            await hook(world)
+
+    return run
+
+
 async def no_own(world: World) -> None:
     await world.db.execute(
         "DELETE FROM oe_survey_profile WHERE project_id = $1", world.projects["shared"]
@@ -1134,14 +1142,6 @@ async def no_system(world: World) -> None:
         "DELETE FROM oe_survey_project_crs WHERE project_id = $1",
         world.projects["shared"],
     )
-
-
-def both(*hooks: Any):  # noqa: ANN201
-    async def run(world: World) -> None:
-        for hook in hooks:
-            await hook(world)
-
-    return run
 
 
 def conventions(
