@@ -1061,6 +1061,12 @@ BODY |= {f"PUT {OWN}": THRESHOLDS}
 READERS |= {f"PUT {OWN}": Reader(("manager", "superuser", "lead", "clerk", "stranger"))}
 
 
+async def no_own(world: World) -> None:
+    await world.db.execute(
+        "DELETE FROM oe_survey_profile WHERE project_id = $1", world.projects["shared"]
+    )
+
+
 def own_profile(
     name: str,
     body: dict[str, Any],
@@ -1069,6 +1075,9 @@ def own_profile(
     **how: Any,
 ) -> Case:
     leaves = {"INSERT oe_survey_profile": 1, **AUDITED} if expect == 200 else {}
+    if expect == 200:
+        before = how.get("before")
+        how |= {"before": both(no_own, before) if before else no_own, "borrowed": True}
     return write(
         "PUT",
         f"project thresholds, {name}",
@@ -1086,8 +1095,11 @@ CASES += [
         "sent twice",
         THRESHOLDS,
         again=200,
-        leaves={"INSERT oe_survey_profile": 1, **AUDITED},
-        by="python",
+        leaves={
+            "INSERT oe_survey_profile": 1,
+            "INSERT oe_core_audit_log": 2,
+            "INSERT oe_activity_log": 2,
+        },
     ),
     own_profile(
         "a foreign project", THRESHOLDS, 404, path=ROOT + "projects/{foreign}/profile"
@@ -1136,6 +1148,9 @@ def conventions(
     name: str, body: dict[str, Any], expect: int = 200, kind: str = "", **how: Any
 ) -> Case:
     leaves = {f"{kind} oe_survey_plan_settings": 1} if kind else {}
+    # The row a hook adds is taken back, so that the next case finds the project without one.
+    if "before" in how:
+        how["borrowed"] = True
     return write(
         "PUT",
         f"plan settings, {name}",

@@ -10,9 +10,9 @@ use serde_json::Value;
 const ODD: Stop = Stop::Forward("a meeting whose calendar entry Python reads its own way");
 const ONE: &str = "\
     SELECT project_id, meeting_number, title, meeting_date, location, chairperson_id, status, \
-           COALESCE(attendees::text, 'null'), COALESCE(agenda_items::text, 'null'), minutes, recurrence_rule, \
-           COALESCE(metadata::text, 'null'), \
-           to_char(now() AT TIME ZONE 'utc', 'YYYYMMDD\"T\"HH24MISS\"Z\"') \
+           COALESCE(attendees::text, 'null') AS attendees, COALESCE(agenda_items::text, 'null') AS agenda_items, \
+           minutes, recurrence_rule, COALESCE(metadata::text, 'null') AS metadata, \
+           to_char(now() AT TIME ZONE 'utc', 'YYYYMMDD\"T\"HH24MISS\"Z\"') AS stamp \
       FROM oe_meetings_meeting WHERE id = $1";
 
 #[derive(sqlx::FromRow)]
