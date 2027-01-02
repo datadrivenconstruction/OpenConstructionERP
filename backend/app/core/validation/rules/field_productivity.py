@@ -126,6 +126,13 @@ class ProductivityFactorImplausible(ValidationRule):
         return out
 
 
+#: The set ``field_productivity``, in the order it is registered in.
+PRODUCTIVITY_RULE_CLASSES: tuple[type[ValidationRule], ...] = (
+    ProductivityHoursWithoutProgress,
+    ProductivityFactorImplausible,
+)
+
+
 class ActivityLabourWithoutTrade(ValidationRule):
     """A schedule activity loads labour that names no trade, so nobody can be matched to it."""
 
@@ -170,6 +177,7 @@ PRODUCTIVITY_RULES: tuple[ValidationRule, ...] = (
 
 __all__ = [
     "PRODUCTIVITY_RULES",
+    "PRODUCTIVITY_RULE_CLASSES",
     "ActivityLabourWithoutTrade",
     "ProductivityFactorImplausible",
     "ProductivityHoursWithoutProgress",

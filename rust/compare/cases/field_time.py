@@ -35,6 +35,8 @@ UNKNOWN = ID.format(9)
 SHARED = "?project_id={shared}"
 MAY = date(2026, 5, 1)
 LAYOUT = ID.format(7)
+#: What the stored runs were written in. The one that says nothing is UTF-8.
+ENCODINGS = {1: "cp1252", 2: "utf-8-sig", 3: "latin-1"}
 COLUMNS = {
     "columns": [{"header": h, "source": h} for h in ("worker_ref", "worker_name", "date", "pay_code", "hours")],
     "fallback_to_code": True,
@@ -249,7 +251,7 @@ async def seed(world: World) -> None:
             RUN,
             number=number,
             profile_name=f"run {number}",
-            profile_snapshot="{}",
+            profile_snapshot=json.dumps({"encoding": ENCODINGS[number]} if number in ENCODINGS else {}),
             period_from=MAY,
             period_to=MAY + timedelta(days=30),
             project_ids=json.dumps([world.projects[name] for name in projects]),
@@ -259,8 +261,9 @@ async def seed(world: World) -> None:
             total_hours=Decimal("8") * len(projects),
             filename=f"{number}.csv",
             sha256="0" * 64,
-            content="",
+            content="Ref;Straße;Std\r\n1;Łódź „A“;8,00 €\r\n",
         )
+        world.objects[f"run_{number}"] = run
         for name in projects:
             await world.add(
                 RUN_LINE,
@@ -330,6 +333,8 @@ QUERY = {
     f"GET {CONSENTS}": CONSENT_QUERY,
     f"GET {ROOT}clock/validation/": "&date=2026-05-06",
     f"GET {SHEETS}working-time/": "&date_from=2026-05-01&date_to=2026-06-30",
+    f"GET {SHEETS}working-time.csv": "&date_from=2026-05-01&date_to=2026-06-30",
+    f"GET {ROOT}productivity/": "&date_from=2026-07-01&date_to=2026-07-14",
 }
 #: Python first saves the defaults and then what was sent.
 IN_STEPS = {f"PUT {CLOCK_SETTINGS}"}
@@ -460,6 +465,168 @@ def name_it(world: World, name: str, ident: str) -> None:
     world.objects[name] = ident
 
 
+CREW, PAYROLL = made(960), made(961)
+#: Days of the project apart: two to check, one of them as an auditor likes it, and three approved ones.
+FAULTY, CLEAN, EMPTY_DAY, CLOCKED, OFFLINE = (made(970 + number) for number in range(5))
+POSITION = "oe_boq_position"
+
+
+async def work_done(world: World) -> None:
+    """A bill, what was installed of it and the days of a crew, in the project apart."""
+    bill = await world.fill("oe_boq_boq", id=made(962), project_id=APART, name="W bill", status="draft")
+    resources = [
+        {"type": "labor", "quantity": 0.5, "unit": "h"},
+        {"type": "Lohn ", "quantity": "0.25"},
+        {"type": "", "kind": "machinery", "quantity": 0.125},
+        {"type": "material", "quantity": 3},
+        {"type": "labour", "quantity": "many"},
+    ]
+    of_bill: list[tuple[str, str | None, str, str, list]] = [
+        ("01", "W-CONC", "Concrete wall C30/37", "100", resources),
+        ("02", None, "  Mauerwerk außen ", "250.5", resources[:1]),
+        ("03", " W-SLAB ", "Concrete slab", "40", []),
+        ("04", None, "Steel formwork of the slab " * 12, "10", resources[:2]),
+        ("05", None, "Painting", "abc", resources[:1]),
+    ]
+    for at, (ordinal, code, text, quantity, split) in enumerate(of_bill):
+        await world.fill(
+            POSITION,
+            id=made(980 + at),
+            boq_id=bill,
+            ordinal=ordinal,
+            reference_code=code,
+            description=text,
+            unit="m3",
+            quantity=quantity,
+            unit_rate="0",
+            total="0",
+            source="manual",
+            validation_status="pending",
+            sort_order=at,
+            wbs_id="W.1" if at == 2 else None,
+            metadata=json.dumps({"resources": split}),
+            created_at=START + timedelta(minutes=at),
+        )
+    for at, day, quantity, checked, verdict in (
+        (0, date(2026, 6, 20), "10", None, "pending"),
+        (0, date(2026, 7, 2), "12.5", None, "checked"),
+        (0, date(2026, 7, 8), "20", "8.125", "checked"),
+        (0, date(2026, 7, 9), "99", None, "disputed"),
+        (0, date(2026, 7, 20), "50", None, "pending"),
+    ):
+        await world.fill(
+            "oe_measurement_book_entry",
+            project_id=APART,
+            boq_position_id=made(980 + at),
+            entry_date=day,
+            quantity=Decimal(quantity),
+            check_quantity=None if checked is None else Decimal(checked),
+            check_status=verdict,
+        )
+    for at, moment, percent in (
+        (0, datetime(2026, 7, 3, tzinfo=UTC), "90"),
+        (1, datetime(2026, 6, 30, 23, 59, tzinfo=UTC), "10"),
+        (1, datetime(2026, 7, 7, 12, tzinfo=UTC), "35.125"),
+        (1, datetime(2026, 7, 13, 12, tzinfo=UTC), "30"),
+        (1, datetime(2026, 7, 15, tzinfo=UTC), "99"),
+        (3, datetime(2026, 7, 6, 8, tzinfo=UTC), "100"),
+    ):
+        await world.add(
+            "oe_progress_entry",
+            project_id=APART,
+            boq_position_id=made(980 + at),
+            recorded_at=moment,
+            percent_complete=Decimal(percent),
+            photos="[]",
+        )
+    await world.fill(
+        "oe_resources_resource",
+        id=CREW,
+        code="W-CREW",
+        name="Crew Ost",
+        resource_type="crew",
+        status="active",
+    )
+    await world.fill(
+        "oe_resources_resource_link",
+        primary_resource_id=CREW,
+        secondary_resource_id=WORKER,
+        link_type="crew_member",
+    )
+    columns = ("worker_ref", "worker_name", "date", "project_code", "cost_code", "pay_code", "hours")
+    await world.add(
+        PROFILE,
+        id=PAYROLL,
+        name="W payroll",
+        is_sample=False,
+        config=json.dumps(
+            {
+                "columns": [{"header": column, "source": column} for column in columns],
+                "fallback_to_code": True,
+                "encoding": "cp1252",
+                "decimal": ",",
+                "pay_codes": {"regular": "1000", "overtime": "1100"},
+            }
+        ),
+    )
+
+    async def day(ident: str, when: date, status: str, *lines: dict, **meta: Any) -> None:
+        await world.add(
+            SHEET,
+            id=ident,
+            project_id=APART,
+            reference=f"W-{ident[-3:]}",
+            date=when,
+            status=status,
+            metadata=json.dumps(meta),
+        )
+        for at, line in enumerate(lines):
+            row = {"hours": Decimal(8), "cost_code": "", "hour_type": "regular", "resource_id": WORKER} | line
+            await world.add(LINE, timesheet_id=ident, created_at=START + timedelta(seconds=at), **row)
+
+    rated = ID.format(8)
+    await day(
+        FAULTY,
+        date(2026, 8, 3),
+        "draft",
+        {"cost_code": "W-CONC", "hours": Decimal("16.125")},
+        {"cost_code": " nowhere ", "hours": Decimal("8")},
+        {"resource_id": None, "hours": Decimal(0)},
+        {"resource_id": rated, "wbs": "W.1", "cost_code": "x", "is_daywork": True},
+        {"resource_id": rated, "wbs": "W.9", "hours": Decimal("-2"), "is_daywork": True},
+    )
+    order = world.objects["w_variation"]
+    await day(
+        CLEAN,
+        date(2026, 8, 4),
+        "draft",
+        {"cost_code": "W-SLAB", "hours": Decimal("7.5")},
+        {"cost_code": "02", "hours": Decimal("16.5"), "is_daywork": True, "variation_id": order},
+    )
+    await day(EMPTY_DAY, date(2026, 8, 5), "draft")
+    await day(CLOCKED, date(2026, 8, 6), "draft", {"cost_code": "02"}, source="clock")
+    await day(OFFLINE, date(2026, 8, 7), "draft", {"cost_code": "02"}, offline={"entry_key": "w"})
+    await day(
+        made(975),
+        date(2026, 7, 2),
+        "approved",
+        {"cost_code": "W-CONC", "hours": Decimal("9.5"), "hour_type": "overtime"},
+        {"cost_code": "01", "resource_id": rated, "hours": Decimal("4")},
+        {"cost_code": "02", "resource_id": rated, "hours": Decimal("3.25")},
+    )
+    await day(
+        made(976),
+        date(2026, 7, 8),
+        "approved",
+        {"boq_position_id": made(983), "cost_code": "01", "hours": Decimal("2.5")},
+        {"wbs": "W.1", "hours": Decimal("1.75")},
+        {"cost_code": "off the bill", "hours": Decimal("6")},
+        {"cost_code": "05", "resource_id": rated, "hours": Decimal("5")},
+        {"cost_code": "02", "hours": Decimal("60"), "resource_id": rated},
+    )
+    await day(made(977), date(2026, 6, 15), "approved", {"cost_code": "02", "hours": Decimal("12")})
+
+
 async def arrive(world: World) -> None:
     await world.project_apart(APART)
     world.objects.pop("shared")
@@ -513,11 +680,17 @@ async def arrive(world: World) -> None:
         config = {"columns": [], "delimiter": ";", "decimal": ",", "date_format": "DD.MM.YYYY", "encoding": "utf-8"}
         await world.add(PROFILE, id=made(950 + number), name=name, is_sample=True, config=json.dumps(config))
     name_it(world, "w_profile", made(950))
-    name_it(world, "w_variation", await world.fill("oe_variations_order", project_id=APART, code="W-1", status="issued"))
+    name_it(
+        world, "w_variation", await world.fill("oe_variations_order", project_id=APART, code="W-1", status="issued")
+    )
+    await work_done(world)
 
 
 async def leave(world: World) -> None:
     await world.db.execute(f"DELETE FROM {PROFILE} WHERE name LIKE 'W %'")
+    await world.db.execute("DELETE FROM oe_resources_resource WHERE id = $1", CREW)
+    for table in ("oe_measurement_book_entry", "oe_progress_entry", SHEET, "oe_boq_boq"):
+        await world.db.execute(f"DELETE FROM {table} WHERE project_id = $1", APART)
     for table in (EVENT, FENCE, SETTINGS, CONSENT):
         await world.db.execute(f"DELETE FROM {table} WHERE project_id = $1", APART)
         await world.db.execute(f"DELETE FROM {table} WHERE id::text LIKE '7c2e0000-0000-4000-8007-0000000009%'")
@@ -913,7 +1086,9 @@ CASES += [
     draft("change a day: nothing sent", "PATCH", DRAFT, 200, body={}),
     draft("change a day: the same note", "PATCH", DRAFT, 200, CHANGED, body={"note": None}),
     draft("change a locked day", "PATCH", DRAFT, 409, body={"note": "x"}, before=locked, by="python"),
-    draft("change an approved day", "PATCH", SHEETS + FULL + "/", 400, before=unlocked, body={"note": "x"}, by="python"),
+    draft(
+        "change an approved day", "PATCH", SHEETS + FULL + "/", 400, before=unlocked, body={"note": "x"}, by="python"
+    ),
     draft("change an unknown day", "PATCH", SHEETS + UNKNOWN + "/", 404, body={"note": "x"}),
     draft("change a day from outside", "PATCH", DRAFT, 404, body={"note": "x"}, who="stranger"),
     draft("remove a day", "DELETE", DRAFT, 204, {f"DELETE {SHEET}": 1, f"DELETE {LINE}": 1}, who="manager"),
@@ -1017,3 +1192,162 @@ CASES += [
 ]
 
 CASES += changed_rules("field_time", CHECKED + "{shared}")
+
+# ── The rules of a day, productivity, suggestions and export runs ────────────
+
+TELL = SHEETS + "{}/validation/"
+LOOK = ROOT + "productivity/?project_id={}&date_from={}&date_to={}"
+SUGGEST = SHEETS + "suggest-cost-codes/"
+RECORD_CSV = SHEETS + "working-time.csv?date_from=2026-05-01&date_to=2026-06-30&project_id="
+RUN_FILES = RUNS + "{{run_{}}}/file"
+GERMAN = {"Accept-Language": "de"}
+JULY = {"profile_id": PAYROLL, "period_from": "2026-07-01", "period_to": "2026-07-05", "project_ids": ["{apart}"]}
+#: The approved day of July has three keys, one for each worker, code and kind of hour.
+RUN_MADE = {f"INSERT {RUN}": 1, f"INSERT {RUN_LINE}": 3}
+BODY |= {f"POST {SUGGEST}": {"text": "concrete wall"}, f"POST {RUNS}": JULY}
+
+
+def said(status: str, *failed: str):  # noqa: ANN201
+    """The status, and the rules that failed in their order."""
+    return lambda body: (
+        body["status"] == status
+        and [one["rule_id"].split(".")[1] for one in body["results"] if not one["passed"]] == list(failed)
+    )
+
+
+def row(body: Any, code: str) -> dict:
+    return next(row for row in body["rows"] if row["cost_code"] == code)
+
+
+def suggest(name: str, expect: int = 200, project: str = "{apart}", text: Any = "concrete wall", **how: Any) -> Case:
+    body = {"text": text} | how.pop("more", {})
+    return send(name, "POST", f"{SUGGEST}?project_id={project}", expect, body=body, leaves={}, **how)
+
+
+def export(name: str, expect: int = 201, **values: Any) -> Case:
+    keys = ("by", "who", "leaves", "headers", "check")
+    how = {key: values.pop(key) for key in keys if key in values}
+    return send(name, "POST", RUNS, expect, body={**JULY, **values}, **how)
+
+
+FAILED_DAY = (
+    "hours_per_day_max",
+    *["line_complete"] * 2,
+    *["cost_code_resolves"] * 2,
+    *["daywork_needs_variation"] * 2,
+)
+CASES += [
+    Case("the rules of a faulty day", TELL.format(FAULTY), check=said("errors", *FAILED_DAY)),
+    Case("the rules of a faulty day, German", TELL.format(FAULTY), headers=GERMAN),
+    Case("the rules of a clean day", TELL.format(CLEAN), check=said("passed")),
+    Case("the rules of a day without lines", TELL.format(EMPTY_DAY), check=lambda body: body["score"] is None),
+    Case("the rules of a clocked day", TELL.format(CLOCKED)),
+    Case("the rules of a day recorded offline", TELL.format(OFFLINE), by="python"),
+    Case("the rules of an approved day", TELL.format(FULL)),
+    Case("the rules of a day of another project", TELL.format(FOREIGN), who="stranger", expect=404),
+    Case("the rules of an unknown day", TELL.format(UNKNOWN), expect=404, by="python"),
+    Case("the rules of a day that is no id", TELL.format("x"), expect=422, by="python"),
+    Case("the rules of a day without the right", TELL.format(CLEAN), who="nobody", expect=403),
+    Case(
+        "productivity of two weeks",
+        LOOK.format("{apart}", "2026-07-01", "2026-07-14"),
+        check=lambda body: (
+            len(body["weeks"]) == 3
+            and row(body, "W-CONC")["installed_quantity"] == "20.6250"
+            and row(body, "W-CONC")["quantity_source"] == "measurement"
+            and row(body, "W-CONC")["crews"][0]["crew_name"] == "Crew Ost"
+            and row(body, "W-SLAB")["light"] == "grey"
+            and row(body, "05")["light"] == "red"
+            and row(body, "02")["quantity_source"] == "progress"
+            and row(body, "off the bill")["status"] == "no_baseline"
+        ),
+    ),
+    Case(
+        "productivity, German",
+        LOOK.format("{apart}", "2026-07-01", "2026-07-14"),
+        headers=GERMAN,
+        check=lambda body: {"warning", "info"} <= {finding["severity"] for finding in body["findings"]},
+    ),
+    Case("productivity of one day", LOOK.format("{apart}", "2026-07-08", "2026-07-08")),
+    Case("productivity of a week that took back progress", LOOK.format("{apart}", "2026-07-13", "2026-07-14")),
+    Case("productivity of the longest period", LOOK.format("{apart}", "2026-01-01", "2027-01-06")),
+    Case(
+        "productivity of a period nothing was done in",
+        LOOK.format("{apart}", "2020-01-01", "2020-01-31"),
+        check=lambda body: body["rows"] == [] and body["totals"]["light"] == "grey",
+    ),
+    Case("productivity of another project", LOOK.format("{shared}", "2026-05-01", "2026-06-30")),
+    Case("productivity of a day too many", LOOK.format("{apart}", "2026-01-01", "2027-01-07"), expect=400),
+    Case("productivity from the end", LOOK.format("{apart}", "2026-07-14", "2026-07-01"), expect=400),
+    Case(
+        "productivity from the end, German",
+        LOOK.format("{apart}", "2026-07-14", "2026-07-01"),
+        expect=400,
+        headers=GERMAN,
+    ),
+    Case("productivity without a period", ROOT + "productivity/?project_id={apart}", expect=422, by="python"),
+    Case(
+        "productivity, a project of others",
+        LOOK.format("{foreign}", "2026-07-01", "2026-07-14"),
+        who="stranger",
+        expect=404,
+    ),
+    suggest("codes for a text", check=lambda body: body["suggestions"][0]["code"] == "W-CONC" and not body["applied"]),
+    suggest("codes for a text with odd spaces", text=" CONCRETE \t  Slab ", more={"limit": 2}),
+    suggest("codes for a text in another alphabet", text="бетон ß", more={"limit": 25}),
+    suggest("codes for a long text", text="steel formwork of the slab " * 20),
+    suggest("one code", more={"limit": 1, "other": True}, check=lambda body: len(body["suggestions"]) == 1),
+    suggest("no code at all", more={"limit": 0}, expect=422, by="python"),
+    suggest("codes for no text", text="  ", expect=422, by="python"),
+    suggest("codes for a text that is none", text=5, expect=422, by="python"),
+    suggest("codes of a project of others", project="{foreign}", who="stranger", expect=404),
+    suggest("codes of a project of others, German", project="{foreign}", who="stranger", expect=404, headers=GERMAN),
+    suggest("codes without the right", who="nobody", expect=403),
+    Case("the working-time file", RECORD_CSV + "{shared}"),
+    Case("the working-time file under the German rule", RECORD_CSV + "{shared}&regime=milog"),
+    Case("the working-time file of an empty period", RECORD_CSV.replace("2026-", "2023-") + "{shared}"),
+    Case("the working-time file, a project of others", RECORD_CSV + "{foreign}", who="stranger", expect=404),
+    Case(
+        "the working-time file, a project of others, German",
+        RECORD_CSV + "{foreign}",
+        who="stranger",
+        expect=404,
+        headers=GERMAN,
+    ),
+    Case(
+        "the working-time file without dates", SHEETS + "working-time.csv?project_id={shared}", expect=422, by="python"
+    ),
+    Case("the file of a run", RUN_FILES.format(1), who="manager"),
+    Case("the file of a run with a mark", RUN_FILES.format(2), who="lead"),
+    Case("the file of a run in latin-1", RUN_FILES.format(3), who="admin"),
+    Case("the file of a run that names no encoding", RUN_FILES.format(4), who="stranger"),
+    Case("the file of a run of others", RUN_FILES.format(2), who="manager", expect=404),
+    Case("the file of a run of others, German", RUN_FILES.format(2), who="manager", expect=404, headers=GERMAN),
+    Case("the file of an unknown run", RUNS + UNKNOWN + "/file", who="manager", expect=404),
+    Case("the file of a run that is no id", RUNS + "x/file", who="manager", expect=422, by="python"),
+    Case("the file of a run without the right", RUN_FILES.format(1), who="ann", expect=403),
+    export(
+        "export the hours",
+        leaves=RUN_MADE,
+        check=lambda body: (body["number"], body["row_count"], body["total_hours"]) == (5, 3, "16.75"),
+    ),
+    export("export the hours, the project twice", leaves=RUN_MADE, project_ids=["{apart}", "{apart}"]),
+    export("export with an issue", 422, profile_id=LAYOUT, project_ids=["{shared}"], period_to="2027-07-31"),
+    export(
+        "export with an issue, German",
+        422,
+        profile_id=LAYOUT,
+        project_ids=["{shared}"],
+        period_to="2027-07-31",
+        headers=GERMAN,
+    ),
+    export("export nothing", 422, period_from="2026-09-01", period_to="2026-09-30"),
+    export("export nothing, German", 422, period_from="2026-09-01", period_to="2026-09-30", headers=GERMAN),
+    export("export a period from its end", 422, period_to="2026-06-01"),
+    export("export too long a period", 422, period_to="2027-07-31", period_from="2026-01-01"),
+    export("export in an unknown layout", 404, profile_id=UNKNOWN),
+    export("export a project of others", 404, project_ids=["{apart}", "{foreign}"]),
+    export("export without a period", 422, period_to=None, by="python"),
+    export("export without the right", 403, who="ann"),
+]
+CASES += changed_rules("field_productivity", LOOK.format("{apart}", "2026-07-01", "2026-07-14"))

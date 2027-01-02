@@ -9,6 +9,12 @@ publish.workspace = true
 [package.metadata.python]
 reads = [
     "backend/app/core/db_types.py",
+    "backend/app/core/validation/rules/field_productivity.py",
+    "backend/app/core/work_restrictions.py",
+    "backend/app/modules/measurement_book/models.py",
+    "backend/app/modules/postcalc/service.py",
+    "backend/app/modules/price_breakdown/model.py",
+    "backend/app/modules/progress/models.py",
     "backend/app/modules/projects/models.py",
     "backend/app/modules/resources/models.py",
     "backend/app/modules/teams/access.py",
@@ -24,4 +30,6 @@ oe-core.workspace = true
 rust_decimal.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 sqlx.workspace = true
+time.workspace = true

@@ -70,6 +70,7 @@ SETS: dict[str, tuple[str, str] | list[tuple[str, str]]] = {
         ("app.core.validation.rules", "FIELD_TIME_RULES"),
         ("app.core.validation.rules.field_clock", "FIELD_CLOCK_RULE_CLASSES"),
     ],
+    "field_productivity": ("app.core.validation.rules.field_productivity", "PRODUCTIVITY_RULE_CLASSES"),
     "bid_outcome": ("app.core.validation.rules", "BID_OUTCOME_RULES"),
     "subcontract_pay_app": ("app.core.validation.rules", "SUBCONTRACT_PAY_APP_RULES"),
     # A list is a set that several files register into, in the order they do.

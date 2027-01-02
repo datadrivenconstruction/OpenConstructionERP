@@ -4,8 +4,12 @@
 //! Hours are read as the text of their `NUMERIC` column or calculated as Python's `Decimal`.
 //! Coordinates are floats in the answer of Python too.
 
+mod check;
 mod preview;
+mod productivity;
 mod reports;
+mod runs;
+mod suggest;
 mod write;
 mod write_more;
 
@@ -58,10 +62,7 @@ pub fn module() -> Module {
             State::On,
             reports::working_time,
         )
-        .reading(|ctx| {
-            ask::day(ctx, "date_from").and_then(ask::required)?;
-            ask::day(ctx, "date_to").and_then(ask::required).map(drop)
-        })
+        .reading(reports::period)
         .get("get_timesheet", "/api/v1/field-time/timesheets/{timesheet_id}/", by_id, State::On, timesheet)
         .get("list_geofences", "/api/v1/field-time/geofences/", of_project, State::On, geofences)
         .get("get_clock_settings", "/api/v1/field-time/clock/settings/", of_project, State::On, clock_settings)
@@ -159,7 +160,39 @@ pub fn module() -> Module {
             State::On,
             write::set_clock_consent,
         );
-    writes(reads)
+    runs::routes(writes(more_reads(reads)))
+}
+
+fn more_reads(module: Module) -> Module {
+    let permission = Some("field_time.read");
+    let of_project = Access::Project { permission, rule: Rule::Shared };
+    let by_id = Access::NoProject { permission, reason: "the handler checks the project the record belongs to" };
+    module
+        .download(
+            "export_working_time_record_csv",
+            "/api/v1/field-time/timesheets/working-time.csv",
+            of_project,
+            State::On,
+            reports::working_time_csv,
+        )
+        .reading(reports::period)
+        .get(
+            "get_validation",
+            "/api/v1/field-time/timesheets/{timesheet_id}/validation/",
+            by_id,
+            State::On,
+            check::report,
+        )
+        .get("get_productivity", "/api/v1/field-time/productivity/", of_project, State::On, productivity::report)
+        .reading(reports::period)
+        .write_body(
+            "suggest_cost_codes",
+            Method::POST,
+            "/api/v1/field-time/timesheets/suggest-cost-codes/",
+            of_project,
+            State::On,
+            suggest::cost_codes,
+        )
 }
 
 fn writes(module: Module) -> Module {
@@ -1044,14 +1077,24 @@ macro_rules! visible {
     };
 }
 
-const RUNS: &str = concat!(
-    "SELECT s.id, s.number, s.profile_id, s.profile_name, s.period_from::text AS period_from, ",
-    "s.period_to::text AS period_to, s.row_count, s.correction_count, s.worker_count, ",
-    "s.total_hours::text AS total_hours, s.filename, s.sha256, ",
-    moment!("s.created_at"),
-    " AS created_at FROM oe_field_time_payroll_run s WHERE ",
-    visible!(),
-    " ORDER BY s.number DESC LIMIT $3 OFFSET $4"
+macro_rules! run_rows {
+    ($rest:expr) => {
+        concat!(
+            "SELECT s.id, s.number, s.profile_id, s.profile_name, s.period_from::text AS period_from, ",
+            "s.period_to::text AS period_to, s.row_count, s.correction_count, s.worker_count, ",
+            "s.total_hours::text AS total_hours, s.filename, s.sha256, ",
+            moment!("s.created_at"),
+            " AS created_at FROM oe_field_time_payroll_run s WHERE ",
+            $rest
+        )
+    };
+}
+
+const RUNS: &str = run_rows!(concat!(visible!(), " ORDER BY s.number DESC LIMIT $3 OFFSET $4"));
+const RUN: &str = run_rows!("s.id = $1");
+const RUN_FILE: &str = concat!(
+    "SELECT s.filename, s.content, s.profile_snapshot::text FROM oe_field_time_payroll_run s WHERE s.id = $3 AND ",
+    visible!()
 );
 const RUN_COUNT: &str = concat!("SELECT count(*) FROM oe_field_time_payroll_run s WHERE ", visible!());
 
