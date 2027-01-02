@@ -1,6 +1,7 @@
 //! Meetings: the register of a project, one meeting, the open actions, figures, attendance, minutes
 //! and their revisions, recordings and the glossary.
 
+mod attendance;
 mod calendar;
 mod glossary;
 mod minutes;
@@ -62,7 +63,7 @@ pub fn module() -> Module {
         .write_body("create_meeting", Method::POST, "/api/v1/meetings/", new, State::On, records::create)
         .write_body("create_meeting_series", Method::POST, series, new, State::On, records::create_series)
         .write_body("update_meeting", Method::PATCH, one, by_meeting, State::On, records::update);
-    register::declare(module)
+    attendance::declare(register::declare(module))
 }
 
 #[derive(Serialize, sqlx::FromRow)]

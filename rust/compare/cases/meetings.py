@@ -1137,3 +1137,80 @@ CASES += [
         expect=404,
     ),
 ]
+
+CHECK_IN, WALK_IN = LIST + "{}/check-in/", LIST + "{}/external-attendee/"
+ONE_CHECK, ONE_WALK = (
+    LIST + "{meeting_id}/check-in/",
+    LIST + "{meeting_id}/external-attendee/",
+)
+ARRIVED = {"INSERT oe_meetings_attendance": 1}
+BASE |= {
+    "POST " + ONE_CHECK: CHECK_IN.format(DRAFT),
+    "POST " + ONE_WALK: WALK_IN.format(DRAFT),
+}
+BODY |= {"POST " + ONE_CHECK: {}, "POST " + ONE_WALK: {"name": "Gast"}}
+
+
+def arrive(
+    name: str, path: str, body: Any, expect: int = 200, who: str = "ann", **how: Any
+) -> Case:
+    return Case(name, path, method="POST", body=body, expect=expect, who=who, **how)
+
+
+CASES += [
+    arrive("a check-in", CHECK_IN.format(DRAFT), {}, leaves=ARRIVED),
+    arrive(
+        "a check-in twice",
+        CHECK_IN.format(DRAFT),
+        {"signature_image_data": ""},
+        again=200,
+    ),
+    arrive("a check-in to no meeting", CHECK_IN.format(UNKNOWN), {}, 404, leaves={}),
+    arrive(
+        "a check-in to a foreign meeting",
+        CHECK_IN.format(THEIR_DRAFT),
+        {},
+        404,
+        leaves={},
+    ),
+    arrive(
+        "a check-in by a viewer", CHECK_IN.format(DRAFT), {}, 403, "viewer", leaves={}
+    ),
+    arrive(
+        "a walk-in",
+        WALK_IN.format(DRAFT),
+        {"name": "  Łukasz Gast "},
+        201,
+        leaves=ARRIVED,
+    ),
+    arrive(
+        "a walk-in without a name",
+        WALK_IN.format(DRAFT),
+        {"name": " "},
+        422,
+        by="python",
+        leaves={},
+    ),
+    arrive(
+        "a walk-in to no meeting",
+        WALK_IN.format(UNKNOWN),
+        {"name": "Gast"},
+        404,
+        leaves={},
+    ),
+    arrive(
+        "a walk-in to a foreign meeting",
+        WALK_IN.format(THEIR_DRAFT),
+        {"name": "Gast"},
+        404,
+        leaves={},
+    ),
+    arrive(
+        "a walk-in from outside",
+        WALK_IN.format(DRAFT),
+        {"name": "Gast"},
+        404,
+        "stranger",
+        leaves={},
+    ),
+]
