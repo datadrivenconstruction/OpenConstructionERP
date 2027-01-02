@@ -4,15 +4,18 @@
 
 mod activity;
 mod activity_write;
+mod approved;
 mod clean;
 mod codes;
 mod codes_assign;
 mod codes_write;
 mod events;
 mod generated;
+mod lifecycle;
 mod link_write;
 mod plan_write;
 mod profile_write;
+mod progress;
 mod reads;
 mod stats;
 mod suspend;
@@ -184,7 +187,8 @@ pub fn module() -> Module {
             State::On,
             reads::plan_actual,
         );
-    work_orders::routes(suspend::routes(activity_write::routes(events::routes(changes(writes(module))))))
+    let module = work_orders::routes(suspend::routes(activity_write::routes(events::routes(changes(writes(module))))));
+    progress::routes(approved::routes(lifecycle::routes(module)))
 }
 
 /// Neither these changes nor their Python handlers leave a history row or an event.

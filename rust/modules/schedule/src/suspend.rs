@@ -44,7 +44,7 @@ pub(crate) fn routes(module: Module) -> Module {
 }
 
 /// `WorkCalendar` of `progress_math.py`: the working days of the week, Monday first, and the holidays.
-struct Calendar {
+pub(crate) struct Calendar {
     week: [bool; 7],
     holidays: HashSet<String>,
 }
@@ -52,7 +52,7 @@ struct Calendar {
 const UNREADABLE: Stop = Stop::Forward("a calendar that Python reads in its own way");
 
 impl Calendar {
-    fn read(stored: Option<(String, String)>) -> Result<Self, Stop> {
+    pub(crate) fn read(stored: Option<(String, String)>) -> Result<Self, Stop> {
         let mut calendar = Self { week: [true, true, true, true, true, false, false], holidays: HashSet::new() };
         let Some((work_days, holidays)) = stored else { return Ok(calendar) };
         let listed = json::list(&work_days)?;
@@ -71,7 +71,7 @@ impl Calendar {
     }
 
     /// Day by day from the start until it is `done`: the working days passed, and the day reached.
-    fn walk(&self, start: &str, done: impl Fn(i64, &str) -> bool) -> Result<(i64, String), Stop> {
+    pub(crate) fn walk(&self, start: &str, done: impl Fn(i64, &str) -> bool) -> Result<(i64, String), Stop> {
         let mut at = day(start).ok_or(UNREADABLE)?;
         let (mut worked, mut shown) = (0, start.to_owned());
         while !done(worked, &shown) {
@@ -84,13 +84,13 @@ impl Calendar {
     }
 
     /// `working_days_between`: those after the start, up to and with the end.
-    fn between(&self, start: &str, end: &str) -> Result<i64, Stop> {
+    pub(crate) fn between(&self, start: &str, end: &str) -> Result<i64, Stop> {
         day(end).ok_or(UNREADABLE)?;
         Ok(self.walk(start, |_, at| at >= end)?.0)
     }
 
     /// `add_working_days`
-    fn after(&self, start: &str, days: i64) -> Result<String, Stop> {
+    pub(crate) fn after(&self, start: &str, days: i64) -> Result<String, Stop> {
         Ok(self.walk(start, |worked, _| worked >= days)?.1)
     }
 }
@@ -147,7 +147,7 @@ impl Held {
 }
 
 /// `_activity_state`
-async fn state(change: &mut Change, id: &str) -> Result<Reply, Stop> {
+pub(crate) async fn state(change: &mut Change, id: &str) -> Result<Reply, Stop> {
     #[derive(sqlx::FromRow, serde::Serialize)]
     struct Shown {
         id: String,

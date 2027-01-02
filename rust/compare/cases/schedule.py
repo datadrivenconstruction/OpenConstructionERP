@@ -589,6 +589,7 @@ async def to_write(world: World) -> None:
         )  # fmt: skip
 
     await per_project(world)
+    await w11_seed(world)
 
 
 async def per_project(world: World) -> None:
@@ -1869,3 +1870,254 @@ READERS |= dict.fromkeys(
 # Without a day the answer is that of today, which Python words.
 PLAN_ACTUAL = f"{V2}schedules/{{schedule_id}}/plan-actual"
 BASE["GET " + PLAN_ACTUAL] = f"{V2}schedules/{PLAN}/plan-actual?as_of_date=2026-03-07"
+
+
+# ── Lifecycle, approved changes, steps, typed progress, calendar, planned value ──
+
+W11 = "5c4ed000-0000-4000-8000-0000000040{:02d}"
+LIVE, SHELVED, BLANK = W11.format(1), W11.format(2), W11.format(3)
+STEPPED, TIMED, MILE, KEPT = (W11.format(i) for i in range(4, 8))
+STEP_A, STEP_B, SIX_DAYS, OTHER_DAYS = (W11.format(i) for i in range(8, 12))
+FIRST_FROZEN, SECOND_FROZEN, ELEMENT_LINK = (W11.format(i) for i in range(12, 15))
+AGREED, MIRRORED, SEEN = (W11.format(i) for i in range(15, 18))
+
+ONE_SCHEDULE = f"{API}/schedules/{{schedule_id}}"
+RESTORED = f"{ONE_SCHEDULE}/restore/"
+PURGE = f"{ONE_SCHEDULE}/permanent/"
+APPROVE = f"{ONE_SCHEDULE}/baselines/{{baseline_id}}/approve"
+CHANGES_OF = f"{ONE_SCHEDULE}/approved-changes"
+HANDLED = f"{CHANGES_OF}/handled"
+TYPED = f"{API}/activities/{{activity_id}}/typed-progress/"
+STEPS = f"{API}/activities/{{activity_id}}/steps/"
+ONE_STEP = f"{API}/steps/{{step_id}}/"
+DAYS_OF = f"{API}/activities/{{activity_id}}/calendar/"
+PLANNED = f"{ONE_SCHEDULE}/planned-value/"
+ELEMENTS = "/api/v2/eac/schedule-links/{link_id}"
+
+
+async def w11_seed(world: World) -> None:
+    mine = world.projects["mine"]
+    for key, name, status in ((LIVE, "live", "active"), (SHELVED, "shelved", "archived"), (BLANK, "blank", "draft")):
+        archive = {"_schedule_archive": {"previous_status": "completed"}} if status == "archived" else {"note": "x"}
+        await world.add(
+            "oe_schedule_schedule", id=key, project_id=mine, name=name, schedule_type="master", description="",
+            status=status, start_date="2026-03-02", data_date="2026-03-09", metadata=json.dumps(archive),
+        )  # fmt: skip
+    await world.add(
+        "oe_schedule_advanced_calendar", id=SIX_DAYS, project_id=mine, name="six", work_days="[0, 1, 2, 3, 4, 5]",
+        holidays='["2026-03-04"]',
+    )  # fmt: skip
+    await world.add(
+        "oe_schedule_advanced_calendar", id=OTHER_DAYS, project_id=world.projects["foreign"], name="theirs",
+        work_days="[0, 1, 2]", holidays="[]",
+    )  # fmt: skip
+    for key, schedule, kind, measured, cost, calendar in (
+        (STEPPED, LIVE, "task", "physical", Decimal("1000.5000"), SIX_DAYS),
+        (TIMED, LIVE, "task", "duration", Decimal("333.3300"), None),
+        (MILE, LIVE, "milestone", "physical", None, None),
+        (KEPT, SHELVED, "task", "units", None, None),
+    ):
+        await world.add(
+            "oe_schedule_activity", id=key, schedule_id=schedule, name=kind, description="", wbs_code="",
+            start_date="2026-03-02", end_date="2026-03-13", duration_days=10, progress_pct="0", status="not_started",
+            activity_type=kind, color="#0071e3", sort_order=0, percent_complete_type=measured, cost_planned=cost,
+            calendar_id=calendar,
+        )  # fmt: skip
+    for at, key, weight, percent in ((1, STEP_A, "2", "50"), (2, STEP_B, "1", "0")):
+        await world.add(
+            "oe_schedule_activity_step", id=key, activity_id=STEPPED, name=f"step {at}", weight=Decimal(weight),
+            percent_complete=Decimal(percent), sort_order=at, is_milestone=False,
+        )  # fmt: skip
+    for key, schedule, name, active in (
+        (FIRST_FROZEN, LIVE, "B0", True),
+        (SECOND_FROZEN, LIVE, "B1", False),
+    ):
+        await world.add(
+            "oe_schedule_baseline", id=key, schedule_id=schedule, project_id=mine, name=name,
+            baseline_date="2026-03-01", snapshot_data="{}", is_active=active, metadata='{"label": "x"}',
+        )  # fmt: skip
+    await world.add(
+        "oe_schedule_baseline", id=W11.format(18), schedule_id=SHELVED, project_id=mine, name="gone",
+        baseline_date="2026-03-01", snapshot_data="{}", is_active=False, metadata="{}",
+    )  # fmt: skip
+    await world.add(
+        "oe_schedule_eac_link", id=ELEMENT_LINK, task_id=TIMED, predicate_json="{}", mode="exact_match",
+        matched_element_count=0,
+    )  # fmt: skip
+    for at, (key, days, source) in enumerate(((AGREED, 5, None), (MIRRORED, 3, None), (SEEN, 0, None))):
+        await world.fill(
+            "oe_changeorders_order", id=key, project_id=mine, code=f"CO-W11-{at}", title=f"w11 {at}", description="",
+            reason_category="client_request", status="approved", schedule_impact_days=days, currency="EUR",
+            approved_at=f"2026-02-0{at + 1}T10:00:00+00:00", metadata=json.dumps({"variation_order_id": source}),
+        )  # fmt: skip
+
+
+def w11() -> list[Case]:
+    def case(table: str, method: str, name: str, path: str, body: Any = None, expect: int = 0, **how: Any) -> Case:
+        return write(method, table, name, path, body, expect, **how)
+
+    def patch(name: str, body: Any, expect: int = 0, id: str = LIVE, **how: Any) -> Case:
+        return case("schedule", "PATCH", name, ONE_SCHEDULE.format(schedule_id=id), body, expect, **how)
+
+    def step(name: str, body: Any, expect: int = 0, activity: str = STEPPED, **how: Any) -> Case:
+        both = {"INSERT oe_schedule_activity_step": 1, "UPDATE oe_schedule_activity": 1}
+        how.setdefault("leaves", both if expect == 0 else {})
+        return case("activity_step", "POST", name, STEPS.format(activity_id=activity), body, expect, **how)
+
+    def edit(name: str, body: Any, expect: int = 0, id: str = STEP_A, **how: Any) -> Case:
+        both = {"UPDATE oe_schedule_activity_step": 1, "UPDATE oe_schedule_activity": 1}
+        how.setdefault("leaves", both if expect == 0 else {})
+        return case("activity_step", "PATCH", name, ONE_STEP.format(step_id=id), body, expect, **how)
+
+    def typed(name: str, body: Any, expect: int = 200, activity: str = TIMED, **how: Any) -> Case:
+        how.setdefault("leaves", {"UPDATE oe_schedule_activity": 1} if expect < 300 else {})
+        return case("activity", "PATCH", f"typed, {name}", TYPED.format(activity_id=activity), body, expect, **how)
+
+    def days(name: str, body: Any, expect: int = 200, activity: str = STEPPED, **how: Any) -> Case:
+        how.setdefault("leaves", {"UPDATE oe_schedule_activity": 1} if expect < 300 else {})
+        path = DAYS_OF.format(activity_id=activity)
+        return Case(f"activity calendar: {name}", path, method="PUT", body=body, expect=expect, **how)
+
+    def planned(name: str, query: str, expect: int = 200, id: str = LIVE, **how: Any) -> Case:
+        return Case(f"planned value: {name}", PLANNED.format(schedule_id=id) + query, expect=expect, **how)
+
+    def handled(name: str, body: Any, expect: int = 200, id: str = LIVE, **how: Any) -> Case:
+        how.setdefault("leaves", {"UPDATE oe_schedule_schedule": 1} if expect < 300 else {})
+        path = HANDLED.format(schedule_id=id)
+        return Case(f"approved changes, handled: {name}", path, method="POST", body=body, expect=expect, **how)
+
+    absent = {"by": "python"}
+    purged = {"DELETE oe_schedule_schedule": 1, "DELETE oe_schedule_baseline": 1, "DELETE oe_schedule_activity": 1}
+    approved = APPROVE.format(schedule_id=LIVE, baseline_id=SECOND_FROZEN)
+    return [
+        patch("name and dates", {"name": " Neu ", "end_date": "2026-04-01", "description": "d"}),
+        patch("nothing", {}, leaves={}),
+        patch("metadata is merged", {"metadata": {"extra": 1}}),
+        patch("archived", {"status": "archived"}),
+        patch("frozen", {"status": "frozen"}),
+        patch("the same data date", {"data_date": "2026-03-09"}),
+        Case(
+            "schedule PATCH: a new data date",
+            ONE_SCHEDULE.format(schedule_id=LIVE),
+            method="PATCH",
+            body={"data_date": "2026-03-16"},
+            by="python",
+        ),
+        patch("another status from the archive", {"status": "active"}, 409, id=SHELVED, **absent),
+        patch("end before start", {"start_date": "2026-03-05", "end_date": "2026-03-01"}, 422, **absent),
+        patch("unknown", {"name": "x"}, 404, id=UNKNOWN, **absent),
+        case("schedule", "PATCH", "foreign", ONE_SCHEDULE.format(schedule_id=FOREIGN), {"name": "x"}, 404, **absent),
+        write(
+            "DELETE",
+            "schedule",
+            "is archived",
+            ONE_SCHEDULE.format(schedule_id=LIVE),
+            leaves={"UPDATE oe_schedule_schedule": 1},
+        ),
+        write(
+            "DELETE",
+            "schedule",
+            "already archived",
+            ONE_SCHEDULE.format(schedule_id=SHELVED),
+            leaves={"UPDATE oe_schedule_schedule": 1},
+        ),
+        write("DELETE", "schedule", "unknown, w11", ONE_SCHEDULE.format(schedule_id=UNKNOWN), None, 404, **absent),
+        write(
+            "POST",
+            "schedule",
+            "restored",
+            RESTORED.format(schedule_id=SHELVED),
+            None,
+            200,
+            leaves={"UPDATE oe_schedule_schedule": 1},
+        ),
+        write("POST", "schedule", "restore of a live one", RESTORED.format(schedule_id=LIVE), None, 200, leaves={}),
+        write("POST", "schedule", "restore of nothing", RESTORED.format(schedule_id=UNKNOWN), None, 404, **absent),
+        write("DELETE", "schedule", "purged", PURGE.format(schedule_id=SHELVED), who="admin", leaves=purged),
+        write(
+            "DELETE",
+            "schedule",
+            "purge of a live one",
+            PURGE.format(schedule_id=LIVE),
+            None,
+            409,
+            who="admin",
+            **absent,
+        ),
+        write("DELETE", "schedule", "purge by the owner", PURGE.format(schedule_id=SHELVED), None, 403, **absent),
+        Case("baseline approved", approved, method="POST", leaves={"UPDATE oe_schedule_baseline": 2}),
+        Case(
+            "baseline of another schedule",
+            APPROVE.format(schedule_id=BLANK, baseline_id=SECOND_FROZEN),
+            method="POST",
+            expect=404,
+            by="python",
+            leaves={},
+        ),
+        Case(
+            "baseline unknown",
+            APPROVE.format(schedule_id=LIVE, baseline_id=UNKNOWN),
+            method="POST",
+            expect=404,
+            by="python",
+            leaves={},
+        ),
+        Case("approved changes", CHANGES_OF.format(schedule_id=LIVE), check=lambda b: len(b["awaiting"]) == 2),
+        Case(
+            "approved changes of an archive", CHANGES_OF.format(schedule_id=SHELVED), check=lambda b: not b["working"]
+        ),
+        Case("approved changes of nothing", CHANGES_OF.format(schedule_id=UNKNOWN), expect=404, by="python"),
+        Case("approved changes, foreign", CHANGES_OF.format(schedule_id=FOREIGN), expect=404),
+        handled("one", {"change_order_ids": [AGREED], "note": " seen "}),
+        handled("both", {"change_order_ids": [AGREED, MIRRORED]}),
+        handled("an order without days", {"change_order_ids": [SEEN]}, 404, **absent),
+        handled("none", {"change_order_ids": []}, 422, **absent),
+        handled("on an archive", {"change_order_ids": [AGREED]}, 409, id=SHELVED, **absent),
+        step("added", {"name": "Bewehrung", "weight": "3", "percent_complete": 100}),
+        step(
+            "added to a duration activity",
+            {"name": "n"},
+            activity=TIMED,
+            leaves={"INSERT oe_schedule_activity_step": 1},
+        ),
+        step("without a name", {}, 422, **absent),
+        step("over a hundred", {"name": "n", "percent_complete": 101}, 422, **absent),
+        step("unknown key", {"name": "n", "colour": 1}, 422, **absent),
+        step("unknown activity", {"name": "n"}, 404, activity=UNKNOWN, **absent),
+        edit("progress", {"percent_complete": "100", "name": "fertig"}),
+        edit("a milestone", {"is_milestone": True}),
+        edit("unknown", {"name": "x"}, 404, id=UNKNOWN, **absent),
+        write(
+            "DELETE",
+            "activity_step",
+            "removed",
+            ONE_STEP.format(step_id=STEP_A),
+            leaves={"DELETE oe_schedule_activity_step": 1, "UPDATE oe_schedule_activity": 1},
+        ),
+        write("DELETE", "activity_step", "unknown", ONE_STEP.format(step_id=UNKNOWN), None, 404, **absent),
+        typed("a third", {"percent": 33.3335}),
+        typed("by units", {"percent_complete_type": "units", "installed_units": "7", "budgeted_units": "9"}),
+        typed("units without a budget", {"percent_complete_type": "units", "percent": 10}),
+        typed("physical with steps", {"remaining_duration": 4, "data_date": "2026-03-20"}, activity=STEPPED),
+        typed("complete", {"percent": 100}),
+        typed("over a hundred", {"percent": 101}, 422, **absent),
+        typed("unknown type", {"percent_complete_type": "x"}, 422, **absent),
+        typed("unknown activity", {"percent": 1}, 404, activity=UNKNOWN, **absent),
+        days("six days", {"calendar_id": SIX_DAYS}, activity=TIMED),
+        days("of a milestone", {"calendar_id": SIX_DAYS}, activity=MILE),
+        days("cleared", {"calendar_id": None}, by="python"),
+        days("of another project", {"calendar_id": OTHER_DAYS}, 404, **absent),
+        days("unknown activity", {"calendar_id": SIX_DAYS}, 404, activity=UNKNOWN, **absent),
+        planned("in the middle", "?as_of=2026-03-06"),
+        planned("after the end", "?as_of=2026-05-01T12:00"),
+        planned("before the start", "?as_of=2026-01-01"),
+        planned("of an empty schedule", "?as_of=2026-03-06", id=BLANK),
+        planned("without a day", "", 422, **absent),
+        planned("unknown", "?as_of=2026-03-06", 404, id=UNKNOWN, **absent),
+        planned("foreign", "?as_of=2026-03-06", 404, id=FOREIGN, **absent),
+        write("DELETE", "eac_link", "removed", ELEMENTS.format(link_id=ELEMENT_LINK)),
+        write("DELETE", "eac_link", "unknown", ELEMENTS.format(link_id=UNKNOWN), None, 404, **absent),
+    ]
+
+
+CASES += w11()
