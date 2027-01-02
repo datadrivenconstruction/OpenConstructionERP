@@ -8,11 +8,12 @@ all of them: its log holds name, payload, source and what else a subscriber sees
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import re
 import time
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -228,6 +229,15 @@ class Watch:
         changes = [Change(*row) for row in rows if row["tab"] not in self.restless]
         await self.undo(changes)
         return [change for change in changes if not self.is_background(change)]
+
+    @contextlib.asynccontextmanager
+    async def noting(self) -> AsyncIterator[None]:
+        """Note what this script itself changes, so that `taken` finds it."""
+        await self.db.execute("SET oe.compare = 'on'")
+        try:
+            yield
+        finally:
+            await self.db.execute("SET oe.compare = 'off'")
 
     async def taken(self) -> list[Change]:
         """What has changed since `start`, left as it is. `undo` takes it back."""
