@@ -115,7 +115,7 @@ pub fn module() -> Module {
         .get(
             "project_completeness",
             "/api/v1/bim-hub/projects/{project_id}/completeness/",
-            Access::NoProject { permission, reason: "the handler checks the project of the path" },
+            Access::Project { permission, rule: Rule::Mapped },
             State::On,
             reports::completeness,
         )
