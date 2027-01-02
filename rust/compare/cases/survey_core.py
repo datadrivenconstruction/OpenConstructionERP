@@ -82,7 +82,9 @@ async def seed(world: World) -> None:
         source_line=1,
         description="Höhenbolzen 100%",
     )
-    control = await point("CP1", "356100.0000", "5812300.0000", kind="control", source_line=2)
+    control = await point(
+        "CP1", "356100.0000", "5812300.0000", kind="control", source_line=2
+    )
     await point(
         "CP2",
         "356200.1000",
@@ -163,7 +165,9 @@ async def seed(world: World) -> None:
             n=D("50.1109"),
         )
 
-    async def check(control_id: str, minutes: int, e: str, n: str, **values: Any) -> str:
+    async def check(
+        control_id: str, minutes: int, e: str, n: str, **values: Any
+    ) -> str:
         return await add(
             "oe_survey_control_check",
             control_point_id=control_id,
@@ -173,7 +177,9 @@ async def seed(world: World) -> None:
             **values,
         )
 
-    world.objects["check_id_shared"] = await check(control, 1, "356100.0030", "5812299.9960", note="first")
+    world.objects["check_id_shared"] = await check(
+        control, 1, "356100.0030", "5812299.9960", note="first"
+    )
     world.objects |= {
         "control_point_id_shared": control,
         "benchmark": benchmark,
@@ -358,9 +364,13 @@ async def records_to_link(world: World) -> None:
         if name == "shared":
             continue
         of = {"project_id": project, "e": D("10.0000"), "n": D("20.0000")}
-        point = await world.add("oe_survey_point", **of, point_set_id=record, point_id="C1", kind="control")
+        point = await world.add(
+            "oe_survey_point", **of, point_set_id=record, point_id="C1", kind="control"
+        )
         world.objects[f"control_point_id_{name}"] = point
-        world.objects[f"check_id_{name}"] = await world.add("oe_survey_control_check", **of, control_point_id=point)
+        world.objects[f"check_id_{name}"] = await world.add(
+            "oe_survey_control_check", **of, control_point_id=point
+        )
 
 
 async def linked(world: World, project: str, point_set: str, traverse: str) -> None:
@@ -422,7 +432,9 @@ async def linked(world: World, project: str, point_set: str, traverse: str) -> N
         category="site",
         created_by=ann,
     )
-    for n, (kind, file_id) in enumerate((("document", document), ("photo", photo), ("document", "gone")), 1):
+    for n, (kind, file_id) in enumerate(
+        (("document", document), ("photo", photo), ("document", "gone")), 1
+    ):
         await world.add(
             "oe_file_reference",
             project_id=project,
@@ -440,7 +452,9 @@ async def linked(world: World, project: str, point_set: str, traverse: str) -> N
     await world.add(
         "oe_survey_plan_settings",
         project_id=world.projects["own"],
-        conventions=json.dumps({"axis": "NE", "linearUnit": "yard", "angleDecimals": 2, "other": 1}),
+        conventions=json.dumps(
+            {"axis": "NE", "linearUnit": "yard", "angleDecimals": 2, "other": 1}
+        ),
     )
     await world.db.execute(
         "UPDATE oe_projects_project SET country_code = 'CH' WHERE id = $1",
@@ -453,7 +467,9 @@ def system(name: str, epsg: int, *, local: bool = False):
 
     async def change(world: World) -> None:
         project = world.projects[name]
-        await world.db.execute("DELETE FROM oe_survey_project_crs WHERE project_id = $1", project)
+        await world.db.execute(
+            "DELETE FROM oe_survey_project_crs WHERE project_id = $1", project
+        )
         await world.add(
             "oe_survey_project_crs",
             project_id=project,
@@ -550,7 +566,10 @@ CASES = [
             "offset=600",
         )
     ),
-    *(refused("points?" + query) for query in ("kind=other", "set_id=x", "limit=1001", "limit=0", "offset=-1")),
+    *(
+        refused("points?" + query)
+        for query in ("kind=other", "set_id=x", "limit=1001", "limit=0", "offset=-1")
+    ),
     *paged("point-sets"),
     *paged("traverses"),
     *(
@@ -594,7 +613,9 @@ CASES = [
     case("point, unknown", ROOT + f"points/{UNKNOWN}", 404, by="python"),
     case("links of a traverse", OF + "survey-links/traverse/{traverse_id}"),
     case("links of a point set", OF + "survey-links/point_set/{set_id}"),
-    case("links, no traverse", OF + f"survey-links/traverse/{UNKNOWN}", 404, by="python"),
+    case(
+        "links, no traverse", OF + f"survey-links/traverse/{UNKNOWN}", 404, by="python"
+    ),
     case(
         "links, no point set",
         OF + f"survey-links/point_set/{UNKNOWN}",
@@ -667,7 +688,10 @@ CASES = [
         check=lambda body: body is None,
     ),
     case("scale at a spot in another spelling", OF + "scale-factor?e=1e3", by="python"),
-    *(refused("scale-factor?" + query) for query in ("h=-501", "h=9001", "d=0", "d=100001", "e=x", "n=")),
+    *(
+        refused("scale-factor?" + query)
+        for query in ("h=-501", "h=9001", "d=0", "d=100001", "e=x", "n=")
+    ),
     *(
         case(f"{path}, stranger", OF + path, 404, who="stranger")
         for path in ("plan", "geodesy", "scale-factor", "scale-factor?e=1&n=2")
@@ -698,7 +722,9 @@ RECORDS = dict.fromkeys(
     True,
 )
 #: Python asks for a second permission, which starts at the manager, and words the refusal.
-READERS = {f"PUT {PROFILE}": Reader(("manager", "superuser", "lead", "clerk", "stranger"))}
+READERS = {
+    f"PUT {PROFILE}": Reader(("manager", "superuser", "lead", "clerk", "stranger"))
+}
 GERMAN = {"Accept-Language": "de"}
 CONTROL = "{control_point_id_shared}"
 SHOT = {"control_point_id": CONTROL, "e": 356100.012, "n": 5812299.984}
@@ -724,7 +750,9 @@ A,,B,90.0000, 12.5 ,"""
 BOOK_ROWS = "\nB,A,C,181.3000,44,Höhe,x,more\r\n  \nC\n"
 
 
-def common(point_id: str, x: float, y: float, e: float, n: float, **more: Any) -> dict[str, Any]:
+def common(
+    point_id: str, x: float, y: float, e: float, n: float, **more: Any
+) -> dict[str, Any]:
     return {"point_id": point_id, "x": x, "y": y, "e": e, "n": n, **more}
 
 
@@ -758,7 +786,9 @@ def write(
     return Case(name, path, method=method, body=body, expect=expect, **how)
 
 
-def shot(name: str, body: dict[str, Any], expect: int = 201, times: int = 1, **how: Any) -> Case:
+def shot(
+    name: str, body: dict[str, Any], expect: int = 201, times: int = 1, **how: Any
+) -> Case:
     leaves = {"INSERT oe_survey_control_check": 1, **AUDITED} if expect == 201 else {}
     how = {"leaves": {kind: count * times for kind, count in leaves.items()}, **how}
     return write("POST", f"check shot, {name}", SHOTS, body, expect, **how)
@@ -824,7 +854,9 @@ async def pack_default(world: World) -> None:
 
 async def own_default(world: World) -> None:
     await pack_default(world)
-    await world.db.execute("UPDATE oe_survey_profile SET source = 'user' WHERE project_id IS NULL")
+    await world.db.execute(
+        "UPDATE oe_survey_profile SET source = 'user' WHERE project_id IS NULL"
+    )
 
 
 CASES += [
@@ -848,7 +880,9 @@ CASES += [
         check=lambda body: body["dz_mm"] is None,
     ),
     shot("nulls", {**SHOT, "z": None, "measured_point_id": None}),
-    shot("more decimals than are kept", {**SHOT, "e": 356100.00125, "n": 5812300.00005}),
+    shot(
+        "more decimals than are kept", {**SHOT, "e": 356100.00125, "n": 5812300.00005}
+    ),
     shot("whole numbers", {**SHOT, "e": 356100, "n": 5812301}),
     shot(
         "measured",
@@ -946,9 +980,13 @@ CASES += [
         "point-sets/{near_set}",
         leaves={"DELETE oe_survey_point_set": 1},
     ),
-    remove("an unknown point set, German", f"point-sets/{UNKNOWN}", 404, headers=GERMAN),
+    remove(
+        "an unknown point set, German", f"point-sets/{UNKNOWN}", 404, headers=GERMAN
+    ),
     remove("a point set, stranger", "point-sets/{set_id}", 404, who="stranger"),
-    thresholds("every field", THRESHOLDS, check=lambda body: body["control_tol_mm"] == 15.5),
+    thresholds(
+        "every field", THRESHOLDS, check=lambda body: body["control_tol_mm"] == 15.5
+    ),
     thresholds(
         "defaults",
         {},
@@ -963,7 +1001,9 @@ CASES += [
         "the largest",
         {"level_k_mm": 1000, "control_tol_mm": 10000, "coverage_min_pct": 100},
     ),
-    thresholds("German, administrator", {"label": " Süd "}, who="admin", headers=GERMAN),
+    thresholds(
+        "German, administrator", {"label": " Süd "}, who="admin", headers=GERMAN
+    ),
     thresholds(
         "twice",
         THRESHOLDS,
@@ -997,7 +1037,9 @@ CASES += [
     parse("a start that is no number", "#start,A,x,1", 422, by="python"),
     parse("a start in another spelling", "#start,A,1e3,+1", by="python"),
     parse("nothing", "", 422, by="python"),
-    solve("four points and a check point", GRID, check=lambda body: body["fitted"] == 4),
+    solve(
+        "four points and a check point", GRID, check=lambda body: body["fitted"] == 4
+    ),
     solve("two points", GRID[:2], check=lambda body: body["rms_mm"] == 0.0),
     solve(
         "shifted only",
@@ -1014,6 +1056,46 @@ CASES += [
     solve("a point without a name", [common("", 0, 0, 0, 0)], 422, by="python"),
 ]
 
+OWN = ROOT + "projects/{project_id}/profile"
+BODY |= {f"PUT {OWN}": THRESHOLDS}
+READERS |= {f"PUT {OWN}": Reader(("manager", "superuser", "lead", "clerk", "stranger"))}
+
+
+def own_profile(
+    name: str,
+    body: dict[str, Any],
+    expect: int = 200,
+    path: str = OF + "profile",
+    **how: Any,
+) -> Case:
+    leaves = {"INSERT oe_survey_profile": 1, **AUDITED} if expect == 200 else {}
+    return write(
+        "PUT",
+        f"project thresholds, {name}",
+        path,
+        body,
+        expect,
+        **{"who": "manager", "leaves": leaves, **how},
+    )
+
+
+CASES += [
+    own_profile("the first of the project", THRESHOLDS),
+    own_profile("the defaults stay", THRESHOLDS, before=pack_default),
+    own_profile(
+        "sent twice",
+        THRESHOLDS,
+        again=200,
+        leaves={"INSERT oe_survey_profile": 1, **AUDITED},
+        by="python",
+    ),
+    own_profile(
+        "a foreign project", THRESHOLDS, 404, path=ROOT + "projects/{foreign}/profile"
+    ),
+    own_profile("an editor", THRESHOLDS, 403, who="ann", by="python"),
+    own_profile("a ratio too small", {"traverse_min_ratio": 99}, 422, by="python"),
+]
+
 # ── Points, codes, computed points ───────────────────────────
 
 rows_of_the_reads = seed
@@ -1027,7 +1109,9 @@ async def seed(world: World) -> None:  # noqa: F811
         record = world.objects[f"set_id_{name}"]
         # "P1" of the shared project is taken, and two points of one name have no order.
         point_id = "S1" if name == "shared" else "P1"
-        row = await world.add("oe_survey_point", **of, point_set_id=record, point_id=point_id)
+        row = await world.add(
+            "oe_survey_point", **of, point_set_id=record, point_id=point_id
+        )
         world.objects[f"point_id_{name}"] = row
     shared = world.projects["shared"]
     for name, epsg in (("free", 25832), ("near", 25832), ("far", 25833)):
@@ -1070,21 +1154,37 @@ RECORDS |= dict.fromkeys(
 )
 BODY |= {
     f"PATCH {ROOT}points/{{point_id}}": {"code": "NEU"},
-    f"POST {ROOT}projects/{{project_id}}/points/bulk": {"ids": ["{free_a}"], "action": "set_code", "value": "X"},
+    f"POST {ROOT}projects/{{project_id}}/points/bulk": {
+        "ids": ["{free_a}"],
+        "action": "set_code",
+        "value": "X",
+    },
     f"PUT {ROOT}projects/{{project_id}}/codes": {"items": [{"code": "ed"}]},
-    f"POST {ROOT}projects/{{project_id}}/computed-points": {"points": [_SPOT], "name": "Schnitte"},
+    f"POST {ROOT}projects/{{project_id}}/computed-points": {
+        "points": [_SPOT],
+        "name": "Schnitte",
+    },
 }
 _CHANGED = {"UPDATE oe_survey_point": 1, **AUDITED}
 _REMOVED = {"DELETE oe_survey_point": 1, "UPDATE oe_survey_point_set": 1, **AUDITED}
 
 
 def point(name: str, body: dict[str, Any], expect: int = 200, **how: Any) -> Case:
-    return write("PATCH", f"point, {name}", ONE, body, expect, **{"leaves": _CHANGED if expect == 200 else {}, **how})
+    return write(
+        "PATCH",
+        f"point, {name}",
+        ONE,
+        body,
+        expect,
+        **{"leaves": _CHANGED if expect == 200 else {}, **how},
+    )
 
 
 def many(name: str, action: str, expect: int = 200, **how: Any) -> Case:
     body = {"ids": ["{free_a}"], "action": action}
-    body |= {key: how.pop(key) for key in ("ids", "value", "target_set_id") if key in how}
+    body |= {
+        key: how.pop(key) for key in ("ids", "value", "target_set_id") if key in how
+    }
     return write("POST", f"points, {name}", BULK, body, expect, **how)
 
 
@@ -1108,7 +1208,13 @@ CASES += [
     point("nothing sent", {}, leaves=AUDITED),
     point("an unknown kind", {"kind": "x"}, 422, by="python"),
     write("PATCH", "point, unknown", ROOT + "points/" + UNKNOWN, {}, 404),
-    write("PATCH", "point, a confirmed volume uses it", ROOT + "points/{benchmark}", {"code": "X"}, 409),
+    write(
+        "PATCH",
+        "point, a confirmed volume uses it",
+        ROOT + "points/{benchmark}",
+        {"code": "X"},
+        409,
+    ),
     point("from outside", {"code": "X"}, 404, who="stranger"),
     point("by a viewer", {"code": "X"}, 403, who="viewer"),
     write("DELETE", "remove point", ONE, None, 204, leaves=_REMOVED),
@@ -1123,17 +1229,36 @@ CASES += [
         "to a set",
         "move_to_set",
         target_set_id="{near_set}",
-        leaves={"UPDATE oe_survey_point": 1, "UPDATE oe_survey_point_set": 2, **AUDITED},
+        leaves={
+            "UPDATE oe_survey_point": 1,
+            "UPDATE oe_survey_point_set": 2,
+            **AUDITED,
+        },
     ),
-    many("to the set they are in", "move_to_set", target_set_id="{free_set}", leaves=AUDITED),
+    many(
+        "to the set they are in",
+        "move_to_set",
+        target_set_id="{free_set}",
+        leaves=AUDITED,
+    ),
     many("to another system", "move_to_set", 422, target_set_id="{far_set}"),
     many("to no set", "move_to_set", 404),
     many("to an unknown set", "move_to_set", 404, target_set_id=UNKNOWN),
     many("removed", "delete", leaves=_REMOVED),
-    many("a locked and a free one", "delete", ids=["{benchmark}", "{free_a}"], leaves=_REMOVED),
+    many(
+        "a locked and a free one",
+        "delete",
+        ids=["{benchmark}", "{free_a}"],
+        leaves=_REMOVED,
+    ),
     many("an unknown point", "delete", ids=[UNKNOWN], leaves=AUDITED),
     many("no ids", "delete", 422, ids=[], by="python"),
-    many("removed twice", "delete", leaves=_REMOVED | dict.fromkeys(AUDITED, 2), again=200),
+    many(
+        "removed twice",
+        "delete",
+        leaves=_REMOVED | dict.fromkeys(AUDITED, 2),
+        again=200,
+    ),
     write(
         "PUT",
         "codes, a library",
@@ -1163,10 +1288,25 @@ CASES += [
         again=200,
         leaves={"INSERT oe_survey_code_library": 1},
     ),
-    write("PUT", "codes, an empty library", CODES, {"items": []}, leaves={"INSERT oe_survey_code_library": 1}),
+    write(
+        "PUT",
+        "codes, an empty library",
+        CODES,
+        {"items": []},
+        leaves={"INSERT oe_survey_code_library": 1},
+    ),
     write("PUT", "codes, taken away", CODES, {"items": None}, by="python"),
-    write("PUT", "codes, one twice", CODES, {"items": [{"code": "a"}, {"code": "A"}]}, 422, by="python"),
-    write("PUT", "codes, a bad code", CODES, {"items": [{"code": "1"}]}, 422, by="python"),
+    write(
+        "PUT",
+        "codes, one twice",
+        CODES,
+        {"items": [{"code": "a"}, {"code": "A"}]},
+        422,
+        by="python",
+    ),
+    write(
+        "PUT", "codes, a bad code", CODES, {"items": [{"code": "1"}]}, 422, by="python"
+    ),
     write("PUT", "codes, from outside", CODES, {"items": []}, 404, who="stranger"),
     write("PUT", "codes, by a viewer", CODES, {"items": []}, 403, who="viewer"),
     write(
@@ -1189,7 +1329,11 @@ CASES += [
             ],
         },
         201,
-        leaves={"INSERT oe_survey_point_set": 1, "INSERT oe_survey_point": 2, **AUDITED},
+        leaves={
+            "INSERT oe_survey_point_set": 1,
+            "INSERT oe_survey_point": 2,
+            **AUDITED,
+        },
     ),
     write(
         "POST",
@@ -1197,7 +1341,11 @@ CASES += [
         COMPUTED,
         {"points": [_SPOT]},
         201,
-        leaves={"INSERT oe_survey_point_set": 1, "INSERT oe_survey_point": 1, **AUDITED},
+        leaves={
+            "INSERT oe_survey_point_set": 1,
+            "INSERT oe_survey_point": 1,
+            **AUDITED,
+        },
     ),
     write(
         "POST",
@@ -1208,8 +1356,22 @@ CASES += [
         by="python",
     ),
     write("POST", "computed, none", COMPUTED, {"points": []}, 422, by="python"),
-    write("POST", "computed, from outside", COMPUTED, {"points": [_SPOT]}, 404, who="stranger"),
-    write("POST", "computed, by a viewer", COMPUTED, {"points": [_SPOT]}, 403, who="viewer"),
+    write(
+        "POST",
+        "computed, from outside",
+        COMPUTED,
+        {"points": [_SPOT]},
+        404,
+        who="stranger",
+    ),
+    write(
+        "POST",
+        "computed, by a viewer",
+        COMPUTED,
+        {"points": [_SPOT]},
+        403,
+        who="viewer",
+    ),
 ]
 
 RUNS = "/api/v1/survey-core/projects/{shared}/traverses"

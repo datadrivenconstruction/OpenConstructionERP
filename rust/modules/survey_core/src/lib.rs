@@ -160,6 +160,14 @@ fn writes(module: Module) -> Module {
             write::delete_set,
         )
         .write_body(
+            "put_profile",
+            Method::PUT,
+            "/api/v1/survey-core/projects/{project_id}/profile",
+            Access::Project { permission: Some("survey.write"), rule: Rule::Shared },
+            State::On,
+            write::put_project_profile,
+        )
+        .write_body(
             "put_default_profile",
             Method::PUT,
             "/api/v1/survey-core/profile",

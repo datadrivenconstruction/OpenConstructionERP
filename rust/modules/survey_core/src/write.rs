@@ -248,11 +248,11 @@ struct Kept {
 const KEPT: &str = "SELECT id, label, source, traverse_min_ratio, level_k_mm::text AS level_k_mm, \
                     control_tol_mm::text AS control_tol_mm, coverage_min_pct::text AS coverage_min_pct, \
                     angular_k_sec::text AS angular_k_sec \
-                    FROM oe_survey_profile WHERE project_id IS NULL ORDER BY created_at, id LIMIT 1 FOR UPDATE";
+                    FROM oe_survey_profile WHERE project_id IS NOT DISTINCT FROM $1 ORDER BY created_at, id LIMIT 1 FOR UPDATE";
 
 const NEW_PROFILE: &str = "INSERT INTO oe_survey_profile (id, created_at, updated_at, project_id, label, source, \
      traverse_min_ratio, level_k_mm, control_tol_mm, coverage_min_pct, angular_k_sec) \
-     SELECT $1, t, t, NULL, $2, 'user', $3, $4::text::numeric, $5::text::numeric, $6::text::numeric, \
+     SELECT $1, t, t, $8, $2, 'user', $3, $4::text::numeric, $5::text::numeric, $6::text::numeric, \
      $7::text::numeric FROM clock_timestamp() t";
 
 /// The thresholds as the audit log keeps them.
@@ -281,7 +281,28 @@ pub(crate) async fn put_default_profile(
     ctx: Ctx,
     user: Principal,
     new: Thresholds,
+    change: Change,
+) -> Result<Written, Stop> {
+    put(ctx, user, new, change, None).await
+}
+
+pub(crate) async fn put_project_profile(
+    ctx: Ctx,
+    user: Principal,
+    new: Thresholds,
+    change: Change,
+) -> Result<Written, Stop> {
+    let project = ctx.project()?.to_owned();
+    put(ctx, user, new, change, Some(project)).await
+}
+
+/// The thresholds of a project, or of the workspace without one.
+async fn put(
+    ctx: Ctx,
+    user: Principal,
+    new: Thresholds,
     mut change: Change,
+    project: Option<String>,
 ) -> Result<Written, Stop> {
     // The surveyor title may as well. Python knows it and words the refusal.
     if !ctx.holds(&user, "survey.confirm")? {
@@ -291,7 +312,7 @@ pub(crate) async fn put_default_profile(
     for (value, sent) in values.iter_mut().zip(new.sent) {
         *value = sent.map(|sent| Ok::<_, Stop>(Num::of_float(sent)?.round_even(2)?.to_string())).transpose()?;
     }
-    let kept: Option<Kept> = sqlx::query_as(KEPT).fetch_optional(change.db()).await.map_err(failed)?;
+    let kept: Option<Kept> = sqlx::query_as(KEPT).bind(&project).fetch_optional(change.db()).await.map_err(failed)?;
     let (action, old) = if let Some(kept) = kept {
         let before = [kept.level_k_mm, kept.control_tol_mm, kept.coverage_min_pct, kept.angular_k_sec];
         let old = noted(&kept.label, kept.traverse_min_ratio, floats(&before)?);
@@ -311,6 +332,7 @@ pub(crate) async fn put_default_profile(
         for value in &values {
             query = query.bind(value);
         }
+        query = query.bind(&project);
         query.execute(change.db()).await?;
         ("create", Value::Null)
     };
@@ -318,7 +340,8 @@ pub(crate) async fn put_default_profile(
     details.insert("old".into(), old);
     details.insert("new".into(), noted(&new.label, new.ratio, new.sent));
     let nobody = "00000000-0000-0000-0000-000000000000";
-    let history = audited(&mut change, &user, action, ("survey_profile", nobody), details).await?;
+    let history =
+        audited(&mut change, &user, action, ("survey_profile", project.as_deref().unwrap_or(nobody)), details).await?;
     let [level_k_mm, control_tol_mm, coverage_min_pct, angular_k_sec] =
         floats(&values)?.map(|value| value.map(Fraction));
     let reply = Reply::json(&Profile {
@@ -328,7 +351,7 @@ pub(crate) async fn put_default_profile(
         control_tol_mm,
         coverage_min_pct,
         angular_k_sec,
-        scope: "workspace",
+        scope: if project.is_some() { "project" } else { "workspace" },
         source: "user".to_owned(),
     })?;
     Ok(change.done(reply, history, NO_EVENT))
