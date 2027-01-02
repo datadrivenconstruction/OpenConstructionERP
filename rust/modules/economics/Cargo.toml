@@ -1,0 +1,23 @@
+[package]
+name = "oe-mod-economics"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[package.metadata.python]
+reads = [
+    "backend/app/core/db_types.py",
+    "backend/app/modules/economics/messages/**",
+    "backend/app/modules/funding/models.py",
+]
+
+[lints]
+workspace = true
+
+[dependencies]
+http.workspace = true
+oe-core.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true

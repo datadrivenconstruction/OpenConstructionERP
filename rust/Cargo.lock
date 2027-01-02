@@ -1794,6 +1794,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-economics"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-einvoice"
 version = "0.1.0"
 dependencies = [
@@ -3711,6 +3721,7 @@ dependencies = [
  "oe-mod-drawing_compare",
  "oe-mod-dwg_takeoff",
  "oe-mod-eac",
+ "oe-mod-economics",
  "oe-mod-einvoice",
  "oe-mod-einvoice_clearance",
  "oe-mod-einvoice_zatca",
