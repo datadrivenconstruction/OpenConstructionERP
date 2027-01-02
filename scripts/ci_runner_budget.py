@@ -44,7 +44,7 @@ OWN_POOLS: dict[str, tuple[int, ...]] = {
     "rust:build": (0,),
     "rust:python-tests": (1,),
     "rust:cases": (1, 2, 3, 4, 0),
-    "rust:timing": (0, 4, 3),
+    "rust:timing": (0, 4, 3, 2, 1),
     "rust:complete": (4,),
 }
 

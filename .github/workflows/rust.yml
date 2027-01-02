@@ -626,7 +626,8 @@ jobs:
       group: erp-rust-second-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && 1 || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && 2 || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && 3 || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && 4 || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && 5 }}
       queue: max
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # A join reaches many modules.
+    timeout-minutes: ${{ startsWith(github.ref_name, 'wip/rust-join-') && 90 || 30 }}
     services: &services
       postgres:
         image: mirror.gcr.io/library/postgres:16
@@ -961,16 +962,16 @@ jobs:
           retention-days: 30
   # Alone on its runner and after the cases, so that nothing disturbs the numbers.
   timing:
-    name: Time the routes and look at the memory, part ${{ matrix.part }} of 3
+    name: Time the routes and look at the memory, part ${{ matrix.part }} of 5
     needs: [build, cases]
     # While cases still differ, a push on a base branch leaves these runners to other branches.
     if: ${{ !cancelled() && needs.build.outputs.built == 'success' && (needs.cases.result == 'success' || github.event_name != 'push' || !startsWith(github.ref_name, 'wip/rust-base-')) }}
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3]
+        part: [1, 2, 3, 4, 5]
     concurrency:
-      group: erp-rust-${{ startsWith(github.ref_name, 'wip/rust-base-13b-') && 'second-' || '' }}${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && fromJSON('[1, 5, 4]')[strategy.job-index] || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && fromJSON('[2, 1, 5]')[strategy.job-index] || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && fromJSON('[3, 2, 1]')[strategy.job-index] || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && fromJSON('[4, 3, 2]')[strategy.job-index] || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && fromJSON('[5, 4, 3]')[strategy.job-index] }}
+      group: erp-rust-${{ startsWith(github.ref_name, 'wip/rust-base-13b-') && 'second-' || '' }}${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && fromJSON('[1, 5, 4, 3, 2]')[strategy.job-index] || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && fromJSON('[2, 1, 5, 4, 3]')[strategy.job-index] || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && fromJSON('[3, 2, 1, 5, 4]')[strategy.job-index] || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && fromJSON('[4, 3, 2, 1, 5]')[strategy.job-index] || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && fromJSON('[5, 4, 3, 2, 1]')[strategy.job-index] }}
       queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -990,7 +991,7 @@ jobs:
           chmod +x rust/target/release/oe-server
           mkdir -p "$RUNNER_TEMP/report"
           python rust/compare/compare.py --server rust/target/release/oe-server --scale 100000 --no-cases \
-            --part "${{ matrix.part }}/3" \
+            --part "${{ matrix.part }}/5" \
             --python-pid "${{ steps.python.outputs.pid }}" --report "$RUNNER_TEMP/report/timing-${{ matrix.part }}.json" \
             2>&1 | tee "$RUNNER_TEMP/report/timing-${{ matrix.part }}.txt"
       - *python-log
@@ -1025,7 +1026,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/reports"
           python3 "$GITHUB_WORKSPACE/rust/compare/complete.py" \
-            routes.json $(ls part-*.json) timing-1.json timing-2.json timing-3.json 2>&1 | tee "$RUNNER_TEMP/complete.txt"
+            routes.json $(ls part-*.json) timing-{1..5}.json 2>&1 | tee "$RUNNER_TEMP/complete.txt"
       - name: Verdict
         if: ${{ !cancelled() }}
         run: |
