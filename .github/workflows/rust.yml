@@ -66,6 +66,7 @@ on:
       - "backend/app/core/match_service/config.py"
       - "backend/app/core/match_service/envelope.py"
       - "backend/app/core/module_guard.py"
+      - "backend/app/core/naming_scheme.py"
       - "backend/app/core/offline_merge.py"
       - "backend/app/core/optimistic_lock.py"
       - "backend/app/core/partner_pack/**"

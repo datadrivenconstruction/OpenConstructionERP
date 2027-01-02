@@ -8,6 +8,7 @@ mod left;
 mod numbering;
 mod numbers;
 mod options;
+mod sheets;
 mod wbs;
 
 use http::Method;
@@ -25,29 +26,31 @@ const NAMED: Named = Named { module: "design_management", prefix: "design.errors
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("design.read"), rule: Rule::Shared };
-    numbers::routes(options::routes(wbs::routes(registers::routes(write::routes(Module::new("design_management"))))))
-        .write_body(
-            "wbs_close",
-            Method::POST,
-            "/api/v1/design-management/projects/{project_id}/wbs/{node_id}/close",
-            Access::Project { permission: Some("design.edit"), rule: Rule::Shared },
-            State::On,
-            left::close_node,
-        )
-        .get(
-            "dist_list",
-            "/api/v1/design-management/projects/{project_id}/distribution-rules",
-            of_project,
-            State::On,
-            distribution_rules,
-        )
-        .get(
-            "report_hints",
-            "/api/v1/design-management/projects/{project_id}/catalogue/hints",
-            of_project,
-            State::On,
-            report_hints,
-        )
+    sheets::routes(numbers::routes(options::routes(wbs::routes(registers::routes(write::routes(Module::new(
+        "design_management",
+    )))))))
+    .write_body(
+        "wbs_close",
+        Method::POST,
+        "/api/v1/design-management/projects/{project_id}/wbs/{node_id}/close",
+        Access::Project { permission: Some("design.edit"), rule: Rule::Shared },
+        State::On,
+        left::close_node,
+    )
+    .get(
+        "dist_list",
+        "/api/v1/design-management/projects/{project_id}/distribution-rules",
+        of_project,
+        State::On,
+        distribution_rules,
+    )
+    .get(
+        "report_hints",
+        "/api/v1/design-management/projects/{project_id}/catalogue/hints",
+        of_project,
+        State::On,
+        report_hints,
+    )
 }
 
 /// A column as `datetime.isoformat()` writes it.

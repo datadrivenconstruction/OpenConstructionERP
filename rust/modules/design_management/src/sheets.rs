@@ -58,7 +58,7 @@ pub(crate) fn routes(module: Module) -> Module {
             State::On,
             generate,
         )
-        .write_body("completeness_gate", Method::POST, path!("completeness/gate"), read, State::On, gate_check)
+        .write_body("completeness_gate", Method::POST, path!("completeness/gate"), edit, State::On, gate_check)
 }
 
 // The packages of a project, loaded once.
@@ -1061,7 +1061,7 @@ impl Input for Changes {
             "waived",
             "waived_rationale",
         ])?;
-        // The code is checked as every field is, and then ignored.
+        // Python ignores a code here; a body that names one is rare enough to be left to it.
         if kept(fields.get("code", stripped(1, 40))?.sent())?.is_some() {
             return Err(REFUSED);
         }
