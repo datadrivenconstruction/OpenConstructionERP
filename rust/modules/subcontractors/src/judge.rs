@@ -185,7 +185,7 @@ pub(crate) fn label(at: usize, name: &str) -> String {
     let name = oe_core::text::py_strip(name);
     match name.chars().count() {
         0 => format!("{}", at + 1),
-        ..=40 => format!("{} ({name})", at + 1),
+        1..=40 => format!("{} ({name})", at + 1),
         _ => format!("{} ({}...)", at + 1, name.chars().take(37).collect::<String>()),
     }
 }

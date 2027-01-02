@@ -681,15 +681,17 @@ def not_compared(run: Run, routes: list[dict[str, Any]]) -> list[str]:
 
 
 def memory(pid: int | None) -> dict[str, float]:
-    """Resident memory in MB, now and at its highest, and the two parts of now. Linux only.
+    """Resident memory in MB, now and at its highest, and the three parts of now. Linux only.
 
     The pages of the program file (file_mb) are clean, the system can drop them. It cannot drop own_mb.
     """
     status = Path(f"/proc/{pid}/status")
     if pid is None or not status.is_file():
         return {}
-    kb = dict(re.findall(r"^(VmRSS|VmHWM|RssAnon|RssFile):\s+(\d+) kB", status.read_text(), re.MULTILINE))
-    names = {"now_mb": "VmRSS", "highest_mb": "VmHWM", "own_mb": "RssAnon", "file_mb": "RssFile"}
+    kb = dict(re.findall(r"^(VmRSS|VmHWM|RssAnon|RssFile|RssShmem):\s+(\d+) kB", status.read_text(), re.MULTILINE))
+    names = {
+        "now_mb": "VmRSS", "highest_mb": "VmHWM", "own_mb": "RssAnon", "file_mb": "RssFile", "shared_mb": "RssShmem"
+    }  # fmt: skip
     return {name: round(int(kb[field]) / 1024, 1) for name, field in names.items()}
 
 

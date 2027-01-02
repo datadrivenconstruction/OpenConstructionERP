@@ -91,7 +91,7 @@ impl Cover<'_> {
 
 /// `_backed`: something is in place, nothing has run out, and what is only asked for starts later.
 pub fn backed(rows: &[Cover], good: &[&str], today: &str) -> bool {
-    let holds = |row: &Cover| good.iter().any(|status| *status == row.status);
+    let holds = |row: &Cover| good.contains(&row.status);
     let fine = |row: &Cover| {
         if holds(row) {
             !row.lapsed(today)

@@ -302,8 +302,9 @@ struct Stored {
 
 async fn stored_trip(ctx: &Ctx, file: &File, change: &mut Change) -> Result<(Trip, String, String), Stop> {
     let found: Option<Stored> = sqlx::query_as(
-        "SELECT id, kind, from_place, to_place, depart_date, return_date, booking_ref, cost, currency, status \
-           FROM oe_staffing_travel WHERE id = $1 AND project_id = $2 AND personnel_file_id = $3 FOR UPDATE",
+        "SELECT id, kind, from_place, to_place, depart_date, return_date, booking_ref, cost::text AS cost, \
+         currency, status FROM oe_staffing_travel \
+         WHERE id = $1 AND project_id = $2 AND personnel_file_id = $3 FOR UPDATE",
     )
     .bind(ctx.id("travel_id")?)
     .bind(ctx.project()?)
