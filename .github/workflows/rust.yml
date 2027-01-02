@@ -223,6 +223,7 @@ on:
       - "backend/app/modules/costs/region_currency.py"
       - "backend/app/modules/costs/resource_pricing.py"
       - "backend/app/modules/credentials/**"
+      - "backend/app/modules/credentials/models.py"
       - "backend/app/modules/crm/**"
       - "backend/app/modules/cutting/**"
       - "backend/app/modules/cvr/**"
