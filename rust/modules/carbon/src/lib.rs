@@ -11,6 +11,7 @@ use oe_core::{
 
 mod alternatives;
 mod analysis;
+mod company;
 mod generated;
 mod records;
 mod summaries;
@@ -56,6 +57,13 @@ fn reads() -> Module {
         record("the handler checks the project of the entry"),
         State::On,
         analysis::swap,
+    )
+    .get(
+        "whole_life",
+        "/api/v1/carbon/inventories/{inventory_id}/whole-life",
+        record("the handler checks the project of the inventory"),
+        State::On,
+        analysis::whole_life,
     )
 }
 

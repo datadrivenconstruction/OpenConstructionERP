@@ -12,7 +12,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::{
-    alternatives, inventory,
+    alternatives, company, inventory,
     records::{ActivityOut, EPDRecordResponse, activity_out, epd_record_response},
 };
 
@@ -40,6 +40,7 @@ pub(crate) fn declare(module: Module) -> Module {
         .get("limits", "/api/v1/carbon/limits", signed, State::On, limits)
         .get("templates", "/api/v1/carbon/company/templates", signed, State::On, templates)
         .get("list_activities", "/api/v1/carbon/company/activities", signed, State::On, list_activities)
+        .get("energy_balance", "/api/v1/carbon/company/energy-balance", signed, State::On, company::energy_balance)
 }
 
 /// A custom record is seen by the tenant that entered it. The tenant of a token is its user.

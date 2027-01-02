@@ -260,6 +260,56 @@ async def comparisons(world: World) -> None:
         )  # fmt: skip
 
 
+WHOLE = "6f1c0d0e-0000-4000-8000-000000000006"
+WHOLE_LIFE = ROOT + f"inventories/{WHOLE}/whole-life"
+BALANCE = ROOT + "company/energy-balance"
+
+
+async def lived(world: World) -> None:
+    """One inventory with every kind of line and a model to cover, and readings of two sites in a year of their own."""
+    start = datetime(2017, 1, 1, tzinfo=UTC)
+    of = {"created_at": start, "updated_at": start}
+    await world.add(
+        "oe_carbon_inventory", id=WHOLE, project_id=world.projects["company"], name="Whole life",
+        scope="cradle_to_grave", status="draft", totals="{}", metadata="{}", **of,
+    )  # fmt: skip
+    model = await world.fill("oe_bim_model", project_id=world.projects["company"])
+    elements = [await world.fill("oe_bim_element", model_id=model, stable_id=f"el-{i}") for i in range(3)]
+    for element, stage, carbon in ((elements[0], "a1a3", "100.5"), (elements[0], "b4", "7"), (None, "d", "-3")):
+        await world.fill(
+            "oe_carbon_embodied_entry", inventory_id=WHOLE, element_id=element, stage=stage,
+            carbon_kg=Decimal(carbon), source="manual", unit="kg", metadata="{}",
+        )  # fmt: skip
+    await world.fill(
+        "oe_carbon_operational_entry", inventory_id=WHOLE, element_id=elements[1], carbon_kg=Decimal("2500.25"),
+        study_period_years=50, metadata="{}",
+    )  # fmt: skip
+    for at, (currency, period) in enumerate((("EUR", 30), ("CHF", 70))):
+        await world.fill(
+            "oe_carbon_lcc_entry", inventory_id=WHOLE, element_id=elements[at], currency=currency,
+            capex=Decimal("1000.5"), opex_pv=Decimal(200), replacement_pv=Decimal(0), eol_pv=Decimal("10.25"),
+ whole_life_cost=Decimal("1209.25"), study_period_years=period,
+            metadata="{}", created_at=start + timedelta(days=at),
+        )  # fmt: skip
+    readings = (
+        ("ann", "confirmed", "shared", "diesel", "2031-02", "10", "L"),
+        ("ann", "confirmed", "shared", "electricity", "2031-01", "100.5", "kWh"),
+        ("ann", "confirmed", "shared", "electricity", "2031-02", "0", "kWh"),
+        ("ann", "confirmed", "own", "natural_gas", "", "5", "kWh"),
+        ("ann", "confirmed", None, "electricity", "2031-01", "7.25", "kWh"),
+        ("ann", "confirmed", None, "", "2031-01", "9", "kWh"),
+        ("ann", "suggested", "shared", "diesel", "2031-03", "11", "L"),
+        ("ben", "confirmed", "shared", "heating_oil", "2031-01", "12", "L"),
+    )
+    for at, (who, status, project, carrier, period, amount, unit) in enumerate(readings):
+        await world.fill(
+            "oe_carbon_company_activity", reporting_year=2031, status=status, carrier=carrier, period=period,
+            activity_amount=Decimal(amount), activity_unit=unit, energy_kwh=Decimal(amount) * 2,
+            co2e_kg=Decimal(amount) / 4, project_id=project and world.projects[project],
+            created_by=world.people[who], created_at=datetime(2031, 1, 1, tzinfo=UTC) + timedelta(days=at),
+        )  # fmt: skip
+
+
 async def seed(world: World) -> None:
     # Python sorts company reports by year alone, so two of one year come in no fixed order.
     for at, row in enumerate(ROWS["oe_carbon_company_report"]):
@@ -325,6 +375,7 @@ async def seed(world: World) -> None:
         )
     await comparisons(world)
     await analysed(world)
+    await lived(world)
     for i, (who, status) in enumerate((("ann", "confirmed"), ("ann", "suggested"), ("ben", "confirmed"))):
         await world.add(
             "oe_carbon_company_activity",
@@ -365,6 +416,8 @@ BASE = {
     "/api/v1/carbon/epd/{epd_id}": EPD + "/" + SHARED_EPD,
     "/api/v1/carbon/limits": LIMITS + "?country=DK&building_type=new_building_over_150m2&on_date=2026-01-01",
     "/api/v1/carbon/company/activities": ACTIVITIES + "?year=2030",
+    "/api/v1/carbon/inventories/{inventory_id}/whole-life": OF + "whole-life",
+    "/api/v1/carbon/company/energy-balance": ROOT + "company/energy-balance?year=2031",
 }
 
 
@@ -1295,9 +1348,42 @@ RECORDS |= {
 QUERY = {f"GET {SWAP}": f"alternative_factor_id={FACTOR}"}
 
 
+LIFE = [
+    Case(
+        "whole life",
+        WHOLE_LIFE,
+        who="lead",
+        check=lambda body: body["study_period_years"] == 70 and body["cost"]["currency"] == "CHF",
+    ),
+    Case("whole life, priced", WHOLE_LIFE + "?carbon_price_per_tonne=85.50", who="lead"),
+    Case("whole life, a price of nothing", WHOLE_LIFE + "?carbon_price_per_tonne=0", who="lead"),
+    Case(
+        "whole life of nothing",
+        ROOT + f"inventories/{BARE}/whole-life",
+        check=lambda body: body["cost"]["currency"] == "EUR",
+    ),
+    Case(
+        "whole life, a price below zero", WHOLE_LIFE + "?carbon_price_per_tonne=-1", who="lead", expect=422, by="python"
+    ),
+    Case("whole life, no price", WHOLE_LIFE + "?carbon_price_per_tonne=x", who="lead", expect=422, by="python"),
+    Case("whole life, foreign", WHOLE_LIFE, who="stranger", expect=404, by="python"),
+    Case("energy balance", BALANCE + "?year=2031", check=lambda body: len(body["sites"]) == 3),
+    Case(
+        "energy balance of everybody",
+        BALANCE + "?year=2031",
+        who="admin",
+        check=lambda body: "heating_oil" in body["by_carrier"],
+    ),
+    Case("energy balance of nothing", BALANCE + "?year=1999", check=lambda body: body["sites"] == []),
+    Case("energy balance, no year", BALANCE, expect=422, by="python"),
+    Case("energy balance, a bad year", BALANCE + "?year=1900", expect=422, by="python"),
+]
+
+
 CASES = [
     *COMPUTED,
     *ANALYSIS,
+    *LIFE,
     *STAGES,
     *COMPARED,
     *WRITES,
