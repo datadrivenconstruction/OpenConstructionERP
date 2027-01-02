@@ -9,7 +9,7 @@ use oe_core::{
 };
 use serde::{Serialize, Serializer};
 use serde_json::Value;
-use sqlx::FromRow;
+use sqlx::{FromRow, PgExecutor};
 
 const READ: &str = "delivery_model.read";
 const NAMED: Named = Named { module: "delivery_model", prefix: "delivery_model.errors" };
@@ -17,7 +17,7 @@ const NAMED: Named = Named { module: "delivery_model", prefix: "delivery_model.e
 #[must_use]
 pub fn module() -> Module {
     let project = Access::Project { permission: Some(READ), rule: Rule::Shared };
-    Module::new("delivery_model")
+    let reads = Module::new("delivery_model")
         .get(
             "pinned_catalogue",
             "/api/v1/delivery-model/projects/{project_id}/catalogue",
@@ -34,7 +34,8 @@ pub fn module() -> Module {
             project,
             State::On,
             decisions,
-        )
+        );
+    write::routes(reads)
 }
 
 /// `with_label_texts`: whatever has a key of a text but no text of its own gets the one of the reader.
@@ -226,17 +227,9 @@ fn effective<'a>(stored: &'a str, kind: Option<&str>, linked: Option<&str>) -> &
     }
 }
 
-async fn packages(ctx: Ctx, _: Principal) -> Outcome {
-    let doing = Doing::asked(&ctx)?;
-    let project = ctx.project()?;
-    let started: bool = sqlx::query_scalar("SELECT EXISTS (SELECT FROM oe_delivery_model_model WHERE project_id = $1)")
-        .bind(project)
-        .fetch_one(&ctx.pool)
-        .await?;
-    if !started {
-        return Err(Stop::Forward("no delivery model"));
-    }
-    let rows: Vec<Package> = sqlx::query_as(
+/// The packages of a project, or the one with this id, each with the state of what it is linked to.
+async fn rows(db: impl PgExecutor<'_>, project: &str, id: Option<&str>) -> Result<Vec<Package>, Stop> {
+    sqlx::query_as(
         "SELECT p.id, p.code, p.title, p.kind, p.designs, p.builds, p.supplies, p.manages, p.party, \
                 p.contracting_party, p.price_basis, p.standard_form, p.parent_id, p.scope, p.wbs_ref, p.boq_ref, \
                 p.need_date, p.status, p.link_kind, coalesce(p.link_id, 'None') AS link_id, \
@@ -255,12 +248,26 @@ async fn packages(ctx: Ctx, _: Principal) -> Outcome {
                 UNION ALL SELECT true, status::text, contract_type::text \
                   FROM oe_contracts_contract WHERE p.link_kind = 'contract' AND id = p.link_id \
            ) l ON true \
-          WHERE p.project_id = $1 ORDER BY p.sort_order, p.code",
+          WHERE p.project_id = $1 AND ($2::text IS NULL OR p.id = $2) ORDER BY p.sort_order, p.code",
     )
     .bind(project)
-    .fetch_all(&ctx.pool)
+    .bind(id)
+    .fetch_all(db)
     .await
-    .map_err(failed)?;
+    .map_err(failed)
+}
+
+async fn packages(ctx: Ctx, _: Principal) -> Outcome {
+    let doing = Doing::asked(&ctx)?;
+    let project = ctx.project()?;
+    let started: bool = sqlx::query_scalar("SELECT EXISTS (SELECT FROM oe_delivery_model_model WHERE project_id = $1)")
+        .bind(project)
+        .fetch_one(&ctx.pool)
+        .await?;
+    if !started {
+        return Err(Stop::Forward("no delivery model"));
+    }
+    let rows = rows(&ctx.pool, project, None).await?;
     page(rows.iter().filter(|row| row.effective() != "cancelled" && doing.fits(row)).map(Package::planned).collect())
 }
 
@@ -357,6 +364,8 @@ async fn decision(ctx: Ctx, _: Principal) -> Outcome {
     let current = views(&ctx).await?.into_iter().find(|decision| decision.is_current);
     Reply::json(&current.ok_or(Stop::Forward("no current decision"))?)
 }
+
+mod write;
 
 #[cfg(test)]
 mod tests {
