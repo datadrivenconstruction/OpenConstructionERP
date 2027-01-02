@@ -415,6 +415,23 @@ def test_the_workers_of_a_quick_run_open_every_route_together() -> None:
     assert opened == names
 
 
+def test_a_quick_run_opens_what_its_checks_ask() -> None:
+    every = [
+        {"method": "GET", "path": compare.SHORT, "module": "notifications"},
+        {"method": "GET", "path": "/api/v1/rfi/{rfi_id}", "module": "rfi"},
+        {"method": "GET", "path": "/api/v1/ncr/", "module": "ncr"},
+        {"method": "GET", "path": "/api/v1/risk/", "module": "risk"},
+    ]
+    cases = [compare.Case("own", "/api/v1/ncr/"), compare.Case("other", "/api/v1/rfi/{one}?a=1")]
+    files = {"ncr": SimpleNamespace(CASES=cases)}
+    assert compare.visits([every[2]], every, files) == {"notifications", "rfi"}
+
+
+def test_an_empty_body_has_no_order() -> None:
+    assert compare.as_sets(b"") == b""
+    assert compare.as_sets(b"[2, 1]") == compare.as_sets(b"[1, 2]")
+
+
 def test_the_number_of_cases_is_on_disk_after_each_case(tmp_path: Path) -> None:
     count = compare.Count(tmp_path / "part-3.json")
     for name in ("ncr", "ncr", "rfi"):

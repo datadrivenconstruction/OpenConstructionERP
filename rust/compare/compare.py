@@ -295,7 +295,8 @@ def as_sets(body: bytes) -> bytes:
             return sorted((ordered(item) for item in value), key=lambda item: json.dumps(item, sort_keys=True))
         return value
 
-    return json.dumps(ordered(json.loads(body))).encode()
+    # The answer to HEAD has no body.
+    return json.dumps(ordered(json.loads(body))).encode() if body else body
 
 
 def expectations(case: Case, response: httpx.Response) -> list[str]:
@@ -1109,14 +1110,16 @@ def switches(every: list[dict[str, Any]], here: Callable[[int, str], bool]) -> t
 
 
 def visits(routes: list[dict[str, Any]], every: list[dict[str, Any]], files: dict[str, Any]) -> set[str]:
-    """The other modules whose routes the cases of these files ask."""
+    """The other modules whose routes this run asks: in the cases of these files, and in the checks of every run."""
     asked = {(case.method, case.path) for file in files.values() for case in file.CASES}
     asked |= {(one[0], one[1]) for file in files.values() for case in file.CASES for one in case.then}
     for route in routes:
         if asked:
             own = set(matching(route, asked))
             asked = {one for one in asked if one[1].split("?")[0] not in own}
-    return {route["module"] for route in every if asked and matching(route, asked)}
+    # The matrix, the timing and the socket ask notifications.
+    asked.add(("GET", SHORT))
+    return {route["module"] for route in every if matching(route, asked)}
 
 
 def every_route(server: str) -> list[dict[str, Any]]:
