@@ -11,6 +11,7 @@ use serde::Serialize;
 mod common;
 mod conditions;
 mod documents;
+mod findings;
 mod gates;
 mod generated;
 mod reads;
@@ -62,6 +63,7 @@ fn routes(module: Module) -> Module {
         .get("list_areas", p!("/areas"), of("governance.read"), State::On, reads::list_areas)
         .get("list_gates", p!("/gates"), of("governance.read"), State::On, reads::list_gates)
         .get("list_documents", p!("/documents"), of("governance.read"), State::On, reads::list_documents)
+        .get("validate_project", p!("/validation"), of("governance.read"), State::On, findings::validate_project)
         .get("list_conditions", p!("/conditions"), of("governance.read"), State::On, conditions::list_conditions)
         .write_body(
             "update_model_settings",

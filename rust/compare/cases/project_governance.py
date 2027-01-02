@@ -525,6 +525,26 @@ CASES += [
     read("documents of a viewer", DOCS, who="viewer"),
     read("documents of a manager", DOCS, who="manager"),
     read("documents without a model", DOCS, before=without_model, borrowed=True),
+    read(
+        "findings",
+        HERE + "/validation",
+        check=lambda body: (
+            {row["rule_id"].split(".")[1] for row in body["items"] if not row["passed"]}
+            >= {"binding_document_unchanged", "conditions_not_overdue"}
+        ),
+    ),
+    read("findings, German viewer", HERE + "/validation", who="viewer", headers={"Accept-Language": "de"}),
+    read("findings before a condition is due", HERE + "/validation?today=2019-01-01"),
+    read(
+        "findings without a model",
+        HERE + "/validation",
+        404,
+        before=without_model,
+        borrowed=True,
+        check=code("model_missing"),
+    ),
+    read("findings of no day", HERE + "/validation?today=soon", 422, by="python"),
+    read("findings of a foreign project", HERE.replace("{shared}", "{foreign}") + "/validation", 404, who="lead"),
     read("conditions", HERE + "/conditions", check=lambda body: body["total"] >= 3),
     read("conditions of the decider", HERE + "/conditions", who="manager"),
     read("open conditions", HERE + "/conditions?status=open"),
