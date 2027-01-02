@@ -66,7 +66,7 @@ async fn one(ctx: &Ctx, db: &mut PgConnection, id: &str, lock: bool) -> Result<C
 }
 
 /// `server_today`
-async fn today(db: &mut PgConnection) -> Result<String, Stop> {
+pub async fn today(db: &mut PgConnection) -> Result<String, Stop> {
     sqlx::query_scalar("SELECT to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD')")
         .fetch_one(db)
         .await
