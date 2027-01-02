@@ -1339,7 +1339,15 @@ DEPTH = [
         ROOT + "models/{model_own}/unlinked-elements/",
         check=lambda body: len(body["element_ids"]) == 6,
     ),
-    *reads("completeness", DONE, check=lambda body: body["positions"]["total"] == 2),
+    # The project is in the path, so the server itself refuses, in Python's words.
+    mine("completeness", DONE, check=lambda body: body["positions"]["total"] == 2),
+    Case(
+        "completeness, no record",
+        DONE.replace("{own}", "{unknown}"),
+        expect=404,
+        who="lead",
+    ),
+    Case("completeness, from outside", DONE, expect=404, who="stranger"),
     mine(
         "completeness of one model",
         DONE + "?model_id={model_second}&boq_id={bill_own}&limit=1",
