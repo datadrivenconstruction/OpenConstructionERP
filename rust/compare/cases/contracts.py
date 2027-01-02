@@ -3347,3 +3347,53 @@ CASES += [
     ),
 ]
 BASE |= {f"GET {_RETENTION}{tail}": held_back("rtc_steps", tail) for tail in ("", "/policy")}
+
+_POLICY = f"{_RETENTION}/policy"
+_RULED = {"UPDATE oe_contracts_retention_schedule": 1}
+_STEPS = [{"from_percent_complete": 50.0, "rate": "2.50"}, {"from_percent_complete": 0, "rate": 5, "note": "x"}]
+_ALL_OF_IT = {
+    "tiers": _STEPS,
+    "tier_mode": "recompute",
+    "stored_materials_rate": "1.0",
+    "cap_percent_of_contract_sum": 4,
+    "statute_reference": "§ 17 ü",
+    "effective_date": "2026-04-01",
+    "notes": " agreed ",
+}
+
+
+def ruled(name: str, contract: str, body: Any, leaves: dict[str, int] | None = None, **how: Any) -> Case:
+    path = held_back(f"rtc_{contract}", "/policy")
+    return paper(f"retention policy: {name}", "PUT", path, body, _RULED if leaves is None else leaves, **how)
+
+
+CASES += [
+    ruled("everything", "capped", _ALL_OF_IT, again=200),
+    ruled("everything taken back", "capped", {**dict.fromkeys(_ALL_OF_IT), "tiers": []}),
+    ruled("one field", "capped", {"cap_percent_of_contract_sum": None}),
+    ruled("the mode alone", "stored", {"tier_mode": "prospective", "stored_materials_rate": None}),
+    ruled("nothing sent", "stored", {}),
+    ruled("the first ladder", "flat", _ALL_OF_IT, {"INSERT oe_contracts_retention_schedule": 1}),
+    ruled("a first one without a ladder", "flat", {"notes": None}, {"INSERT oe_contracts_retention_schedule": 1}),
+    ruled("a schedule that had no ladder", "high", {"tiers": _STEPS}),
+    ruled("a ladder from nowhere set right", "broken", {"tiers": _STEPS}),
+    ruled("the words of a locked one", "steps", {"statute_reference": None, "notes": "later"}),
+    ruled("by a viewer", "capped", {}, {}, expect=403, who="viewer"),
+    ruled("by a stranger", "capped", {}, {}, expect=404, who="stranger"),
+    *(
+        case
+        for name, contract, expect, body in (
+            ("the ladder of a locked one", "steps", 409, {"tiers": _STEPS}),
+            ("a day on a locked one", "stated", 409, {"effective_date": None}),
+            ("starts late", "capped", 422, {"tiers": _STEPS[:1]}),
+            ("a step twice", "capped", 422, {"tiers": [_STEPS[1], _STEPS[1]]}),
+            ("a rate above all", "capped", 422, {"tiers": [{"from_percent_complete": 0, "rate": 101}]}),
+            ("another mode", "capped", 422, {"tier_mode": "stepped"}),
+            ("words of a broken one", "broken", 422, {"notes": "x"}),
+        )
+        for case in refused(f"retention policy: {name}", "PUT", held_back(f"rtc_{contract}", "/policy"), expect, body)
+    ),
+    *refused("retention policy: of nothing", "PUT", _POLICY.replace("{contract_id}", UNKNOWN), 404, {}),
+]
+BASE |= {f"PUT {_POLICY}": held_back("rtc_capped", "/policy")}
+BODY |= {f"PUT {_POLICY}": {"notes": "agreed"}}

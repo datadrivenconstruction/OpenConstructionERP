@@ -4,21 +4,26 @@
 
 use std::cmp::Ordering;
 
+use http::Method;
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, State, Stop,
-    body::amount,
+    Access, Change, Ctx, Events, Fields, History, Input, Module, Outcome, Principal, Reply, State, Stop, Update,
+    Written,
+    body::{amount, list, one_of, text},
+    json, new_id,
     num::Num,
     stored::{Record, failed},
 };
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
+use sqlx::PgConnection;
 
 use crate::{
     canonical_event,
     closing::{entries, noted, read, record},
     may_open,
     records::{RELEASES_OF, Release},
-    write::MISSING,
+    settle::exact_day,
+    write::{MISSING, may_change},
 };
 
 const LADDER: Stop = Stop::Forward("a ladder of retention that Python has to judge");
@@ -37,6 +42,17 @@ pub(crate) fn add(module: Module) -> Module {
             read,
             State::On,
             policy,
+        )
+        .write_body(
+            "put_retention_policy",
+            Method::PUT,
+            "/api/v1/contracts/contracts/{contract_id}/retention/policy",
+            Access::NoProject {
+                permission: Some("contracts.update"),
+                reason: "the handler checks the project of the contract",
+            },
+            State::On,
+            put_policy,
         )
 }
 
@@ -61,8 +77,8 @@ const CONTRACT: &str = "\
              WHERE c.contract_id = t.id AND c.status NOT IN ('draft', 'rejected')) AS issued \
       FROM oe_contracts_contract t LEFT JOIN oe_projects_project p ON p.id = t.project_id WHERE t.id = $1";
 
-async fn contract(ctx: &Ctx, id: &str) -> Result<Contract, Stop> {
-    let row: Option<Contract> = sqlx::query_as(CONTRACT).bind(id).fetch_optional(&ctx.pool).await.map_err(failed)?;
+async fn contract(db: &mut PgConnection, id: &str) -> Result<Contract, Stop> {
+    let row: Option<Contract> = sqlx::query_as(CONTRACT).bind(id).fetch_optional(db).await.map_err(failed)?;
     row.ok_or(MISSING)
 }
 
@@ -125,7 +141,8 @@ const PAID_BACK: &str = "\
 async fn summary(ctx: Ctx, user: Principal) -> Outcome {
     let id = ctx.id("contract_id")?;
     may_open(&ctx, &user, id).await?;
-    let row = contract(&ctx, id).await?;
+    let mut db = ctx.pool.acquire().await.map_err(failed)?;
+    let row = contract(&mut db, id).await?;
     let metadata = record(row.metadata.as_deref())?;
     let accrued = read(Some(&row.accrued))?;
     let (mut released, mut pending) = (Num::ZERO, Num::ZERO);
@@ -135,7 +152,7 @@ async fn summary(ctx: Ctx, user: Principal) -> Outcome {
         }
     }
     let amounts: Vec<(Option<String>, bool)> =
-        sqlx::query_as(PAID_BACK).bind(id).fetch_all(&ctx.pool).await.map_err(failed)?;
+        sqlx::query_as(PAID_BACK).bind(id).fetch_all(&mut *db).await.map_err(failed)?;
     for (amount, paid) in amounts {
         let sum = if paid { &mut released } else { &mut pending };
         *sum = sum.plus(read(amount.as_deref())?)?;
@@ -144,7 +161,7 @@ async fn summary(ctx: Ctx, user: Principal) -> Outcome {
     let free = held.minus(pending)?;
     let (retention_basis, retention_basis_vat_percent, retention_basis_reason) =
         basis(row.country.as_deref(), &metadata, row.issued)?;
-    let mut releases: Vec<Release> = sqlx::query_as(RELEASES_OF).bind(id).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let mut releases: Vec<Release> = sqlx::query_as(RELEASES_OF).bind(id).fetch_all(&mut *db).await.map_err(failed)?;
     releases.iter_mut().try_for_each(|release| canonical_event(&mut release.event))?;
     Reply::json(&Summary {
         contract_id: id,
@@ -274,8 +291,38 @@ const ACCRUAL: [&str; 5] =
     ["tiers", "tier_mode", "stored_materials_rate", "cap_percent_of_contract_sum", "effective_date"];
 
 const SCHEDULES: &str = "\
-    SELECT id, accrual_rule::text, count(*) OVER (PARTITION BY created_at) > 1 \
+    SELECT id, accrual_rule::text AS rule, created_at::text AS created \
       FROM oe_contracts_retention_schedule WHERE contract_id = $1 ORDER BY created_at DESC";
+
+#[derive(sqlx::FromRow)]
+struct Scheduled {
+    id: String,
+    rule: Option<String>,
+    created: String,
+}
+
+/// The latest schedule that has tiers, with its rule. With `any`, the latest of all where none has.
+async fn latest(db: &mut PgConnection, contract: &str, any: bool) -> Result<Option<(String, Record)>, Stop> {
+    let rows: Vec<Scheduled> = sqlx::query_as(SCHEDULES).bind(contract).fetch_all(db).await.map_err(failed)?;
+    if rows.windows(2).any(|pair| pair[0].created == pair[1].created) {
+        return Err(Stop::Forward("schedules of one moment"));
+    }
+    let mut first = None;
+    for row in rows {
+        let rule = match serde_json::from_str(row.rule.as_deref().unwrap_or("null")) {
+            Ok(Value::Object(rule)) => rule,
+            Ok(_) => Record::new(),
+            Err(_) => return Err(LADDER),
+        };
+        if truthy(rule.get("tiers")) {
+            return Ok(Some((row.id, rule)));
+        }
+        if any && first.is_none() {
+            first = Some((row.id, rule));
+        }
+    }
+    Ok(first)
+}
 
 /// The first claim in billing order that has left draft and was not taken back.
 const LOCK: &str = "\
@@ -283,30 +330,17 @@ const LOCK: &str = "\
      WHERE contract_id = $1 AND status NOT IN ('draft', 'rejected') \
      ORDER BY COALESCE(period_to, (created_at AT TIME ZONE 'UTC')::date), created_at, claim_number COLLATE \"C\" LIMIT 1";
 
+async fn lock(db: &mut PgConnection, contract: &str) -> Result<Option<Lock>, Stop> {
+    sqlx::query_as(LOCK).bind(contract).fetch_optional(db).await.map_err(failed)
+}
+
 /// `retention_policy_view`: the latest schedule that has tiers, else the flat rate of the contract.
-async fn policy(ctx: Ctx, user: Principal) -> Outcome {
-    let id = ctx.id("contract_id")?;
-    may_open(&ctx, &user, id).await?;
-    let row = contract(&ctx, id).await?;
+async fn view<'a>(db: &mut PgConnection, id: &'a str) -> Result<Policy<'a>, Stop> {
+    let row = contract(&mut *db, id).await?;
     let terms = record(row.terms.as_deref())?;
     let agreed_cap = percentage(terms.get("payment_terms").and_then(|terms| terms.get("retention_cap_percent")))?;
-    let schedules: Vec<(String, Option<String>, bool)> =
-        sqlx::query_as(SCHEDULES).bind(id).fetch_all(&ctx.pool).await.map_err(failed)?;
-    let mut found = None;
-    for (schedule, rule, several) in schedules {
-        let rule: Value = serde_json::from_str(rule.as_deref().unwrap_or("null")).map_err(|_| LADDER)?;
-        if let Value::Object(rule) = rule
-            && truthy(rule.get("tiers"))
-        {
-            if several {
-                return Err(Stop::Forward("schedules of one moment"));
-            }
-            found = Some((schedule, ladder(&rule, agreed_cap)?));
-            break;
-        }
-    }
-    let (retention_schedule_id, ladder) = if let Some((schedule, ladder)) = found {
-        (Some(schedule), ladder)
+    let (retention_schedule_id, ladder) = if let Some((schedule, rule)) = latest(&mut *db, id, false).await? {
+        (Some(schedule), ladder(&rule, agreed_cap)?)
     } else {
         let rate = read(row.percent.as_deref())?;
         if rate.is_negative() || rate.compare(Num::new(100, 0))? == Ordering::Greater {
@@ -323,8 +357,8 @@ async fn policy(ctx: Ctx, user: Principal) -> Outcome {
         };
         (None, flat)
     };
-    let lock: Option<Lock> = sqlx::query_as(LOCK).bind(id).fetch_optional(&ctx.pool).await.map_err(failed)?;
-    Reply::json(&Policy {
+    let lock = lock(db, id).await?;
+    Ok(Policy {
         contract_id: id,
         retention_schedule_id,
         ladder,
@@ -332,6 +366,104 @@ async fn policy(ctx: Ctx, user: Principal) -> Outcome {
         locked_fields: if lock.is_some() { &ACCRUAL } else { &[] },
         locked_by_claim: lock,
     })
+}
+
+async fn policy(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ctx.id("contract_id")?;
+    may_open(&ctx, &user, id).await?;
+    let mut db = ctx.pool.acquire().await.map_err(failed)?;
+    Reply::json(&view(&mut db, id).await?)
+}
+
+/// The sent fields as the rule keeps them, in the order Python writes them.
+struct NewPolicy {
+    rule: Record,
+    /// A field that decides money was sent.
+    accrual: bool,
+    notes: Option<Option<String>>,
+}
+
+fn rate(value: &Value) -> Option<Num> {
+    let within = |number: &Num| {
+        !number.is_negative() && number.compare(Num::new(100, 0)).is_ok_and(|order| order != Ordering::Greater)
+    };
+    amount(value).filter(within)
+}
+
+fn step(value: &Value) -> Option<Value> {
+    let of = |name| value.get(name).and_then(rate).map(|number| number.to_string());
+    Some(json!({"from_percent_complete": of("from_percent_complete")?, "rate": of("rate")?}))
+}
+
+impl Input for NewPolicy {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let mut rule = Record::new();
+        let worded = |number: Option<Num>| number.map_or(Value::Null, |number| json!(number.to_string()));
+        if let Some(tiers) = fields.get("tiers", list(0, 1000, step))?.sent() {
+            rule.insert("tiers".to_owned(), Value::Array(tiers.ok_or(LADDER)?));
+        }
+        if let Some(mode) = fields.get("tier_mode", one_of(&[PROSPECTIVE, "recompute"]))?.sent() {
+            rule.insert("tier_mode".to_owned(), json!(mode));
+        }
+        if let Some(stored) = fields.get("stored_materials_rate", rate)?.sent() {
+            rule.insert("stored_materials_rate".to_owned(), worded(stored));
+        }
+        let statute = fields.get("statute_reference", text(0, 200))?.sent();
+        let words_only = rule.is_empty();
+        if let Some(statute) = statute {
+            rule.insert("statute_reference".to_owned(), json!(statute));
+        }
+        let cap = fields.get("cap_percent_of_contract_sum", rate)?.sent();
+        let day = fields.get("effective_date", exact_day)?.sent();
+        let accrual = !words_only || cap.is_some() || day.is_some();
+        if let Some(cap) = cap {
+            rule.insert("cap".to_owned(), json!({"percent_of_contract_sum": worded(cap)}));
+        }
+        if let Some(day) = day {
+            rule.insert("effective_date".to_owned(), json!(day));
+        }
+        Ok(Self { rule, accrual, notes: fields.get("notes", text(0, 2000))?.sent() })
+    }
+}
+
+/// `set_retention_policy`. Once a claim is out the ladder stands, and Python says by which claim.
+async fn put_policy(ctx: Ctx, user: Principal, new: NewPolicy, mut change: Change) -> Result<Written, Stop> {
+    let id = ctx.id("contract_id")?;
+    may_change(&ctx, &user, &mut change, id).await?;
+    if new.accrual && lock(change.db(), id).await?.is_some() {
+        return Err(Stop::Forward("a ladder that is history"));
+    }
+    let (target, mut rule) = match latest(change.db(), id, true).await? {
+        Some((schedule, rule)) => (Some(schedule), rule),
+        None => (None, Record::new()),
+    };
+    rule.extend(new.rule);
+    if truthy(rule.get("tiers")) {
+        ladder(&rule, None)?;
+    }
+    let rule = json::dumps(&Value::Object(rule));
+    if let Some(schedule) = target {
+        let mut update = Update::new("oe_contracts_retention_schedule");
+        update.put("accrual_rule", rule, "::text::json");
+        if let Some(notes) = new.notes {
+            update.put("notes", notes, "");
+        }
+        update.run(&schedule, change.db()).await?;
+    } else {
+        sqlx::query(
+            "INSERT INTO oe_contracts_retention_schedule (id, created_at, updated_at, contract_id, accrual_rule, \
+             release_rule, notes) SELECT $1, t, t, $2, $3::text::json, '{}'::json, $4 FROM clock_timestamp() t",
+        )
+        .bind(new_id())
+        .bind(id)
+        .bind(rule)
+        .bind(new.notes.flatten())
+        .execute(change.db())
+        .await?;
+    }
+    let reply = Reply::json(&view(change.db(), id).await?)?;
+    let history = History::Silent("Python logs no activity for these records");
+    Ok(change.done(reply, history, Events::Silent("and publishes no event")))
 }
 
 #[cfg(test)]
