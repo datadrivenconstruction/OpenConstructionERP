@@ -10,7 +10,8 @@ use oe_core::{
     stored::{Id, failed},
 };
 use serde::Serialize;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
+use sqlx::PgConnection;
 
 use crate::Page;
 
@@ -44,18 +45,18 @@ pub(crate) async fn unframed(ctx: &Ctx, change: &mut Change, status: &str) -> Re
     if framed { Err(Stop::Forward("a roadmap with a frame document")) } else { Ok(()) }
 }
 
-fn noted(requirement: &str, action: &'static str, metadata: Value) -> History {
-    let Value::Object(metadata) = metadata else { return History::Silent("no metadata") };
-    History::Rows(vec![Activity {
-        entity_type: "permit_requirement",
-        entity_id: requirement.to_owned(),
-        action,
-        module: Some("permits"),
-        metadata,
-    }])
+/// What the history keeps of a requirement.
+pub(crate) fn row(requirement: &str, action: &'static str, metadata: Value) -> Activity {
+    let metadata = if let Value::Object(metadata) = metadata { metadata } else { Map::new() };
+    let entity_id = requirement.to_owned();
+    Activity { entity_type: "permit_requirement", entity_id, action, module: Some("permits"), metadata }
 }
 
-const QUIET: Events = Events::Silent("Python publishes none");
+fn noted(requirement: &str, action: &'static str, metadata: Value) -> History {
+    History::Rows(vec![row(requirement, action, metadata)])
+}
+
+pub(crate) const QUIET: Events = Events::Silent("Python publishes none");
 
 pub(crate) async fn delete(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {
     oe_core::ask::id(&ctx, "change_request_id")?;
@@ -77,9 +78,40 @@ pub(crate) async fn delete(ctx: Ctx, _: Principal, mut change: Change) -> Result
     Ok(change.done(Reply::empty(), history, QUIET))
 }
 
-struct Wait {
+pub(crate) struct Wait {
     target: String,
     on: String,
+}
+
+/// One entry of `dependencies`.
+pub(crate) fn wait(value: &Value) -> Option<Wait> {
+    let fields = Fields::of(value)?;
+    fields.only_known(&["depends_on_id", "on"]).ok()?;
+    let target = fields.get("depends_on_id", id).ok()?.required().ok()?;
+    let on = fields.get("on", one_of(&["granted", "submitted"])).ok()?.or("granted".to_owned()).ok()?;
+    Some(Wait { target, on })
+}
+
+pub(crate) async fn edge(
+    db: &mut PgConnection,
+    project: &str,
+    requirement: &str,
+    target: &str,
+    on: &str,
+) -> Result<(), Stop> {
+    sqlx::query(
+        "INSERT INTO oe_permits_requirement_dependency \
+         (id, created_at, updated_at, project_id, requirement_id, depends_on_id, dep_type) \
+         SELECT $1, t, t, $2, $3, $4, $5 FROM clock_timestamp() t",
+    )
+    .bind(new_id())
+    .bind(project)
+    .bind(requirement)
+    .bind(target)
+    .bind(on)
+    .execute(db)
+    .await?;
+    Ok(())
 }
 
 pub(crate) struct Asked(Vec<Wait>);
@@ -89,14 +121,7 @@ impl Input for Asked {
         fields.only_known(&["dependencies", "change_request_id"])?;
         // Only a roadmap that is bound looks at it.
         let _ = fields.get("change_request_id", id)?.optional();
-        let one = |value| {
-            let fields = Fields::of(value)?;
-            fields.only_known(&["depends_on_id", "on"]).ok()?;
-            let target = fields.get("depends_on_id", id).ok()?.required().ok()?;
-            let on = fields.get("on", one_of(&["granted", "submitted"])).ok()?.or("granted".to_owned()).ok()?;
-            Some(Wait { target, on })
-        };
-        Ok(Self(fields.get("dependencies", list(0, usize::MAX, one))?.required()?))
+        Ok(Self(fields.get("dependencies", list(0, usize::MAX, wait))?.required()?))
     }
 }
 
@@ -118,15 +143,31 @@ struct Shown {
     on: String,
 }
 
+/// The first half of `_write_dependencies`: every one is known, and named once.
+pub(crate) async fn known(db: &mut PgConnection, project: &str, waits: &[Wait]) -> Result<(), Stop> {
+    let sql = "SELECT id::text FROM oe_permits_requirement WHERE project_id = $1";
+    let known: Vec<String> = sqlx::query_scalar(sql).bind(project).fetch_all(db).await?;
+    let mut seen = HashSet::new();
+    if waits.iter().all(|wait| known.contains(&wait.target) && seen.insert(wait.target.as_str())) {
+        Ok(())
+    } else {
+        Err(REFUSED)
+    }
+}
+
+/// The edges of a requirement just entered, which no other can wait for yet.
+pub(crate) async fn first(db: &mut PgConnection, project: &str, new: &str, waits: &[Wait]) -> Result<(), Stop> {
+    known(db, project, waits).await?;
+    for wait in waits {
+        edge(db, project, new, &wait.target, &wait.on).await?;
+    }
+    Ok(())
+}
+
 pub(crate) async fn depend(ctx: Ctx, _: Principal, asked: Asked, mut change: Change) -> Result<Written, Stop> {
     let (project, requirement) = (ctx.project()?, ctx.id("requirement_id")?);
     open(&ctx, &mut change).await?;
-    let sql = "SELECT id::text FROM oe_permits_requirement WHERE project_id = $1";
-    let known: Vec<String> = sqlx::query_scalar(sql).bind(project).fetch_all(change.db()).await?;
-    let mut seen = HashSet::new();
-    if asked.0.iter().any(|wait| !known.contains(&wait.target) || !seen.insert(wait.target.clone())) {
-        return Err(REFUSED);
-    }
+    known(change.db(), project, &asked.0).await?;
     let mut edges: Vec<(String, String)> = sqlx::query_as(
         "SELECT requirement_id::text, depends_on_id::text FROM oe_permits_requirement_dependency \
           WHERE project_id = $1 AND requirement_id <> $2",
@@ -146,18 +187,7 @@ pub(crate) async fn depend(ctx: Ctx, _: Principal, asked: Asked, mut change: Cha
         .await?;
     let mut items = Vec::with_capacity(asked.0.len());
     for wait in asked.0 {
-        sqlx::query(
-            "INSERT INTO oe_permits_requirement_dependency \
-             (id, created_at, updated_at, project_id, requirement_id, depends_on_id, dep_type) \
-             SELECT $1, t, t, $2, $3, $4, $5 FROM clock_timestamp() t",
-        )
-        .bind(new_id())
-        .bind(project)
-        .bind(requirement)
-        .bind(&wait.target)
-        .bind(&wait.on)
-        .execute(change.db())
-        .await?;
+        edge(change.db(), project, requirement, &wait.target, &wait.on).await?;
         items.push(Shown { id: Id(wait.target), on: wait.on });
     }
     let count = items.len();

@@ -15,6 +15,10 @@ TABLES = [
     "oe_permits_application",
     "oe_permits_requirement",
     "oe_permits_roadmap",
+    "oe_project_route_assessment",
+    "oe_approval_routes_route",
+    "oe_requirements_item",
+    "oe_requirements_set",
     "oe_governance_document",
     "oe_governance_area",
     "oe_governance_gate",
@@ -106,7 +110,7 @@ async def seed(world: World) -> None:
     async def permit(project: str, of: str, **values: Any) -> str:
         number = f"{count:012}"
         fields = {"application_id": NOBODY, "decision_id": "00000000-0000-4000-8000-" + number, "scope": "full"}
-        fields |= {"permit_type_code": "building", "status": "in_force", "reference": "", "revocable": False}
+        fields |= {"permit_type_code": "building_permit", "status": "in_force", "reference": "", "revocable": False}
         return await add("oe_permits_permit", project, requirement_id=of, security_currency="", **fields | values)
 
     async def condition(project: str, of: str, number: str, **values: Any) -> str:
@@ -169,7 +173,7 @@ async def seed(world: World) -> None:
         appeal_note="",
     )
     first = await permit("shared", building, reference="B-2026/1")
-    second = await permit("shared", other, permit_type_code="water", status="superseded")
+    second = await permit("shared", other, permit_type_code="water_permit", status="superseded")
     for number, status in enumerate(STATES):
         await condition("shared", second, f"S{number}", status=status, trigger="ongoing", topic="noise")
         await condition("shared", second, f"T{number}", status=status, owner_user_id=ann, due_date=date(2026, 5, 31))
@@ -285,6 +289,14 @@ async def seed(world: World) -> None:
         world.objects[f"works_id_{project}"] = await permit(project, await requirement(project), **works)
     world.objects |= {"before_id": await requirement("shared"), "busy_id": building}
     world.objects["waits_id"] = await requirement("shared")
+    for project in ("shared", "own", "company", "archived", "foreign"):
+        found = {"work_type": "new_build", "criteria": "{}", "determined_route": "full_permit", "status": "confirmed"}
+        world.objects[f"assessed_id_{project}"] = await world.fill(
+            "oe_project_route_assessment", project_id=world.projects[project], **found, metadata="{}"
+        )
+    for key, kind in (("usable_id", "permit_application"), ("foreign_kind_id", "invoice")):
+        about = {"project_id": world.projects["shared"], "name": key, "target_kind": kind, "is_active": True}
+        world.objects[key] = await world.fill("oe_approval_routes_route", **about)
     edge = {"requirement_id": world.objects["waits_id"], "depends_on_id": world.objects["before_id"]}
     await add("oe_permits_requirement_dependency", "shared", **edge, dep_type="submitted")
     world.objects |= {f"filed_{name}": row for name, row in filed.items()}
@@ -1424,4 +1436,290 @@ CASES += [
     correct("no decision to correct", TYPO, 404, "decisions/" + NOBODY + "/correct", by="python"),
     correct("a decision of another project to correct", TYPO, 404, "decisions/{follows_id_own}/correct", by="python"),
     correct("a decision, no right", TYPO, 403, who="ann"),
+]
+
+
+# ── the roadmap itself, and what fills it ──────────────────────────────
+
+ROADMAP, PROPOSED = "roadmap", "roadmap/propose"
+CODES = {"permit_type_codes": ["planning_permission"]}
+RECORDS |= {"POST " + ONE + "{condition_id}/requirement": ONE + "{work_id}/requirement"}
+BODY |= {
+    "POST " + REQUIRED: {"permit_type_code": "water_permit"},
+    "PUT " + API + "{project_id}/roadmap": {"buffer_days": 10},
+    "POST " + API + "{project_id}/roadmap/propose": {},
+    "POST " + API + "{project_id}/roadmap/accept": CODES,
+    "POST " + ONE + "{condition_id}/requirement": {"entity": "wall", "attribute": "noise"},
+}
+PINNED = {"UPDATE oe_permits_roadmap": 1} | LOGGED
+BEGUN = {"INSERT oe_permits_roadmap": 1} | LOGGED
+ENTERED = {"INSERT oe_permits_requirement": 1} | LOGGED
+
+
+def afresh(
+    country: str | None, subdivision: str | None = None, code: str = "building_permit", kept: bool = False
+) -> Any:
+    """The project "shared" in this country, without a roadmap unless it is kept, and with one type of permit."""
+
+    async def change(world: World) -> None:
+        project = world.projects["shared"]
+        sql = "UPDATE oe_projects_project SET country_code = $2, subdivision_code = $3 WHERE id = $1"
+        await world.db.execute(sql, project, country, subdivision)
+        for table in ("requirement", "permit"):
+            sql = f"UPDATE oe_permits_{table} SET permit_type_code = $2 WHERE project_id = $1"
+            await world.db.execute(sql, project, code)
+        if not kept:
+            await world.db.execute("DELETE FROM oe_permits_roadmap WHERE project_id = $1", project)
+
+    return change
+
+
+def finds(route: str, status: str = "confirmed", country: str | None = None) -> Any:
+    """The assessment of "shared" finds this route."""
+
+    async def change(world: World) -> None:
+        sql = "UPDATE oe_project_route_assessment SET determined_route = $2, status = $3 WHERE id = $1"
+        await world.db.execute(sql, world.objects["assessed_id_shared"], route, status)
+        if country is not None:
+            sql = "UPDATE oe_permits_roadmap SET catalogue_id = $2 WHERE project_id = $1"
+            await world.db.execute(sql, world.projects["shared"], country)
+
+    return change
+
+
+async def varied(world: World) -> None:
+    """A requirement counts by a clock that only one of the types has."""
+    await typed("de", "bimschg_genehmigung")(world)
+    sql = "UPDATE oe_permits_requirement SET clock_variant = 'simplified' WHERE id = $1"
+    await world.db.execute(sql, world.objects["busy_id"])
+
+
+async def needless(world: World) -> None:
+    sql = "UPDATE oe_permits_requirement SET permit_type_code = 'water_permit' WHERE project_id = $1"
+    await world.db.execute(sql, world.projects["shared"])
+
+
+async def grouped(world: World) -> None:
+    about = {"project_id": world.projects["shared"], "name": "Permit conditions", "source_type": "manual"}
+    await world.fill("oe_requirements_set", **about, status="draft", vocabulary="neutral")
+
+
+def about(name: str, **values: Any) -> Any:
+    """The condition everybody may work on, or its permit, has these values."""
+
+    async def change(world: World) -> None:
+        table, key = ("permit", "permit_id_shared") if name == "permit" else ("condition", "work_id_shared")
+        for column, value in values.items():
+            await world.db.execute(
+                f"UPDATE oe_permits_{table} SET {column} = $2 WHERE id = $1", world.objects[key], value
+            )
+
+    return change
+
+
+def put(name: str, body: Any, expect: int = 200, **more: Any) -> Case:
+    return write(name, ROADMAP, body, expect, method="PUT", **more)
+
+
+def enter(name: str, body: Any, expect: int = 201, **more: Any) -> Case:
+    return write(name, "requirements", {"permit_type_code": "water_permit"} | body, expect, **more)
+
+
+def limit(name: str, body: Any, expect: int = 201, which: str = WORK, **more: Any) -> Case:
+    return write(name, which + "/requirement", {"entity": "Wand", "attribute": "Lärm"} | body, expect, **more)
+
+
+CASES += [
+    put(
+        "a roadmap in Germany",
+        {},
+        before=afresh("DE", None, "baugenehmigung"),
+        leaves=BEGUN,
+        check=lambda b: b["catalogue_id"] == "de" and b["jurisdiction"] == "DE" and b["state"] == "draft",
+    ),
+    put(
+        "a roadmap in a Land",
+        {"escalation_days": 3, "roadmap_area_code": " A1 ", "internal_review": True},
+        before=afresh("de", "de-nw", "baugenehmigung"),
+        leaves=BEGUN | {"UPDATE oe_permits_roadmap": 1},
+        check=lambda b: (
+            (b["jurisdiction"], b["catalogue_id"]) == ("DE-NW", "de_nw")
+            and b["escalation_days"] == 3
+            and b["roadmap_area_code"] == "A1"
+        ),
+    ),
+    put(
+        "a roadmap in no country",
+        {"jurisdiction": "at-9"},
+        before=afresh(None),
+        leaves=BEGUN,
+        check=lambda b: b["catalogue_id"] == "neutral" and b["jurisdiction"] == "AT-9",
+    ),
+    put(
+        "a roadmap with a catalogue",
+        {"catalogue_id": "de_nw"},
+        before=afresh("US", None, "baugenehmigung"),
+        leaves=BEGUN,
+        check=lambda b: b["catalogue_id"] == "de_nw" and b["jurisdiction"] == "US",
+    ),
+    put("a roadmap in Britain", {}, before=afresh("GB"), check=lambda b: b["catalogue_id"] == "neutral"),
+    put("a roadmap from a source", {"catalogue_source": "shipped"}, before=afresh(None), by="python"),
+    put("a roadmap twice", {}, before=afresh(None), again=200),
+    put("a roadmap four times at once", {"buffer_days": 5}, 0, before=afresh(None), together=4, statuses=(200, 409)),
+    put(
+        "another catalogue",
+        {"catalogue_id": "uk_england", "catalogue_version": 1},
+        before=afresh(None, None, "full_planning_permission", kept=True),
+        leaves=PINNED,
+        check=lambda b: b["catalogue_id"] == "uk_england",
+    ),
+    put(
+        "other settings",
+        {
+            "buffer_days": 0,
+            "escalation_days": 365,
+            "conditions_area_code": None,
+            "approval_route_id": "{usable_id}",
+            "route_assessment_id": "{assessed_id_shared}",
+        },
+        leaves=PINNED,
+        check=lambda b: b["buffer_days"] == 0 and b["approval_route_id"] is not None,
+    ),
+    put("links taken off", {"approval_route_id": None, "route_assessment_id": None, "delivery_model_id": None}),
+    put("nothing but the pin", {"catalogue_id": None, "catalogue_version": None, "catalogue_source": "shipped"}),
+    put("a catalogue without the types in use", {"catalogue_id": "de"}, 409, by="python"),
+    put("a catalogue without the clock in use", {"catalogue_id": "neutral"}, 409, before=varied, by="python"),
+    put("a catalogue that is none", {"catalogue_id": "atlantis"}, 404, by="python"),
+    put("a catalogue in a version that is none", {"catalogue_version": 99}, 404, by="python"),
+    put(
+        "a catalogue of somebody else", {"catalogue_source": "tenant", "catalogue_id": OWN.format(7)}, 404, by="python"
+    ),
+    put("no days", {"buffer_days": None}, 422, by="python"),
+    put("more days than a year", {"escalation_days": 366}, 422, by="python"),
+    put("no place", {"jurisdiction": "Germany"}, 422, by="python"),
+    put("a route of another kind", {"approval_route_id": "{foreign_kind_id}"}, 422, by="python"),
+    put("no approval route", {"approval_route_id": NOBODY}, 404, by="python"),
+    put("an assessment of another project", {"route_assessment_id": "{assessed_id_own}"}, 404, by="python"),
+    put("a delivery model", {"delivery_model_id": NOBODY}, 422, by="python"),
+    put("a roadmap, no right", {}, 403, who="ann"),
+    write(
+        "propose what the route asks for",
+        PROPOSED,
+        {},
+        who="viewer",
+        leaves={},
+        check=lambda b: [row["already_present"] for row in b["proposals"]] == [False, True] and "reason" not in b,
+    ),
+    write("propose by an assessment", PROPOSED, {"route_assessment_id": "{assessed_id_shared}"}, leaves={}),
+    write("propose for a notification", PROPOSED, {}, before=finds("notification"), leaves={}),
+    write("propose in Germany", PROPOSED, {}, before=finds("expertise_required", country="de"), leaves={}),
+    write(
+        "propose without need",
+        PROPOSED,
+        {},
+        before=finds("exempt"),
+        leaves={},
+        check=lambda b: b["proposals"] == [] and b["reason"] == "route_exempt",
+    ),
+    write("propose without a route", PROPOSED, {}, before=finds("undetermined"), leaves={}),
+    write("propose for a route nothing knows", PROPOSED, {}, before=finds("simplified"), leaves={}),
+    write(
+        "propose by a draft",
+        PROPOSED,
+        {"route_assessment_id": "{assessed_id_shared}"},
+        409,
+        before=finds("full_permit", "draft"),
+        by="python",
+    ),
+    write("propose without an assessment", PROPOSED, {}, 404, before=finds("full_permit", "draft"), by="python"),
+    write("propose by another project", PROPOSED, {"route_assessment_id": "{assessed_id_own}"}, 404, by="python"),
+    write("propose without a roadmap", PROPOSED, {}, 404, before=afresh(None), by="python"),
+    write(
+        "accept a proposal of the route",
+        "roadmap/accept",
+        CODES,
+        201,
+        leaves=ENTERED | PINNED,
+        check=lambda b: b["total"] == 1 and b["items"][0]["proposed_from_route"] == "full_permit",
+    ),
+    write(
+        "accept two of the route",
+        "roadmap/accept",
+        {"permit_type_codes": ["building_permit", "planning_permission"]},
+        201,
+        before=needless,
+        check=lambda b: [row["sort_order"] for row in b["items"]] == [1, 3],
+        leaves={"INSERT oe_permits_requirement": 2, "UPDATE oe_permits_roadmap": 1, "INSERT oe_activity_log": 2},
+    ),
+    write(
+        "accept what is there",
+        "roadmap/accept",
+        {"permit_type_codes": ["building_permit"]},
+        201,
+        check=lambda b: b["items"] == [],
+    ),
+    write("accept twice", "roadmap/accept", CODES, 201, again=201),
+    write("accept four times at once", "roadmap/accept", CODES, 201, together=4, statuses=(201,)),
+    write("accept what is not offered", "roadmap/accept", {"permit_type_codes": ["water_permit"]}, 422, by="python"),
+    write("accept nothing", "roadmap/accept", {"permit_type_codes": []}, 422, by="python"),
+    write("accept, a bound roadmap", "roadmap/accept", CODES, 409, before=bound, by="python"),
+    write("accept, no right", "roadmap/accept", CODES, 403, "ann"),
+    enter("a requirement", {}, leaves=ENTERED, check=lambda b: b["applicant_source"] == "catalogue"),
+    enter(
+        "a requirement with everything",
+        {
+            "permit_type_code": "road_occupation",
+            "title": " Gehweg ",
+            "applicant_role": "owner",
+            "applicant_rationale": "so vereinbart",
+            "applicant_party": "Bau AG",
+            "responsible_user_id": "{assignee_shared}",
+            "planned_submit_date": "2026-05-01",
+            "needed_by_date": "2026-09-01",
+            "expected_decision_date": "2026-08-01",
+            "governance_area_code": "P",
+            "dependencies": [{"depends_on_id": "{before_id}", "on": "submitted"}],
+        },
+        check=lambda b: b["applicant_source"] == "override" and b["title"] == "Gehweg",
+        leaves=ENTERED | {f"INSERT {EDGE}": 1},
+    ),
+    enter("a requirement that does not apply", {"applicable": False, "applicability_rationale": "kein Wasser"}),
+    enter(
+        "a requirement with the clock of its type",
+        {"permit_type_code": "bimschg_genehmigung", "clock_variant": "simplified"},
+        before=typed("de", "baugenehmigung"),
+    ),
+    enter("a requirement that does not apply, without a reason", {"applicable": False}, 422, by="python"),
+    enter("a requirement with the clock of another", {"clock_variant": "simplified"}, 422, by="python"),
+    enter("a requirement of no type", {"permit_type_code": "moon_permit"}, 422, by="python"),
+    enter("another applicant without a reason", {"applicant_role": "contractor"}, 422, by="python"),
+    enter("a requirement that waits for none", {"dependencies": [{"depends_on_id": NOBODY}]}, 404, by="python"),
+    enter("a requirement for an activity that is none", {"needed_by_activity_id": NOBODY}, 404, by="python"),
+    enter("a requirement for somebody outside", {"responsible_user_id": NOBODY}, 422, by="python"),
+    enter("a requirement, a bound roadmap", {}, 409, before=bound, by="python"),
+    enter("a requirement without a roadmap", {}, 404, before=afresh(None), by="python"),
+    enter("a requirement, no right", {}, 403, who="ann"),
+    limit(
+        "a limit",
+        {"constraint_type": "max", "constraint_value": "55", "unit": "dB(A)"},
+        who="ben",
+        leaves={"INSERT oe_requirements_set": 1, "INSERT oe_requirements_item": 1, "UPDATE oe_permits_condition": 1}
+        | LOGGED,
+    ),
+    limit(
+        "a limit beside others",
+        {},
+        before=grouped,
+        leaves={"INSERT oe_requirements_item": 1, "UPDATE oe_permits_condition": 1} | LOGGED,
+    ),
+    limit("a limit for the handover", {}, before=about("condition", trigger="before_occupation")),
+    limit("a limit in operation", {}, before=about("condition", trigger="after_completion")),
+    limit("a limit of a permit without a number", {}, before=about("permit", reference="")),
+    limit("a limit twice", {}, again=409),
+    limit("a limit of a condition that has one", {}, 409, "conditions/{condition_id_shared}", by="python"),
+    limit("a limit of no condition", {}, 404, "conditions/" + NOBODY, by="python"),
+    limit("a limit of a condition elsewhere", {}, 404, "conditions/{work_id_own}", by="python"),
+    limit("a limit of some kind", {"constraint_type": "about"}, 422, by="python"),
+    limit("a limit on nothing", {"entity": " "}, 422, by="python"),
+    limit("a limit, no right", {}, 403, who="viewer"),
 ]

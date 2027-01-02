@@ -98,8 +98,23 @@ pub async fn pin(ctx: &Ctx, table: &'static str) -> Result<Option<Pin>, Stop> {
     Ok(sqlx::query_as(sqlx::AssertSqlSafe(text)).bind(ctx.project()?).fetch_optional(&ctx.pool).await?)
 }
 
+/// The shipped catalogues that speak for this country when none of them is its default.
+pub fn rivals(ctx: &Ctx, kind: &str, country: Option<&str>) -> Result<Vec<String>, Stop> {
+    let country = country.map(|country| py_strip(country).to_uppercase()).unwrap_or_default();
+    let speaks = |item: &Record| {
+        let countries = item.get("jurisdiction_countries").and_then(Value::as_array);
+        countries.is_some_and(|countries| countries.iter().any(|code| code.as_str() == Some(country.as_str())))
+    };
+    let shipped = shipped(ctx, kind)?;
+    if shipped.defaults.contains_key(&country) {
+        return Ok(Vec::new());
+    }
+    let ids = shipped.items.iter().filter(|item| speaks(item)).filter_map(|item| item.get("id")?.as_str());
+    Ok(ids.map(str::to_owned).collect())
+}
+
 /// `default_catalogue_pin` for a new project of `country`, or the neutral catalogue of the kind.
-fn starts_with(ctx: &Ctx, kind: &str, country: Option<&str>) -> Result<Pin, Stop> {
+pub fn starts_with(ctx: &Ctx, kind: &str, country: Option<&str>) -> Result<Pin, Stop> {
     if ctx.state.active_pack()?.is_some() {
         return Err(Stop::Forward("the active pack may name another catalogue"));
     }

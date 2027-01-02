@@ -19,10 +19,12 @@ mod applications;
 mod conditions;
 mod filings;
 mod guards;
+mod limit;
 mod own;
 mod register;
 mod requirement;
 mod requirements;
+mod roadmap;
 mod schema;
 mod types;
 mod write;
@@ -308,6 +310,46 @@ pub fn module() -> Module {
             conditions::PROJECT_EDIT,
             State::On,
             requirement::patch,
+        )
+        .write_body(
+            "create_requirement",
+            Method::POST,
+            "/api/v1/permits/projects/{project_id}/requirements",
+            conditions::PROJECT_MANAGE,
+            State::On,
+            requirement::create,
+        )
+        .write_body(
+            "put_roadmap",
+            Method::PUT,
+            "/api/v1/permits/projects/{project_id}/roadmap",
+            conditions::PROJECT_MANAGE,
+            State::On,
+            roadmap::set,
+        )
+        .write_body(
+            "propose",
+            Method::POST,
+            "/api/v1/permits/projects/{project_id}/roadmap/propose",
+            project,
+            State::On,
+            roadmap::propose,
+        )
+        .write_body(
+            "accept",
+            Method::POST,
+            "/api/v1/permits/projects/{project_id}/roadmap/accept",
+            conditions::PROJECT_MANAGE,
+            State::On,
+            roadmap::accept,
+        )
+        .write_body(
+            "condition_requirement",
+            Method::POST,
+            "/api/v1/permits/projects/{project_id}/conditions/{condition_id}/requirement",
+            conditions::PROJECT_EDIT,
+            State::On,
+            limit::track,
         )
 }
 

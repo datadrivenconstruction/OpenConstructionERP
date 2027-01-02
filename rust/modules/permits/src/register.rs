@@ -8,31 +8,50 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::Value;
-use sqlx::FromRow;
+use sqlx::{FromRow, PgConnection};
 use time::OffsetDateTime;
 
 use crate::{Page, With, caller, guards, or_empty};
 
+/// `roadmap_out`
 #[derive(Serialize, FromRow)]
-struct Roadmap {
-    id: Id,
-    project_id: Id,
-    catalogue_source: String,
-    catalogue_id: String,
-    catalogue_version: i32,
-    jurisdiction: String,
-    route_assessment_id: Option<Id>,
-    delivery_model_id: Option<Id>,
-    governance_document_id: Option<Id>,
-    state: String,
-    roadmap_area_code: String,
-    conditions_area_code: String,
-    internal_review: bool,
-    approval_route_id: Option<Id>,
-    escalation_days: i32,
-    buffer_days: i32,
+pub(crate) struct Roadmap {
+    pub id: Id,
+    pub project_id: Id,
+    pub catalogue_source: String,
+    pub catalogue_id: String,
+    pub catalogue_version: i32,
+    pub jurisdiction: String,
+    pub route_assessment_id: Option<Id>,
+    pub delivery_model_id: Option<Id>,
+    pub governance_document_id: Option<Id>,
+    pub state: String,
+    pub roadmap_area_code: String,
+    pub conditions_area_code: String,
+    pub internal_review: bool,
+    pub approval_route_id: Option<Id>,
+    pub escalation_days: i32,
+    pub buffer_days: i32,
     #[serde(serialize_with = "or_empty")]
-    consumed_change_request_ids: Stored<Option<Vec<Value>>>,
+    pub consumed_change_request_ids: Stored<Option<Vec<Value>>>,
+}
+
+macro_rules! roadmaps {
+    ($rest:literal) => {
+        concat!(
+            "SELECT id, project_id, catalogue_source, catalogue_id, catalogue_version, jurisdiction, \
+                    route_assessment_id, delivery_model_id, governance_document_id, status AS state, \
+                    roadmap_area_code, conditions_area_code, internal_review, approval_route_id, escalation_days, \
+                    buffer_days, consumed_change_request_ids::text AS consumed_change_request_ids \
+               FROM oe_permits_roadmap WHERE project_id = $1",
+            $rest
+        )
+    };
+}
+
+/// The row that every structural change of a roadmap waits for.
+pub(crate) async fn locked(db: &mut PgConnection, project: &str) -> Result<Option<Roadmap>, Stop> {
+    sqlx::query_as(roadmaps!(" FOR UPDATE")).bind(project).fetch_optional(db).await.map_err(failed)
 }
 
 #[derive(FromRow)]
@@ -75,17 +94,8 @@ async fn frame(ctx: &Ctx, code: &str) -> Result<Option<Frame>, Stop> {
 
 pub(crate) async fn roadmap(ctx: Ctx, user: Principal) -> Outcome {
     let caller = caller(&ctx, &user)?;
-    let row: Option<Roadmap> = sqlx::query_as(
-        "SELECT id, project_id, catalogue_source, catalogue_id, catalogue_version, jurisdiction, \
-                route_assessment_id, delivery_model_id, governance_document_id, status AS state, \
-                roadmap_area_code, conditions_area_code, internal_review, approval_route_id, escalation_days, \
-                buffer_days, consumed_change_request_ids::text AS consumed_change_request_ids \
-           FROM oe_permits_roadmap WHERE project_id = $1",
-    )
-    .bind(ctx.project()?)
-    .fetch_optional(&ctx.pool)
-    .await
-    .map_err(failed)?;
+    let row: Option<Roadmap> =
+        sqlx::query_as(roadmaps!("")).bind(ctx.project()?).fetch_optional(&ctx.pool).await.map_err(failed)?;
     let named = Named { module: "permits", prefix: "permits.errors" };
     let mut roadmap = row.ok_or_else(|| named.not_found(&ctx, "roadmap_missing"))?;
     let model = governance::catalogue(&ctx).await?;
