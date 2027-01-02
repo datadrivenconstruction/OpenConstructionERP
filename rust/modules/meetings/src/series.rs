@@ -24,7 +24,7 @@ const ACTIONS: &str = concat!(
     " AS updated_at, to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD') AS today FROM oe_meetings_action_item a ",
     "LEFT JOIN oe_meetings_meeting m ON m.id = a.origin_meeting_id AND ",
     "CASE WHEN $2::text IS NULL THEN m.id = $1 ELSE m.series_id = $2 END ",
-    "WHERE CASE WHEN $2::text IS NULL THEN a.origin_meeting_id = $1 ELSE a.series_id = $2 END"
+    "WHERE CASE WHEN $2::text IS NULL THEN a.origin_meeting_id = $1 ELSE a.series_id = $2 END ORDER BY a.ctid"
 );
 
 #[derive(sqlx::FromRow)]

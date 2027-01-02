@@ -35,12 +35,20 @@ CRANE, BARE, BUSY, ODD, EDGE, ORDER, SCHEDULE = (ID.format(i) for i in range(7))
 UNKNOWN = ID.format(9)
 MORE = "e9010000-0000-4000-8000-0000000001{:02}"
 DOOMED, SPARE_TYPE, CRANE_TYPE, TABLE_ID, ITEM = (MORE.format(i) for i in range(5))
-BY_DATE, BY_KM, DATE_ORDER, KM_ORDER, PLAIN_ORDER, DONE_ORDER, DROPPED_ORDER = (MORE.format(i) for i in range(5, 12))
-DOOMED_ORDER, DOOMED_SCHEDULE, DOOMED_INSPECTION, DOOMED_FUEL, DOOMED_DAMAGE = (MORE.format(i) for i in range(12, 17))
-OLD_TABLE, NEW_TABLE, OLD_ITEM, NEW_ITEM, MANUAL_ITEM = (MORE.format(i) for i in range(17, 22))
+BY_DATE, BY_KM, DATE_ORDER, KM_ORDER, PLAIN_ORDER, DONE_ORDER, DROPPED_ORDER = (
+    MORE.format(i) for i in range(5, 12)
+)
+DOOMED_ORDER, DOOMED_SCHEDULE, DOOMED_INSPECTION, DOOMED_FUEL, DOOMED_DAMAGE = (
+    MORE.format(i) for i in range(12, 17)
+)
+OLD_TABLE, NEW_TABLE, OLD_ITEM, NEW_ITEM, MANUAL_ITEM = (
+    MORE.format(i) for i in range(17, 22)
+)
 
 FUEL = f"{ROOT}/fuel-logs/?equipment_id="
-SPENT = f"{ROOT}/fuel-logs/efficiency?equipment_id={{}}&period_start={{}}&period_end={{}}"
+SPENT = (
+    f"{ROOT}/fuel-logs/efficiency?equipment_id={{}}&period_start={{}}&period_end={{}}"
+)
 BASE = {
     ROOT + "/fuel-logs/": FUEL + BUSY,
     ROOT + "/fuel-logs/efficiency": SPENT.format(BUSY, "2026-01-01", "2026-12-31"),
@@ -106,7 +114,9 @@ async def inspection(world: World, valid_until: str, **values: Any) -> str:
 
 async def add_odd(world: World) -> None:
     """Values only Python can answer. They are taken away again: the fleet has no projects to hide them in."""
-    await machine(world, "ODD", id=ODD, status="odd", metadata='{"required_certificates": [5]}')
+    await machine(
+        world, "ODD", id=ODD, status="odd", metadata='{"required_certificates": [5]}'
+    )
     # Already over in the west and not yet in the east, at any hour of the day.
     edge = (datetime.now(UTC) - timedelta(hours=12)).date().isoformat()
     await inspection(world, edge, id=EDGE)
@@ -118,7 +128,9 @@ async def remove_odd(world: World) -> None:
 
 
 RATES = f"{ROOT}/rate-catalogues/"
-FAMILY, EARLY, LATE, OTHER, LINKED, UNLINKED_ITEM = (f"e90a0000-0000-4000-8000-00000000000{i}" for i in range(6))
+FAMILY, EARLY, LATE, OTHER, LINKED, UNLINKED_ITEM = (
+    f"e90a0000-0000-4000-8000-00000000000{i}" for i in range(6)
+)
 
 
 DEVICES = f"{ROOT}/telematics/devices/"
@@ -183,12 +195,34 @@ async def rates(world: World) -> None:
         "repair": Decimal("0.8"),
     }
     for catalogue, code, values in (
-        (EARLY, "K-1", {"hours_per_month": Decimal("170"), "operating_cost_per_hour": Decimal("3.5")}),
-        (EARLY, "K-2", {"override_monthly_rate": Decimal("1234.5650"), "hours_per_month": Decimal("0")}),
+        (
+            EARLY,
+            "K-1",
+            {
+                "hours_per_month": Decimal("170"),
+                "operating_cost_per_hour": Decimal("3.5"),
+            },
+        ),
+        (
+            EARLY,
+            "K-2",
+            {
+                "override_monthly_rate": Decimal("1234.5650"),
+                "hours_per_month": Decimal("0"),
+            },
+        ),
         (EARLY, "K-3", {"life_years": Decimal("0")}),
         (EARLY, "K-4", {"months_per_year": Decimal("13")}),
-        (LATE, "K-1", {"hours_per_month": Decimal("172.5"), "months_per_year": Decimal("12")}),
-        (LATE, "K-2", {"value": Decimal("0"), "residual": Decimal("0"), "repair": Decimal("0")}),
+        (
+            LATE,
+            "K-1",
+            {"hours_per_month": Decimal("172.5"), "months_per_year": Decimal("12")},
+        ),
+        (
+            LATE,
+            "K-2",
+            {"value": Decimal("0"), "residual": Decimal("0"), "repair": Decimal("0")},
+        ),
         (OTHER, "K-1", {}),
     ):
         await world.add(
@@ -199,8 +233,15 @@ async def rates(world: World) -> None:
             name=f"Kran {code}",
             **base | values,
         )
-    await world.db.execute("UPDATE oe_equipment_equipment SET rate_item_id = $1 WHERE id = $2", LINKED, CRANE)
-    for name, extra in (("Liste B", {"decimal_comma": True}), ("Liste A", {"layout_key": "bgl"})):
+    await world.db.execute(
+        "UPDATE oe_equipment_equipment SET rate_item_id = $1 WHERE id = $2",
+        LINKED,
+        CRANE,
+    )
+    for name, extra in (
+        ("Liste B", {"decimal_comma": True}),
+        ("Liste A", {"layout_key": "bgl"}),
+    ):
         await world.add(
             "oe_equipment_rate_profile",
             name=name,
@@ -227,8 +268,15 @@ async def seed(world: World) -> None:
             },
         ),
     ):
-        await world.add("oe_equipment_type", code=code, **({"id": CRANE_TYPE} if code == "crane" else {}), **values)
-    await world.add("oe_equipment_type", id=SPARE_TYPE, code="spare", name="Spare", category="other")
+        await world.add(
+            "oe_equipment_type",
+            code=code,
+            **({"id": CRANE_TYPE} if code == "crane" else {}),
+            **values,
+        )
+    await world.add(
+        "oe_equipment_type", id=SPARE_TYPE, code="spare", name="Spare", category="other"
+    )
     await machine(
         world,
         "A-1",
@@ -256,7 +304,13 @@ async def seed(world: World) -> None:
         emission_class="V",
         holding_cost_per_month=Decimal("10.1"),
         market_hire_rate_per_day=Decimal("-0.0001"),
-        metadata=json.dumps({"z": 0.5, "required_certificates": [" Crane A ", "CRANE A", "", "Lift"], "a": None}),
+        metadata=json.dumps(
+            {
+                "z": 0.5,
+                "required_certificates": [" Crane A ", "CRANE A", "", "Lift"],
+                "a": None,
+            }
+        ),
     )
     await machine(world, "A-2", id=BARE, status="retired")
     await machine(world, "A-3", id=BUSY, status="active")
@@ -281,12 +335,32 @@ async def seed(world: World) -> None:
     )
     for at, values in enumerate(
         (
-            {"id": SCHEDULE, "trigger_type": "hours", "trigger_threshold": 250, "next_due_meter": Decimal("1500.5")},
-            {"trigger_type": "date", "trigger_threshold": 0, "next_due_date": "2027-01-01", "last_completed_at": ""},
-            {"trigger_type": "km", "trigger_threshold": 1, "last_completed_meter": 7, "active": False},
+            {
+                "id": SCHEDULE,
+                "trigger_type": "hours",
+                "trigger_threshold": 250,
+                "next_due_meter": Decimal("1500.5"),
+            },
+            {
+                "trigger_type": "date",
+                "trigger_threshold": 0,
+                "next_due_date": "2027-01-01",
+                "last_completed_at": "",
+            },
+            {
+                "trigger_type": "km",
+                "trigger_threshold": 1,
+                "last_completed_meter": 7,
+                "active": False,
+            },
         )
     ):
-        row = {"equipment_id": CRANE, "description": f"service {at}", "active": True, **values}
+        row = {
+            "equipment_id": CRANE,
+            "description": f"service {at}",
+            "active": True,
+            **values,
+        }
         await world.add("oe_equipment_maintenance_schedule", **row)
     await world.add(
         "oe_equipment_maintenance_schedule",
@@ -323,7 +397,9 @@ async def seed(world: World) -> None:
         created_at=START + timedelta(days=1),
     )
     for ahead in (-400, -5, 10, 10, 25, 40, 200, 360, 400):
-        await inspection(world, day(ahead), inspected_at=f"2026-01-{abs(ahead) % 28 + 1:02}")
+        await inspection(
+            world, day(ahead), inspected_at=f"2026-01-{abs(ahead) % 28 + 1:02}"
+        )
     await inspection(
         world,
         day(3),
@@ -364,7 +440,13 @@ async def seed(world: World) -> None:
             {"fuel_liters": Decimal("-80.25"), "cost": 1, "logged_at": "2026-03-01"},
         )
     ):
-        await world.add("oe_equipment_fuel_log", equipment_id=CRANE, currency="", created_at=START, **values)
+        await world.add(
+            "oe_equipment_fuel_log",
+            equipment_id=CRANE,
+            currency="",
+            created_at=START,
+            **values,
+        )
         for machine_id in (CRANE, BUSY):
             await world.add(
                 "oe_equipment_parts_log",
@@ -466,8 +548,21 @@ async def to_write(world: World) -> None:
         )
     for id, catalogue_id, code, extra in (
         (OLD_ITEM, OLD_TABLE, "E", {}),
-        (NEW_ITEM, NEW_TABLE, "E", {"operating_cost_per_hour": Decimal("12.5"), "hours_per_month": Decimal("170")}),
-        (MANUAL_ITEM, NEW_TABLE, "M", {"override_monthly_rate": Decimal("1000"), "hours_per_month": Decimal("3")}),
+        (
+            NEW_ITEM,
+            NEW_TABLE,
+            "E",
+            {
+                "operating_cost_per_hour": Decimal("12.5"),
+                "hours_per_month": Decimal("170"),
+            },
+        ),
+        (
+            MANUAL_ITEM,
+            NEW_TABLE,
+            "M",
+            {"override_monthly_rate": Decimal("1000"), "hours_per_month": Decimal("3")},
+        ),
     ):
         await world.add(
             "oe_equipment_rate_item",
@@ -485,7 +580,11 @@ async def to_write(world: World) -> None:
             repair=Decimal("0.6"),
             **extra,
         )
-    await world.db.execute("UPDATE oe_equipment_equipment SET rate_item_id = $1 WHERE id = $2", MANUAL_ITEM, BARE)
+    await world.db.execute(
+        "UPDATE oe_equipment_equipment SET rate_item_id = $1 WHERE id = $2",
+        MANUAL_ITEM,
+        BARE,
+    )
 
     # A machine with one row of everything that goes with it.
     await machine(world, "Z-DEL", id=DOOMED, status="active", rate_item_id=NEW_ITEM)
@@ -601,7 +700,10 @@ async def to_write(world: World) -> None:
 
 
 def codes(*wanted: str):  # noqa: ANN201
-    return lambda body: [item["code"] for item in body["items"]] == list(wanted) and body["total"] == len(wanted)
+    return lambda body: (
+        [item["code"] for item in body["items"]] == list(wanted)
+        and body["total"] == len(wanted)
+    )
 
 
 def size(wanted: int):  # noqa: ANN201
@@ -609,8 +711,16 @@ def size(wanted: int):  # noqa: ANN201
 
 
 EMPTY = [
-    Case("no machines", FLEET, check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 50}),
-    Case("no types", ROOT + "/types/", check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 0}),
+    Case(
+        "no machines",
+        FLEET,
+        check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 50},
+    ),
+    Case(
+        "no types",
+        ROOT + "/types/",
+        check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 0},
+    ),
     Case("nothing runs out", ROOT + "/inspections/expiring", check=size(0)),
     Case("no fuel", FUEL + CRANE, check=lambda body: body["total"] == 0),
     Case(
@@ -629,57 +739,158 @@ DAMAGE = ROOT + "/damage-reports/"
 CASES = [
     Case("types", ROOT + "/types/", check=codes("crane", "spare", "truck")),
     Case("types, German", ROOT + "/types/", headers={"Accept-Language": "de"}),
-    Case("the fleet", FLEET, check=lambda body: body["items"][0]["code"] == "A-1" and len(body["items"]) == 50),
-    Case("a page", FLEET + "?limit=3&offset=2", check=lambda body: len(body["items"]) == 3 and body["offset"] == 2),
+    Case(
+        "the fleet",
+        FLEET,
+        check=lambda body: (
+            body["items"][0]["code"] == "A-1" and len(body["items"]) == 50
+        ),
+    ),
+    Case(
+        "a page",
+        FLEET + "?limit=3&offset=2",
+        check=lambda body: len(body["items"]) == 3 and body["offset"] == 2,
+    ),
     Case("the largest page", FLEET + "?limit=500"),
-    Case("a page after the end", FLEET + "?offset=1000000", check=lambda body: body["items"] == []),
+    Case(
+        "a page after the end",
+        FLEET + "?offset=1000000",
+        check=lambda body: body["items"] == [],
+    ),
     Case("by status", FLEET + "?status=retired", check=codes("A-1", "A-2")),
     Case("by type", FLEET + "?type=tower", check=codes("A-1")),
     Case("by ownership", FLEET + "?ownership=leased", check=codes("A-1")),
-    Case("all filters", FLEET + "?status=maintenance&type=crane&ownership=rented&limit=5"),
+    Case(
+        "all filters", FLEET + "?status=maintenance&type=crane&ownership=rented&limit=5"
+    ),
     Case("by an empty status", FLEET + "?status=", check=codes()),
     *(
         Case(f"fleet with {query}", f"{FLEET}?{query}", expect=422, by="python")
         for query in ("limit=0", "limit=501", "offset=-1", "limit=x")
     ),
-    Case("a project the route does not know", FLEET + "?project_id={foreign}", by="python"),
-    Case("one machine", FLEET + CRANE, check=lambda body: body["required_certificates"] == ["Crane A", "Lift"]),
-    Case("a bare machine", FLEET + BARE, check=lambda body: body["hour_meter"] == "0.0000"),
+    Case(
+        "a project the route does not know",
+        FLEET + "?project_id={foreign}",
+        by="python",
+    ),
+    Case(
+        "one machine",
+        FLEET + CRANE,
+        check=lambda body: body["required_certificates"] == ["Crane A", "Lift"],
+    ),
+    Case(
+        "a bare machine",
+        FLEET + BARE,
+        check=lambda body: body["hour_meter"] == "0.0000",
+    ),
     Case("unknown machine", FLEET + UNKNOWN, expect=404),
     Case("machine id that is none", FLEET + "nothing", expect=0, by="python"),
     Case("machine id in capitals", FLEET + CRANE.upper(), by="python"),
     Case("telemetry", f"{FLEET}{BUSY}/telemetry", check=size(500)),
     Case("a few readings", f"{FLEET}{BUSY}/telemetry?limit=3", check=size(3)),
-    Case("a full reading", f"{FLEET}{CRANE}/telemetry", check=lambda body: body[0]["fuel_level"] == "0.0000"),
-    Case("telemetry of an unknown machine", f"{FLEET}{UNKNOWN}/telemetry", check=size(0)),
-    Case("telemetry since", f"{FLEET}{BUSY}/telemetry?since=2026-05-06T07:00:00Z", by="python"),
-    Case("too many readings", f"{FLEET}{BUSY}/telemetry?limit=5001", expect=422, by="python"),
+    Case(
+        "a full reading",
+        f"{FLEET}{CRANE}/telemetry",
+        check=lambda body: body[0]["fuel_level"] == "0.0000",
+    ),
+    Case(
+        "telemetry of an unknown machine", f"{FLEET}{UNKNOWN}/telemetry", check=size(0)
+    ),
+    Case(
+        "telemetry since",
+        f"{FLEET}{BUSY}/telemetry?since=2026-05-06T07:00:00Z",
+        by="python",
+    ),
+    Case(
+        "too many readings",
+        f"{FLEET}{BUSY}/telemetry?limit=5001",
+        expect=422,
+        by="python",
+    ),
     Case("active schedules", SCHEDULES, check=size(3)),
     Case("schedules of a machine", f"{SCHEDULES}?equipment_id={CRANE}", check=size(3)),
-    Case("schedules of an unknown machine", f"{SCHEDULES}?equipment_id={UNKNOWN}", check=size(0)),
-    Case("schedules of nothing", SCHEDULES + "?equipment_id=x", expect=422, by="python"),
-    Case("work orders", ORDERS, check=lambda body: body["total"] == 67 and len(body["items"]) == 50),
-    Case("work orders, last page", ORDERS + "?limit=20&offset=50", check=lambda body: len(body["items"]) == 17),
-    Case("work orders of a machine", f"{ORDERS}?equipment_id={CRANE}", check=lambda body: body["total"] == 1),
-    Case("scheduled work orders", f"{ORDERS}?equipment_id={BUSY}&status=scheduled&limit=4"),
+    Case(
+        "schedules of an unknown machine",
+        f"{SCHEDULES}?equipment_id={UNKNOWN}",
+        check=size(0),
+    ),
+    Case(
+        "schedules of nothing", SCHEDULES + "?equipment_id=x", expect=422, by="python"
+    ),
+    Case(
+        "work orders",
+        ORDERS,
+        check=lambda body: body["total"] == 67 and len(body["items"]) == 50,
+    ),
+    Case(
+        "work orders, last page",
+        ORDERS + "?limit=20&offset=50",
+        check=lambda body: len(body["items"]) == 17,
+    ),
+    Case(
+        "work orders of a machine",
+        f"{ORDERS}?equipment_id={CRANE}",
+        check=lambda body: body["total"] == 1,
+    ),
+    Case(
+        "scheduled work orders",
+        f"{ORDERS}?equipment_id={BUSY}&status=scheduled&limit=4",
+    ),
     Case("work orders of nothing", ORDERS + "?equipment_id=", expect=422, by="python"),
     Case("inspections of a year", INSPECTIONS, check=size(7)),
-    Case("inspections of a machine", f"{INSPECTIONS}?equipment_id={CRANE}", check=size(9)),
-    Case("inspections of an unknown machine", f"{INSPECTIONS}?equipment_id={UNKNOWN}", check=size(0)),
-    Case("inspections of nothing", INSPECTIONS + "?equipment_id=x", expect=422, by="python"),
+    Case(
+        "inspections of a machine", f"{INSPECTIONS}?equipment_id={CRANE}", check=size(9)
+    ),
+    Case(
+        "inspections of an unknown machine",
+        f"{INSPECTIONS}?equipment_id={UNKNOWN}",
+        check=size(0),
+    ),
+    Case(
+        "inspections of nothing",
+        INSPECTIONS + "?equipment_id=x",
+        expect=422,
+        by="python",
+    ),
     Case("runs out soon", EXPIRING, check=size(4)),
     Case("runs out in two weeks", EXPIRING + "?days=14", check=size(3)),
     Case("runs out within a year", EXPIRING + "?days=365", check=size(7)),
-    *(Case(f"runs out in {days} days", f"{EXPIRING}?days={days}", expect=422, by="python") for days in (0, 366, "x")),
+    *(
+        Case(
+            f"runs out in {days} days",
+            f"{EXPIRING}?days={days}",
+            expect=422,
+            by="python",
+        )
+        for days in (0, 366, "x")
+    ),
     Case("rentals", RENTALS + "{shared}", check=size(50)),
     Case("rentals, last page", RENTALS + "{shared}&limit=500&offset=55", check=size(5)),
     Case("active rentals", RENTALS + "{shared}&status=active", check=size(15)),
-    Case("rentals of a machine", RENTALS + "{shared}&status=returned&equipment_id=" + BARE),
-    Case("rentals of a foreign project", RENTALS + "{foreign}", who="stranger", expect=404),
-    Case("a bad page of a foreign project", RENTALS + "{foreign}&limit=0", who="stranger", expect=422, by="python"),
+    Case(
+        "rentals of a machine",
+        RENTALS + "{shared}&status=returned&equipment_id=" + BARE,
+    ),
+    Case(
+        "rentals of a foreign project",
+        RENTALS + "{foreign}",
+        who="stranger",
+        expect=404,
+    ),
+    Case(
+        "a bad page of a foreign project",
+        RENTALS + "{foreign}&limit=0",
+        who="stranger",
+        expect=422,
+        by="python",
+    ),
     Case("rentals of every project", ROOT + "/rentals/", by="python"),
     Case("fuel", FUEL + BUSY, check=lambda body: len(body["items"]) == 50),
-    Case("fuel, a page", FUEL + BUSY + "&limit=7&offset=11", check=lambda body: len(body["items"]) == 7),
+    Case(
+        "fuel, a page",
+        FUEL + BUSY + "&limit=7&offset=11",
+        check=lambda body: len(body["items"]) == 7,
+    ),
     Case("fuel of the crane", FUEL + CRANE, check=lambda body: body["total"] == 3),
     Case("fuel of no machine", ROOT + "/fuel-logs/", expect=422, by="python"),
     Case("fuel used", SPENT.format(BUSY, "2026-06-01", "2026-06-30")),
@@ -693,13 +904,25 @@ CASES = [
         SPENT.format(CRANE, "2026-01-01", "2026-12-31"),
         check=lambda body: body == {"liters": "0.0000", "cost": "121.9900"},
     ),
-    Case("fuel used on days that do not exist", SPENT.format(CRANE, "2026-02-30", "2026-99-99")),
-    Case("fuel used from no day", SPENT.format(CRANE, "2026-2-1", "2026-12-31"), expect=422, by="python"),
+    Case(
+        "fuel used on days that do not exist",
+        SPENT.format(CRANE, "2026-02-30", "2026-99-99"),
+    ),
+    Case(
+        "fuel used from no day",
+        SPENT.format(CRANE, "2026-2-1", "2026-12-31"),
+        expect=422,
+        by="python",
+    ),
     Case("parts", PARTS + CRANE, check=size(3)),
     Case("parts, a page", PARTS + BUSY + "&limit=1&offset=1", check=size(1)),
     Case("parts of an unknown machine", PARTS + UNKNOWN, check=size(0)),
     Case("parts of no machine", ROOT + "/parts-logs/", expect=422, by="python"),
-    Case("damage", DAMAGE, check=lambda body: [row["description"] for row in body][0] == "damage 0"),
+    Case(
+        "damage",
+        DAMAGE,
+        check=lambda body: [row["description"] for row in body][0] == "damage 0",
+    ),
     Case("damage of a machine", f"{DAMAGE}?equipment_id={CRANE}", check=size(2)),
     Case("repaired damage", DAMAGE + "?status=repaired", check=size(1)),
     Case("damage, a page", DAMAGE + "?limit=1&offset=2", check=size(1)),
@@ -709,31 +932,91 @@ CASES = [
     Case("and within the year", INSPECTIONS, by="python"),
     Case("the odd rows are gone", EXPIRING, before=remove_odd, check=size(4)),
     Case("catalogues", RATES, check=lambda body: body["total"] == 6),
-    Case("catalogues, a page", RATES + "?limit=1&offset=1", check=lambda body: len(body["items"]) == 1),
-    Case("catalogues, past the end", RATES + "?offset=50", check=lambda body: body["items"] == []),
+    Case(
+        "catalogues, a page",
+        RATES + "?limit=1&offset=1",
+        check=lambda body: len(body["items"]) == 1,
+    ),
+    Case(
+        "catalogues, past the end",
+        RATES + "?offset=50",
+        check=lambda body: body["items"] == [],
+    ),
     Case("catalogues, too many", RATES + "?limit=501", expect=422, by="python"),
     Case("catalogues, no sign-in", RATES, who=None, expect=401),
     Case("catalogues, a role without the permission", RATES, who="nobody", expect=403),
-    Case("a catalogue", f"{RATES}{EARLY}/", check=lambda body: len(body["items"]) == 4 and body["superseded"]),
-    Case("a later catalogue", f"{RATES}{LATE}/", check=lambda body: len(body["items"]) == 2),
+    Case(
+        "a catalogue",
+        f"{RATES}{EARLY}/",
+        check=lambda body: len(body["items"]) == 4 and body["superseded"],
+    ),
+    Case(
+        "a later catalogue",
+        f"{RATES}{LATE}/",
+        check=lambda body: len(body["items"]) == 2,
+    ),
     Case("a catalogue of an unknown convention", f"{RATES}{OTHER}/"),
     Case("a catalogue, unknown", f"{RATES}{UNKNOWN}/", expect=404, by="python"),
     Case("a catalogue, no sign-in", f"{RATES}{EARLY}/", who=None, expect=401),
     Case("profiles", RATES + "profiles/", check=lambda body: body["total"] == 4),
     Case("profiles, a page", RATES + "profiles/?limit=1&offset=1"),
-    Case("profiles, a role without the permission", RATES + "profiles/", who="nobody", expect=403),
-    Case("rental defaults", f"{RATES}rental-defaults/?equipment_id={CRANE}", check=lambda body: body["item_id"]),
-    Case("rental defaults of a machine without a rate", f"{RATES}rental-defaults/?equipment_id={BARE}"),
-    Case("rental defaults, unknown", f"{RATES}rental-defaults/?equipment_id={UNKNOWN}", expect=404, by="python"),
-    Case("rental defaults, no machine", RATES + "rental-defaults/", expect=422, by="python"),
-    Case("rental defaults, no sign-in", f"{RATES}rental-defaults/?equipment_id={CRANE}", who=None, expect=401),
+    Case(
+        "profiles, a role without the permission",
+        RATES + "profiles/",
+        who="nobody",
+        expect=403,
+    ),
+    Case(
+        "rental defaults",
+        f"{RATES}rental-defaults/?equipment_id={CRANE}",
+        check=lambda body: body["item_id"],
+    ),
+    Case(
+        "rental defaults of a machine without a rate",
+        f"{RATES}rental-defaults/?equipment_id={BARE}",
+    ),
+    Case(
+        "rental defaults, unknown",
+        f"{RATES}rental-defaults/?equipment_id={UNKNOWN}",
+        expect=404,
+        by="python",
+    ),
+    Case(
+        "rental defaults, no machine",
+        RATES + "rental-defaults/",
+        expect=422,
+        by="python",
+    ),
+    Case(
+        "rental defaults, no sign-in",
+        f"{RATES}rental-defaults/?equipment_id={CRANE}",
+        who=None,
+        expect=401,
+    ),
     Case("devices", DEVICES, check=lambda body: body["total"] == 5),
-    Case("devices of a machine", f"{DEVICES}?equipment_id={BUSY}", check=lambda body: body["total"] == 3),
-    Case("devices of a project", DEVICES + "?project_id={mine}", check=lambda body: body["total"] == 3),
-    Case("devices, a page", DEVICES + "?limit=2&offset=1", check=lambda body: len(body["items"]) == 2),
+    Case(
+        "devices of a machine",
+        f"{DEVICES}?equipment_id={BUSY}",
+        check=lambda body: body["total"] == 3,
+    ),
+    Case(
+        "devices of a project",
+        DEVICES + "?project_id={mine}",
+        check=lambda body: body["total"] == 3,
+    ),
+    Case(
+        "devices, a page",
+        DEVICES + "?limit=2&offset=1",
+        check=lambda body: len(body["items"]) == 2,
+    ),
     Case("devices, too many", DEVICES + "?limit=101", expect=422, by="python"),
     Case("devices of a foreign project", DEVICES + "?project_id={foreign}", expect=404),
-    Case("devices, an outsider", DEVICES + "?project_id={mine}", who="stranger", expect=404),
+    Case(
+        "devices, an outsider",
+        DEVICES + "?project_id={mine}",
+        who="stranger",
+        expect=404,
+    ),
     Case("devices, no sign-in", DEVICES, who=None, expect=401),
     Case("devices, a role without the permission", DEVICES, who="nobody", expect=403),
 ]
@@ -744,7 +1027,11 @@ RENTAL = ROOT + "/rentals/{rental_id}"
 COMPLETE = ORDERS + "{work_order_id}/complete"
 PRUNE = ROOT + "/telematics/maintenance/prune/"
 CATALOGUES = ROOT + "/rate-catalogues/"
-PROFILES, PROFILE, DEMO = CATALOGUES + "profiles/", CATALOGUES + "profiles/{name}", CATALOGUES + "demo/"
+PROFILES, PROFILE, DEMO = (
+    CATALOGUES + "profiles/",
+    CATALOGUES + "profiles/{name}",
+    CATALOGUES + "demo/",
+)
 
 BASE |= {
     "POST " + COMPLETE: f"{ORDERS}{ORDER}/complete?completed_at=2026-06-01",
@@ -764,18 +1051,31 @@ BODY = {
         "valid_until": "2020-01-08",
     },
     "POST " + ORDERS: {"equipment_id": CRANE},
-    "POST " + SCHEDULES: {"equipment_id": CRANE, "trigger_type": "hours", "trigger_threshold": "250"},
+    "POST " + SCHEDULES: {
+        "equipment_id": CRANE,
+        "trigger_type": "hours",
+        "trigger_threshold": "250",
+    },
     "POST " + PROFILES: {"name": "new layout"},
     "POST " + CATALOGUES: {"name": "Table", "valid_from": "2026-07-01"},
 }
 
 
 def post(name: str, path: str, body: Any = None, expect: int = 201, **how: Any) -> Case:
-    return Case(name, path, method="POST", expect=expect, body=body, **{"who": "manager", **how})
+    return Case(
+        name, path, method="POST", expect=expect, body=body, **{"who": "manager", **how}
+    )
 
 
 def patch(name: str, path: str, body: Any, expect: int = 200, **how: Any) -> Case:
-    return Case(name, path, method="PATCH", expect=expect, body=body, **{"who": "manager", **how})
+    return Case(
+        name,
+        path,
+        method="PATCH",
+        expect=expect,
+        body=body,
+        **{"who": "manager", **how},
+    )
 
 
 def delete(name: str, path: str, expect: int = 204, **how: Any) -> Case:
@@ -868,21 +1168,62 @@ WRITES = [
     ),
     post("a type that is there", TYPES, {"code": "crane", "name": "x"}, 409, leaves={}),
     post("a type twice", TYPES, {"code": "twice", "name": "x"}, again=409),
-    post("a type at once", TYPES, {"code": "once", "name": "x"}, together=4, statuses=(201, 409)),
+    post(
+        "a type at once",
+        TYPES,
+        {"code": "once", "name": "x"},
+        together=4,
+        statuses=(201, 409),
+    ),
     post("a type without a name", TYPES, {"code": "c"}, 422, by="python"),
     delete("delete an unused type", TYPES + SPARE_TYPE, leaves=one("DELETE", "type")),
     delete("delete a type in use", TYPES + CRANE_TYPE, 409, leaves={}),
     delete("delete an unknown type", TYPES + UNKNOWN, 404, leaves={}),
     delete("delete a type twice", TYPES + SPARE_TYPE, again=404),
-    delete("delete a type at once", TYPES + SPARE_TYPE, together=4, statuses=(204, 404)),
+    delete(
+        "delete a type at once", TYPES + SPARE_TYPE, together=4, statuses=(204, 404)
+    ),
     # Machines.
-    post("a new machine", MACHINES, BODY["POST " + MACHINES], leaves=one("INSERT", "equipment")),
-    post("a machine with all of it", MACHINES, FULL, check=is_(code="N-2", hour_meter="12.3457")),
-    post("a machine that is there", MACHINES, {"code": "A-1", "name": "x"}, 409, leaves={}),
+    post(
+        "a new machine",
+        MACHINES,
+        BODY["POST " + MACHINES],
+        leaves=one("INSERT", "equipment"),
+    ),
+    post(
+        "a machine with all of it",
+        MACHINES,
+        FULL,
+        check=is_(code="N-2", hour_meter="12.3457"),
+    ),
+    post(
+        "a machine that is there",
+        MACHINES,
+        {"code": "A-1", "name": "x"},
+        409,
+        leaves={},
+    ),
     post("a machine twice", MACHINES, {"code": "N-3", "name": "x"}, again=409),
-    post("a machine at once", MACHINES, {"code": "N-4", "name": "x"}, together=4, statuses=(201, 409)),
-    post("a machine of year 1", MACHINES, {"code": "c", "name": "x", "year": 1}, 422, by="python"),
-    patch("rename a machine", MACHINES + CRANE, BODY["PATCH " + MACHINE], leaves=one("UPDATE", "equipment")),
+    post(
+        "a machine at once",
+        MACHINES,
+        {"code": "N-4", "name": "x"},
+        together=4,
+        statuses=(201, 409),
+    ),
+    post(
+        "a machine of year 1",
+        MACHINES,
+        {"code": "c", "name": "x", "year": 1},
+        422,
+        by="python",
+    ),
+    patch(
+        "rename a machine",
+        MACHINES + CRANE,
+        BODY["PATCH " + MACHINE],
+        leaves=one("UPDATE", "equipment"),
+    ),
     patch(
         "change all of a machine",
         MACHINES + BARE,
@@ -890,48 +1231,126 @@ WRITES = [
         check=is_(hour_meter="12.3457", location_lat=50.0),
         leaves=one("UPDATE", "equipment"),
     ),
-    patch("the same name again", MACHINES + BARE, {"name": "A-2"}, leaves=one("UPDATE", "equipment")),
+    patch(
+        "the same name again",
+        MACHINES + BARE,
+        {"name": "A-2"},
+        leaves=one("UPDATE", "equipment"),
+    ),
     patch("change nothing", MACHINES + CRANE, {}, leaves={}),
-    patch("take the certificates away", MACHINES + CRANE, {"required_certificates": None}),
-    patch("other certificates", MACHINES + CRANE, {"required_certificates": ["B", "b"]}),
+    patch(
+        "take the certificates away", MACHINES + CRANE, {"required_certificates": None}
+    ),
+    patch(
+        "other certificates", MACHINES + CRANE, {"required_certificates": ["B", "b"]}
+    ),
     patch(
         "empty what may be empty",
         MACHINES + CRANE,
-        {"year": None, "notes": None, "purchase_value": None, "location_lat": None, "rate_item_id": None},
+        {
+            "year": None,
+            "notes": None,
+            "purchase_value": None,
+            "location_lat": None,
+            "rate_item_id": None,
+        },
     ),
-    patch("change an unknown machine", MACHINES + UNKNOWN, {"name": "x"}, 404, leaves={}),
+    patch(
+        "change an unknown machine", MACHINES + UNKNOWN, {"name": "x"}, 404, leaves={}
+    ),
     patch("change a machine at once", MACHINES + CRANE, {"name": "y"}, together=3),
     delete("delete a machine with all of its rows", MACHINES + DOOMED, leaves=GONE),
     delete("delete an unknown machine", MACHINES + UNKNOWN, 404, leaves={}),
     delete("delete a machine twice", MACHINES + DOOMED, again=404),
-    delete("delete a machine at once", MACHINES + DOOMED, together=4, statuses=(204, 404)),
+    delete(
+        "delete a machine at once", MACHINES + DOOMED, together=4, statuses=(204, 404)
+    ),
     # Rentals.
-    patch("change a rental", ROOT + "/rentals/{rental_id_shared}", BODY["PATCH " + RENTAL], who="ann"),
+    patch(
+        "change a rental",
+        ROOT + "/rentals/{rental_id_shared}",
+        BODY["PATCH " + RENTAL],
+        who="ann",
+    ),
     patch(
         "other rates",
         ROOT + "/rentals/{rental_id_shared}",
-        {"internal_rate_per_day": "1.00005", "internal_rate_per_hour": 2, "currency": " CHF ", "end_date": None},
+        {
+            "internal_rate_per_day": "1.00005",
+            "internal_rate_per_hour": 2,
+            "currency": " CHF ",
+            "end_date": None,
+        },
         check=is_(internal_rate_per_day="1.0001"),
         leaves=one("UPDATE", "rental"),
     ),
-    patch("change nothing of a rental", ROOT + "/rentals/{rental_id_shared}", {}, leaves={}),
-    patch("change an unknown rental", ROOT + "/rentals/" + UNKNOWN, {"currency": "x"}, 404, leaves={}),
-    patch("change a rental at once", ROOT + "/rentals/{rental_id_shared}", {"currency": "x"}, together=3),
-    delete("delete a rental", ROOT + "/rentals/{rental_id_shared}", leaves=one("DELETE", "rental")),
+    patch(
+        "change nothing of a rental",
+        ROOT + "/rentals/{rental_id_shared}",
+        {},
+        leaves={},
+    ),
+    patch(
+        "change an unknown rental",
+        ROOT + "/rentals/" + UNKNOWN,
+        {"currency": "x"},
+        404,
+        leaves={},
+    ),
+    patch(
+        "change a rental at once",
+        ROOT + "/rentals/{rental_id_shared}",
+        {"currency": "x"},
+        together=3,
+    ),
+    delete(
+        "delete a rental",
+        ROOT + "/rentals/{rental_id_shared}",
+        leaves=one("DELETE", "rental"),
+    ),
     delete("delete an unknown rental", ROOT + "/rentals/" + UNKNOWN, 404, leaves={}),
     delete("delete a rental twice", ROOT + "/rentals/{rental_id_shared}", again=404),
-    delete("delete a rental at once", ROOT + "/rentals/{rental_id_shared}", together=4, statuses=(204, 404)),
+    delete(
+        "delete a rental at once",
+        ROOT + "/rentals/{rental_id_shared}",
+        together=4,
+        statuses=(204, 404),
+    ),
     # Inspections and work orders.
-    post("a new inspection", INSPECTIONS, BODY["POST " + INSPECTIONS], leaves=one("INSERT", "inspection")),
+    post(
+        "a new inspection",
+        INSPECTIONS,
+        BODY["POST " + INSPECTIONS],
+        leaves=one("INSERT", "inspection"),
+    ),
     post(
         "an inspection with all of it",
         INSPECTIONS,
-        inspected(inspector_name=" I ", result="conditional", notes="n", certificate_url="u"),
+        inspected(
+            inspector_name=" I ", result="conditional", notes="n", certificate_url="u"
+        ),
     ),
-    post("inspect an unknown machine", INSPECTIONS, inspected(equipment_id=UNKNOWN), 404, leaves={}),
-    post("inspect on no day", INSPECTIONS, inspected(valid_until="soon"), 422, by="python"),
+    post(
+        "inspect an unknown machine",
+        INSPECTIONS,
+        inspected(equipment_id=UNKNOWN),
+        404,
+        leaves={},
+    ),
+    post(
+        "inspect on no day",
+        INSPECTIONS,
+        inspected(valid_until="soon"),
+        422,
+        by="python",
+    ),
     post("inspections at once", INSPECTIONS, BODY["POST " + INSPECTIONS], together=3),
-    post("a new work order", ORDERS, BODY["POST " + ORDERS], leaves=one("INSERT", "work_order")),
+    post(
+        "a new work order",
+        ORDERS,
+        BODY["POST " + ORDERS],
+        leaves=one("INSERT", "work_order"),
+    ),
     post(
         "a work order with all of it",
         ORDERS,
@@ -947,10 +1366,24 @@ WRITES = [
         },
         check=is_(cost="2.0001"),
     ),
-    post("order for an unknown machine", ORDERS, {"equipment_id": UNKNOWN}, 404, leaves={}),
+    post(
+        "order for an unknown machine",
+        ORDERS,
+        {"equipment_id": UNKNOWN},
+        404,
+        leaves={},
+    ),
     post("work orders at once", ORDERS, BODY["POST " + ORDERS], together=3),
-    post("complete by the hour", f"{ORDERS}{ORDER}/complete{COMPLETED}", None, 200, check=is_(status="completed")),
-    post("complete by the date", f"{ORDERS}{DATE_ORDER}/complete{COMPLETED}", None, 200),
+    post(
+        "complete by the hour",
+        f"{ORDERS}{ORDER}/complete{COMPLETED}",
+        None,
+        200,
+        check=is_(status="completed"),
+    ),
+    post(
+        "complete by the date", f"{ORDERS}{DATE_ORDER}/complete{COMPLETED}", None, 200
+    ),
     post("complete by distance", f"{ORDERS}{KM_ORDER}/complete{COMPLETED}", None, 200),
     post(
         "complete without a schedule",
@@ -960,10 +1393,30 @@ WRITES = [
         leaves=one("UPDATE", "work_order"),
     ),
     post("complete today", f"{ORDERS}{PLAIN_ORDER}/complete", None, 200, by="python"),
-    post("complete what is done", f"{ORDERS}{DONE_ORDER}/complete{COMPLETED}", None, 409, leaves={}),
-    post("complete what was dropped", f"{ORDERS}{DROPPED_ORDER}/complete{COMPLETED}", None, 409, leaves={}),
-    post("complete an unknown order", f"{ORDERS}{UNKNOWN}/complete{COMPLETED}", None, 404, leaves={}),
-    post("complete twice", f"{ORDERS}{ORDER}/complete{COMPLETED}", None, 200, again=409),
+    post(
+        "complete what is done",
+        f"{ORDERS}{DONE_ORDER}/complete{COMPLETED}",
+        None,
+        409,
+        leaves={},
+    ),
+    post(
+        "complete what was dropped",
+        f"{ORDERS}{DROPPED_ORDER}/complete{COMPLETED}",
+        None,
+        409,
+        leaves={},
+    ),
+    post(
+        "complete an unknown order",
+        f"{ORDERS}{UNKNOWN}/complete{COMPLETED}",
+        None,
+        404,
+        leaves={},
+    ),
+    post(
+        "complete twice", f"{ORDERS}{ORDER}/complete{COMPLETED}", None, 200, again=409
+    ),
     post(
         "complete at once",
         f"{ORDERS}{ORDER}/complete{COMPLETED}",
@@ -980,19 +1433,47 @@ WRITES = [
         check=is_(next_due_meter="1484.5678"),
         leaves=one("INSERT", "maintenance_schedule"),
     ),
-    post("due by distance", SCHEDULES, scheduled("km", trigger_threshold=0, last_completed_meter="5")),
+    post(
+        "due by distance",
+        SCHEDULES,
+        scheduled("km", trigger_threshold=0, last_completed_meter="5"),
+    ),
     post(
         "due by the date",
         SCHEDULES,
-        scheduled("date", trigger_threshold="30.9", last_completed_at="2026-12-20", description=" d ", active=False),
+        scheduled(
+            "date",
+            trigger_threshold="30.9",
+            last_completed_at="2026-12-20",
+            description=" d ",
+            active=False,
+        ),
         check=is_(next_due_date="2027-01-19"),
     ),
-    post("due from today", SCHEDULES, scheduled("date", trigger_threshold=1), by="python"),
-    post("due when it is told", SCHEDULES, scheduled("hours", next_due_meter="9", next_due_date="2026-01-01")),
-    post("schedule an unknown machine", SCHEDULES, scheduled("km", equipment_id=UNKNOWN), 404, leaves={}),
+    post(
+        "due from today", SCHEDULES, scheduled("date", trigger_threshold=1), by="python"
+    ),
+    post(
+        "due when it is told",
+        SCHEDULES,
+        scheduled("hours", next_due_meter="9", next_due_date="2026-01-01"),
+    ),
+    post(
+        "schedule an unknown machine",
+        SCHEDULES,
+        scheduled("km", equipment_id=UNKNOWN),
+        404,
+        leaves={},
+    ),
     post("schedules at once", SCHEDULES, BODY["POST " + SCHEDULES], together=3),
     # Old readings.
-    post("prune old readings", PRUNE + "?keep_days=3650", expect=200, leaves=OLD_READING, check=is_(removed=1)),
+    post(
+        "prune old readings",
+        PRUNE + "?keep_days=3650",
+        expect=200,
+        leaves=OLD_READING,
+        check=is_(removed=1),
+    ),
     post(
         "prune of a project",
         PRUNE + "?project_id={foreign}&keep_days=3650",
@@ -1000,15 +1481,48 @@ WRITES = [
         who="admin",
         leaves=OLD_READING,
     ),
-    post("prune of my project", PRUNE + "?project_id={own}", expect=200, who="lead", leaves=OLD_READING),
-    post("prune of another project", PRUNE + "?project_id={shared}&keep_days=3650", expect=200, leaves={}),
-    post("prune a project that is not mine", PRUNE + "?project_id={foreign}", expect=404, who="stranger", leaves={}),
-    post("prune an unknown project", PRUNE + "?project_id={unknown}", expect=404, leaves={}),
+    post(
+        "prune of my project",
+        PRUNE + "?project_id={own}",
+        expect=200,
+        who="lead",
+        leaves=OLD_READING,
+    ),
+    post(
+        "prune of another project",
+        PRUNE + "?project_id={shared}&keep_days=3650",
+        expect=200,
+        leaves={},
+    ),
+    post(
+        "prune a project that is not mine",
+        PRUNE + "?project_id={foreign}",
+        expect=404,
+        who="stranger",
+        leaves={},
+    ),
+    post(
+        "prune an unknown project",
+        PRUNE + "?project_id={unknown}",
+        expect=404,
+        leaves={},
+    ),
     post("prune too short", PRUNE + "?keep_days=6", expect=422, by="python"),
     post("prune twice", PRUNE + "?keep_days=3650", expect=200, again=200),
-    post("prune at once", PRUNE + "?keep_days=3650", expect=200, together=3, statuses=(200,)),
+    post(
+        "prune at once",
+        PRUNE + "?keep_days=3650",
+        expect=200,
+        together=3,
+        statuses=(200,),
+    ),
     # Saved layouts.
-    post("a new layout", PROFILES, BODY["POST " + PROFILES], leaves=one("INSERT", "rate_profile")),
+    post(
+        "a new layout",
+        PROFILES,
+        BODY["POST " + PROFILES],
+        leaves=one("INSERT", "rate_profile"),
+    ),
     post(
         "change a layout",
         PROFILES,
@@ -1027,16 +1541,35 @@ WRITES = [
         {"name": "mine layout", "mapping": {"value": "Price", "code": "Nr"}},
         leaves={},
     ),
-    post("save a layout twice", PROFILES, {"name": "again", "mapping": {"a": "b"}}, again=201),
-    post("change a layout at once", PROFILES, {"name": "mine layout", "layout_key": "y"}, together=3),
+    post(
+        "save a layout twice",
+        PROFILES,
+        {"name": "again", "mapping": {"a": "b"}},
+        again=201,
+    ),
+    post(
+        "change a layout at once",
+        PROFILES,
+        {"name": "mine layout", "layout_key": "y"},
+        together=3,
+    ),
     post("a layout without a name", PROFILES, {}, 422, by="python"),
     delete("delete a layout", PROFILES + "plain", leaves=one("DELETE", "rate_profile")),
-    delete("delete a layout with a space", PROFILES + "mine%20layout", leaves=one("DELETE", "rate_profile")),
+    delete(
+        "delete a layout with a space",
+        PROFILES + "mine%20layout",
+        leaves=one("DELETE", "rate_profile"),
+    ),
     delete("delete an unknown layout", PROFILES + "nothing", leaves={}),
     delete("delete a layout twice", PROFILES + "plain", again=204),
     delete("delete a layout at once", PROFILES + "plain", together=3, statuses=(204,)),
     # Rate tables.
-    post("a new table", CATALOGUES, BODY["POST " + CATALOGUES], leaves=one("INSERT", "rate_catalogue")),
+    post(
+        "a new table",
+        CATALOGUES,
+        BODY["POST " + CATALOGUES],
+        leaves=one("INSERT", "rate_catalogue"),
+    ),
     post(
         "a table with all of it",
         CATALOGUES,
@@ -1053,22 +1586,39 @@ WRITES = [
         ),
         check=is_(working_days_per_month="20.555", standby_factor="0.5"),
     ),
-    post("a table of too many days", CATALOGUES, table(working_days_per_month=32), 422, by="python"),
+    post(
+        "a table of too many days",
+        CATALOGUES,
+        table(working_days_per_month=32),
+        422,
+        by="python",
+    ),
     post("tables at once", CATALOGUES, BODY["POST " + CATALOGUES], together=3),
     post(
         "the demo table",
         DEMO,
-        leaves={"INSERT oe_equipment_rate_catalogue": 1, "INSERT oe_equipment_rate_item": 5},
+        leaves={
+            "INSERT oe_equipment_rate_catalogue": 1,
+            "INSERT oe_equipment_rate_item": 5,
+        },
         check=is_(machines=5, currency="EUR"),
     ),
-    post("the demo table that is there", DEMO + "?currency=usd", leaves={}, check=is_(machines=1)),
+    post(
+        "the demo table that is there",
+        DEMO + "?currency=usd",
+        leaves={},
+        check=is_(machines=1),
+    ),
     post("the demo table twice", DEMO + "?currency=EUR", again=201),
     post("the demo table that is there, at once", DEMO + "?currency=USD", together=3),
     post("a demo of another currency", DEMO + "?currency=GBP", expect=422, leaves={}),
 ]
 TYPE_PATH = TYPES + "{type_id}"
 SCHEDULE_PATH, ORDER_PATH = SCHEDULES + "{schedule_id}", ORDERS + "{work_order_id}"
-INSPECTION_PATH, FUEL_PATH = INSPECTIONS + "{inspection_id}", ROOT + "/fuel-logs/{log_id}"
+INSPECTION_PATH, FUEL_PATH = (
+    INSPECTIONS + "{inspection_id}",
+    ROOT + "/fuel-logs/{log_id}",
+)
 DAMAGE_PATH = DAMAGE + "{report_id}"
 TABLE_PATH, ITEM_PATH = CATALOGUES + "{catalogue_id}/", CATALOGUES + "items/{item_id}"
 CHARGE = CATALOGUES + "charge-preview/"
@@ -1080,7 +1630,11 @@ BODY |= {
     "PATCH " + FUEL_PATH: {"supplier": "s"},
     "PATCH " + DAMAGE_PATH: {"severity": "critical"},
     "PATCH " + TABLE_PATH: {"name": "Renamed"},
-    "POST " + CHARGE: {"equipment_id": DOOMED, "operational_hours": 135, "standby_hours": "10"},
+    "POST " + CHARGE: {
+        "equipment_id": DOOMED,
+        "operational_hours": 135,
+        "standby_hours": "10",
+    },
 }
 
 
@@ -1091,8 +1645,18 @@ def preview(name: str, body: Any, expect: int = 200, **how: Any) -> Case:
 def rows(path: str, table_name: str, known: str, changed: Any, more: Any) -> list[Case]:
     """What every change of one row is asked."""
     return [
-        patch(f"change {table_name}", path + known, changed, leaves=one("UPDATE", table_name)),
-        patch(f"change all of {table_name}", path + known, more, leaves=one("UPDATE", table_name)),
+        patch(
+            f"change {table_name}",
+            path + known,
+            changed,
+            leaves=one("UPDATE", table_name),
+        ),
+        patch(
+            f"change all of {table_name}",
+            path + known,
+            more,
+            leaves=one("UPDATE", table_name),
+        ),
         patch(f"change nothing of {table_name}", path + known, {}, leaves={}),
         patch(f"change unknown {table_name}", path + UNKNOWN, changed, 404, leaves={}),
         patch(f"change {table_name} at once", path + known, changed, together=3),
@@ -1104,7 +1668,12 @@ def removals(path: str, table_name: str, known: str, unknown: int = 204) -> list
         delete(f"delete {table_name}", path + known, leaves=one("DELETE", table_name)),
         delete(f"delete unknown {table_name}", path + UNKNOWN, unknown, leaves={}),
         delete(f"delete {table_name} twice", path + known, again=unknown),
-        delete(f"delete {table_name} at once", path + known, together=3, statuses=(204, unknown)),
+        delete(
+            f"delete {table_name} at once",
+            path + known,
+            together=3,
+            statuses=(204, unknown),
+        ),
     ]
 
 
@@ -1199,7 +1768,10 @@ MORE_WRITES = [
     delete(
         "delete a schedule that has an order",
         SCHEDULES + BY_DATE,
-        leaves={"DELETE oe_equipment_maintenance_schedule": 1, "UPDATE oe_equipment_work_order": 1},
+        leaves={
+            "DELETE oe_equipment_maintenance_schedule": 1,
+            "UPDATE oe_equipment_work_order": 1,
+        },
     ),
     *removals(ORDERS, "work_order", DOOMED_ORDER),
     *removals(INSPECTIONS, "inspection", DOOMED_INSPECTION),
@@ -1231,48 +1803,275 @@ MORE_WRITES = [
     patch(
         "the same numbers written shorter",
         CATALOGUES + TABLE_ID + "/",
-        {"working_days_per_month": "20", "standby_factor": 0.5, "name": "Demo fleet rates (USD)"},
+        {
+            "working_days_per_month": "20",
+            "standby_factor": 0.5,
+            "name": "Demo fleet rates (USD)",
+        },
         check=is_(working_days_per_month="20.00", standby_factor="0.5000"),
         leaves={},
     ),
     patch("change nothing of a table", CATALOGUES + TABLE_ID + "/", {}, leaves={}),
-    patch("change an old version", CATALOGUES + OLD_TABLE + "/", {"name": "x"}, 409, leaves={}),
-    patch("change an unknown table", CATALOGUES + UNKNOWN + "/", {"name": "x"}, 404, leaves={}),
-    patch("change a table at once", CATALOGUES + TABLE_ID + "/", {"name": "y"}, together=3),
+    patch(
+        "change an old version",
+        CATALOGUES + OLD_TABLE + "/",
+        {"name": "x"},
+        409,
+        leaves={},
+    ),
+    patch(
+        "change an unknown table",
+        CATALOGUES + UNKNOWN + "/",
+        {"name": "x"},
+        404,
+        leaves={},
+    ),
+    patch(
+        "change a table at once", CATALOGUES + TABLE_ID + "/", {"name": "y"}, together=3
+    ),
     delete(
         "delete a table",
         CATALOGUES + TABLE_ID + "/",
-        leaves={"DELETE oe_equipment_rate_item": 1, "DELETE oe_equipment_rate_catalogue": 1},
+        leaves={
+            "DELETE oe_equipment_rate_item": 1,
+            "DELETE oe_equipment_rate_catalogue": 1,
+        },
     ),
     delete("delete a table in use", CATALOGUES + NEW_TABLE + "/", 409, leaves={}),
     delete("delete an unknown table", CATALOGUES + UNKNOWN + "/", 404, leaves={}),
     delete("delete a table twice", CATALOGUES + TABLE_ID + "/", again=404),
-    delete("delete a table at once", CATALOGUES + TABLE_ID + "/", together=3, statuses=(204, 404)),
-    delete("delete a machine of a table", CATALOGUES + "items/" + ITEM, leaves=one("DELETE", "rate_item")),
+    delete(
+        "delete a table at once",
+        CATALOGUES + TABLE_ID + "/",
+        together=3,
+        statuses=(204, 404),
+    ),
+    delete(
+        "delete a machine of a table",
+        CATALOGUES + "items/" + ITEM,
+        leaves=one("DELETE", "rate_item"),
+    ),
     delete(
         "delete a machine of a table that is used",
         CATALOGUES + "items/" + NEW_ITEM,
         leaves={"DELETE oe_equipment_rate_item": 1, "UPDATE oe_equipment_equipment": 1},
     ),
-    delete("delete from an old version", CATALOGUES + "items/" + OLD_ITEM, 409, leaves={}),
+    delete(
+        "delete from an old version", CATALOGUES + "items/" + OLD_ITEM, 409, leaves={}
+    ),
     delete("delete an unknown item", CATALOGUES + "items/" + UNKNOWN, 404, leaves={}),
     delete("delete an item twice", CATALOGUES + "items/" + ITEM, again=404),
-    delete("delete an item at once", CATALOGUES + "items/" + ITEM, together=3, statuses=(204, 404)),
+    delete(
+        "delete an item at once",
+        CATALOGUES + "items/" + ITEM,
+        together=3,
+        statuses=(204, 404),
+    ),
     preview(
         "a month of charges",
         BODY["POST " + CHARGE],
-        check=is_(hourly_rate="30.44", operational="4109.40", standby="152.20", total="5949.10", standby_billed=True),
+        check=is_(
+            hourly_rate="30.44",
+            operational="4109.40",
+            standby="152.20",
+            total="5949.10",
+            standby_billed=True,
+        ),
     ),
     preview(
         "a month by a manual rate",
-        {"equipment_id": BARE, "operational_hours": 1, "standby_hours": 2, "breakdown_hours": 3},
-        check=is_(hourly_rate="333.33", total="666.66", breakdown="0", operating_cost="0"),
+        {
+            "equipment_id": BARE,
+            "operational_hours": 1,
+            "standby_hours": 2,
+            "breakdown_hours": 3,
+        },
+        check=is_(
+            hourly_rate="333.33", total="666.66", breakdown="0", operating_cost="0"
+        ),
     ),
     preview("charges without hours", {"equipment_id": DOOMED}, check=is_(total="0.00")),
-    preview("charges without a rate", {"equipment_id": BUSY, "operational_hours": 5}, check=is_(hourly_rate=None)),
+    preview(
+        "charges without a rate",
+        {"equipment_id": BUSY, "operational_hours": 5},
+        check=is_(hourly_rate=None),
+    ),
     preview("charges of an unknown machine", {"equipment_id": UNKNOWN}, 404),
-    preview("negative hours", {"equipment_id": CRANE, "operational_hours": -1}, 422, by="python"),
+    preview(
+        "negative hours",
+        {"equipment_id": CRANE, "operational_hours": -1},
+        422,
+        by="python",
+    ),
     preview("charges at once", BODY["POST " + CHARGE], together=3),
 ]
 WRITES += MORE_WRITES
 CASES += WRITES
+
+DUE = SCHEDULES + "due-within"
+DUE_ORDERS = DUE + "/work-orders"
+COST = FLEET + "{}/cost-summary"
+REVOKE = ROOT + "/telematics/devices/{}/revoke"
+HAND_DEVICE = MORE.format(40)
+FILL = {"equipment_id": BUSY, "logged_at": "2026-06-01"}
+FULL_FILL = FILL | {
+    "fuel_liters": "120.5",
+    "hour_meter_at_fill": "1500.25",
+    "odometer_km_at_fill": 900,
+    "cost": "210.4",
+    "currency": "EUR",
+    "supplier": " Tank & Go ",
+    "fuel_type": "diesel",
+}
+PART = {"equipment_id": BUSY, "part_number": "F-1"}
+BROKEN = {"equipment_id": BUSY, "reported_at": "2026-06-02"}
+WORSE = BROKEN | {
+    "severity": "critical",
+    "description": " Ausleger verbogen " + "x" * 500,
+    "photos": [" a.jpg "],
+    "repair_cost_estimate": "1234.5",
+    "currency": "EUR",
+    "reported_by": "Ł. Öz",
+}
+DAMAGED = {
+    "INSERT oe_equipment_damage_report": 1,
+    "UPDATE oe_equipment_damage_report": 1,
+    "INSERT oe_equipment_work_order": 1,
+}
+
+
+async def hand_device(world: World) -> None:
+    await world.add(
+        "oe_equipment_telematics_device",
+        id=HAND_DEVICE,
+        equipment_id=CRANE,
+        label="spare",
+        token_hash="w11h" * 16,
+        token_prefix="oet_w11h",
+    )
+
+
+BASE |= {
+    "GET " + DUE: DUE,
+    "GET " + FLEET + "{equipment_id}/cost-summary": COST.format(BUSY),
+    "POST " + DUE_ORDERS: DUE_ORDERS,
+    "POST " + ROOT + "/telematics/devices/{device_id}/revoke": REVOKE.format(
+        HAND_DEVICE
+    ),
+}
+BODY |= {
+    "POST " + ROOT + "/fuel-logs/": FILL,
+    "POST " + PARTS: PART,
+    "POST " + DAMAGE: BROKEN,
+}
+CASES += [
+    Case("services due", DUE),
+    Case("services due far ahead", DUE + "?hours=100000"),
+    Case("services due of one machine", f"{DUE}?equipment_id={BUSY}&hours=2000"),
+    Case(
+        "services due of no machine",
+        f"{DUE}?equipment_id={UNKNOWN}",
+        check=lambda body: body["total"] == 0,
+    ),
+    Case("services due, less than nothing", DUE + "?hours=-1", expect=422, by="python"),
+    Case("services due without the permission", DUE, who="nobody", expect=403),
+    post("orders for what is due", DUE_ORDERS + "?hours=100000", expect=200),
+    post(
+        "no orders where nothing is",
+        f"{DUE_ORDERS}?equipment_id={UNKNOWN}",
+        expect=200,
+        leaves={},
+    ),
+    post(
+        "orders, less than nothing",
+        DUE_ORDERS + "?hours=-1",
+        expect=422,
+        by="python",
+        leaves={},
+    ),
+    post("orders by a viewer", DUE_ORDERS, expect=403, who="viewer", leaves={}),
+    Case("cost of a machine", COST.format(BUSY)),
+    Case("cost of an idle machine", COST.format(BARE)),
+    Case("cost of a machine in one project", COST.format(BUSY) + "?project_id={mine}"),
+    Case("cost of no machine", COST.format(UNKNOWN), expect=404),
+    Case(
+        "cost in a foreign project",
+        COST.format(BUSY) + "?project_id={foreign}",
+        expect=404,
+    ),
+    post("a fill", FUEL_LOGS, FILL, leaves=one("INSERT", "fuel_log")),
+    post("a fill with every field", FUEL_LOGS, FULL_FILL),
+    post(
+        "a fill of no machine",
+        FUEL_LOGS,
+        FILL | {"equipment_id": UNKNOWN},
+        404,
+        leaves={},
+    ),
+    post(
+        "a fill without a day",
+        FUEL_LOGS,
+        {"equipment_id": BUSY},
+        422,
+        by="python",
+        leaves={},
+    ),
+    post("a fill by a viewer", FUEL_LOGS, FILL, 403, who="viewer", leaves={}),
+    post("a part", PARTS, PART, leaves=one("INSERT", "parts_log")),
+    post(
+        "parts with a price",
+        PARTS,
+        PART
+        | {
+            "quantity": "3.5",
+            "unit_cost": "12.3456",
+            "currency": "EUR",
+            "logged_at": "2026-06-03",
+        },
+    ),
+    post(
+        "a part of no machine", PARTS, PART | {"equipment_id": UNKNOWN}, 404, leaves={}
+    ),
+    post(
+        "a part without a number",
+        PARTS,
+        {"equipment_id": BUSY},
+        422,
+        by="python",
+        leaves={},
+    ),
+    post("a part by a viewer", PARTS, PART, 403, who="viewer", leaves={}),
+    post("a damage", DAMAGE, BROKEN, leaves=DAMAGED),
+    post("a bad damage", DAMAGE, WORSE, leaves=DAMAGED),
+    post(
+        "a damage of no machine",
+        DAMAGE,
+        BROKEN | {"equipment_id": UNKNOWN},
+        404,
+        leaves={},
+    ),
+    post(
+        "a damage of no kind",
+        DAMAGE,
+        BROKEN | {"severity": "small"},
+        422,
+        by="python",
+        leaves={},
+    ),
+    post("a damage by a viewer", DAMAGE, BROKEN, 403, who="viewer", leaves={}),
+    post(
+        "a device revoked",
+        REVOKE.format(HAND_DEVICE),
+        expect=204,
+        before=hand_device,
+        leaves=one("UPDATE", "telematics_device"),
+    ),
+    post("an unknown device revoked", REVOKE.format(UNKNOWN), expect=404, leaves={}),
+    post(
+        "a device revoked by a viewer",
+        REVOKE.format(UNKNOWN),
+        expect=403,
+        who="viewer",
+        leaves={},
+    ),
+]
