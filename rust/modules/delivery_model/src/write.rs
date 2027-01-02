@@ -492,7 +492,7 @@ async fn delete_package(ctx: Ctx, user: Principal, mut change: Change) -> Result
     }
     sqlx::query("DELETE FROM oe_delivery_model_package WHERE id = $1").bind(id).execute(change.db()).await?;
     let history = activity("delivery_package", id, "package_deleted", Value::Null);
-    Ok(change.done(Reply::nothing(), history, quiet()))
+    Ok(change.done(Reply::empty(), history, quiet()))
 }
 
 struct Status(String);
@@ -601,7 +601,7 @@ async fn delete_option(ctx: Ctx, user: Principal, mut change: Change) -> Result<
         return Err(refused());
     }
     let history = activity("delivery_option", id, "option_deleted", Value::Null);
-    Ok(change.done(Reply::nothing(), history, quiet()))
+    Ok(change.done(Reply::empty(), history, quiet()))
 }
 
 async fn delete_ofi(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
@@ -618,7 +618,7 @@ async fn delete_ofi(ctx: Ctx, user: Principal, mut change: Change) -> Result<Wri
         return Err(refused());
     }
     let history = activity("delivery_ofi", id, "ofi_deleted", Value::Null);
-    Ok(change.done(Reply::nothing(), history, quiet()))
+    Ok(change.done(Reply::empty(), history, quiet()))
 }
 
 async fn delete_contract_item(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
@@ -635,5 +635,5 @@ async fn delete_contract_item(ctx: Ctx, user: Principal, mut change: Change) -> 
         return Err(refused());
     }
     let history = activity("delivery_contract_item", id, "contract_item_deleted", Value::Null);
-    Ok(change.done(Reply::nothing(), history, quiet()))
+    Ok(change.done(Reply::empty(), history, quiet()))
 }

@@ -134,6 +134,7 @@ async def seed(world: World) -> None:
         chosen = await decision("mine", number, snapshot='{"rows": [' + ", ".join(['{"a": "1.00"}'] * 5) + "]}")
         await package("mine", f"M{number:05}", designs=number % 2 == 0, sort_order=number % 3)
     await model("mine", current_decision_id=chosen)
+    world.objects["chosen"] = chosen
 
     world.objects["head_shared"] = head
 
@@ -448,3 +449,21 @@ CASES += [
     write("remove a signed agreement", "DELETE", "contract-items/{signed_shared}", expect=409),
     write("remove an agreement of another project", "DELETE", "contract-items/{item_own}", expect=404),
 ]
+
+
+async def pinned_again(world: World) -> None:
+    """The catalogue cases took the model of "mine" away, and the long answers are timed there."""
+    await world.fill(
+        "oe_delivery_model_model",
+        project_id=world.projects["mine"],
+        catalogue_source="shipped",
+        catalogue_id="neutral",
+        catalogue_version=1,
+        status="draft",
+        owner_capability="{}",
+        version=1,
+        current_decision_id=world.objects["chosen"],
+    )
+
+
+CASES.append(Case("packages with the model back", MINE + "packages", before=pinned_again))
