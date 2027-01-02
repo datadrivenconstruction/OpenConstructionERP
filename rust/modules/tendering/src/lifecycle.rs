@@ -16,7 +16,7 @@ use crate::{
     package_reads::{StoredBid, bid, select_bid, select_bids},
     packages::{Package, Row, object, sealed_deadline, select_packages},
     staff::sealed_view,
-    write::{Held, held, refused},
+    write::{Held, bid_of, held, refused},
 };
 
 type Meta = Map<String, Value>;
@@ -444,6 +444,146 @@ pub(crate) async fn create_bid(ctx: Ctx, user: Principal, new: NewBid, mut chang
     entered.metadata = metadata;
     let reply = Reply::json(&entered)?.created();
     Ok(change.done(reply, silent(), Events::Send(sent)))
+}
+
+// ── Change a bid ──
+
+pub(crate) struct BidPatch {
+    company: Option<String>,
+    email: Option<String>,
+    total: Option<String>,
+    currency: Option<String>,
+    submitted_at: Field<String>,
+    status: Option<String>,
+    notes: Option<String>,
+    metadata: Option<Meta>,
+}
+
+impl Input for BidPatch {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        if fields.get("line_items", |value| Some(value.clone()))? != Field::Absent {
+            return Err(Stop::Forward("priced lines, which Python writes"));
+        }
+        let email = present(fields.get("contact_email", body::stripped(0, 255))?)?;
+        if email.as_ref().is_some_and(|email| !email.is_empty() && !is_email(email)) {
+            return Err(Stop::Forward("an address Python refuses"));
+        }
+        let total = present(fields.get("total_amount", body::stripped(0, 50))?)?;
+        if total.as_ref().is_some_and(|total| !plain_total(total)) {
+            return Err(Stop::Forward("a total written in another way"));
+        }
+        let status = present(fields.get("status", body::one_of(&["pending", "submitted", "accepted", "rejected"]))?)?;
+        if status.as_ref().is_some_and(|status| status == "accepted" || status == "rejected") {
+            return Err(Stop::Forward("an award decision, which Python takes"));
+        }
+        Ok(Self {
+            company: present(fields.get("company_name", body::stripped(1, 255))?)?,
+            email,
+            total,
+            currency: present(fields.get("currency", body::stripped(0, 10))?)?,
+            submitted_at: fields.get("submitted_at", body::stripped(0, 20))?,
+            status,
+            notes: present(fields.get("notes", body::stripped(0, 10_000))?)?,
+            metadata: present(fields.get("metadata", body::record)?)?,
+        })
+    }
+}
+
+#[derive(sqlx::FromRow)]
+struct Stands {
+    total_amount: String,
+    currency: String,
+    status: String,
+    metadata: Option<String>,
+    package_status: String,
+    sealed: bool,
+}
+
+pub(crate) async fn update_bid(
+    ctx: Ctx,
+    user: Principal,
+    patch: BidPatch,
+    mut change: Change,
+) -> Result<Written, Stop> {
+    let (package, id) = bid_of(&ctx, &user, &mut change).await?;
+    let stands: Stands = sqlx::query_as(
+        "SELECT b.total_amount, b.currency, b.status, b.metadata::text AS metadata, p.status AS package_status, \
+                EXISTS (SELECT 1 FROM oe_tendering_sealing s WHERE s.package_id = p.id) AS sealed \
+           FROM oe_tendering_bid b JOIN oe_tendering_package p ON p.id = b.package_id WHERE b.id = $1",
+    )
+    .bind(&id)
+    .fetch_one(change.db())
+    .await?;
+    if stands.sealed {
+        return Err(Stop::Forward("a bid of a sealed package"));
+    }
+    let frozen = ["awarded", "closed"].contains(&stands.package_status.as_str());
+    let unseats = stands.status == "accepted" && patch.status.as_ref().is_some_and(|new| *new != stands.status);
+    if frozen && unseats {
+        return Err(Stop::Forward("the winner of a decided package"));
+    }
+    let money = patch.total.as_ref().is_some_and(|new| *new != stands.total_amount)
+        || patch.currency.as_ref().is_some_and(|new| *new != stands.currency);
+    if frozen && money {
+        let detail = format!(
+            "Bid is locked - package is '{}'. Its total, currency and line items cannot change after the award \
+             or close.",
+            stands.package_status
+        );
+        return Err(Refusal::new(StatusCode::CONFLICT, detail).into());
+    }
+    let metadata = match patch.metadata {
+        Some(incoming) => {
+            let mut merged = object(stands.metadata.as_deref().unwrap_or("{}"))?;
+            merged.extend(incoming);
+            Some(merged)
+        }
+        None => None,
+    };
+    let submitted = patch.submitted_at.sent();
+    let named = [
+        ("company_name", patch.company.is_some()),
+        ("contact_email", patch.email.is_some()),
+        ("total_amount", patch.total.is_some()),
+        ("currency", patch.currency.is_some()),
+        ("submitted_at", submitted.is_some()),
+        ("status", patch.status.is_some()),
+        ("notes", patch.notes.is_some()),
+        ("metadata_", metadata.is_some()),
+    ];
+    let fields: Vec<&str> = named.into_iter().filter_map(|(name, sent)| sent.then_some(name)).collect();
+    if !fields.is_empty() {
+        sqlx::query(
+            "UPDATE oe_tendering_bid SET company_name = coalesce($2, company_name), \
+             contact_email = coalesce($3, contact_email), total_amount = coalesce($4, total_amount), \
+             currency = coalesce($5, currency), submitted_at = CASE WHEN $6 THEN $7 ELSE submitted_at END, \
+             status = coalesce($8, status), notes = coalesce($9, notes), \
+             metadata = coalesce($10::text::json, metadata::json), updated_at = clock_timestamp() WHERE id = $1",
+        )
+        .bind(&id)
+        .bind(&patch.company)
+        .bind(&patch.email)
+        .bind(&patch.total)
+        .bind(&patch.currency)
+        .bind(submitted.is_some())
+        .bind(submitted.flatten())
+        .bind(&patch.status)
+        .bind(&patch.notes)
+        .bind(metadata.clone().map(alike).transpose()?)
+        .execute(change.db())
+        .await?;
+    }
+    let row: StoredBid = sqlx::query_as(select_bid!()).bind(&id).fetch_one(change.db()).await.map_err(failed)?;
+    let mut changed = bid(row)?;
+    if let Some(metadata) = metadata {
+        changed.metadata = metadata;
+    }
+    let sent = if fields.is_empty() {
+        Vec::new()
+    } else {
+        vec![event("tendering.bid.updated", &package, json!({"bid_id": id, "updated_fields": fields}))]
+    };
+    Ok(change.done(Reply::json(&changed)?, silent(), Events::Send(sent)))
 }
 
 // ── Sealed mode and opening ──

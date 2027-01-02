@@ -206,6 +206,14 @@ pub fn module() -> Module {
             write::unlink_invitation,
         )
         .write_body(
+            "update_bid",
+            Method::PATCH,
+            main_contract!("/bids/{bid_id}"),
+            changing("tendering.bid.update"),
+            State::On,
+            lifecycle::update_bid,
+        )
+        .write_body(
             "link_bid_party",
             Method::PUT,
             main_contract!("/bids/{bid_id}/party/"),

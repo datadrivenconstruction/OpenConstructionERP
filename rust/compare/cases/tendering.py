@@ -1005,6 +1005,75 @@ CASES += [
 ]
 
 
+def bid(ident: str) -> str:
+    return "/api/v1/bid-management/tenders/main-contract/bids/" + ident
+
+
+# One bid of an open package, one of an awarded one and one of a sealed one.
+LOOSE, DECIDED, HIDDEN, AWARDED_PACKAGE = (ID.format(i) for i in range(45, 49))
+rows_before_the_change = seed
+
+
+async def seed(world: World) -> None:
+    await rows_before_the_change(world)
+    await world.add(
+        "oe_tendering_package",
+        id=AWARDED_PACKAGE,
+        project_id=world.projects["own"],
+        name="Vergeben",
+        description="",
+        status="awarded",
+        metadata=json.dumps({}),
+    )
+    for ident, package in ((LOOSE, COMPARED), (DECIDED, AWARDED_PACKAGE), (HIDDEN, AHEAD)):
+        await world.add(
+            "oe_tendering_bid",
+            id=ident,
+            package_id=package,
+            company_name="Epsilon",
+            total_amount="100",
+            currency="EUR",
+            contact_email="",
+            notes="",
+            status="submitted",
+            line_items=json.dumps([]),
+            metadata=json.dumps({"recipient_id": "r1"}),
+        )
+
+
+def patch(name: str, ident: str, body: dict[str, Any], expect: int = 200, **how: Any) -> Case:
+    how.setdefault("who", "lead")
+    return Case(name, bid(ident), method="PATCH", body=body, expect=expect, **how)
+
+
+CASES += [
+    patch(
+        "a bid, changed",
+        LOOSE,
+        {
+            "company_name": " Zeta GmbH ",
+            "contact_email": "a@zeta.test",
+            "total_amount": "120.50",
+            "currency": "eur",
+            "submitted_at": "2026-01-02",
+            "notes": "n",
+            "metadata": {"round": 2},
+        },
+        check=lambda body: body["metadata"] == {"recipient_id": "r1", "round": 2},
+    ),
+    patch("a bid, its date taken back", LOOSE, {"submitted_at": None}),
+    patch("a bid, nothing sent", LOOSE, {}),
+    patch("a decided bid, its note", DECIDED, {"notes": "later", "total_amount": "100"}),
+    patch("a decided bid, its money", DECIDED, {"total_amount": "90"}, 409),
+    patch("a bid, somebody else's project", LOOSE, {"notes": "x"}, 404, who="stranger"),
+    patch("no such bid", NONE, {"notes": "x"}, 404, by="python"),
+    patch("a bid, no company", LOOSE, {"company_name": " "}, 422, by="python"),
+    patch("a bid, no such status", LOOSE, {"status": "won"}, 422, by="python"),
+    patch("a bid, accepted", LOOSE, {"status": "accepted"}, by="python"),
+    patch("a sealed bid", HIDDEN, {"notes": "x"}, 409, by="python"),
+]
+
+
 # The record of the first case is in a project only the lead may open.
 READERS = dict.fromkeys(
     (
@@ -1025,6 +1094,7 @@ READERS = dict.fromkeys(
         "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/clarifications/{clarification_id}/promote/",
         "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/clarifications/{clarification_id}/publish/",
         "DELETE /api/v1/bid-management/tenders/main-contract/packages/{package_id}",
+        "PATCH /api/v1/bid-management/tenders/main-contract/bids/{bid_id}",
         "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/price-mirror/",
         "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/scope",
         "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/section-awards/",

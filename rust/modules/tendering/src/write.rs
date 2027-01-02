@@ -469,7 +469,7 @@ pub(crate) async fn unlink_invitation(ctx: Ctx, user: Principal, mut change: Cha
 }
 
 /// The package and the bid, both locked, once the project is checked.
-async fn bid_of(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<(String, String), Stop> {
+pub(crate) async fn bid_of(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<(String, String), Stop> {
     let bid = ctx.id("bid_id")?;
     let package: Option<String> =
         sqlx::query_scalar("SELECT package_id FROM oe_tendering_bid WHERE id = $1 FOR UPDATE")
