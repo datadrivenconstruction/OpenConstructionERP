@@ -286,10 +286,13 @@ impl Sets {
         let mut sql = QueryBuilder::<Postgres>::new("UPDATE ");
         sql.push(table).push(" SET updated_at = clock_timestamp()");
         for set in &self.0 {
-            sql.push(", ").push(set.column).push(" = CASE WHEN ");
+            // A `json` column may be `jsonb` in the database: both branches stay text, and the
+            // assignment casts as it does for a new row.
+            let json = set.cast == "::json";
+            sql.push(", ").push(set.column).push(if json { " = (CASE WHEN " } else { " = CASE WHEN " });
             differs(&mut sql, set);
-            sql.push(" THEN ").push_bind(set.value.clone()).push("::text").push(set.cast);
-            sql.push(" ELSE ").push(set.column).push(" END");
+            sql.push(" THEN ").push_bind(set.value.clone()).push("::text").push(if json { "" } else { set.cast });
+            sql.push(" ELSE ").push(set.column).push(if json { "::text END)::json" } else { " END" });
         }
         sql.push(" WHERE id = ").push_bind(id).push(" AND (FALSE");
         for set in &self.0 {
@@ -434,7 +437,7 @@ async fn delete_standard(ctx: Ctx, user: Principal, mut change: Change) -> Resul
     let id = ctx.id("row_id")?;
     held(change.db(), "oe_qconcept_standard", ctx.project()?, id).await?;
     remove(change.db(), "oe_qconcept_standard", id).await?;
-    Ok(silent(change, Reply::nothing()))
+    Ok(silent(change, Reply::empty()))
 }
 
 // ── stages ─────────────────────────────────────────────────────────────────
@@ -626,7 +629,7 @@ async fn delete_stage(ctx: Ctx, user: Principal, mut change: Change) -> Result<W
     .execute(change.db())
     .await?;
     remove(change.db(), "oe_qconcept_stage_def", id).await?;
-    Ok(silent(change, Reply::nothing()))
+    Ok(silent(change, Reply::empty()))
 }
 
 async fn delete_unit(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
@@ -634,7 +637,7 @@ async fn delete_unit(ctx: Ctx, user: Principal, mut change: Change) -> Result<Wr
     let id = ctx.id("row_id")?;
     held(change.db(), "oe_qconcept_acceptance_unit", ctx.project()?, id).await?;
     remove(change.db(), "oe_qconcept_acceptance_unit", id).await?;
-    Ok(silent(change, Reply::nothing()))
+    Ok(silent(change, Reply::empty()))
 }
 
 // ── expert reports and evidence links ──────────────────────────────────────
@@ -754,12 +757,12 @@ async fn delete_report(ctx: Ctx, _: Principal, mut change: Change) -> Result<Wri
     held(change.db(), "oe_qconcept_expert_report", ctx.project()?, id).await?;
     drop_links(change.db(), "expert_report", id).await?;
     remove(change.db(), "oe_qconcept_expert_report", id).await?;
-    Ok(silent(change, Reply::nothing()))
+    Ok(silent(change, Reply::empty()))
 }
 
 async fn delete_link(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {
     let id = ctx.id("row_id")?;
     held(change.db(), "oe_qconcept_evidence_link", ctx.project()?, id).await?;
     remove(change.db(), "oe_qconcept_evidence_link", id).await?;
-    Ok(silent(change, Reply::nothing()))
+    Ok(silent(change, Reply::empty()))
 }

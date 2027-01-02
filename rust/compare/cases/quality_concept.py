@@ -309,7 +309,6 @@ CASES = [
     *(case(f"{tail} of a binding concept", "mine", tail, who="admin") for tail in TAILS),
     case("a concept in draft, standards", "foreign", "standards", who="admin"),
 ]
-CASES += catalogues.pinned("oe_qconcept_concept", ROOT + "{}/concept/catalogue", 200)
 
 # ── writes ────────────────────────────────────────────────────────────────
 
@@ -782,3 +781,5 @@ CASES += [
     write("remove a credit without the right", "DELETE", of("credit"), expect=403, who="ann"),
     write("remove a credit of another project", "DELETE", of("credit", "credit_own"), expect=404, who="manager"),
 ]
+# Last: they take the concept of "mine" away.
+CASES += catalogues.pinned("oe_qconcept_concept", ROOT + "{}/concept/catalogue", 200)

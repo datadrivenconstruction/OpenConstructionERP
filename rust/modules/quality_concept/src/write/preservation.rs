@@ -415,5 +415,5 @@ async fn delete(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, S
     }
     drop_links(change.db(), "preservation", id).await?;
     remove(change.db(), TABLE, id).await?;
-    Ok(silent(change, Reply::nothing()))
+    Ok(silent(change, Reply::empty()))
 }
