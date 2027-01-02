@@ -34,7 +34,7 @@ def add_late(row: str, **values: Any):  # noqa: ANN201
     """A row that only Python can answer. It comes late, so that it is in nobody else's way."""
 
     async def add(world: World) -> None:
-        await world.db.execute(f"DELETE FROM {TABLES[0]} WHERE project_id = $1", world.projects["foreign"])
+        await world.db.execute(f"DELETE FROM {TABLES[0]} WHERE id = ANY($1)", [TINY, NOON])
         await world.add(TABLES[0], **PLAIN, id=row, project_id=world.projects["foreign"], **values)
 
     return add
@@ -275,7 +275,7 @@ BASE = {
 }
 READERS = {
     "POST " + MOVE: Reader(("ann",), refused=404, by="rust"),
-    "POST " + BULK: Reader(("manager", "superuser")),
+    "POST " + BULK: Reader(("manager", "superuser", "lead")),
 }
 _NEW = {"project_id": "{project_id}", "title": "Crack"}
 # Python writes the version after the rest of the item.
@@ -339,26 +339,26 @@ CASES += [
     _write("change a foreign item", "PATCH", _FOREIGN_ITEM, {"title": "x"}, 404, who="stranger"),
     _write("change no item", "PATCH", ITEMS_PATH + UNKNOWN, {"title": "x"}, 404, by="python"),
     _write("change, viewer", "PATCH", _OPEN, {"title": "x"}, 403, who="viewer"),
-    _write("delete an item", "DELETE", _OPEN, expect=204, who="manager"),
+    _write("delete an item", "DELETE", _OPEN, expect=204, who="admin"),
     _write("delete, editor", "DELETE", _OPEN, expect=403),
     _write("delete a foreign item", "DELETE", _FOREIGN_ITEM, expect=404, who="lead"),
-    _write("delete an item twice", "DELETE", _OPEN, expect=204, who="manager", again=404),
+    _write("delete an item twice", "DELETE", _OPEN, expect=204, who="admin", again=404),
     _move("start an item", W_OPEN, {"new_status": "in_progress"}),
     _move("assign an item", W_OPEN, {"new_status": "assigned", "notes": " to Ada "}),
-    _move("verify an item", W_DONE, {"new_status": "verified"}, who="manager"),
+    _move("verify an item", W_DONE, {"new_status": "verified"}, who="admin"),
     _move("verify, editor", W_DONE, {"new_status": "verified"}, 403, by="python"),
-    _move("close a critical item", W_VERIFIED, {"new_status": "closed"}, who="manager"),
+    _move("close a critical item", W_VERIFIED, {"new_status": "closed"}, who="admin"),
     _move("reopen with a reason", W_CLOSED, {"new_status": "reopened", "notes": "again"}),
     _move("reopen without a reason", W_CLOSED, {"new_status": "open"}, 422, by="python"),
-    _move("a step too far", W_OPEN, {"new_status": "closed"}, 400, who="manager", by="python"),
+    _move("a step too far", W_OPEN, {"new_status": "closed"}, 400, who="admin", by="python"),
     _move("move a foreign item", FOREIGN, {"new_status": "in_progress"}, 404, who="stranger"),
     _write(
         "close several",
         "POST",
         BULK,
         {"project_id": "{mine}", "ids": [W_VERIFIED, W_OPEN, W_CLOSED, FOREIGN, UNKNOWN], "comment": " done "},
-        who="manager",
+        who="admin",
     ),
     _write("close several, editor", "POST", BULK, {"project_id": "{mine}", "ids": [W_VERIFIED]}, 403, by="python"),
-    _write("close none", "POST", BULK, {"project_id": "{mine}", "ids": []}, 422, who="manager", by="python"),
+    _write("close none", "POST", BULK, {"project_id": "{mine}", "ids": []}, 422, who="admin", by="python"),
 ]

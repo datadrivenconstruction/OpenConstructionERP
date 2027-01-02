@@ -3552,6 +3552,7 @@ READERS |= dict.fromkeys(
     (
         "POST /api/v1/subcontractors/changes/{change_id}/approve/",
         "GET /api/v1/subcontractors/changes/{change_id}/validate/",
+        "GET /api/v1/subcontractors/agreements/{agreement_id}/validate/",
         "GET /api/v1/subcontractors/payment-applications/{payment_id}/statement",
         "POST /api/v1/subcontractors/agreements/{agreement_id}/statement-preview",
         "POST /api/v1/subcontractors/agreements/{agreement_id}/payment-applications/{payment_application_id}/deductions",

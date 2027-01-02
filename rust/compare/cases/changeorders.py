@@ -510,6 +510,8 @@ BASE["POST " + ROOT + "/{order_id}/submit/"] = f"{ONE.format(BARE)}/submit/"
 BODY["POST " + ROOT + "/{order_id}/approval-chain"] = {"approver_user_ids": ["{ann}"]}
 # What an order would do, and a copy of it kept with the order. In a project of its own with a budget and bills.
 APART = "c0de0000-0000-4000-8000-000000000100"
+#: A project of the lead which no other case file gives a variation.
+CALM = "c0de0000-0000-4000-8000-000000000101"
 LATER = "c0de0000-0000-4000-8000-0000000001{:02}"
 OPEN, FOREIGN_MONEY, UNRATED, DONE = (LATER.format(at) for at in range(1, 5))
 SIMULATE, PUBLISH = ROOT + "/{order_id}/simulate-impact/", ROOT + "/{order_id}/publish-scenario/"
@@ -520,8 +522,11 @@ BODY |= {f"POST {SIMULATE}": {}, f"POST {PUBLISH}": {}}
 
 
 async def arrive(world: World) -> None:
+    await world.project_apart(CALM)
+    await world.db.execute("UPDATE oe_projects_project SET owner_id = $2 WHERE id = $1", CALM, world.people["lead"])
     await world.project_apart(APART)
     world.objects.pop("shared")
+    world.objects["calm"] = CALM
     rates = json.dumps([{"code": "usd ", "rate": "0.925"}, {"code": "CHF", "rate": 1.05}, 5])
     await world.db.execute(
         "UPDATE oe_projects_project SET currency = 'EUR', planned_end_date = '2026-12-31', fx_rates = $2 WHERE id = $1",
@@ -568,6 +573,8 @@ async def leave(world: World) -> None:
         "DELETE FROM oe_boq_position WHERE boq_id IN (SELECT id FROM oe_boq_boq WHERE project_id = $1)", APART
     )
     await world.clear_apart(APART, "oe_finance_budget", "oe_boq_boq", "oe_changeorders_order")
+    await world.clear_apart(CALM, "oe_changeorders_order")
+    world.objects.pop("calm")
 
 
 _HEARD = {"INSERT oe_integrations_delivery": 1, "UPDATE oe_integrations_delivery": 1}
@@ -630,7 +637,7 @@ CASES += [
         check=lambda b: b["cost_impact"] == "1250.5" and b["title"] == "Zusatz Dämmung",
     ),
     create("only a title", {}, check=lambda b: b["cost_impact"] == "0" and b["status"] == "draft"),
-    create("in a project without variations", {}, project="{own}", who="lead", leaves=_MADE, check=lambda b: b["metadata"] == {}),
+    create("in a project without variations", {}, project="{calm}", who="lead", leaves=_MADE, check=lambda b: b["metadata"] == {}),
     create("nulls that are allowed", {"variation_type": None, "cost_impact": None}),
     create("a credit with more places than the column", {"cost_impact": "-10.005", "currency": "EUR"}),
     create("an amount with an exponent", {"cost_impact": "1e3"}, by="python"),

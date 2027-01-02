@@ -36,6 +36,7 @@ IN_STEPS = {
     "POST /api/v1/permits/projects/{project_id}/permits/{permit_id}/interruption",
     "POST /api/v1/permits/projects/{project_id}/applications/{application_id}/decision",
     "PUT /api/v1/permits/projects/{project_id}/roadmap",
+    "POST /api/v1/permits/projects/{project_id}/decisions/{decision_id}/correct",
 }
 #: Python tries the delivery of its events well after the answer.
 LATE_EVENTS = {"POST /api/v1/permits/projects/{project_id}/conditions/escalate"}
@@ -1577,7 +1578,7 @@ CASES += [
         "a roadmap in a Land",
         {"escalation_days": 3, "roadmap_area_code": " A1 ", "internal_review": True},
         before=afresh("de", "de-nw", "baugenehmigung"),
-        leaves=BEGUN | {"UPDATE oe_permits_roadmap": 1},
+        leaves=BEGUN,
         check=lambda b: (
             (b["jurisdiction"], b["catalogue_id"]) == ("DE-NW", "de_nw")
             and b["escalation_days"] == 3

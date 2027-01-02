@@ -1214,6 +1214,8 @@ NEW_SCENARIO, APPLY = SCENARIOS.rstrip("/"), SCENARIO + "/apply"
 WEEKS = "?start=2042-05-07&weeks=4"
 SPAN = {"start": "2042-05-05", "end": "2042-05-31"}
 QUERY |= {WORKFORCE: WEEKS}
+#: Python reads the activities of a finding in no order.
+UNORDERED = {"GET " + WORKFORCE}
 BASE |= {"POST " + APPLY: SCENARIOS + PLANNED["ready"] + "/apply"}
 BODY |= {"POST " + PREVIEW: SPAN, "POST " + NEW_SCENARIO: {"name": "May", **SPAN}}
 

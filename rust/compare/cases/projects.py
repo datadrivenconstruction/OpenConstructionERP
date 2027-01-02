@@ -223,7 +223,7 @@ def count(expected: int) -> Callable[[Any], bool]:
 
 
 #: Projects that other case files add for the people of the shared one.
-APART = ("apart", "framework_case", "guarantees_case")
+APART = ("apart", "framework_case", "guarantees_case", "plan_case")
 
 
 def listed(expected: int) -> Callable[[Any], bool]:
