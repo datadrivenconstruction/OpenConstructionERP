@@ -151,19 +151,19 @@ pub async fn history(ctx: Ctx, user: Principal) -> Outcome {
 /// The stored cohort. A field it does not know is Python's to refuse.
 #[derive(Default, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
-struct Cohort {
+pub(crate) struct Cohort {
     project_ids: Vec<String>,
     exclude_project_ids: Vec<String>,
     clients: Vec<String>,
     regions: Vec<String>,
     project_types: Vec<String>,
     statuses: Vec<String>,
-    row_filters: Vec<Record>,
+    pub(crate) row_filters: Vec<Record>,
     period_start: Option<String>,
     period_end: Option<String>,
 }
 
-fn once(values: Vec<String>) -> Vec<String> {
+pub(crate) fn once(values: Vec<String>) -> Vec<String> {
     let mut kept: Vec<String> = Vec::with_capacity(values.len());
     for value in values {
         if !kept.contains(&value) {
@@ -174,7 +174,7 @@ fn once(values: Vec<String>) -> Vec<String> {
 }
 
 impl Cohort {
-    fn read(stored: Value) -> Result<Self, Stop> {
+    pub(crate) fn read(stored: Value) -> Result<Self, Stop> {
         if stored.is_null() || !oe_core::json::truthy(&stored) {
             return Ok(Self::default());
         }
@@ -204,7 +204,7 @@ impl Cohort {
 }
 
 #[derive(FromRow)]
-struct SetRow {
+pub(crate) struct SetRow {
     id: Id,
     name: String,
     description: String,
@@ -224,26 +224,26 @@ struct SetRow {
 }
 
 #[derive(Serialize)]
-struct Set {
+pub(crate) struct Set {
     id: Id,
-    name: String,
-    description: String,
+    pub(crate) name: String,
+    pub(crate) description: String,
     owner_user_id: Option<Id>,
-    scope: String,
-    kpis: Vec<String>,
-    cohort: Cohort,
-    statistic: String,
-    min_projects: i32,
-    min_records: i32,
-    convert_units: bool,
-    split_by: Option<String>,
-    reporting_currency: Option<String>,
+    pub(crate) scope: String,
+    pub(crate) kpis: Vec<String>,
+    pub(crate) cohort: Cohort,
+    pub(crate) statistic: String,
+    pub(crate) min_projects: i32,
+    pub(crate) min_records: i32,
+    pub(crate) convert_units: bool,
+    pub(crate) split_by: Option<String>,
+    pub(crate) reporting_currency: Option<String>,
     is_owner: bool,
     created_at: String,
-    updated_at: String,
+    pub(crate) updated_at: String,
 }
 
-fn set(row: SetRow) -> Result<Set, Stop> {
+pub(crate) fn set(row: SetRow) -> Result<Set, Stop> {
     Ok(Set {
         id: row.id,
         name: row.name,
@@ -355,6 +355,9 @@ fn sorted(values: Vec<Option<String>>) -> Result<Vec<String>, Stop> {
     Ok(keyed.into_iter().map(|(_, word)| word).collect())
 }
 
+/// What a benchmark can be split by without reading the rows.
+pub(crate) const SPLITS: [&str; 7] = ["client", "region", "project_type", "status", "phase", "country", "end_year"];
+
 #[derive(FromRow)]
 struct Traits {
     clients: Vec<Option<String>>,
@@ -393,7 +396,7 @@ pub async fn cohort_options(ctx: Ctx, user: Principal) -> Outcome {
         regions: sorted(traits.regions)?,
         project_types: sorted(traits.project_types)?,
         statuses: sorted(traits.statuses)?,
-        project_splits: ["client", "region", "project_type", "status", "phase", "country", "end_year"],
+        project_splits: SPLITS,
     })
 }
 
