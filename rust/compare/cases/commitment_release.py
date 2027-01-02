@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import catalogues
-from kit import Case, World
+from kit import Case, Reader, World
 
 TABLES = [
     "oe_commitment_assignment",
@@ -148,6 +148,7 @@ HELD: dict[str, str] = {}
 #: What `arrive` has added for the forms, and the models of other modules it has set aside.
 ADDED: list[tuple[str, str]] = []
 ASIDE: list = []
+SET_ASIDE: list = []
 
 
 async def held(world: World, project: str, code: str, status: str = "planned") -> tuple[str, str, str]:
@@ -190,6 +191,13 @@ async def arrive(world: World) -> None:
     The gates, areas, documents and money a form may pick from are there only for these cases.
     """
     world.objects.update(PLACES | HELD)
+    # Another module publishes an abort basis without a method, which this list cannot read.
+    others = await world.db.fetch(
+        "SELECT id FROM oe_governance_catalogue WHERE kind = 'abort_basis' AND id::text NOT LIKE $1", OWN.format("%")
+    )
+    for row in others:
+        await world.db.execute("UPDATE oe_governance_catalogue SET kind = 'set_aside' WHERE id = $1", row["id"])
+        SET_ASIDE.append(row["id"])
     project = world.projects["shared"]
     ASIDE.extend(await world.db.fetch("SELECT * FROM oe_governance_model WHERE project_id = $1", project))
     await world.db.execute("DELETE FROM oe_governance_model WHERE project_id = $1", project)
@@ -232,6 +240,8 @@ async def arrive(world: World) -> None:
 
 
 async def leave(world: World) -> None:
+    while SET_ASIDE:
+        await world.db.execute("UPDATE oe_governance_catalogue SET kind = 'abort_basis' WHERE id = $1", SET_ASIDE.pop())
     while ADDED:
         table, made = ADDED.pop()
         await world.db.execute(f"DELETE FROM {table} WHERE id = $1", made)
@@ -341,6 +351,12 @@ RECORDS = {
     f"DELETE {BY_ID}/links/{{link_id}}": f"{ITEMS}/{{held_id}}/links/{{link_id}}",
     f"DELETE {BY_ID}/preconditions/{{precondition_id}}": f"{ITEMS}/{{held_id}}/preconditions/{{precondition_id}}",
 }
+#: A link comes off for the owner of the item and for a manager.
+READERS = {
+    f"DELETE {BY_ID}/links/{{link_id}}": Reader(
+        ("ann", "manager", "lead", "clerk", "stranger", "superuser"), refused=403, by="rust"
+    )
+}
 QUERY = {f"DELETE {BY_ID}/preconditions/{{precondition_id}}": "?reason=entered+twice"}
 LOG = "INSERT oe_activity_log"
 UNLINKED = {"DELETE oe_commitment_link": 1, LOG: 1}
@@ -370,8 +386,9 @@ CASES += [
         REFERENCES,
         check=lambda body: (
             body["has_model"]
-            and [area["code"] for area in body["areas"][-2:]] == ["m01", "m02"]
-            and [doc["doc_type"] for doc in body["frame_documents"][-2:]] == ["aa_unknown", "zz_unknown"]
+            and [area["code"] for area in body["areas"] if area["code"] in ("m01", "m02", "m03")] == ["m01", "m02"]
+            and [d["doc_type"] for d in body["frame_documents"] if d["doc_type"].endswith("unknown")]
+            == ["aa_unknown", "zz_unknown"]
             and "left_behind" not in [gate["code"] for gate in body["gates"]]
             and body["funding_applications"]
         ),

@@ -418,7 +418,8 @@ async fn mirror(change: &mut Change, project: &str, spine: &str, phase: &str) ->
     update.put("phase", spine.to_owned(), "");
     update.run(project, change.db()).await?;
     let row = audit("project", project, "phase_mirrored", json!({"governance_phase": phase}));
-    Ok(Some(Entry { from: before, to: Some(spine.to_owned()), ..row }))
+    // Python writes nobody as the actor here.
+    Ok(Some(Entry { from: before, to: Some(spine.to_owned()), actor: Some(String::new()), ..row }))
 }
 
 // ── attestations ──
@@ -580,12 +581,16 @@ pub async fn tick_criterion(ctx: Ctx, user: Principal, sent: Tick, mut change: C
     let mut ticks = old.criteria.0.clone();
     ticks.insert(code.to_owned(), json!({"met": sent.met, "note": sent.note, "by": user.id, "at": at}));
     let mut update = Update::new("oe_governance_check");
-    update.put("criteria", dumps(&Value::Object(ticks)), "::text::json");
+    update.put("criteria", dumps(&Value::Object(ticks.clone())), "::text::json");
     update.run(&old.id.0, change.db()).await?;
     let action = if sent.met { "criterion_ticked" } else { "criterion_unticked" };
     let metadata = json!({"gate": gate.code, "area": area.code, "criterion": code});
     let row = audit("governance_check", &old.id.0, action, metadata);
-    reply_check(change, &old.id.0, row).await
+    // Python answers with the ticks as it set them, not in the order the column keeps.
+    let mut answer = check(&mut change, &old.id.0).await?;
+    answer.criteria = Stored(ticks);
+    let reply = Reply::json(&answer)?;
+    Ok(change.done(reply, History::Each(vec![row]), Events::Silent(NOT_PUBLISHED)))
 }
 
 pub struct Rationale {
