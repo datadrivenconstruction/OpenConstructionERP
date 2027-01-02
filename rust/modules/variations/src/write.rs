@@ -218,7 +218,8 @@ pub(crate) async fn update_site_measurement(
 // Starting and voiding an order. Completing one asks the commitment matrix, which registers itself
 // with the running Python server.
 
-const ORDER_STATE: &str = "SELECT project_id, status::text FROM oe_variations_order WHERE id = $1 FOR UPDATE";
+pub(crate) const ORDER_STATE: &str =
+    "SELECT project_id, status::text FROM oe_variations_order WHERE id = $1 FOR UPDATE";
 /// `datetime.now(UTC).isoformat()`.
 /// The moment as the text columns hold it: with `+00:00`, not the `Z` of an answer.
 pub(crate) async fn now_iso(change: &mut Change) -> Result<String, Stop> {
@@ -227,7 +228,7 @@ pub(crate) async fn now_iso(change: &mut Change) -> Result<String, Stop> {
 const NOW: &str = "SELECT replace(to_char(clock_timestamp() AT TIME ZONE 'UTC', \
     'YYYY-MM-DD\"T\"HH24:MI:SS.US\"+00:00\"'), '.000000+', '+')";
 
-async fn moved(
+pub(crate) async fn moved(
     mut change: Change,
     id: &str,
     update: Update,
@@ -372,7 +373,13 @@ pub(crate) async fn create_cost_impact(
     mut change: Change,
 ) -> Result<Written, Stop> {
     let of_order = order_of(&ctx, &user, &mut change, &new.order).await?;
-    let currency = if new.currency.is_empty() { of_order } else { new.currency };
+    let row = add_cost(&mut change, &new, &new.order, &of_order).await?;
+    let reply = Reply::json(&row)?.created();
+    Ok(done(change, reply))
+}
+
+async fn add_cost(change: &mut Change, new: &NewCost, order: &str, of_order: &str) -> Result<CostImpact, Stop> {
+    let currency = if new.currency.is_empty() { of_order } else { new.currency.as_str() };
     let total = line_total(new.quantity, new.rate)?;
     let id = new_id();
     sqlx::query(
@@ -382,14 +389,14 @@ pub(crate) async fn create_cost_impact(
          FROM clock_timestamp() t",
     )
     .bind(&id)
-    .bind(&new.order)
+    .bind(order)
     .bind(&new.category)
     .bind(&new.description)
     .bind(new.quantity.to_string())
     .bind(&new.unit)
     .bind(new.rate.to_string())
     .bind(total.to_string())
-    .bind(&currency)
+    .bind(currency)
     .bind(&new.source)
     .execute(change.db())
     .await?;
@@ -398,7 +405,29 @@ pub(crate) async fn create_cost_impact(
     row.quantity = Plain(new.quantity).to_string();
     row.unit_rate = Plain(new.rate).to_string();
     row.total = Plain(total).to_string();
-    let reply = Reply::json(&row)?.created();
+    Ok(row)
+}
+
+/// `BULK_LINES_MAX`; Python words the refusal of a longer list.
+const BULK_MAX: usize = 500;
+
+pub(crate) async fn bulk_cost_impacts(
+    ctx: Ctx,
+    user: Principal,
+    lines: Vec<NewCost>,
+    mut change: Change,
+) -> Result<Written, Stop> {
+    let order = ctx.id("vo_id")?.to_owned();
+    let of_order = order_of(&ctx, &user, &mut change, &order).await?;
+    if lines.len() > BULK_MAX {
+        return Err(MISSING);
+    }
+    let mut rows = Vec::with_capacity(lines.len());
+    // The order in the path wins over the one a line names.
+    for line in &lines {
+        rows.push(add_cost(&mut change, line, &order, &of_order).await?);
+    }
+    let reply = Reply::json(&rows)?.created();
     Ok(done(change, reply))
 }
 
@@ -702,6 +731,14 @@ pub(crate) async fn create_daywork_line(
     mut change: Change,
 ) -> Result<Written, Stop> {
     let sheet = open_sheet(&ctx, &user, &mut change, SHEET, &new.sheet).await?;
+    let id = add_line(&mut change, &new, &new.sheet).await?;
+    total_sheet(&mut change, &sheet).await?;
+    let row = daywork_line(&mut change, &id).await?;
+    let reply = Reply::json(&row)?.created();
+    Ok(done(change, reply))
+}
+
+async fn add_line(change: &mut Change, new: &NewLine, sheet: &str) -> Result<String, Stop> {
     let id = new_id();
     sqlx::query(
         "INSERT INTO oe_variations_daywork_line (id, created_at, updated_at, sheet_id, line_type, description, \
@@ -710,7 +747,7 @@ pub(crate) async fn create_daywork_line(
          FROM clock_timestamp() t",
     )
     .bind(&id)
-    .bind(&new.sheet)
+    .bind(sheet)
     .bind(&new.kind)
     .bind(&new.description)
     .bind(new.quantity.to_string())
@@ -721,9 +758,29 @@ pub(crate) async fn create_daywork_line(
     .bind(&new.equipment)
     .execute(change.db())
     .await?;
-    total_sheet(&mut change, &sheet).await?;
-    let row = daywork_line(&mut change, &id).await?;
-    let reply = Reply::json(&row)?.created();
+    Ok(id)
+}
+
+pub(crate) async fn bulk_daywork_lines(
+    ctx: Ctx,
+    user: Principal,
+    lines: Vec<NewLine>,
+    mut change: Change,
+) -> Result<Written, Stop> {
+    let key = ctx.id("sheet_id")?.to_owned();
+    if lines.len() > BULK_MAX {
+        return Err(MISSING);
+    }
+    let sheet = open_sheet(&ctx, &user, &mut change, SHEET, &key).await?;
+    let mut rows = Vec::with_capacity(lines.len());
+    for line in &lines {
+        let id = add_line(&mut change, line, &key).await?;
+        rows.push(daywork_line(&mut change, &id).await?);
+    }
+    if !rows.is_empty() {
+        total_sheet(&mut change, &sheet).await?;
+    }
+    let reply = Reply::json(&rows)?.created();
     Ok(done(change, reply))
 }
 

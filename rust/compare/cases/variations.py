@@ -9,7 +9,9 @@ from typing import Any
 
 from kit import Case, Reader, World
 
-NOTICE, REQUEST, ORDER, MEASUREMENT, DAYWORK, DISRUPTION, EXTENSION, ACCOUNT = TABLES = [
+NOTICE, REQUEST, ORDER, MEASUREMENT, DAYWORK, DISRUPTION, EXTENSION, ACCOUNT = (
+    TABLES
+) = [
     "oe_variations_notice",
     "oe_variations_request",
     "oe_variations_order",
@@ -32,7 +34,9 @@ SOURCE = NOTICES + "by-source/rfi/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 ID = "7c2e0000-0000-4000-8006-00000000000{}"
 FULL, NULLS, FOREIGN, ORIGIN = (ID.format(i) for i in range(4))
-ENCODED = f"{NOTICES}by-source/Baustelle%3A%20S%C3%BCd%20100%25/{ORIGIN}?project_id={{mine}}"
+ENCODED = (
+    f"{NOTICES}by-source/Baustelle%3A%20S%C3%BCd%20100%25/{ORIGIN}?project_id={{mine}}"
+)
 UNKNOWN = ID.format(9)
 COST, SCHEDULE, LINE = (
     "oe_variations_cost_impact",
@@ -216,13 +220,27 @@ LATER: list[tuple[str, str, str, dict[str, Any]]] = [
     ("signed_sheet", DAYWORK, wid(902), {"sheet_number": "W-9", "status": "signed"}),
     ("submitted_claim", DISRUPTION, wid(903), {"status": "submitted"}),
     ("submitted_eot", EXTENSION, wid(904), {"status": "submitted"}),
+    (
+        "submitted_vr",
+        REQUEST,
+        wid(907),
+        {"code": "W-9", "status": "submitted", "currency": "EUR"},
+    ),
 ]
 #: The same where ann and the manager may change it.
 LATER_SHARED = [
     ("submitted_claim_shared", DISRUPTION, wid(905), {"status": "submitted"}),
     ("submitted_eot_shared", EXTENSION, wid(906), {"status": "submitted"}),
+    (
+        "submitted_vr_shared",
+        REQUEST,
+        wid(908),
+        {"code": "W-9", "status": "submitted", "currency": "EUR"},
+    ),
 ]
 
+
+DECIDED, LARGE_VR, PRICED, REVIEWED = (wid(i) for i in range(951, 955))
 
 #: One moment for each seeded record.
 SEEDED = count()
@@ -273,11 +291,15 @@ async def seed_writes(world: World) -> None:
         }
         ids |= {name: id for (name, where), id in reads.items() if where == project}
         for name, id in ids.items():
-            OBJECTS[f"{name if name.startswith('host') else name + '_id'}_{project}"] = id
+            OBJECTS[
+                f"{name if name.startswith('host') else name + '_id'}_{project}"
+            ] = id
         await add(NOTICE, ids["notice"], project, code="W-1", description="write")
         await add(REQUEST, ids["vr"], project, code="W-1", description="write")
         await add(ORDER, ids["vo"], project, code="W-1", title="write", currency="EUR")
-        await add(ORDER, ids["host_order"], project, code="W-2", title="write", currency="CHF")
+        await add(
+            ORDER, ids["host_order"], project, code="W-2", title="write", currency="CHF"
+        )
         await add(
             MEASUREMENT,
             ids["sm"],
@@ -314,7 +336,9 @@ async def seed_writes(world: World) -> None:
         await line(COST, ids["line"], order)
         await line(SCHEDULE, ids["line"], order)
         await line(LINE, ids["line"], sheet)
-    await add(DISRUPTION, AGREED_DISRUPTION, "shared", description="write", status="agreed")
+    await add(
+        DISRUPTION, AGREED_DISRUPTION, "shared", description="write", status="agreed"
+    )
     await add(EXTENSION, GRANTED_EOT, "shared", description="write", status="granted")
     await add(ORDER, COMPLETED, "shared", code="W-3", title="write", status="completed")
     for project, records in (("company", LATER), ("shared", LATER_SHARED)):
@@ -330,7 +354,9 @@ async def seed_writes(world: World) -> None:
         description="write",
         status="converted_to_vo",
     )
-    await add(REQUEST, REJECTED, "shared", code="W-4", description="write", status="rejected")
+    await add(
+        REQUEST, REJECTED, "shared", code="W-4", description="write", status="rejected"
+    )
     await add(
         DAYWORK,
         BILLED,
@@ -368,11 +394,53 @@ async def seed_writes(world: World) -> None:
         (
             VOIDABLE,
             "M-2",
-            {"metadata": json.dumps({"note": "Süd", "void_reason": "old", "rate": 2.5})},
+            {
+                "metadata": json.dumps(
+                    {"note": "Süd", "void_reason": "old", "rate": 2.5}
+                )
+            },
         ),
         (RUNNING, "M-3", {"status": "in_progress"}),
     ):
-        await add(ORDER, id, "shared", code=code, title="move", currency="EUR", **values)
+        await add(
+            ORDER, id, "shared", code=code, title="move", currency="EUR", **values
+        )
+
+    when = START - timedelta(days=20)
+    for number, (id, code, values) in enumerate(
+        (
+            (DECIDED, "D-1", {"status": "approved"}),
+            (
+                LARGE_VR,
+                "D-2",
+                {"status": "submitted", "estimated_cost_impact": Decimal("250000")},
+            ),
+            (
+                PRICED,
+                "D-3",
+                {
+                    "status": "submitted",
+                    "submitted_boq_total": Decimal("1000"),
+                    "estimated_cost_impact": 10,
+                },
+            ),
+            (
+                REVIEWED,
+                "D-4",
+                {"status": "under_review", "estimated_cost_impact": Decimal("99.99")},
+            ),
+        )
+    ):
+        row = {
+            **PLAIN[REQUEST],
+            "project_id": world.projects["shared"],
+            "code": code,
+            "description": "decide",
+        }
+        moment = when + timedelta(seconds=number)
+        await world.add(
+            REQUEST, id=id, **row | values, created_at=moment, updated_at=moment
+        )
 
 
 async def seed(world: World) -> None:
@@ -630,7 +698,9 @@ def size(wanted: int):  # noqa: ANN201
 
 
 def first(column: str, *names: str):  # noqa: ANN201
-    return lambda body: [row[column] for row in body["items"]][: len(names)] == list(names)
+    return lambda body: (
+        [row[column] for row in body["items"]][: len(names)] == list(names)
+    )
 
 
 def register_cases(
@@ -660,7 +730,9 @@ def register_cases(
                 f"{path}&status={status}",
                 check=first(column, found),
             ),
-            Case(f"{what} by an unknown status", path + "&status=nothing", check=size(0)),
+            Case(
+                f"{what} by an unknown status", path + "&status=nothing", check=size(0)
+            ),
             Case(f"{what} by an empty status", path + "&status=", check=size(0)),
         ]
     return cases
@@ -706,13 +778,18 @@ def nothing(body: Any) -> bool:
 
 LISTS = (NOTICES, REQUESTS, ORDERS, MEASUREMENTS, DAYWORKS, DISRUPTIONS, EXTENSIONS)
 EMPTY = [
-    *(Case(f"no {path.split('/')[-2]}", path + SHARED, check=nothing) for path in LISTS),
+    *(
+        Case(f"no {path.split('/')[-2]}", path + SHARED, check=nothing)
+        for path in LISTS
+    ),
     Case("no notices of a source", SOURCE + ORIGIN + SHARED, check=nothing),
     Case("no final account", ACCOUNTS + SHARED, check=lambda body: body == []),
 ]
 
 CASES = [
-    *register_cases(NOTICES, "description", 500, "responded", ("", FULL_NOTICE), FULL_NOTICE),
+    *register_cases(
+        NOTICES, "description", 500, "responded", ("", FULL_NOTICE), FULL_NOTICE
+    ),
     *register_cases(REQUESTS, "description", 500, "approved", ("nulls", "full")),
     *register_cases(ORDERS, "title", 200, "in_progress", ("nulls", "full")),
     *register_cases(MEASUREMENTS, "notes", 200, None, ("nulls", "full")),
@@ -880,7 +957,9 @@ def leaves(*changes: str) -> dict[str, int]:
     return dict.fromkeys(changes, 1)
 
 
-def refused(name: str, method: str, path: str, expect: int, body: Any = None, **how: Any) -> list[Case]:
+def refused(
+    name: str, method: str, path: str, expect: int, body: Any = None, **how: Any
+) -> list[Case]:
     """A refusal Python words, in two languages."""
     how = {
         "method": method,
@@ -898,7 +977,9 @@ def refused(name: str, method: str, path: str, expect: int, body: Any = None, **
 
 def removals(path: str, name: str, table: str) -> list[Case]:
     one, what = f"{path}{{{name}_shared}}", table.removeprefix("oe_variations_")
-    gone = [f"DELETE {table}"] + (["UPDATE oe_variations_daywork_sheet"] if table == LINE else [])
+    gone = [f"DELETE {table}"] + (
+        ["UPDATE oe_variations_daywork_sheet"] if table == LINE else []
+    )
     how: dict[str, Any] = {
         "method": "DELETE",
         "who": "manager",
@@ -922,11 +1003,15 @@ def removals(path: str, name: str, table: str) -> list[Case]:
     ]
 
 
-def post(name: str, path: str, body: dict[str, Any], expect: int = 201, **how: Any) -> Case:
+def post(
+    name: str, path: str, body: dict[str, Any], expect: int = 201, **how: Any
+) -> Case:
     return Case(name, path, method="POST", body=body, expect=expect, **how)
 
 
-def patch(name: str, path: str, body: dict[str, Any], expect: int = 200, **how: Any) -> Case:
+def patch(
+    name: str, path: str, body: dict[str, Any], expect: int = 200, **how: Any
+) -> Case:
     return Case(name, path, method="PATCH", body=body, expect=expect, **how)
 
 
@@ -1008,8 +1093,12 @@ def created_lines() -> list[Case]:
             post(f"{what}, without its parent", path, {}, 422, by="python", leaves={}),
         ]
         parent = next(iter(least))
-        cases += refused(f"{what} of an unknown parent", "POST", path, 404, {parent: UNKNOWN})
-        foreign = "{host_order_shared}" if parent == "variation_order_id" else HOST_SHEET
+        cases += refused(
+            f"{what} of an unknown parent", "POST", path, 404, {parent: UNKNOWN}
+        )
+        foreign = (
+            "{host_order_shared}" if parent == "variation_order_id" else HOST_SHEET
+        )
         cases.append(
             post(
                 f"{what} in a project of someone else",
@@ -1068,7 +1157,8 @@ def created_lines() -> list[Case]:
 def changed_lines() -> list[Case]:
     cases = []
     one = {
-        table: f"{root}/{{line_id_shared}}" for table, root in ((COST, COSTS), (SCHEDULE, SCHEDULES), (LINE, DAYLINES))
+        table: f"{root}/{{line_id_shared}}"
+        for table, root in ((COST, COSTS), (SCHEDULE, SCHEDULES), (LINE, DAYLINES))
     }
     full = {
         COST: {
@@ -1110,7 +1200,9 @@ def changed_lines() -> list[Case]:
         cases += [
             patch(f"{what}, every field", path, full[table], leaves=left),
             patch(f"{what}, the same twice", path, full[table], again=200, leaves=left),
-            patch(f"{what}, the same at once", path, full[table], together=3, leaves=left),
+            patch(
+                f"{what}, the same at once", path, full[table], together=3, leaves=left
+            ),
             # Only the schedule line is left alone: the others write their total anew.
             patch(
                 f"{what}, nothing sent",
@@ -1285,8 +1377,12 @@ def moves() -> list[Case]:
             **how,
         ),
     ]
-    cases += refused("starting a completed order", "POST", f"{ORDERS}{COMPLETED}/start", 409)
-    cases += refused("voiding a voided order", "POST", f"{ORDERS}{VOIDED}/void", 409, why)
+    cases += refused(
+        "starting a completed order", "POST", f"{ORDERS}{COMPLETED}/start", 409
+    )
+    cases += refused(
+        "voiding a voided order", "POST", f"{ORDERS}{VOIDED}/void", 409, why
+    )
     cases += refused(
         "voiding with a blank reason",
         "POST",
@@ -1294,8 +1390,12 @@ def moves() -> list[Case]:
         422,
         {"reason": "  a  "},
     )
-    cases += refused("voiding without a reason", "POST", f"{ORDERS}{{vo_id_shared}}/void", 422, {})
-    cases += refused("starting an order that is not there", "POST", f"{ORDERS}{UNKNOWN}/start", 404)
+    cases += refused(
+        "voiding without a reason", "POST", f"{ORDERS}{{vo_id_shared}}/void", 422, {}
+    )
+    cases += refused(
+        "starting an order that is not there", "POST", f"{ORDERS}{UNKNOWN}/start", 404
+    )
     return cases
 
 
@@ -1311,7 +1411,10 @@ IMPACT = ORDERS + "{}/contract-impact"
 
 
 def overdue(quotation: bool, assessment: bool):  # noqa: ANN201
-    return lambda body: (body["quotation_overdue"], body["assessment_overdue"]) == (quotation, assessment)
+    return lambda body: (
+        (body["quotation_overdue"], body["assessment_overdue"])
+        == (quotation, assessment)
+    )
 
 
 CASES += [
@@ -1322,7 +1425,9 @@ CASES += [
         who="admin",
         check=overdue(True, False),
     ),
-    Case("timer of a foreign project", TIMER.format(FOREIGN), who="stranger", expect=404),
+    Case(
+        "timer of a foreign project", TIMER.format(FOREIGN), who="stranger", expect=404
+    ),
     Case("timer, unknown", TIMER.format(UNKNOWN), expect=404, by="python"),
     Case(
         "timer, a role without the permission",
@@ -1707,7 +1812,9 @@ def accounts() -> list[Case]:
             404,
             body,
         ),
-        *refused("closing an account by editing it", "PATCH", one, 409, {"status": "closed"}),
+        *refused(
+            "closing an account by editing it", "PATCH", one, 409, {"status": "closed"}
+        ),
     ]
 
 
@@ -1717,7 +1824,9 @@ CASES += [*changes(), *accounts()]
 # -- new records and changes of state, each with its event -------------------
 
 
-def moved(name: str, path: str, body: dict[str, Any] | None = None, **how: Any) -> list[Case]:
+def moved(
+    name: str, path: str, body: dict[str, Any] | None = None, **how: Any
+) -> list[Case]:
     """One change of state: done, asked again, at once, and refused three ways."""
     who = how.pop("who", "manager")
     good = {"method": "POST", "body": body, "who": who} | how
@@ -1725,7 +1834,14 @@ def moved(name: str, path: str, body: dict[str, Any] | None = None, **how: Any) 
     return [
         Case(name, path, **good),
         Case(f"{name}, twice", path, again=409, **good),
-        Case(f"{name}, at once", path, together=3, statuses=(200, 409), python_repeats=True, **good),
+        Case(
+            f"{name}, at once",
+            path,
+            together=3,
+            statuses=(200, 409),
+            python_repeats=True,
+            **good,
+        ),
         *refused(f"{name}, without the right", "POST", path, 403, body, who="viewer"),
         *refused(f"{name}, unknown", "POST", path.replace(record, UNKNOWN), 404, body),
     ]
@@ -1735,7 +1851,9 @@ def foreign(name: str, path: str, body: dict[str, Any] | None = None) -> list[Ca
     return refused(f"{name}, of a foreign project", "POST", path, 404, body)
 
 
-def raised(name: str, path: str, full: dict[str, Any], bad: dict[str, Any]) -> list[Case]:
+def raised(
+    name: str, path: str, full: dict[str, Any], bad: dict[str, Any]
+) -> list[Case]:
     """One new record: every field, only the project, and the refusals."""
     mine = {"project_id": "{shared}"}
     return [
@@ -1971,7 +2089,13 @@ def states() -> list[Case]:
         ),
         *foreign("agreeing a measurement", MEASUREMENTS + "{sm_id_foreign}/agree"),
         *moved("an account closed", ACCOUNTS + "{fa_id_company}/close", **admin),
-        *refused("closing a draft account", "POST", ACCOUNTS + "{fa_id_own}/close", 409, who="admin"),
+        *refused(
+            "closing a draft account",
+            "POST",
+            ACCOUNTS + "{fa_id_own}/close",
+            409,
+            who="admin",
+        ),
     ]
     return cases
 
@@ -2009,7 +2133,11 @@ MOMENTS |= {
 
 def from_events() -> list[Case]:
     path = NOTICES + "from-field-event/"
-    paper = {"project_id": "{shared}", "source_type": "site_instruction", "source_ref": " SI-7 "}
+    paper = {
+        "project_id": "{shared}",
+        "source_type": "site_instruction",
+        "source_ref": " SI-7 ",
+    }
     full = paper | {
         "title": "Verbal instruction",
         "description": "d",
@@ -2026,10 +2154,30 @@ def from_events() -> list[Case]:
             {"project_id": "{shared}", "source_type": "rfi", "source_id": ORIGIN},
             who="manager",
         ),
-        *refused("an instruction, without the right", "POST", path, 403, paper, who="viewer"),
-        *refused("an instruction, foreign project", "POST", path, 404, paper | {"project_id": "{foreign}"}),
-        *refused("an instruction, a bad source", "POST", path, 422, paper | {"source_type": "email"}),
-        *refused("a report with no id", "POST", path, 422, paper | {"source_type": "field_report"}),
+        *refused(
+            "an instruction, without the right", "POST", path, 403, paper, who="viewer"
+        ),
+        *refused(
+            "an instruction, foreign project",
+            "POST",
+            path,
+            404,
+            paper | {"project_id": "{foreign}"},
+        ),
+        *refused(
+            "an instruction, a bad source",
+            "POST",
+            path,
+            422,
+            paper | {"source_type": "email"},
+        ),
+        *refused(
+            "a report with no id",
+            "POST",
+            path,
+            422,
+            paper | {"source_type": "field_report"},
+        ),
         *refused(
             "an unknown entry",
             "POST",
@@ -2063,10 +2211,26 @@ def new_requests() -> list[Case]:
         post("a request, the title only", REQUESTS, mine, who="manager"),
         post("a request, NEC4 with both dates", REQUESTS, nec, who="manager"),
         post("a request, twice", REQUESTS, mine, who="manager", again=201),
-        *refused("a request with nothing said", "POST", REQUESTS, 422, {"project_id": "{shared}"}),
-        *refused("a request, without the right", "POST", REQUESTS, 403, mine, who="viewer"),
-        *refused("a request, foreign project", "POST", REQUESTS, 404, mine | {"project_id": "{foreign}"}),
-        *refused("a request, a bad urgency", "POST", REQUESTS, 422, mine | {"urgency": "now"}),
+        *refused(
+            "a request with nothing said",
+            "POST",
+            REQUESTS,
+            422,
+            {"project_id": "{shared}"},
+        ),
+        *refused(
+            "a request, without the right", "POST", REQUESTS, 403, mine, who="viewer"
+        ),
+        *refused(
+            "a request, foreign project",
+            "POST",
+            REQUESTS,
+            404,
+            mine | {"project_id": "{foreign}"},
+        ),
+        *refused(
+            "a request, a bad urgency", "POST", REQUESTS, 422, mine | {"urgency": "now"}
+        ),
     ]
 
 
@@ -2113,7 +2277,13 @@ BY_RUST |= {
     "opening an account of a foreign project",
     *(
         f"{what}, in a foreign project"
-        for what in ("a notice", "a measurement", "a daywork sheet", "a disruption claim", "a claim for time")
+        for what in (
+            "a notice",
+            "a measurement",
+            "a daywork sheet",
+            "a disruption claim",
+            "a claim for time",
+        )
     ),
     "an instruction, foreign project",
     "a request, foreign project",
@@ -2134,13 +2304,20 @@ WRITTEN: dict[str, dict[str, int]] = {
     "changing a disruption, twice": {f"UPDATE {DISRUPTION}": 2},
     "changing a extension, twice": {f"UPDATE {EXTENSION}": 2},
     **dict.fromkeys(
-        ("opening a final account", "opening a final account, twice", "opening a final account with its money"),
+        (
+            "opening a final account",
+            "opening a final account, twice",
+            "opening a final account with its money",
+        ),
         {f"INSERT {ACCOUNT}": 1, f"UPDATE {ACCOUNT}": 1},
     ),
     "changing a final account": {f"UPDATE {ACCOUNT}": 2},
     "changing a final account, twice": {f"UPDATE {ACCOUNT}": 4},
 }
-CASES = [replace(case, leaves=WRITTEN[case.name]) if case.name in WRITTEN else case for case in CASES]
+CASES = [
+    replace(case, leaves=WRITTEN[case.name]) if case.name in WRITTEN else case
+    for case in CASES
+]
 
 # The records that have moved on are in the company's project, which the person of the general cases may not open.
 READERS = dict.fromkeys(
@@ -2149,3 +2326,260 @@ READERS = dict.fromkeys(
 )
 # Rust words the refusal of a project that is not on file itself.
 MISSING = {f"POST {ACCOUNTS}": "rust"}
+
+
+# ── Submitting, deciding, issuing, completing, bulk lines ────────────────────
+
+SUBMIT = REQUESTS + "{vr_id_shared}/submit"
+APPROVE = REQUESTS + "{submitted_vr_shared}/approve"
+REJECT = REQUESTS + "{submitted_vr_shared}/reject"
+BULK_COSTS = ORDERS + HOST_ORDER + "/cost-impacts/bulk"
+BULK_DAYS = DAYWORKS + HOST_SHEET + "/lines/bulk"
+NEW_ORDER = {
+    "project_id": "{shared}",
+    "title": "  Fundament Ü  ",
+    "final_cost_impact": "1250.5",
+    "final_schedule_days": 3,
+    "currency": "EUR",
+    "agreed_at": "2026-05-06",
+    "metadata": {"quelle": "Baustelle", "anteil": 2.5},
+}
+
+BASE |= {
+    f"POST {REQUESTS}{{vr_id}}/approve": REQUESTS + "{submitted_vr}/approve",
+    f"POST {REQUESTS}{{vr_id}}/reject": REQUESTS + "{submitted_vr}/reject",
+    f"POST {ORDERS}{{vo_id}}/complete": ORDERS + RUNNING + "/complete",
+}
+BODY |= {
+    f"POST {REQUESTS}{{vr_id}}/approve": {"decision_notes": "ok"},
+    f"POST {REQUESTS}{{vr_id}}/reject": {"decision_notes": "no"},
+    f"POST {ORDERS}": NEW_ORDER,
+    f"POST {ORDERS}{{vo_id}}/cost-impacts/bulk": [
+        {"variation_order_id": "{vo_id}", "quantity": "2", "unit_rate": "3"}
+    ],
+    f"POST {DAYWORKS}{{sheet_id}}/lines/bulk": [
+        {"sheet_id": "{sheet_id}", "quantity": "2", "unit_rate": "3"}
+    ],
+}
+RECORDS |= {f"POST {ORDERS}": True}
+MOMENTS |= {
+    SUBMIT: ("submitted_at",),
+    APPROVE: ("decision_at",),
+    REJECT: ("decision_at",),
+    REQUESTS + "{submitted_vr}/approve": ("decision_at",),
+    REQUESTS + "{submitted_vr}/reject": ("decision_at",),
+    ORDERS + RUNNING + "/complete": ("implementation_completed_at",),
+}
+
+
+def decided() -> list[Case]:
+    how: dict[str, Any] = {
+        "method": "POST",
+        "who": "manager",
+        "expect": 200,
+        "leaves": leaves(f"UPDATE {REQUEST}"),
+    }
+    ins = {"method": "POST", "who": "manager", "expect": 201}
+    order = leaves(f"INSERT {ORDER}")
+    priced = REQUESTS + PRICED + "/approve"
+    MOMENTS.update(
+        {
+            REQUESTS + id + "/approve": ("decision_at",)
+            for id in (PRICED, REVIEWED, LARGE_VR)
+        }
+    )
+    cases = [
+        Case(
+            "a request, submitted",
+            SUBMIT,
+            check=shows(status="submitted", submitted_boq_total=None),
+            **how,
+        ),
+        Case(
+            "a request, approved as estimated",
+            APPROVE,
+            body={},
+            check=shows(agreed_basis="headline_estimate"),
+            **how,
+        ),
+        Case(
+            "a request, approved at a named amount",
+            APPROVE,
+            body={
+                "decided_amount": "1234.567",
+                "decision_notes": "  agreed on site ",
+                "granted_days": 4,
+            },
+            check=shows(agreed_basis="negotiated"),
+            **how,
+        ),
+        Case(
+            "a priced request, approved as priced",
+            priced,
+            body={},
+            check=shows(agreed_basis="priced_boq"),
+            **how,
+        ),
+        Case(
+            "a priced request, another amount with a reason",
+            priced,
+            body={"decided_amount": 900, "agreed_variance_note": " rate renegotiated "},
+            **how,
+        ),
+        Case(
+            "a request under review, approved",
+            REQUESTS + REVIEWED + "/approve",
+            body={},
+            **how,
+        ),
+        Case(
+            "a request, rejected",
+            REJECT,
+            body={"decision_notes": ""},
+            check=shows(status="rejected"),
+            **how,
+        ),
+        Case(
+            "a large request, approved by an administrator",
+            REQUESTS + LARGE_VR + "/approve",
+            body={},
+            **how | {"who": "admin"},
+        ),
+        Case(
+            "an order, issued",
+            ORDERS,
+            body=NEW_ORDER,
+            check=shows(
+                status="issued", final_cost_impact="1250.5", title="Fundament Ü"
+            ),
+            leaves=order,
+            **ins,
+        ),
+        Case(
+            "an order, issued with the clause of its request",
+            ORDERS,
+            body={
+                "project_id": "{shared}",
+                "variation_request_id": DECIDED,
+                "agreed_at": "2026-05-06",
+            },
+            leaves=order,
+            **ins,
+        ),
+        Case(
+            "cost lines, added in bulk",
+            BULK_COSTS,
+            body=[
+                {
+                    "variation_order_id": UNKNOWN,
+                    "quantity": "1.005",
+                    "unit_rate": "10",
+                    "description": "a",
+                },
+                {"variation_order_id": HOST_ORDER, "currency": "USD"},
+            ],
+            leaves={f"INSERT {COST}": 2},
+            **ins,
+        ),
+        Case("no cost lines in bulk", BULK_COSTS, body=[], leaves={}, **ins),
+        Case(
+            "daywork lines, added in bulk",
+            BULK_DAYS,
+            body=[
+                {"sheet_id": UNKNOWN, "quantity": "1.5", "unit_rate": "10.005"},
+                {
+                    "sheet_id": HOST_SHEET,
+                    "line_type": "material",
+                    "quantity": 2,
+                    "unit_rate": 7,
+                },
+            ],
+            leaves={f"INSERT {LINE}": 2, f"UPDATE {DAYWORK}": 1},
+            **ins,
+        ),
+        Case(
+            "a running order, completed",
+            ORDERS + RUNNING + "/complete",
+            method="POST",
+            who="manager",
+            check=shows(status="completed"),
+            leaves=leaves(f"UPDATE {ORDER}"),
+        ),
+    ]
+    cases += refused(
+        "submitting a submitted request",
+        "POST",
+        REQUESTS + "{submitted_vr_shared}/submit",
+        409,
+    )
+    cases += refused(
+        "approving a draft", "POST", REQUESTS + "{vr_id_shared}/approve", 409, {}
+    )
+    cases += refused(
+        "rejecting a draft", "POST", REQUESTS + "{vr_id_shared}/reject", 409, {}
+    )
+    cases += refused(
+        "approving an unknown request", "POST", REQUESTS + UNKNOWN + "/approve", 404, {}
+    )
+    cases += refused(
+        "approving another amount without a reason",
+        "POST",
+        priced,
+        422,
+        {"decided_amount": 900},
+    )
+    cases += refused(
+        "approving a large request", "POST", REQUESTS + LARGE_VR + "/approve", 403, {}
+    )
+    cases += refused(
+        "granting impossible days", "POST", APPROVE, 422, {"granted_days": -1}
+    )
+    cases += refused(
+        "issuing a completed order",
+        "POST",
+        ORDERS,
+        422,
+        {"project_id": "{shared}", "status": "completed"},
+    )
+    cases += refused(
+        "issuing an order without a project", "POST", ORDERS, 422, {"title": "x"}
+    )
+    cases += refused(
+        "completing an issued order", "POST", ORDERS + "{vo_id_shared}/complete", 409
+    )
+    cases += refused(
+        "bulk lines on an unknown order",
+        "POST",
+        ORDERS + UNKNOWN + "/cost-impacts/bulk",
+        404,
+        [],
+    )
+    cases += refused(
+        "bulk lines on a billed sheet",
+        "POST",
+        DAYWORKS + BILLED + "/lines/bulk",
+        409,
+        [],
+    )
+    cases += refused("bulk lines that are no list", "POST", BULK_COSTS, 422, {})
+    for name, path, body in (
+        ("submitting", REQUESTS + "{vr_id_foreign}/submit", None),
+        ("approving", REQUESTS + "{vr_id_foreign}/approve", {}),
+        ("completing", ORDERS + "{vo_id_foreign}/complete", None),
+        ("bulk lines", ORDERS + "{vo_id_foreign}/cost-impacts/bulk", []),
+    ):
+        cases.append(
+            Case(
+                f"{name} in a foreign project",
+                path,
+                method="POST",
+                body=body,
+                expect=404,
+                by="python",
+                leaves={},
+            )
+        )
+    return cases
+
+
+CASES += decided()

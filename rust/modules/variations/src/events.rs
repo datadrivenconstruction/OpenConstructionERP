@@ -289,7 +289,7 @@ fn or_else(value: Option<String>, default: impl Into<String>) -> String {
 }
 
 /// `next_sequence_code(prefix, codes, width=4, floor=len(codes))`
-fn next_code(prefix: &str, codes: &[String]) -> Result<String, Stop> {
+pub(crate) fn next_code(prefix: &str, codes: &[String]) -> Result<String, Stop> {
     let mut highest = codes.len() as u64;
     for code in codes {
         let code = code.strip_suffix('\n').unwrap_or(code);
