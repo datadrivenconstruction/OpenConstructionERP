@@ -10,16 +10,22 @@ publish.workspace = true
 reads = [
     "backend/app/core/db_types.py",
     "backend/app/core/validation/rules/field_clock.py",
+    "backend/app/core/validation/rules/field_productivity.py",
+    "backend/app/core/work_restrictions.py",
     "backend/app/modules/boq/models.py",
     "backend/app/modules/equipment/models.py",
     "backend/app/modules/field_diary/models.py",
+    "backend/app/modules/legal_entities/access.py",
+    "backend/app/modules/measurement_book/models.py",
     "backend/app/modules/notifications/service.py",
     "backend/app/modules/payroll/period_service.py",
+    "backend/app/modules/postcalc/service.py",
+    "backend/app/modules/price_breakdown/model.py",
+    "backend/app/modules/progress/models.py",
     "backend/app/modules/projects/models.py",
     "backend/app/modules/resources/models.py",
-    "backend/app/modules/variations/service.py",
     "backend/app/modules/teams/access.py",
-    "backend/app/modules/legal_entities/access.py",
+    "backend/app/modules/variations/service.py",
 ]
 
 [lints]
@@ -31,4 +37,6 @@ oe-core.workspace = true
 rust_decimal.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 sqlx.workspace = true
+time.workspace = true

@@ -17,12 +17,12 @@ use sqlx::FromRow;
 type Key = (String, Option<String>);
 
 #[derive(FromRow)]
-struct Logged {
-    kind: String,
-    day: Option<String>,
-    hours: Option<String>,
-    overtime: Option<String>,
-    metadata: Stored<Option<Value>>,
+pub struct Logged {
+    pub kind: String,
+    pub day: Option<String>,
+    pub hours: Option<String>,
+    pub overtime: Option<String>,
+    pub metadata: Stored<Option<Value>>,
 }
 
 #[derive(FromRow)]
@@ -63,20 +63,20 @@ struct Agreement {
 }
 
 /// A number of hours that is not negative, zero for anything else.
-fn hours(text: Option<&str>) -> Result<Num, Stop> {
+pub fn hours(text: Option<&str>) -> Result<Num, Stop> {
     let Some(text) = text else { return Ok(Num::ZERO) };
     Ok(Num::read(text)?.filter(|value| !value.is_negative()).unwrap_or(Num::ZERO))
 }
 
 /// A bound for a column of days. Python also reads other spellings of a day.
-fn bound(text: Option<&str>) -> Result<Option<&str>, Stop> {
+pub fn bound(text: Option<&str>) -> Result<Option<&str>, Stop> {
     let Some(text) = text.filter(|text| !text.is_empty()) else { return Ok(None) };
     let first = text.get(..10).filter(|first| day(first).is_some());
     first.map(Some).ok_or(Stop::Forward("a period that is no plain day"))
 }
 
 /// The resource a record names in its extra data.
-fn resource(metadata: Option<&Value>) -> Result<Option<String>, Stop> {
+pub fn resource(metadata: Option<&Value>) -> Result<Option<String>, Stop> {
     match metadata.and_then(|fields| fields.get("resource_id")).filter(|value| truthy(value)) {
         None => Ok(None),
         Some(Value::String(text)) => Ok(Some(text.clone())),
@@ -84,14 +84,14 @@ fn resource(metadata: Option<&Value>) -> Result<Option<String>, Stop> {
     }
 }
 
-const REPORTS: &str = "\
+pub const REPORTS: &str = "\
     SELECT w.worker_type AS kind, r.report_date::text AS day, w.hours_worked AS hours, w.overtime_hours AS overtime, \
            w.metadata::text AS metadata \
       FROM oe_fieldreports_workforce w JOIN oe_fieldreports_report r ON r.id = w.field_report_id \
      WHERE r.project_id = $1 AND ($2::text IS NULL OR r.report_date >= $2::date) \
        AND ($3::text IS NULL OR r.report_date <= $3::date)";
 
-const DIARY: &str = "\
+pub const DIARY: &str = "\
     SELECT a.activity_type AS kind, d.entry_date AS day, a.hours::text AS hours, NULL::text AS overtime, \
            a.metadata::text AS metadata \
       FROM oe_field_diary_activity a JOIN oe_field_diary_entry d ON d.id = a.entry_id \

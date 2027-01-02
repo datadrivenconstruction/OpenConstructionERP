@@ -1,9 +1,10 @@
 //! Teams: the teams of a project, their members, the records kept to a team and who can open them.
 //!
-//! Changing and removing a line of the roster and the validation run stay in Python, and so does
-//! every answer of a demo install that would mask a person.
+//! Every answer of a demo install that would mask a person stays in Python.
 
+mod check;
 mod entry;
+mod line;
 mod roster;
 mod write;
 
@@ -71,8 +72,10 @@ pub fn module() -> Module {
             of_project,
             State::On,
             roster::candidates,
-        );
-    entry::routes(write::routes(module))
+        )
+        .get("validate", "/api/v1/teams/project/{project_id}/validate", of_project, State::On, check::report)
+        .get("validate_slash", "/api/v1/teams/project/{project_id}/validate/", of_project, State::On, check::report);
+    line::routes(entry::routes(write::routes(module)))
 }
 
 const STATE: &str = "/api/v1/teams/project/{project_id}/visibility/{entity_type}/{entity_id}";

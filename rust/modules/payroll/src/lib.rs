@@ -2,8 +2,11 @@
 
 mod agreement;
 mod batches;
+mod building;
 mod closing;
 mod deductions;
+mod export;
+mod generate;
 mod labour;
 mod pay;
 mod period;
@@ -137,6 +140,43 @@ pub fn module() -> Module {
             },
             State::On,
             closing::post_period_costs,
+        )
+        .download("export_batch_json", "/api/v1/payroll/batches/{batch_id}/export.json", batch, State::On, export::json)
+        .download("export_batch_csv", "/api/v1/payroll/batches/{batch_id}/export.csv", batch, State::On, export::csv)
+        .get(
+            "get_labour_cost",
+            "/api/v1/payroll/projects/{project_id}/labour-cost/",
+            project,
+            State::On,
+            generate::labour_cost,
+        )
+        .reading(|ctx| generate::span(ctx).map(drop))
+        .write_body(
+            "generate_batch",
+            Method::POST,
+            "/api/v1/payroll/projects/{project_id}/batches/",
+            Access::Project { permission: Some("payroll.manage"), rule: Rule::Shared },
+            State::On,
+            generate::generate_batch,
+        )
+        .write_body(
+            "create_period",
+            Method::POST,
+            "/api/v1/payroll/projects/{project_id}/periods/",
+            Access::Project { permission: Some("payroll.manage"), rule: Rule::Shared },
+            State::On,
+            building::create_period,
+        )
+        .write(
+            "rebuild_period",
+            Method::POST,
+            "/api/v1/payroll/periods/{period_id}/rebuild/",
+            Access::NoProject {
+                permission: Some("payroll.manage"),
+                reason: "the handler checks the project of the period",
+            },
+            State::On,
+            building::rebuild_period,
         )
         .shipped("rule_profiles", "/api/v1/payroll/rule-profiles/", Access::Permission(READ))
 }

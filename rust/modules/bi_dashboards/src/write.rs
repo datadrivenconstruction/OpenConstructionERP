@@ -23,11 +23,14 @@ use crate::{Dashboard, Filter, Report, definitions};
 pub(crate) const LONG: usize = usize::MAX;
 pub(crate) const HISTORY: History = History::Silent("dashboards and their settings keep no history");
 
-pub(crate) fn routes(module: Module) -> Module {
-    let by = |permission| Access::NoProject {
+pub(crate) fn by(permission: &'static str) -> Access {
+    Access::NoProject {
         permission: Some(permission),
         reason: "the handler checks the owner or the project of the record",
-    };
+    }
+}
+
+pub(crate) fn routes(module: Module) -> Module {
     let dashboard = by("bi.dashboard.write");
     let alert = by("bi.alert.write");
     module
@@ -156,7 +159,7 @@ pub(crate) async fn allowed(ctx: &Ctx, project: Option<&str>, user: &Principal) 
 }
 
 /// A free JSON object that both sides write back alike.
-fn object(value: &Value) -> Option<Record> {
+pub(crate) fn object(value: &Value) -> Option<Record> {
     value.as_object().filter(|fields| fields.values().all(exact)).cloned()
 }
 
@@ -164,7 +167,7 @@ pub(crate) fn written(record: &Record) -> String {
     json::dumps(&Value::Object(record.clone()))
 }
 
-fn listed(records: &[Record]) -> String {
+pub(crate) fn listed(records: &[Record]) -> String {
     json::dumps(&Value::Array(records.iter().cloned().map(Value::Object).collect()))
 }
 
@@ -263,7 +266,12 @@ pub async fn create_dashboard(
 }
 
 /// Refuse unless the dashboard is the caller's or the caller is an administrator. Locks the row.
-async fn owned(change: &mut Change, dashboard: &str, user: &Principal, what: &'static str) -> Result<(), Stop> {
+pub(crate) async fn owned(
+    change: &mut Change,
+    dashboard: &str,
+    user: &Principal,
+    what: &'static str,
+) -> Result<(), Stop> {
     let owner: Option<Option<String>> =
         sqlx::query_scalar("SELECT owner_user_id FROM oe_bi_dashboards_dashboard WHERE id = $1 FOR UPDATE")
             .bind(dashboard)
@@ -499,7 +507,7 @@ struct Alert {
     updated_at: String,
 }
 
-fn records(value: &Value) -> Option<Vec<Record>> {
+pub(crate) fn records(value: &Value) -> Option<Vec<Record>> {
     list(0, LONG, object)(value)
 }
 

@@ -2,8 +2,11 @@
 
 use std::collections::{BTreeSet, HashMap};
 
+use http::header;
 use oe_core::{
-    Ctx, Outcome, Principal, Reply, Stop, ask, moment,
+    Ctx, Download, Outcome, Principal, Reply, Stop, ask,
+    csv::Csv,
+    moment,
     num::{Num, Plain},
     stored::{Id, failed},
     text::py_strip,
@@ -11,7 +14,7 @@ use oe_core::{
 use serde::Serialize;
 use sqlx::FromRow;
 
-const TEXTS: &str = "core/validation/messages";
+pub(crate) const TEXTS: &str = "core/validation/messages";
 
 #[derive(FromRow)]
 struct Stamp {
@@ -42,15 +45,15 @@ const DAY_EVENTS: &str = "\
      ORDER BY e.occurred_at DESC LIMIT 20000";
 
 #[derive(Serialize)]
-struct Finding {
-    rule_id: &'static str,
-    rule_name: &'static str,
-    severity: &'static str,
-    category: &'static str,
-    passed: bool,
-    message: String,
-    element_ref: String,
-    suggestion: String,
+pub(crate) struct Finding {
+    pub(crate) rule_id: &'static str,
+    pub(crate) rule_name: &'static str,
+    pub(crate) severity: &'static str,
+    pub(crate) category: &'static str,
+    pub(crate) passed: bool,
+    pub(crate) message: String,
+    pub(crate) element_ref: String,
+    pub(crate) suggestion: Option<String>,
 }
 
 /// Where each clock-in without a clock-out stands, by worker and time: the ones that are forgotten.
@@ -80,11 +83,8 @@ fn forgotten(events: &[Stamp]) -> Vec<&Stamp> {
         .collect()
 }
 
-pub(crate) async fn clock_validation(ctx: Ctx, _: Principal) -> Outcome {
-    ask::required(ask::day(&ctx, "date")?)?;
-    let day = ask::required(ctx.query("date"))?;
-    let project = ctx.project()?;
-    ctx.state.runs_as_shipped("field_time")?;
+/// What the three rules of the clock find on one day of a project, the errors first.
+pub(crate) async fn clock_findings(ctx: &Ctx, project: &str, day: &str) -> Result<Vec<Finding>, Stop> {
     let events: Vec<Stamp> =
         sqlx::query_as(DAY_EVENTS).bind(project).bind(day).fetch_all(&ctx.pool).await.map_err(failed)?;
     let texts = ctx.texts(TEXTS)?;
@@ -102,11 +102,10 @@ pub(crate) async fn clock_validation(ctx: Ctx, _: Principal) -> Outcome {
             passed: false,
             message: texts.say("field_time.clock_outside_unapproved.fail", &values)?,
             element_ref: event.id.clone(),
-            suggestion: texts.say("field_time.clock_outside_unapproved.suggestion", &[])?,
+            suggestion: Some(texts.say("field_time.clock_outside_unapproved.suggestion", &[])?),
         });
     }
     // Python also has a rule for overlapping shifts. Shifts paired in order of time cannot overlap.
-    let errors = results.len();
     for begun in forgotten(&events) {
         let values = [("worker", name(&begun.worker)), ("time", begun.stamped.as_str())];
         results.push(Finding {
@@ -117,9 +116,19 @@ pub(crate) async fn clock_validation(ctx: Ctx, _: Principal) -> Outcome {
             passed: false,
             message: texts.say("field_time.clock_missing_clock_out.fail", &values)?,
             element_ref: begun.id.clone(),
-            suggestion: texts.say("field_time.clock_missing_clock_out.suggestion", &[])?,
+            suggestion: Some(texts.say("field_time.clock_missing_clock_out.suggestion", &[])?),
         });
     }
+    Ok(results)
+}
+
+pub(crate) async fn clock_validation(ctx: Ctx, _: Principal) -> Outcome {
+    ask::required(ask::day(&ctx, "date")?)?;
+    let day = ask::required(ctx.query("date"))?;
+    let project = ctx.project()?;
+    ctx.state.runs_as_shipped("field_time")?;
+    let results = clock_findings(&ctx, project, day).await?;
+    let errors = results.iter().filter(|finding| finding.severity == "error").count();
     let status = match (results.len(), errors) {
         (0, _) => "skipped",
         (_, 0) => "warnings",
@@ -236,9 +245,30 @@ const PERIOD: &str = "\
            to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') \
       FROM oe_field_time_timesheet WHERE project_id = $1 AND date >= $2::date AND date <= $3::date";
 
-pub(crate) async fn working_time(ctx: Ctx, _: Principal) -> Outcome {
-    ask::required(ask::day(&ctx, "date_from")?)?;
-    ask::required(ask::day(&ctx, "date_to")?)?;
+#[derive(Serialize)]
+struct WorkingTimeRecord {
+    project_id: String,
+    date_from: String,
+    date_to: String,
+    regime: Option<&'static str>,
+    provision: &'static str,
+    generated_at: String,
+    days: Vec<WorkerDay>,
+    workers: usize,
+    total_hours: String,
+    late_days: usize,
+    days_missing_times: usize,
+    excluded_corrections: i64,
+}
+
+/// The days of the query, read before the permission is used.
+pub(crate) fn period(ctx: &Ctx) -> Result<(), Stop> {
+    ask::day(ctx, "date_from").and_then(ask::required)?;
+    ask::day(ctx, "date_to").and_then(ask::required).map(drop)
+}
+
+async fn record(ctx: &Ctx) -> Result<WorkingTimeRecord, Stop> {
+    period(ctx)?;
     let from = ask::required(ctx.query("date_from"))?;
     let to = ask::required(ctx.query("date_to"))?;
     let asked = ctx.query("regime").is_some_and(|code| py_strip(code).eq_ignore_ascii_case("milog"));
@@ -283,18 +313,96 @@ pub(crate) async fn working_time(ctx: Ctx, _: Principal) -> Outcome {
             within_retention: !regime || row.within_retention,
         })
         .collect();
-    Reply::json(&serde_json::json!({
-        "project_id": project,
-        "date_from": from,
-        "date_to": to,
-        "regime": regime.then_some("milog"),
-        "provision": if regime { "MiLoG § 17 (1)" } else { "" },
-        "generated_at": generated_at.replace(".000000Z", "Z"),
-        "days": days,
-        "workers": workers,
-        "total_hours": total_hours,
-        "late_days": late_days,
-        "days_missing_times": days_missing_times,
-        "excluded_corrections": excluded,
-    }))
+    Ok(WorkingTimeRecord {
+        project_id: project.to_owned(),
+        date_from: from.to_owned(),
+        date_to: to.to_owned(),
+        regime: regime.then_some("milog"),
+        provision: if regime { "MiLoG § 17 (1)" } else { "" },
+        generated_at: generated_at.replace(".000000Z", "Z"),
+        days,
+        workers,
+        total_hours,
+        late_days,
+        days_missing_times,
+        excluded_corrections: excluded,
+    })
+}
+
+pub(crate) async fn working_time(ctx: Ctx, _: Principal) -> Outcome {
+    Reply::json(&record(&ctx).await?)
+}
+
+const COLUMNS: [&str; 19] = [
+    "date",
+    "worker",
+    "resource_id",
+    "employer_kind",
+    "employer",
+    "employer_id",
+    "started_at",
+    "ended_at",
+    "break_minutes",
+    "duration_hours",
+    "segments",
+    "segments_without_times",
+    "timesheets",
+    "status",
+    "recorded_at",
+    "days_taken",
+    "late",
+    "deadline",
+    "retain_until",
+];
+
+/// `datetime.isoformat`, which spells the zone out.
+fn iso(moment: Option<&String>) -> String {
+    moment
+        .map(|text| text.strip_suffix('Z').map_or_else(|| text.clone(), |bare| format!("{bare}+00:00")))
+        .unwrap_or_default()
+}
+
+pub(crate) async fn working_time_csv(ctx: Ctx, _: Principal) -> Result<Download, Stop> {
+    let record = record(&ctx).await?;
+    let mut csv = Csv::new(',', "\r\n");
+    csv.row(&COLUMNS)?;
+    for day in &record.days {
+        csv.row(&[
+            &day.date,
+            &day.worker,
+            &day.resource_id.0,
+            &day.employer_kind,
+            &day.employer,
+            day.employer_subcontractor_id.as_ref().map_or("", |id| id.0.as_str()),
+            &iso(day.started_at.as_ref()),
+            &iso(day.ended_at.as_ref()),
+            &day.break_minutes.to_string(),
+            &day.duration_hours,
+            &day.segments.to_string(),
+            &day.segments_without_times.to_string(),
+            &day.references.join(" "),
+            &day.status,
+            &iso(day.recorded_at.as_ref()),
+            &day.days_taken.map(|days| days.to_string()).unwrap_or_default(),
+            if day.late { "yes" } else { "no" },
+            day.deadline.as_deref().unwrap_or_default(),
+            day.retain_until.as_deref().unwrap_or_default(),
+        ])?;
+    }
+    let name = format!(
+        "attachment; filename=\"working-time-{}-{}-{}.csv\"",
+        record.project_id, record.date_from, record.date_to
+    );
+    Download::streamed(csv.bytes(), "text/csv").header(header::CONTENT_DISPOSITION, &name)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_zone_is_spelt_out() {
+        assert_eq!(iso(Some(&"2026-05-06T07:08:09.001200Z".to_owned())), "2026-05-06T07:08:09.001200+00:00");
+        assert_eq!(iso(None), "");
+    }
 }

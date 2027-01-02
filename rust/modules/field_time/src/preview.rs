@@ -80,19 +80,19 @@ pub(crate) struct HourLine {
 /// Worker, period date, project, cost code, hour type.
 type Key = (String, String, String, String, String);
 
-struct Row {
-    key: Key,
+pub(crate) struct Row {
+    pub(crate) key: Key,
     worker_ref: String,
     worker_name: String,
     project_code: String,
-    hours: Decimal,
-    correction: bool,
+    pub(crate) hours: Decimal,
+    pub(crate) correction: bool,
 }
 
 #[derive(Serialize)]
-struct Issue {
+pub(crate) struct Issue {
     rule_id: &'static str,
-    severity: &'static str,
+    pub(crate) severity: &'static str,
     message: String,
     /// In the order Python names them.
     details: Map<String, Value>,
@@ -307,8 +307,8 @@ impl Layout {
         }
     }
 
-    /// The header and the rows as the file writes them, read back and cut into lines.
-    fn lines(&self, rows: &[Row]) -> Result<Vec<String>, Stop> {
+    /// The file: the header and the rows, with `?` for a letter its encoding lacks.
+    pub(crate) fn file(&self, rows: &[Row]) -> Result<String, Stop> {
         let delimiter = or(self.delimiter.as_deref(), ";");
         let mut chars = delimiter.chars();
         let (Some(delimiter), None) = (chars.next(), chars.next()) else {
@@ -340,13 +340,41 @@ impl Layout {
         for row in rows {
             write(self.columns.iter().map(|column| self.cell(row, column)).collect());
         }
-        Ok(split_lines(&encoded(&text, self.encoding.as_deref().unwrap_or("utf-8"))))
+        Ok(encoded(&text, self.encoding()))
+    }
+
+    pub(crate) fn encoding(&self) -> &str {
+        self.encoding.as_deref().unwrap_or("utf-8")
+    }
+}
+
+/// The letters of `cp1252` between 0x80 and 0x9F, and where each stands.
+const HIGH: &str = "€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ";
+const HIGH_BYTES: [u8; 27] = [
+    0x80, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88, 0x89, 0x8A, 0x8B, 0x8C, 0x8E, 0x91, 0x92, 0x93, 0x94, 0x95, 0x96,
+    0x97, 0x98, 0x99, 0x9A, 0x9B, 0x9C, 0x9E, 0x9F,
+];
+
+/// `text.encode(encoding, errors="replace")`, or `None` for an encoding no layout can name.
+pub(crate) fn bytes(text: &str, encoding: &str) -> Option<Vec<u8>> {
+    let single = |c: char| {
+        let high = || HIGH.chars().position(|known| known == c).map(|at| HIGH_BYTES[at]);
+        let plain = u8::try_from(u32::from(c)).ok();
+        match encoding {
+            "latin-1" => plain,
+            _ => plain.filter(|byte| !(0x80..0xA0).contains(byte)).or_else(high),
+        }
+    };
+    match encoding {
+        "utf-8" => Some(text.as_bytes().to_vec()),
+        "utf-8-sig" => Some(["\u{feff}".as_bytes(), text.as_bytes()].concat()),
+        "latin-1" | "cp1252" => Some(text.chars().map(|c| single(c).unwrap_or(b'?')).collect()),
+        _ => None,
     }
 }
 
 /// What is left of the text after it is written in `encoding` with `?` for what it lacks.
 fn encoded(text: &str, encoding: &str) -> String {
-    const HIGH: &str = "€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ";
     let keep = |c: char| match encoding {
         "latin-1" => u32::from(c) <= 0xFF,
         "cp1252" => u32::from(c) < 0x80 || (0xA0..=0xFF).contains(&u32::from(c)) || HIGH.contains(c),
@@ -393,14 +421,14 @@ struct Sample {
 }
 
 #[derive(Serialize)]
-struct Preview {
+struct Preview<'a> {
     workers: usize,
     rows: usize,
     hours: Decimal,
     corrections: usize,
-    issues: Vec<Issue>,
+    issues: &'a [Issue],
     blocked: bool,
-    overlapping_runs: Vec<String>,
+    overlapping_runs: &'a [String],
     sample: Vec<Sample>,
     preview_lines: Vec<String>,
 }
@@ -463,14 +491,43 @@ struct Baseline {
     hours: Decimal,
 }
 
-pub(crate) async fn preview(ctx: Ctx, user: Principal) -> Outcome {
-    query(&ctx)?;
-    let profile = ask::required(ctx.query("profile_id"))?;
-    let from = ask::required(ctx.query("period_from"))?;
-    let to = ask::required(ctx.query("period_to"))?;
-    let chosen: Vec<String> = ctx.queries("project_id").into_iter().map(str::to_owned).collect();
+/// What a run would hold, `PayrollService.plan`.
+pub(crate) struct Plan {
+    /// The projects it covers: the chosen ones, or every live one the user reaches.
+    pub(crate) scope: Vec<String>,
+    pub(crate) layout: Layout,
+    pub(crate) rows: Vec<Row>,
+    pub(crate) issues: Vec<Issue>,
+    overlapping: Vec<String>,
+}
+
+impl Plan {
+    pub(crate) fn workers(&self) -> usize {
+        self.rows.iter().map(|row| row.key.0.as_str()).collect::<BTreeSet<_>>().len()
+    }
+
+    pub(crate) fn hours(&self) -> Decimal {
+        self.rows.iter().fold(Decimal::ZERO, |sum, row| sum + row.hours)
+    }
+
+    pub(crate) fn corrections(&self) -> usize {
+        self.rows.iter().filter(|row| row.correction).count()
+    }
+
+    pub(crate) fn blocked(&self) -> bool {
+        self.issues.iter().any(|issue| issue.severity == "error")
+    }
+}
+
+pub(crate) async fn plan(
+    ctx: &Ctx,
+    user: &Principal,
+    profile: &str,
+    (from, to): (&str, &str),
+    chosen: Vec<String>,
+) -> Result<Plan, Stop> {
     for project in &chosen {
-        projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
+        projects::check(&ctx.pool, project, user, Rule::Shared).await?;
     }
     let scope: Vec<String> = if chosen.is_empty() {
         sqlx::query_scalar(LIVE).bind(user.is_admin()).bind(&user.id).fetch_all(&ctx.pool).await.map_err(failed)?
@@ -533,15 +590,26 @@ pub(crate) async fn preview(ctx: Ctx, user: Principal) -> Outcome {
     let in_period: Vec<&HourLine> =
         lines.iter().filter(|line| from <= line.work_date.as_str() && line.work_date.as_str() <= to).collect();
     let issues = layout.check(&name, &in_period, &pending, &overlapping);
-    let preview_lines = layout.lines(&rows[..rows.len().min(3)])?;
+    Ok(Plan { scope, layout, rows, issues, overlapping })
+}
+
+pub(crate) async fn preview(ctx: Ctx, user: Principal) -> Outcome {
+    query(&ctx)?;
+    let profile = ask::required(ctx.query("profile_id"))?;
+    let from = ask::required(ctx.query("period_from"))?;
+    let to = ask::required(ctx.query("period_to"))?;
+    let chosen = ctx.queries("project_id").into_iter().map(str::to_owned).collect();
+    let plan = plan(&ctx, &user, profile, (from, to), chosen).await?;
+    let (rows, layout) = (&plan.rows, &plan.layout);
+    let preview_lines = split_lines(&layout.file(&rows[..rows.len().min(3)])?);
     Reply::json(&Preview {
-        workers: rows.iter().map(|row| row.key.0.as_str()).collect::<BTreeSet<_>>().len(),
+        workers: plan.workers(),
         rows: rows.len(),
-        hours: rows.iter().fold(Decimal::ZERO, |sum, row| sum + row.hours),
-        corrections: rows.iter().filter(|row| row.correction).count(),
-        blocked: issues.iter().any(|issue| issue.severity == "error"),
-        issues,
-        overlapping_runs: overlapping,
+        hours: plan.hours(),
+        corrections: plan.corrections(),
+        blocked: plan.blocked(),
+        issues: &plan.issues,
+        overlapping_runs: &plan.overlapping,
         sample: rows
             .iter()
             .take(SAMPLE)
@@ -601,13 +669,17 @@ mod tests {
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].hours.to_string(), "-8.00");
         assert!(rows[0].correction);
-        assert_eq!(layout().lines(&rows).unwrap(), ["Ref;\"Hours;h\";Date", "7;-8,00;02.05.26"]);
+        assert_eq!(split_lines(&layout().file(&rows).unwrap()), ["Ref;\"Hours;h\";Date", "7;-8,00;02.05.26"]);
     }
 
     #[test]
     fn letters_an_encoding_lacks() {
         assert_eq!(encoded("Łódź €", "cp1252"), "?ód? €");
         assert_eq!(encoded("Łódź €", "latin-1"), "?ód? ?");
+        assert_eq!(bytes("Łé€Ÿ", "cp1252").unwrap(), [b'?', 0xE9, 0x80, 0x9F]);
+        assert_eq!(bytes("é€", "latin-1").unwrap(), [0xE9, b'?']);
+        assert_eq!(bytes("a", "utf-8-sig").unwrap(), [0xEF, 0xBB, 0xBF, b'a']);
+        assert_eq!(bytes("a", "utf-16"), None);
         assert_eq!(split_lines("a\r\nb\u{2028}c"), ["a", "b", "c"]);
     }
 }

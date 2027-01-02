@@ -196,6 +196,15 @@ pub async fn changed(ctx: &Ctx, db: &mut PgConnection, id: &str) -> Outcome {
     Reply::json(&detail(ctx, period, lines, events, weeks)?)
 }
 
+/// The answer for a period that Python still holds as it made it, with its figures unrounded.
+pub async fn made(ctx: &Ctx, db: &mut PgConnection, period: Period) -> Outcome {
+    let id = &period.id.0;
+    let lines: Vec<Line> = sqlx::query_as(LINES).bind(id).fetch_all(&mut *db).await.map_err(failed)?;
+    let events: Vec<Event> = sqlx::query_as(EVENTS).bind(id).fetch_all(&mut *db).await.map_err(failed)?;
+    let weeks = certified_weeks(db, &period).await?;
+    Reply::json(&detail(ctx, period, lines, events, weeks)?)
+}
+
 fn detail(
     ctx: &Ctx,
     period: Period,
