@@ -26,6 +26,7 @@ SETS: dict[str, tuple[str, str] | list[tuple[str, str]]] = {
     "commercial_control": ("app.core.validation.rules.commercial_control", "COMMERCIAL_CONTROL_RULE_CLASSES"),
     "payment_plan": ("app.modules.contracts.validators", "PAYMENT_PLAN_RULES"),
     "changeorders": ("app.modules.changeorders.validators", "CHANGEORDERS_RULES"),
+    "hakedis": ("app.modules.contracts.hakedis_rules", "HAKEDIS_RULES"),
     "contracts.sov_breakdown": ("app.modules.contracts.sov_breakdown_rules", "SOV_BREAKDOWN_RULES"),
     "commissioning": ("app.modules.commissioning.validators", "COMMISSIONING_RULES"),
     "correspondence": ("app.modules.correspondence.validators", "CORRESPONDENCE_RULES"),
