@@ -2449,7 +2449,7 @@ HIRED = {"INSERT oe_equipment_rental": 1} | TOLD
 
 def hire(**changes: Any) -> dict[str, Any]:
     return {
-        "equipment_id": CRANE,
+        "equipment_id": BUSY,
         "project_id": "{shared}",
         "start_date": day(1),
         "internal_rate_per_day": "125.5",
@@ -2602,10 +2602,10 @@ CASES += [
 # After the hires that succeed: the first body of a route is the one its general cases send.
 CASES += [
     Case(
-        "a hire of a blocked machine with no reason",
+        "a hire of a machine with a lapsed certificate",
         HIRE,
         method="POST",
-        body=hire(override_reason=None),
+        body=hire(equipment_id=CRANE),
         expect=409,
-    ),
+    )
 ]
