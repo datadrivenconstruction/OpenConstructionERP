@@ -10,6 +10,7 @@ mod lifecycle;
 mod mirror;
 mod package_reads;
 mod packages;
+mod rounds;
 mod staff;
 mod write;
 
@@ -34,6 +35,10 @@ pub fn module() -> Module {
     };
     let amending = Access::NoProject {
         permission: Some("tendering.addendum.read"),
+        reason: "the handler checks the project of the package",
+    };
+    let leveling = Access::NoProject {
+        permission: Some("tendering.leveling.read"),
         reason: "the handler checks the project of the package",
     };
     let comparing = Access::NoProject {
@@ -139,6 +144,31 @@ pub fn module() -> Module {
             bill_reads::price_mirror,
         )
         .reading(|ctx| ask::flag(ctx, "validate").map(drop))
+        .get(
+            "leveling_matrix",
+            main_contract!("/packages/{package_id}/leveling-matrix/"),
+            leveling,
+            State::On,
+            bill_reads::leveling,
+        )
+        .get("rounds", main_contract!("/packages/{package_id}/rounds/"), by_id, State::On, rounds::list)
+        .write_body(
+            "add_round",
+            Method::POST,
+            main_contract!("/packages/{package_id}/bids/{bid_id}/rounds/"),
+            changing("tendering.award"),
+            State::On,
+            rounds::add,
+        )
+        .write(
+            "mark_round_final",
+            Method::POST,
+            main_contract!("/packages/{package_id}/rounds/{round_id}/final/"),
+            changing("tendering.award"),
+            State::On,
+            rounds::mark_final,
+        )
+        .reading(|ctx| ask::flag(ctx, "final").map(drop))
         .get("root", main_contract!("/"), root, State::On, packages::root)
         .reading(|ctx| {
             ask::id(ctx, "project_id")?;

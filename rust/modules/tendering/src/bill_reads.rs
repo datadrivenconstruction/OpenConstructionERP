@@ -106,7 +106,7 @@ async fn package_and_bill(ctx: &Ctx, user: &Principal) -> Result<(Held, Meta, Bi
 }
 
 /// A read of bids of a sealed package is refused or recorded, both by Python.
-async fn unsealed(ctx: &Ctx) -> Result<(), Stop> {
+pub(crate) async fn unsealed(ctx: &Ctx) -> Result<(), Stop> {
     let sealed: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM oe_tendering_sealing WHERE package_id = $1)")
         .bind(ctx.id("package_id")?)
         .fetch_one(&ctx.pool)
@@ -835,5 +835,235 @@ pub(crate) async fn price_mirror(ctx: Ctx, user: Principal) -> Outcome {
         bidders,
         rows,
         totals,
+    })
+}
+
+// ── Bid leveling ──
+
+#[derive(Serialize)]
+struct Levelled {
+    bid_id: String,
+    company_name: String,
+    raw_amount: String,
+    leveled_amount: String,
+    matched_lines: usize,
+    scaled_lines: usize,
+    imputed_lines: usize,
+    currency: String,
+}
+
+#[derive(Serialize)]
+struct LevelCell {
+    bid_id: String,
+    company_name: String,
+    raw_total: f64,
+    leveled_total: f64,
+    status: &'static str,
+    unit_rate: String,
+    imputed_rule: &'static str,
+    imputed_from: usize,
+}
+
+#[derive(Serialize)]
+struct LevelRow {
+    position_id: String,
+    line_code: String,
+    description: String,
+    unit: String,
+    unit_label: String,
+    reference_quantity: f64,
+    reference_rate: f64,
+    reference_total: f64,
+    cells: Vec<LevelCell>,
+}
+
+#[derive(Serialize)]
+struct Matrix {
+    package_id: String,
+    package_name: String,
+    currency: String,
+    excluded_off_currency: usize,
+    imputation_rule: &'static str,
+    bid_summaries: Vec<Levelled>,
+    rows: Vec<LevelRow>,
+}
+
+/// `str(value.quantize(cents, ROUND_HALF_UP))`
+fn amount_text(value: Num) -> Result<String, Stop> {
+    Ok(Plain(value.round(2)?).to_string())
+}
+
+/// A priced line has a unit rate that is neither missing nor empty.
+fn quoted(item: &Meta) -> bool {
+    item.get("unit_rate").is_some_and(|rate| !rate.is_null() && rate.as_str() != Some(""))
+}
+
+/// The rate an unpriced line costs: the median of what the others quoted, else the reference rate.
+fn imputed(
+    indexes: &[HashMap<String, Meta>],
+    at: usize,
+    position: &str,
+    reference: Num,
+) -> Result<(Num, &'static str, usize), Stop> {
+    let mut others = Vec::new();
+    for (other, index) in indexes.iter().enumerate() {
+        if let Some(item) = index.get(position).filter(|item| other != at && quoted(item)) {
+            let rate = amount_of(item.get("unit_rate"))?;
+            if rate.is_positive() {
+                others.push(rate);
+            }
+        }
+    }
+    if others.is_empty() {
+        return Ok(if reference.is_positive() { (reference, "reference_rate", 0) } else { (Num::ZERO, "none", 0) });
+    }
+    let mut failed = None;
+    others.sort_by(|a, b| {
+        a.compare(*b).unwrap_or_else(|stop| {
+            failed = Some(stop);
+            Ordering::Equal
+        })
+    });
+    if let Some(stop) = failed {
+        return Err(stop);
+    }
+    Ok((median(&others)?, "median_of_bids", others.len()))
+}
+
+pub(crate) async fn leveling(ctx: Ctx, user: Principal) -> Outcome {
+    opened(&ctx, &user).await?;
+    unsealed(&ctx).await?;
+    let (held, meta, bill) = package_and_bill(&ctx, &user).await?;
+    if meta.get("resource_scope").is_some_and(Value::is_object) {
+        return Err(Stop::Forward("a resource scope, which Python prices"));
+    }
+    let project_currency: Option<String> = sqlx::query_scalar(
+        "SELECT p.currency FROM oe_projects_project p JOIN oe_tendering_package t ON t.project_id = p.id \
+          WHERE t.id = $1",
+    )
+    .bind(ctx.id("package_id")?)
+    .fetch_one(&ctx.pool)
+    .await?;
+    let currency = py_strip(&project_currency.unwrap_or_default()).to_uppercase();
+    let mut bids: Vec<Offer> = sqlx::query_as(
+        "SELECT id, company_name, total_amount, currency, status, line_items::text AS line_items, \
+         metadata::text AS metadata FROM oe_tendering_bid WHERE package_id = $1 \
+         ORDER BY created_at DESC, company_name, id",
+    )
+    .bind(ctx.id("package_id")?)
+    .fetch_all(&ctx.pool)
+    .await?;
+    let all = bids.len();
+    bids.retain(|bid| {
+        let code = py_strip(&bid.currency).to_uppercase();
+        currency.is_empty() || code.is_empty() || code == currency
+    });
+
+    // Each bid's lines by position, the last one named wins.
+    let mut indexes = Vec::new();
+    for bid in &bids {
+        let items = match serde_json::from_str::<Value>(&bid.line_items) {
+            Ok(Value::Array(items)) => items,
+            Ok(Value::Null) => Vec::new(),
+            _ => return Err(Stop::Forward("priced lines of another shape")),
+        };
+        let mut index: HashMap<String, Meta> = HashMap::new();
+        for item in items {
+            let Value::Object(item) = item else { continue };
+            match item.get("position_id") {
+                Some(Value::String(key)) if !key.is_empty() => {
+                    index.insert(key.clone(), item);
+                }
+                Some(key) if truthy(key) => return Err(Stop::Forward("priced lines of another shape")),
+                _ => {}
+            }
+        }
+        indexes.push(index);
+    }
+    let mut summaries = Vec::new();
+    for bid in &bids {
+        summaries.push((Num::read(&bid.total_amount)?.unwrap_or(Num::ZERO), Num::ZERO, [0usize; 3]));
+    }
+
+    let rows = bill.map(|(_, rows)| rows).unwrap_or_default();
+    let scope = declared(&meta)?;
+    let narrowed = rows.iter().any(|row| scope.contains(row.at.id.as_str()));
+    let mut out = Vec::new();
+    for row in rows.iter().filter(|row| !narrowed || scope.contains(row.at.id.as_str())) {
+        let unit = py_strip(&row.at.unit).to_lowercase();
+        if unit.is_empty() || unit == "section" || row.line().is_empty()? {
+            continue;
+        }
+        let number = |text: &str| Num::read(text).map(|value| value.unwrap_or(Num::ZERO));
+        let (quantity, rate) = (number(&row.at.quantity)?, number(&row.at.unit_rate)?);
+        let mut total = number(&row.at.total)?;
+        if total.is_zero() {
+            total = quantity.times(rate)?;
+        }
+        let mut cells = Vec::new();
+        for (at, bid) in bids.iter().enumerate() {
+            let (_, levelled, counts) = &mut summaries[at];
+            let (unit_rate, raw, leveled, status, rule, from) =
+                match indexes[at].get(&row.at.id).filter(|item| quoted(item)) {
+                    Some(item) => {
+                        let (unit_rate, raw) = (amount_of(item.get("unit_rate"))?, amount_of(item.get("total"))?);
+                        let leveled = if quantity.is_positive() { unit_rate.times(quantity)? } else { raw };
+                        let apart = raw.is_positive()
+                            && leveled.minus(raw)?.abs().compare(Num::new(1, 2))? == Ordering::Greater;
+                        counts[usize::from(apart)] += 1;
+                        (unit_rate, raw, leveled, if apart { "scaled" } else { "matched" }, "", 0)
+                    }
+                    None => {
+                        let (unit_rate, rule, from) = imputed(&indexes, at, &row.at.id, rate)?;
+                        let leveled = if quantity.is_positive() { unit_rate.times(quantity)? } else { Num::ZERO };
+                        counts[2] += 1;
+                        (unit_rate, Num::ZERO, leveled, "imputed", rule, from)
+                    }
+                };
+            *levelled = levelled.plus(leveled)?;
+            cells.push(LevelCell {
+                bid_id: bid.id.clone(),
+                company_name: bid.company_name.clone(),
+                raw_total: cents(raw)?,
+                leveled_total: cents(leveled)?,
+                status,
+                unit_rate: amount_text(unit_rate)?,
+                imputed_rule: rule,
+                imputed_from: from,
+            });
+        }
+        out.push(LevelRow {
+            position_id: row.at.id.clone(),
+            line_code: row.at.ordinal.clone(),
+            description: row.at.description.clone(),
+            unit: row.at.unit.clone(),
+            unit_label: unit_label(&row.at.unit),
+            reference_quantity: quantity.float()?,
+            reference_rate: cents(rate)?,
+            reference_total: cents(total)?,
+            cells,
+        });
+    }
+    let mut bid_summaries = Vec::new();
+    for (bid, (raw, leveled, [matched, scaled, imputed])) in bids.into_iter().zip(summaries) {
+        bid_summaries.push(Levelled {
+            bid_id: bid.id,
+            company_name: bid.company_name,
+            raw_amount: amount_text(raw)?,
+            leveled_amount: amount_text(leveled)?,
+            matched_lines: matched,
+            scaled_lines: scaled,
+            imputed_lines: imputed,
+            currency: bid.currency,
+        });
+    }
+    Reply::json(&Matrix {
+        package_id: ctx.id("package_id")?.to_string(),
+        package_name: held.name,
+        currency,
+        excluded_off_currency: all - bid_summaries.len(),
+        imputation_rule: "median_of_other_bids_else_reference_rate",
+        bid_summaries,
+        rows: out,
     })
 }
