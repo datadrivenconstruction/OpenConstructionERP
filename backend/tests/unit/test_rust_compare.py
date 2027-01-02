@@ -1,9 +1,11 @@
 """The comparison of the two servers takes out what is new in every request, and nothing else."""
 
 import asyncio
+import contextlib
 import json
 import os
 import sys
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -239,3 +241,51 @@ def test_requests_at_once_without_a_body(counts: tuple[int, ...], wrong: bool) -
         "x", "/x", method="POST", alone=(200, 200), leaves={}, check=lambda all_: len({a["count"] for a in all_}) == 2
     )
     assert bool(asyncio.run(run.only_rust(case, "/x", {}))) is wrong
+
+
+@pytest.mark.parametrize("broken", [False, True])
+def test_what_a_borrowed_preparation_changes_is_taken_back(broken: bool) -> None:
+    """The notes ignore this script, so they have to be on while the preparation runs, and only then."""
+    table = {"a", "b"}
+    notes: list[str] = []
+    noting = False
+
+    class Watch:
+        async def start(self) -> None:
+            notes.clear()
+
+        @contextlib.asynccontextmanager
+        async def noting(self) -> AsyncIterator[None]:
+            nonlocal noting
+            noting = True
+            try:
+                yield
+            finally:
+                noting = False
+
+        async def taken(self) -> list[str]:
+            return list(notes)
+
+        async def undo(self, changes: list[str]) -> None:
+            table.update(changes)
+
+    async def empty(_: object) -> None:
+        for one in sorted(table):
+            table.remove(one)
+            if noting:
+                notes.append(one)
+            if broken:
+                raise LookupError(one)
+
+    async def compared(*_: object) -> None:
+        assert table == set()
+        assert not noting
+
+    run = compare.Run.__new__(compare.Run)
+    faults: list[list[str]] = []
+    run.world, run.watch, run.compare = None, Watch(), compared
+    run.record = lambda _, lines: faults.append(lines)
+    asyncio.run(run.case("x", kit.Case("x", "/x", before=empty, borrowed=True)))
+    assert table == {"a", "b"}
+    assert not noting
+    assert len(faults) == broken

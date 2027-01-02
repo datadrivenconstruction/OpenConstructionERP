@@ -1349,6 +1349,7 @@ def at(hour: str, until: str, day: str = "2026-03-02") -> dict[str, str]:
 async def slots(world: World) -> None:
     """A site in Berlin whose gate is open from 6 to 20, with deliveries in every state around noon."""
     project = world.projects["shared"]
+    await unstarted(world)
     await world.add(
         CONCEPT,
         project_id=project,
@@ -1439,6 +1440,7 @@ def booking(name: str, expect: int = 201, **how: Any) -> Case:
     body = {"project_id": case.pop("project", "{shared}"), "supplier_name": "Stahlbau", **at("10:00", "11:00"), **how}
     case.setdefault("leaves", told(new=1) if expect == 201 else {})
     case.setdefault("before", slots)
+    case.setdefault("borrowed", True)
     case.setdefault("who", "manager")
     return Case(f"booking: {name}", DELIVERIES, method="POST", expect=expect, body=body, **case)
 
@@ -1446,6 +1448,7 @@ def booking(name: str, expect: int = 201, **how: Any) -> Case:
 def decision(name: str, tail: str, expect: int = 200, body: Any = None, **how: Any) -> Case:
     how.setdefault("leaves", told(changed=1) if expect == 200 else {})
     how.setdefault("before", slots)
+    how.setdefault("borrowed", True)
     how.setdefault("who", "manager")
     return Case(f"decision: {name}", DELIVERIES + tail, method="POST", expect=expect, body=body or {}, **how)
 
@@ -1453,6 +1456,7 @@ def decision(name: str, tail: str, expect: int = 200, body: Any = None, **how: A
 def rebook(name: str, body: Any, expect: int = 200, key: str = "asked", **how: Any) -> Case:
     how.setdefault("leaves", told(0, changed=1) if expect == 200 else {})
     how.setdefault("before", slots)
+    how.setdefault("borrowed", True)
     how.setdefault("who", "manager")
     return Case(f"rebook: {name}", f"{DELIVERIES}{{{key}}}", method="PATCH", expect=expect, body=body, **how)
 
