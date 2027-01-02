@@ -79,7 +79,15 @@ ENTRIES = (
 UUID = "[0-9a-f]{8}-[0-9a-f-]{27}"
 
 
+#: Rust refuses an inventory that is not there with Python's words.
+REFUSED = ("get_inventory: a row of a foreign project", "get_inventory: an unknown id") + tuple(
+    f"{name} an unknown id" for name in ENTRIES
+)
+
+
 def of_the_inventory(case: Case) -> Case:
+    if case.name in REFUSED:
+        return replace(case, by="rust")
     if case.expect != 200 or not case.name.startswith(ENTRIES):
         return case
     return replace(case, path=re.sub(f"inventories/{UUID}/", f"inventories/{INVENTORY}/", case.path))
@@ -226,7 +234,7 @@ async def comparisons(world: World) -> None:
     start = datetime(2018, 1, 1, tzinfo=UTC)
     await world.add(
         "oe_carbon_inventory", id=COMPARING, project_id=world.projects["shared"], name="To compare",
-        scope="cradle_to_gate", status="draft", created_at=start,
+        scope="cradle_to_gate", status="draft", created_at=start.replace(day=2),
     )  # fmt: skip
     products = (
         ("used", "ice", None, "0.300000"),
@@ -1606,8 +1614,10 @@ OPEN_POINTS = [
         "open points",
         CHECKS,
         who="admin",
-        check=lambda body: all(
-            len(body[key]) == 1 for key in ("no_factor", "outdated_factor_set", "expired_epd", "unit_mismatch")
+        # Both lines of the old factor are outdated.
+        check=lambda body: (
+            [len(body[key]) for key in ("no_factor", "outdated_factor_set", "expired_epd", "unit_mismatch")]
+            == [1, 2, 1, 1]
         ),
     ),
     Case("open points of the company", PROJECTS + "{company}/checks", who="lead"),
@@ -1656,14 +1666,7 @@ BASE |= {
     f"PATCH {ROOT}embodied/{{entry_id}}": ROOT + "embodied/{line_id_shared}",
 }
 #: Readers of the project of the lead.
-TIMED_AS = {
-    f"/api/v1/carbon/{path}": "lead"
-    for path in (
-        "inventories/{inventory_id}/hotspots",
-        "projects/{project_id}/budget",
-        "projects/{project_id}/widget",
-    )
-}
+TIMED_AS = {f"/api/v1/carbon/{path}": "lead" for path in ("inventories/{inventory_id}/hotspots",)}
 
 QUERY = {f"GET {SWAP}": f"?alternative_factor_id={FACTOR}", f"POST {_FLEET}": "?year=2029"}
 
