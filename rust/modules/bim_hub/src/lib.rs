@@ -4,7 +4,10 @@
 //! opened, or a record that is not there, is left to Python.
 
 mod assets;
+mod coordination;
+mod elements;
 mod left;
+mod reports;
 
 use http::Method;
 use oe_core::{
@@ -73,6 +76,140 @@ pub fn module() -> Module {
             Access::NoProject { permission, reason: asked },
             State::On,
             assets::list,
+        )
+        .get(
+            "list_elements",
+            "/api/v1/bim-hub/models/{model_id}/elements/",
+            Access::NoProject { permission, reason: "the handler checks the project of the model" },
+            State::On,
+            elements::list,
+        )
+        .get(
+            "get_element",
+            "/api/v1/bim-hub/elements/{element_id}",
+            Access::NoProject { permission, reason: "the handler checks the project of the element" },
+            State::On,
+            elements::get,
+        )
+        .get(
+            "get_element_context",
+            "/api/v1/bim-hub/elements/{element_id}/context",
+            Access::NoProject { permission, reason: "the handler checks the project of the element" },
+            State::On,
+            elements::context,
+        )
+        .get(
+            "list_model_boq_links",
+            "/api/v1/bim-hub/models/{model_id}/boq-links/",
+            Access::NoProject { permission, reason: "the handler checks the project of the model" },
+            State::On,
+            reports::boq_links,
+        )
+        .get(
+            "model_unlinked_elements",
+            "/api/v1/bim-hub/models/{model_id}/unlinked-elements/",
+            Access::NoProject { permission, reason: "the handler checks the project of the model" },
+            State::On,
+            reports::unlinked_elements,
+        )
+        .get(
+            "project_completeness",
+            "/api/v1/bim-hub/projects/{project_id}/completeness/",
+            Access::NoProject { permission, reason: "the handler checks the project of the path" },
+            State::On,
+            reports::completeness,
+        )
+        .get(
+            "find_upload_duplicates",
+            "/api/v1/bim-hub/upload-duplicates/",
+            Access::NoProject { permission, reason: "the handler checks the project named in the query" },
+            State::On,
+            reports::upload_duplicates,
+        )
+        .get(
+            "get_quantity_rule_offer",
+            "/api/v1/bim-hub/models/{model_id}/quantity-rule-offer/",
+            Access::NoProject { permission, reason: "the handler checks the project of the model" },
+            State::On,
+            reports::rule_offer,
+        )
+        .get(
+            "get_model_schema",
+            "/api/v1/bim-hub/models/{model_id}/schema/",
+            Access::NoProject { permission, reason: "the handler checks the project of the model" },
+            State::On,
+            reports::schema,
+        )
+        .get(
+            "get_diff",
+            "/api/v1/bim-hub/diffs/{diff_id}",
+            Access::NoProject { permission, reason: "the handler checks the project of the newer model" },
+            State::On,
+            reports::diff,
+        )
+        .get(
+            "get_federation_type_tree",
+            "/api/v1/bim-hub/federations/{federation_id}/type-tree",
+            Access::NoProject { permission, reason: "the handler checks the project of the federation" },
+            State::On,
+            coordination::type_tree,
+        )
+        .get(
+            "get_federation_health",
+            "/api/v1/bim-hub/federations/{federation_id}/health",
+            Access::NoProject { permission, reason: "the handler checks the project of the federation" },
+            State::On,
+            coordination::health,
+        )
+        .get(
+            "get_federation_snapshot",
+            "/api/v1/bim-hub/federations/{federation_id}/snapshot",
+            Access::NoProject { permission, reason: "the handler checks the project of the federation" },
+            State::On,
+            coordination::snapshot,
+        )
+        .get(
+            "get_federation_version",
+            "/api/v1/bim-hub/federations/{federation_id}/versions/{version_number}",
+            Access::NoProject { permission, reason: "the handler checks the project of the federation" },
+            State::On,
+            coordination::version,
+        )
+        .get(
+            "get_federation_context",
+            "/api/v1/bim-hub/federations/{federation_id}/context",
+            Access::NoProject { permission, reason: "the handler checks the project of the federation" },
+            State::On,
+            coordination::context,
+        )
+        .get(
+            "get_federation_alignment",
+            "/api/v1/bim-hub/federations/{federation_id}/alignment",
+            Access::NoProject { permission, reason: "the handler checks the project of the federation" },
+            State::On,
+            coordination::alignment,
+        )
+        .get(
+            "validate_federation",
+            "/api/v1/bim-hub/federations/{federation_id}/validation",
+            Access::NoProject { permission, reason: "the handler checks the project of the federation" },
+            State::On,
+            coordination::validation,
+        )
+        .get(
+            "get_federation_updates",
+            "/api/v1/bim-hub/federations/{federation_id}/updates",
+            Access::NoProject { permission, reason: "the handler checks the project of the federation" },
+            State::On,
+            coordination::updates,
+        )
+        .write_body(
+            "get_elements_by_ids",
+            Method::POST,
+            "/api/v1/bim-hub/models/{model_id}/elements/by-ids/",
+            Access::NoProject { permission, reason: "the handler checks the project of the model" },
+            State::On,
+            elements::by_ids,
         )
 }
 

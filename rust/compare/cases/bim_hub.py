@@ -1,7 +1,9 @@
 """BIM: quantity rules, element groups, links of a bill line and how much of a model is covered."""
 
 import json
+import re
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
 from kit import Case, Reader, World
@@ -13,6 +15,12 @@ GROUPS, COVERAGE = ROOT + "element-groups/", ROOT + "coverage-summary/"
 FEDERATIONS, ASSETS = ROOT + "federations/", ROOT + "assets"
 
 TABLES = [
+    "oe_progress_entry",
+    "oe_requirements_item",
+    "oe_requirements_set",
+    "oe_cde_revision",
+    "oe_cde_container",
+    "oe_bim_model_diff",
     "oe_bim_federation_version",
     "oe_bim_federation_model",
     "oe_bim_federation",
@@ -36,6 +44,41 @@ QUERY = {
     COVERAGE: "?project_id={shared}",
     FEDERATIONS: "?project_id={shared}",
     ASSETS: "?project_id={shared}",
+    ROOT + "upload-duplicates/": "?project_id={own}&file_name=model.ifc&file_size=10",
+}
+MODEL, SHARED_FED = (
+    ROOT + "models/{model_shared}/",
+    FEDERATIONS + "{federation_shared_0}/",
+)
+#: What the general cases of a route ask for: records that the caller of those cases may open.
+BASE = {
+    "GET " + ROOT + "models/{model_id}/" + part: MODEL + part
+    for part in (
+        "elements/",
+        "boq-links/",
+        "unlinked-elements/",
+        "quantity-rule-offer/",
+        "schema/",
+    )
+}
+BASE |= {
+    "GET " + FEDERATIONS + "{federation_id}/" + part: SHARED_FED + part
+    for part in (
+        "type-tree",
+        "health",
+        "snapshot",
+        "context",
+        "alignment",
+        "validation",
+        "updates",
+    )
+}
+BASE |= {
+    "GET " + ROOT + "elements/{element_id}": ROOT + "elements/{el_shared}",
+    "GET " + ROOT + "elements/{element_id}/context": ROOT
+    + "elements/{el_shared}/context",
+    "GET " + ROOT + "diffs/{diff_id}": ROOT + "diffs/{diff_shared}",
+    "POST " + ROOT + "models/{model_id}/elements/by-ids/": MODEL + "elements/by-ids/",
 }
 START = datetime(2026, 3, 1, 8, 30, 15, 250000, tzinfo=UTC)
 
@@ -45,8 +88,13 @@ async def seed(world: World) -> None:
 
     async def add(table: str, **values: Any) -> str:
         moment = START + timedelta(seconds=next(ticks))
-        row = {key: json.dumps(v, ensure_ascii=False) if isinstance(v, dict | list) else v for key, v in values.items()}
-        return await world.add(table, **{"created_at": moment, "updated_at": moment, **row})
+        row = {
+            key: json.dumps(v, ensure_ascii=False) if isinstance(v, dict | list) else v
+            for key, v in values.items()
+        }
+        return await world.fill(
+            table, **{"created_at": moment, "updated_at": moment, **row}
+        )
 
     elements: dict[str, list[str]] = {}
     models: dict[str, str] = {}
@@ -70,9 +118,16 @@ async def seed(world: World) -> None:
             )
             for i in range(5)
         ]
-    world.objects.update({f"model_{project}": model for project, model in models.items()})
+    world.objects.update(
+        {f"model_{project}": model for project, model in models.items()}
+    )
     # Uploads that never finished, one still young and one that has an element.
-    for status, count, age in (("processing", 0, 48), ("processing", 0, 0), ("processing", 3, 48), ("error", 0, 48)):
+    for status, count, age in (
+        ("processing", 0, 48),
+        ("processing", 0, 0),
+        ("processing", 3, 48),
+        ("error", 0, 48),
+    ):
         made = datetime.now(UTC) - timedelta(hours=age, minutes=5)
         await add(
             "oe_bim_model",
@@ -116,10 +171,32 @@ async def seed(world: World) -> None:
 
     ours = elements["shared"]
     tracked = (
-        ("shared", "P-01", "Pump", "Pumpe Süd", {"manufacturer": "Müller", "serial_number": "SN-1", "power_kw": 5.5}),
-        ("shared", "p-02", "Pump", None, {"operational_status": "active", "asset_tag": "AT_7", "model": "X"}),
+        (
+            "shared",
+            "P-01",
+            "Pump",
+            "Pumpe Süd",
+            {"manufacturer": "Müller", "serial_number": "SN-1", "power_kw": 5.5},
+        ),
+        (
+            "shared",
+            "p-02",
+            "Pump",
+            None,
+            {"operational_status": "active", "asset_tag": "AT_7", "model": "X"},
+        ),
         ("shared", "A-03", "Door", "Tür", None),
-        ("shared", "A-04", None, None, {"operational_status": "retired", "warranty_until": "2030-01-01", "tags": [1]}),
+        (
+            "shared",
+            "A-04",
+            None,
+            None,
+            {
+                "operational_status": "retired",
+                "warranty_until": "2030-01-01",
+                "tags": [1],
+            },
+        ),
     )
     for project, stable, kind, name, info in tracked:
         await add(
@@ -145,30 +222,46 @@ async def seed(world: World) -> None:
             metadata={"note": "Ü", "share": 0.5} if i == 0 else {},
         )
 
-    for i, project in enumerate((None, "shared", "mine", "foreign", "own", "archived", None)):
+    for i, project in enumerate(
+        (None, "shared", "mine", "foreign", "own", "archived", None)
+    ):
         world.objects[f"map_{i}"] = await add(
             "oe_bim_quantity_map",
             project_id=None if project is None else world.projects[project],
             name=f"rule {i}",
             name_translations={"de": "Regel Ü", "bg": "Правило"} if i == 1 else None,
             element_type_filter="Wall" if i % 2 else None,
-            property_filter={"material": "concrete", "thickness": 240} if i == 1 else None,
+            property_filter={"material": "concrete", "thickness": 240}
+            if i == 1
+            else None,
             quantity_source="area_m2",
             multiplier="1.050",
             unit="m2" if i else None,
             waste_factor_pct="0",
-            boq_target={"position_id": positions[0], "auto_create": False} if i == 1 else None,
+            boq_target={"position_id": positions[0], "auto_create": False}
+            if i == 1
+            else None,
             is_active=i != 6,
             metadata={},
         )
 
     groups = (
         ("shared", None, "walls", False, {}, ours[:3], 3),
-        ("shared", models["shared"], "of one model", False, {"element_type": "Wall"}, [ours[1]], 1),
+        (
+            "shared",
+            models["shared"],
+            "of one model",
+            False,
+            {"element_type": "Wall"},
+            [ours[1]],
+            1,
+        ),
         ("shared", None, "follows nothing", True, {}, [], 0),
         ("own", None, "follows walls", True, {"element_type": "Wall"}, [], 0),
     )
-    for n, (project, model, name, dynamic, criteria, members, count) in enumerate(groups):
+    for n, (project, model, name, dynamic, criteria, members, count) in enumerate(
+        groups
+    ):
         world.objects[f"group_{n}"] = await add(
             "oe_bim_element_group",
             project_id=world.projects[project],
@@ -185,7 +278,9 @@ async def seed(world: World) -> None:
         )
 
     project = world.projects["shared"]
-    for i, ids in enumerate(([ours[0], ours[1]], [ours[1], "", "loose"], [], {"a": ours[2]})):
+    for i, ids in enumerate(
+        ([ours[0], ours[1]], [ours[1], "", "loose"], [], {"a": ours[2]})
+    ):
         await add(
             "oe_tasks_task",
             project_id=project,
@@ -196,7 +291,13 @@ async def seed(world: World) -> None:
             is_private=False,
             bim_element_ids=ids,
         )
-    schedule = await add("oe_schedule_schedule", project_id=project, name="plan", description="", status="draft")
+    schedule = await add(
+        "oe_schedule_schedule",
+        project_id=project,
+        name="plan",
+        description="",
+        status="draft",
+    )
     for i, ids in enumerate(([ours[3]], None, [ours[3], ours[4]])):
         await add(
             "oe_schedule_activity",
@@ -252,7 +353,12 @@ async def seed(world: World) -> None:
         metadata={},
     )
     for element in ours[:2]:
-        await add("oe_documents_bim_link", document_id=document, bim_element_id=element, link_type="manual")
+        await add(
+            "oe_documents_bim_link",
+            document_id=document,
+            bim_element_id=element,
+            link_type="manual",
+        )
 
     for i, project in enumerate(("shared", "shared", "foreign")):
         federation = await add(
@@ -309,15 +415,26 @@ async def seed(world: World) -> None:
         opacity=1.0,
         pin_mode="pinned",
     )
-    entry = {"bim_model_id": models["mine"], "discipline": "mep", "visible": False, "opacity": 0.5, "z_order": 2}
+    entry = {
+        "bim_model_id": models["mine"],
+        "discipline": "mep",
+        "visible": False,
+        "opacity": 0.5,
+        "z_order": 2,
+    }
     await add(
         "oe_bim_federation_version",
         federation_id=own,
         version_number=1,
-        composition={"origin_offset": {"x": 1.5, "y": 0.0, "z": 0.0}, "members": [entry]},
+        composition={
+            "origin_offset": {"x": 1.5, "y": 0.0, "z": 0.0},
+            "members": [entry],
+        },
     )
 
-    for number, composition in enumerate(({"members": [{"a": 1}, {"a": 2}]}, {"members": []}, {}), start=1):
+    for number, composition in enumerate(
+        ({"members": [{"a": 1}, {"a": 2}]}, {"members": []}, {}), start=1
+    ):
         await add(
             "oe_bim_federation_version",
             federation_id=world.objects["federation_shared_0"],
@@ -327,6 +444,348 @@ async def seed(world: World) -> None:
             created_by=world.people["ann"] if number < 3 else None,
             composition=composition,
         )
+
+    await seed_depth(world, add, elements, models, positions)
+
+
+async def seed_depth(
+    world: World,
+    add: Any,
+    elements: dict[str, list[str]],
+    models: dict[str, str],
+    positions: list[str],
+) -> None:
+    """What the reads of elements, coverage and federations look at."""
+    ours = elements["shared"]
+    own = world.projects["own"]
+
+    async def model(name: str, **values: Any) -> str:
+        row = {
+            "project_id": own,
+            "name": name,
+            "version": "1",
+            "status": "ready",
+            "element_count": 3,
+        }
+        return await add("oe_bim_model", **{**row, "storey_count": 0, **values})
+
+    def box(at: float, size: float = 10.0) -> dict[str, Any]:
+        return {
+            "min": {"x": at, "y": 0, "z": 0},
+            "max": {"x": at + size, "y": size, "z": 3.5},
+        }
+
+    base = models["own"]
+    second = await model(
+        "Chain Ü 2", version="2", parent_model_id=base, bounding_box=box(2.5)
+    )
+    third = await model(
+        "Chain Ü 3", version="3", parent_model_id=second, status="processing"
+    )
+    far = await model(
+        "Far Ü",
+        discipline="structure",
+        bounding_box={
+            "min_x": 9000,
+            "min_y": 0,
+            "min_z": 0,
+            "max_x": 9004,
+            "max_y": 4,
+            "max_z": 4,
+        },
+    )
+    flat = await model("Flat Ü", element_count=0)
+    broken = await model("Broken Ü", status="Failed")
+    old = await model("Old Ü", updated_at=START - timedelta(days=40))
+    world.objects.update(
+        {"model_second": second, "model_third": third, "model_far": far}
+    )
+
+    full = await add(
+        "oe_bim_element",
+        model_id=base,
+        stable_id="own-full",
+        element_type="IfcDuctSegment",
+        name="Duct Ü",
+        storey="L1",
+        discipline="MEP",
+        properties={
+            "category": "Ducts",
+            "Material": "steel",
+            "family": "",
+            "height": 2.5,
+            "fire": True,
+        },
+        quantities={"area_m2": 12.5, "count": 1},
+        bounding_box=box(1.0),
+        metadata={"source": "seed"},
+        asset_info={"manufacturer": "Müller"},
+        is_tracked_asset=True,
+    )
+    kind = await add(
+        "oe_bim_element",
+        model_id=base,
+        stable_id="own-type",
+        element_type="IfcWall",
+        properties={"Export Type to IFC": "IfcWallType", "family": "Basic"},
+    )
+    loose = await add(
+        "oe_bim_element", model_id=second, stable_id="own-full", element_type="IfcWall"
+    )
+    world.objects.update(
+        {"el_full": full, "el_type": kind, "el_loose": loose, "el_shared": ours[0]}
+    )
+
+    bill = await add(
+        "oe_boq_boq",
+        project_id=own,
+        name="Bill of own Ü",
+        description="",
+        status="draft",
+        metadata={},
+    )
+    lines = []
+    for n, (unit, quantity, rate) in enumerate(
+        (("section", "0", "0"), ("m2", "12.5", "80.00"), ("m", "3", "0"))
+    ):
+        lines.append(
+            await add(
+                "oe_boq_position",
+                boq_id=bill,
+                ordinal=f"1.{n}",
+                description=f"Line Ü {n}",
+                unit=unit,
+                quantity=quantity,
+                unit_rate=rate,
+                total="1000.00" if n == 1 else "0",
+                source="manual",
+                validation_status="pending",
+                sort_order=n,
+                metadata={},
+            )
+        )
+    world.objects.update({"bill_own": bill, "line_own": lines[1]})
+    for element in (full, loose):
+        await add(
+            "oe_bim_boq_link",
+            boq_position_id=lines[1],
+            bim_element_id=element,
+            link_type="rule_based",
+            confidence="high",
+            rule_id=world.objects["map_4"],
+            metadata={},
+        )
+    for share in ("40", "62.5"):
+        await add(
+            "oe_progress_entry",
+            project_id=own,
+            boq_position_id=lines[1],
+            period_label="2026-W10",
+            percent_complete=Decimal(share),
+        )
+    wanted = await add(
+        "oe_requirements_set",
+        project_id=own,
+        name="EIR Ü",
+        source_type="manual",
+        status="draft",
+        created_by=world.people["lead"],
+    )
+    for n, ids in enumerate(([full, kind], [], [full])):
+        await add(
+            "oe_requirements_item",
+            requirement_set_id=wanted,
+            entity=f"Wall {n}",
+            attribute="fire_rating",
+            constraint_type="equals",
+            constraint_value="F90",
+            unit="",
+            category="fire" if n else "",
+            priority="must",
+            status="open",
+            source_ref="",
+            notes="",
+            metadata={"bim_element_ids": ids} if ids else {},
+        )
+    await add(
+        "oe_tasks_task",
+        project_id=own,
+        task_type="task",
+        title="Check duct Ü",
+        status="open",
+        priority="normal",
+        is_private=False,
+        due_date="2026-04-01",
+        bim_element_ids=[full],
+    )
+    plan = await add(
+        "oe_schedule_schedule",
+        project_id=own,
+        name="plan",
+        description="",
+        status="draft",
+    )
+    await add(
+        "oe_schedule_activity",
+        schedule_id=plan,
+        name="install Ü",
+        description="",
+        wbs_code="1",
+        start_date="2026-03-01",
+        end_date="2026-03-09",
+        duration_days=8,
+        progress_pct="35.5",
+        status="in_progress",
+        activity_type="task",
+        color="#000000",
+        sort_order=0,
+        bim_element_ids=[full],
+    )
+    world.objects["diff_shared"] = await add(
+        "oe_bim_model_diff",
+        old_model_id=models["shared"],
+        new_model_id=models["shared"],
+        diff_summary={"added": 0, "deleted": 0, "modified": 0, "unchanged": 9},
+        metadata={},
+    )
+    await add(
+        "oe_validation_report",
+        project_id=own,
+        target_type="bim_model",
+        target_id=base,
+        rule_set="bim",
+        status="errors",
+        total_rules=2,
+        passed_count=0,
+        warning_count=1,
+        error_count=1,
+        results=[
+            {
+                "element_id": full,
+                "severity": "error",
+                "rule_id": "bim.a",
+                "message": "Höhe fehlt",
+            },
+            {"element_id": full, "severity": "warning", "rule_id": "bim.b"},
+            {"element_id": kind, "severity": "odd", "message": "unknown severity"},
+        ],
+    )
+
+    converted = await add(
+        "oe_documents_document",
+        project_id=own,
+        name="model.ifc",
+        description="",
+        category="bim",
+        file_size=10,
+        mime_type="application/x-step",
+        file_path="x/model.ifc",
+        version=1,
+        uploaded_by=world.people["ann"],
+        tags=[],
+        metadata={"source_module": "bim_hub", "source_id": base},
+    )
+    published = await add(
+        "oe_documents_document",
+        project_id=own,
+        name="revision.ifc",
+        description="",
+        category="bim",
+        file_size=11,
+        mime_type="application/x-step",
+        file_path="x/revision.ifc",
+        version=1,
+        uploaded_by=world.people["ann"],
+        tags=[],
+        metadata={"source_module": "bim_hub", "source_id": far},
+    )
+    await add(
+        "oe_documents_bim_link",
+        document_id=converted,
+        bim_element_id=full,
+        link_type="manual",
+        confidence="low",
+    )
+    container = await add(
+        "oe_cde_container", project_id=own, container_code="C-1", title="Modell"
+    )
+    revision = await add(
+        "oe_cde_revision",
+        container_id=container,
+        revision_code="P02",
+        revision_number=2,
+        is_preliminary=True,
+        file_name="revision.ifc",
+        status="shared",
+        document_id=published,
+        metadata={},
+    )
+
+    world.objects["diff_own"] = await add(
+        "oe_bim_model_diff",
+        old_model_id=base,
+        new_model_id=second,
+        diff_summary={"added": 1, "deleted": 5, "modified": 0, "unchanged": 0},
+        diff_details={"added": ["own-full"], "note": "Ü"},
+        metadata={},
+    )
+
+    async def federation(name: str, members: list[tuple[str, dict[str, Any]]]) -> str:
+        made = await add(
+            "oe_bim_federation",
+            project_id=own,
+            name=name,
+            origin_offset={"x": 1.0, "y": -2.5, "z": 0},
+            shared_units="m",
+            version_number=2,
+        )
+        for order, (member, values) in enumerate(members):
+            row = {
+                "discipline": "architecture",
+                "visible": True,
+                "z_order": order,
+                "opacity": 1.0,
+            }
+            await add(
+                "oe_bim_federation_model",
+                federation_id=made,
+                bim_model_id=member,
+                **{**row, "pin_mode": "pinned", **values},
+            )
+        return made
+
+    notice = {
+        "revision_id": revision,
+        "revision_code": "P02",
+        "detected_at": "2026-01-05T10:00:00.250000+00:00",
+    }
+    world.objects["fed_own"] = await federation(
+        "Coordination Ü",
+        [
+            (base, {"pin_mode": "latest"}),
+            (far, {"discipline": "structure", "visible": False}),
+            (flat, {"discipline": "mep"}),
+            (
+                second,
+                {
+                    "update_notice": notice,
+                    "cde_container_id": container,
+                    "cde_revision_id": revision,
+                    "cde_revision_code": "P01",
+                },
+            ),
+        ],
+    )
+    world.objects["fed_health"] = await federation(
+        "Health Ü",
+        [
+            (second, {}),
+            (third, {}),
+            (flat, {}),
+            (broken, {"discipline": "other"}),
+            (old, {}),
+        ],
+    )
 
 
 def paged(rows: int, total: int) -> object:
@@ -346,7 +805,9 @@ READERS = {"POST " + ROOT + "cleanup-stale/": Reader(("lead",), refused=404)}
 STALE = "/api/v1/bim-hub/cleanup-stale/?project_id={own}"
 
 
-def cleanup(name: str, query: str = "", expect: int = 200, gone: int = 0, **how) -> Case:
+def cleanup(
+    name: str, query: str = "", expect: int = 200, gone: int = 0, **how
+) -> Case:
     how.setdefault("who", "lead")
     how.setdefault("leaves", {"DELETE oe_bim_model": gone} if gone else {})
     return Case(f"cleanup {name}", STALE + query, method="POST", expect=expect, **how)
@@ -362,13 +823,31 @@ CLEANUPS = [
 ]
 
 EMPTY = [
-    Case("no quantity rules", MAPS, check=lambda body: body == {"items": [], "total": 0}),
+    Case(
+        "no quantity rules", MAPS, check=lambda body: body == {"items": [], "total": 0}
+    ),
     Case("no groups", GROUPS + "?project_id={shared}", check=lambda body: body == []),
-    Case("nothing to cover", COVERAGE + "?project_id={shared}", check=lambda body: body["elements_total"] == 0),
-    Case("no assets", ASSETS + "?project_id={shared}", check=lambda body: body["total"] == 0),
-    Case("no federations", FEDERATIONS + "?project_id={shared}", check=lambda body: body == {"items": [], "total": 0}),
+    Case(
+        "nothing to cover",
+        COVERAGE + "?project_id={shared}",
+        check=lambda body: body["elements_total"] == 0,
+    ),
+    Case(
+        "no assets",
+        ASSETS + "?project_id={shared}",
+        check=lambda body: body["total"] == 0,
+    ),
+    Case(
+        "no federations",
+        FEDERATIONS + "?project_id={shared}",
+        check=lambda body: body == {"items": [], "total": 0},
+    ),
 ]
-def write(name: str, method: str, path: str, body: Any = None, expect: int = 200, **how) -> Case:
+
+
+def write(
+    name: str, method: str, path: str, body: Any = None, expect: int = 200, **how
+) -> Case:
     how.setdefault("leaves", {})
     if expect >= 400:
         how.setdefault("by", "python")
@@ -382,17 +861,44 @@ def post(name: str, path: str, body: Any = None, expect: int = 201, **how) -> Ca
 FEDERATION = FEDERATIONS + "{federation_shared_0}"
 BARE = FEDERATIONS + "{federation_shared_1}"
 PART = FEDERATION + "/models/{model_mine}"
-NEW = {"project_id": "{shared}", "name": " Koordination Ü ", "origin_offset": {"x": 2, "y": -1.25}}
+NEW = {
+    "project_id": "{shared}",
+    "name": " Koordination Ü ",
+    "origin_offset": {"x": 2, "y": -1.25},
+}
 RULE = {"project_id": "{shared}", "name": "Wände Ü", "quantity_source": "area_m2"}
 UPLOAD = {"project_id": "{shared}", "name": "Modell Ü"}
-GROUP = {"name": " Decken Ü ", "is_dynamic": False, "element_ids": [], "folder": "a", "color": "#2979ff"}
+GROUP = {
+    "name": " Decken Ü ",
+    "is_dynamic": False,
+    "element_ids": [],
+    "folder": "a",
+    "color": "#2979ff",
+}
 
 WRITES = [
     post("federation new", FEDERATIONS, NEW, leaves={"INSERT oe_bim_federation": 1}),
-    post("federation of a taken name", FEDERATIONS, {**NEW, "name": "federation ü 0"}, 409),
-    post("federation without a name", FEDERATIONS, {"project_id": "{shared}", "name": "  "}, 422),
-    post("federation, a fourth axis", FEDERATIONS, {**NEW, "origin_offset": {"w": 1}}, 422),
-    post("federation of no project", FEDERATIONS, {**NEW, "project_id": "{unknown}"}, 404),
+    post(
+        "federation of a taken name",
+        FEDERATIONS,
+        {**NEW, "name": "federation ü 0"},
+        409,
+    ),
+    post(
+        "federation without a name",
+        FEDERATIONS,
+        {"project_id": "{shared}", "name": "  "},
+        422,
+    ),
+    post(
+        "federation, a fourth axis",
+        FEDERATIONS,
+        {**NEW, "origin_offset": {"w": 1}},
+        422,
+    ),
+    post(
+        "federation of no project", FEDERATIONS, {**NEW, "project_id": "{unknown}"}, 404
+    ),
     post("federation as viewer", FEDERATIONS, NEW, 403, who="viewer"),
     write(
         "federation renamed",
@@ -402,10 +908,18 @@ WRITES = [
         leaves={"UPDATE oe_bim_federation": 1},
     ),
     write("federation, nothing sent", "PUT", FEDERATION, {}),
-    write("federation, its own name", "PUT", FEDERATION, {"name": "Federation Ü 0"}, leaves=None),
+    write(
+        "federation, its own name",
+        "PUT",
+        FEDERATION,
+        {"name": "Federation Ü 0"},
+        leaves=None,
+    ),
     write("federation, no name", "PUT", FEDERATION, {"name": None}, 422),
     write("no federation to change", "PUT", FEDERATIONS + "{unknown}", {}, 404),
-    write("federation changed from outside", "PUT", FEDERATION, {}, 404, who="stranger"),
+    write(
+        "federation changed from outside", "PUT", FEDERATION, {}, 404, who="stranger"
+    ),
     write(
         "federation gone",
         "DELETE",
@@ -418,17 +932,33 @@ WRITES = [
         },
     ),
     write("no federation to delete", "DELETE", FEDERATIONS + "{unknown}", expect=404),
-    write("federation deleted as viewer", "DELETE", FEDERATION, expect=403, who="viewer"),
+    write(
+        "federation deleted as viewer", "DELETE", FEDERATION, expect=403, who="viewer"
+    ),
     post(
         "member new",
         BARE + "/models",
         {"bim_model_id": "{model_shared}", "discipline": "mep", "opacity": 0.5},
         leaves={"INSERT oe_bim_federation_model": 1},
     ),
-    post("member twice", FEDERATION + "/models", {"bim_model_id": "{model_shared}"}, 409),
-    post("member of another project", BARE + "/models", {"bim_model_id": "{model_mine}"}, 400),
-    post("member that is no model", BARE + "/models", {"bim_model_id": "{unknown}"}, 404),
-    post("member too faint", BARE + "/models", {"bim_model_id": "{model_shared}", "opacity": 0}, 422),
+    post(
+        "member twice", FEDERATION + "/models", {"bim_model_id": "{model_shared}"}, 409
+    ),
+    post(
+        "member of another project",
+        BARE + "/models",
+        {"bim_model_id": "{model_mine}"},
+        400,
+    ),
+    post(
+        "member that is no model", BARE + "/models", {"bim_model_id": "{unknown}"}, 404
+    ),
+    post(
+        "member too faint",
+        BARE + "/models",
+        {"bim_model_id": "{model_shared}", "opacity": 0},
+        422,
+    ),
     write(
         "member changed",
         "PATCH",
@@ -439,7 +969,13 @@ WRITES = [
     write("member unchanged", "PATCH", PART, {"z_order": 1}),
     write("member, a colour by name", "PATCH", PART, {"color_hint": "red"}, 422),
     write("no member to change", "PATCH", BARE + "/models/{model_shared}", {}, 404),
-    write("member gone", "DELETE", PART, expect=204, leaves={"DELETE oe_bim_federation_model": 1}),
+    write(
+        "member gone",
+        "DELETE",
+        PART,
+        expect=204,
+        leaves={"DELETE oe_bim_federation_model": 1},
+    ),
     write("no member to remove", "DELETE", BARE + "/models/{model_shared}", expect=404),
     post(
         "version saved",
@@ -453,15 +989,35 @@ WRITES = [
         {},
         leaves={"INSERT oe_bim_federation_version": 1, "UPDATE oe_bim_federation": 1},
     ),
-    post("version, label too long", FEDERATION + "/versions", {"label": "x" * 256}, 422),
+    post(
+        "version, label too long", FEDERATION + "/versions", {"label": "x" * 256}, 422
+    ),
     post("version of no federation", FEDERATIONS + "{unknown}/versions", {}, 404),
     post("version saved as viewer", FEDERATION + "/versions", {}, 403, who="viewer"),
     # The saved compositions of the seed have members without an id, which Python skips.
-    write("restore of an odd composition", "POST", FEDERATION + "/versions/1/restore", leaves=None, by="python"),
-    write("restore of an empty composition", "POST", FEDERATION + "/versions/3/restore", by="python", leaves=None),
-    write("restore of no version", "POST", FEDERATION + "/versions/99/restore", expect=404),
-    write("member switched to itself", "POST", FEDERATION + "/models/{model_shared}/switch",
-          {"target_model_id": "{model_shared}"}),
+    write(
+        "restore of an odd composition",
+        "POST",
+        FEDERATION + "/versions/1/restore",
+        leaves=None,
+        by="python",
+    ),
+    write(
+        "restore of an empty composition",
+        "POST",
+        FEDERATION + "/versions/3/restore",
+        by="python",
+        leaves=None,
+    ),
+    write(
+        "restore of no version", "POST", FEDERATION + "/versions/99/restore", expect=404
+    ),
+    write(
+        "member switched to itself",
+        "POST",
+        FEDERATION + "/models/{model_shared}/switch",
+        {"target_model_id": "{model_shared}"},
+    ),
     write(
         "member switched",
         "POST",
@@ -483,28 +1039,86 @@ WRITES = [
             "UPDATE oe_bim_federation": 2,
         },
     ),
-    write("member switched to another project", "POST", PART + "/switch", {"target_model_id": "{model_foreign}"}, 404),
-    write("no member to switch", "POST", BARE + "/models/{model_shared}/switch", {}, 404),
-    post("group new", GROUPS + "?project_id={shared}", GROUP, leaves={"INSERT oe_bim_element_group": 1}),
-    post("group of a taken name", GROUPS + "?project_id={shared}", {**GROUP, "name": "walls"}, 409),
-    post("group, a colour by name", GROUPS + "?project_id={shared}", {**GROUP, "color": "red"}, 422),
-    post("group of a model elsewhere", GROUPS + "?project_id={shared}", {**GROUP, "model_id": "{model_own}"}, 404),
-    post("group of a foreign project", GROUPS + "?project_id={foreign}", GROUP, 404, who="stranger"),
+    write(
+        "member switched to another project",
+        "POST",
+        PART + "/switch",
+        {"target_model_id": "{model_foreign}"},
+        404,
+    ),
+    write(
+        "no member to switch", "POST", BARE + "/models/{model_shared}/switch", {}, 404
+    ),
+    post(
+        "group new",
+        GROUPS + "?project_id={shared}",
+        GROUP,
+        leaves={"INSERT oe_bim_element_group": 1},
+    ),
+    post(
+        "group of a taken name",
+        GROUPS + "?project_id={shared}",
+        {**GROUP, "name": "walls"},
+        409,
+    ),
+    post(
+        "group, a colour by name",
+        GROUPS + "?project_id={shared}",
+        {**GROUP, "color": "red"},
+        422,
+    ),
+    post(
+        "group of a model elsewhere",
+        GROUPS + "?project_id={shared}",
+        {**GROUP, "model_id": "{model_own}"},
+        404,
+    ),
+    post(
+        "group of a foreign project",
+        GROUPS + "?project_id={foreign}",
+        GROUP,
+        404,
+        who="stranger",
+    ),
     post("group as viewer", GROUPS + "?project_id={shared}", GROUP, 403, who="viewer"),
-    post("group that follows", GROUPS + "?project_id={shared}", {"name": "dyn"}, by="python", leaves=None),
+    post(
+        "group that follows",
+        GROUPS + "?project_id={shared}",
+        {"name": "dyn"},
+        by="python",
+        leaves=None,
+    ),
     write(
         "group changed",
         "PATCH",
         GROUPS + "{group_0}",
-        {"name": "Wände", "folder": " ", "color": "", "element_ids": [], "metadata": {"a": 1}},
+        {
+            "name": "Wände",
+            "folder": " ",
+            "color": "",
+            "element_ids": [],
+            "metadata": {"a": 1},
+        },
         leaves={"UPDATE oe_bim_element_group": 1},
     ),
     write("group unchanged", "PATCH", GROUPS + "{group_0}", {"name": "walls"}),
     write("group, no name", "PATCH", GROUPS + "{group_0}", {"name": None}, 409),
     write("no group to change", "PATCH", GROUPS + "{unknown}", {}, 404),
-    write("group gone", "DELETE", GROUPS + "{group_0}", expect=204, leaves={"DELETE oe_bim_element_group": 1}),
+    write(
+        "group gone",
+        "DELETE",
+        GROUPS + "{group_0}",
+        expect=204,
+        leaves={"DELETE oe_bim_element_group": 1},
+    ),
     write("no group to delete", "DELETE", GROUPS + "{unknown}", expect=404),
-    write("group deleted from outside", "DELETE", GROUPS + "{group_0}", expect=404, who="stranger"),
+    write(
+        "group deleted from outside",
+        "DELETE",
+        GROUPS + "{group_0}",
+        expect=404,
+        who="stranger",
+    ),
     post("rule new", MAPS, RULE, leaves={"INSERT oe_bim_quantity_map": 1}),
     post(
         "rule with every field",
@@ -521,7 +1135,12 @@ WRITES = [
     ),
     post("rule, factor of nothing", MAPS, {**RULE, "multiplier": "0"}, 422),
     post("rule, waste over all", MAPS, {**RULE, "waste_factor_pct": "101"}, 422),
-    post("rule of a group elsewhere", MAPS, {**RULE, "metadata": {"element_group_id": "{group_3}"}}, 422),
+    post(
+        "rule of a group elsewhere",
+        MAPS,
+        {**RULE, "metadata": {"element_group_id": "{group_3}"}},
+        422,
+    ),
     post("rule without a source", MAPS, {"name": "x"}, 422),
     post("rule as viewer", MAPS, RULE, 403, who="viewer"),
     write(
@@ -538,13 +1157,21 @@ WRITES = [
     post(
         "model ready",
         ROOT,
-        {**UPLOAD, "status": "ready", "bounding_box": {"min": [0, 0], "max": [1, 2]}, "metadata": {"b": 1, "a": 2}},
+        {
+            **UPLOAD,
+            "status": "ready",
+            "bounding_box": {"min": [0, 0], "max": [1, 2]},
+            "metadata": {"b": 1, "a": 2},
+        },
         leaves={"INSERT oe_bim_model": 1},
     ),
     post(
         "model in conversion",
         ROOT,
-        {**UPLOAD, "metadata": {"conversion_stage": "parse", "conversion_timeout_s": 600}},
+        {
+            **UPLOAD,
+            "metadata": {"conversion_stage": "parse", "conversion_timeout_s": 600},
+        },
         leaves={"INSERT oe_bim_model": 1},
     ),
     post("model without a name", ROOT, {"project_id": "{shared}"}, 422),
@@ -553,39 +1180,372 @@ WRITES = [
         "model changed",
         "PATCH",
         ROOT + "{model_shared}",
-        {"name": "Neu", "element_count": 7, "discipline": None, "metadata": {"note": "Ü"}},
+        {
+            "name": "Neu",
+            "element_count": 7,
+            "discipline": None,
+            "metadata": {"note": "Ü"},
+        },
         leaves={"UPDATE oe_bim_model": 1},
     ),
     write("model, nothing sent", "PATCH", ROOT + "{model_shared}", {}),
     write("model, no status", "PATCH", ROOT + "{model_shared}", {"status": None}, 500),
     write("no model to change", "PATCH", ROOT + "{unknown}", {}, 404),
-    write("model changed from outside", "PATCH", ROOT + "{model_shared}", {}, 404, who="stranger"),
+    write(
+        "model changed from outside",
+        "PATCH",
+        ROOT + "{model_shared}",
+        {},
+        404,
+        who="stranger",
+    ),
+]
+ELEMENTS = ROOT + "models/{model_own}/elements/"
+FED, HEALTH = FEDERATIONS + "{fed_own}", FEDERATIONS + "{fed_health}"
+DUPLICATES = ROOT + "upload-duplicates/?project_id={own}&file_name=model.ifc&file_size="
+DONE = ROOT + "projects/{own}/completeness/"
+MOMENTS = {
+    FED + "/context": "captured_at",
+    FED + "/snapshot": "captured_at",
+    HEALTH + "/snapshot": "captured_at",
+}
+MOMENTS |= {
+    FEDERATIONS + name + part: "captured_at"
+    for name in ("{federation_shared_0}/", "{federation_shared_1}/")
+    for part in ("context", "snapshot")
+}
+
+
+def mine(name: str, path: str, expect: int = 200, **how) -> Case:
+    how.setdefault("who", "lead")
+    if expect >= 400:
+        how.setdefault("by", "python")
+    return Case(name, path, expect=expect, **how)
+
+
+def outside(name: str, path: str) -> Case:
+    return mine(name, path, 404, who="stranger")
+
+
+def reads(name: str, path: str, **how) -> list[Case]:
+    """A read with its record of nobody and with a caller from outside."""
+    missing = re.sub(
+        r"\{(model_own|fed_own|fed_health|el_full|diff_own|own)\}", "{unknown}", path
+    )
+    return [
+        mine(name, path, **how),
+        mine(f"{name}, no record", missing, 404),
+        outside(f"{name}, from outside", path),
+    ]
+
+
+def by_ids(name: str, ids: Any, count: int, **how) -> Case:
+    how.setdefault("who", "lead")
+    check = (
+        (lambda body: len(body["items"]) == count and body["total"] == count)
+        if count >= 0
+        else None
+    )
+    return post(
+        name, ELEMENTS + "by-ids/", {"element_ids": ids}, 200, check=check, **how
+    )
+
+
+DEPTH = [
+    *reads("elements", ELEMENTS, check=paged(7, 7)),
+    mine("elements page", ELEMENTS + "?offset=1&limit=1", check=paged(1, 7)),
+    mine("elements of a storey", ELEMENTS + "?storey=L1", check=paged(1, 1)),
+    mine(
+        "elements of a kind and discipline",
+        ELEMENTS + "?element_type=IfcWall&discipline=MEP",
+        check=paged(0, 0),
+    ),
+    mine("elements, skeleton", ELEMENTS + "?skeleton=true", check=paged(7, 7)),
+    mine(
+        "elements, skeleton with properties",
+        ELEMENTS + "?skeleton=true&include_properties=true",
+        check=paged(7, 7),
+    ),
+    mine("elements, limit of nothing", ELEMENTS + "?limit=0", 422),
+    mine("elements of no group", ELEMENTS + "?group_id={unknown}", 404),
+    Case(
+        "elements with everything",
+        ROOT + "models/{model_shared}/elements/",
+        check=paged(9, 9),
+    ),
+    Case(
+        "elements of a group",
+        ROOT + "models/{model_shared}/elements/?group_id={group_0}",
+        check=paged(3, 3),
+    ),
+    Case(
+        "elements of an empty group",
+        ROOT + "models/{model_shared}/elements/?group_id={group_2}",
+        check=paged(0, 0),
+    ),
+    *reads(
+        "element",
+        ROOT + "elements/{el_full}",
+        check=lambda body: len(body["boq_links"]) == 1,
+    ),
+    *reads(
+        "element context",
+        ROOT + "elements/{el_full}/context",
+        check=lambda body: (
+            body["validation_status"] == "error" and len(body["linked_documents"]) == 1
+        ),
+    ),
+    mine(
+        "element of a family type",
+        ROOT + "elements/{el_type}/context",
+        check=lambda body: (
+            body["is_type_definition"] and body["validation_status"] == "pass"
+        ),
+    ),
+    mine(
+        "element with tasks and requirements",
+        ROOT + "elements/{el_full}/context",
+        check=lambda body: (
+            len(body["linked_requirements"]) == 2 and body["current_pct"] == 62.5
+        ),
+    ),
+    by_ids("elements by ids", ["{el_full}", "own-type", "nothing"], 2),
+    by_ids("elements by ids of another model", ["{el_loose}"], 0),
+    by_ids("elements by no ids", [], 0),
+    by_ids("elements by too many ids", ["x"] * 101, 0),
+    post(
+        "elements by a number",
+        ELEMENTS + "by-ids/",
+        {"element_ids": 5},
+        500,
+        who="lead",
+    ),
+    post(
+        "elements by ids from outside",
+        ELEMENTS + "by-ids/",
+        {"element_ids": []},
+        404,
+        who="stranger",
+    ),
+    *reads("links of a model", ROOT + "models/{model_own}/boq-links/", check=listed(1)),
+    Case("links of a model of three lines", ROOT + "models/{model_shared}/boq-links/"),
+    *reads(
+        "unlinked",
+        ROOT + "models/{model_own}/unlinked-elements/",
+        check=lambda body: len(body["element_ids"]) == 6,
+    ),
+    *reads("completeness", DONE, check=lambda body: body["positions"]["total"] == 2),
+    mine(
+        "completeness of one model",
+        DONE + "?model_id={model_second}&boq_id={bill_own}&limit=1",
+    ),
+    mine("completeness of another bill", DONE + "?boq_id={unknown}"),
+    mine("completeness, limit too large", DONE + "?limit=2001", 422),
+    Case("completeness of shared", ROOT + "projects/{shared}/completeness/"),
+    mine(
+        "uploaded before", DUPLICATES + "10", check=lambda body: len(body["items"]) == 1
+    ),
+    mine(
+        "not uploaded before", DUPLICATES + "11", check=lambda body: body["items"] == []
+    ),
+    mine("upload of a negative size", DUPLICATES + "-1", 422),
+    mine(
+        "upload without a size",
+        ROOT + "upload-duplicates/?project_id={own}&file_name=a",
+        422,
+    ),
+    mine(
+        "upload in no project",
+        ROOT + "upload-duplicates/?project_id={unknown}&file_name=a&file_size=1",
+        404,
+    ),
+    outside("upload from outside", DUPLICATES + "10"),
+    *reads(
+        "rule offer",
+        ROOT + "models/{model_own}/quantity-rule-offer/",
+        check=lambda body: body["boqs"] == [],
+    ),
+    mine(
+        "rule offer of a newer version",
+        ROOT + "models/{model_second}/quantity-rule-offer/",
+        check=lambda body: body["rule_count"] == 1,
+    ),
+    mine(
+        "rule offer of a model in conversion",
+        ROOT + "models/{model_third}/quantity-rule-offer/",
+    ),
+    *reads(
+        "schema",
+        ROOT + "models/{model_own}/schema/",
+        check=lambda body: body["element_count"] == 7,
+    ),
+    Case("schema without properties", ROOT + "models/{model_shared}/schema/"),
+    *reads("difference", ROOT + "diffs/{diff_own}"),
+    *reads(
+        "type tree",
+        HEALTH + "/type-tree",
+        check=lambda body: body["total_elements"] == 1,
+    ),
+    mine(
+        "type tree of two classes",
+        FED + "/type-tree",
+        check=lambda body: len(body["classes"]) == 5,
+    ),
+    Case(
+        "type tree of nothing",
+        BARE + "/type-tree",
+        check=lambda body: body["classes"] == [],
+    ),
+    *reads(
+        "health",
+        HEALTH + "/health",
+        check=lambda body: (
+            body["stale_count"] == 1
+            and body["failed_count"] == 1
+            and body["empty_count"] == 1
+        ),
+    ),
+    Case(
+        "health of nothing",
+        BARE + "/health",
+        check=lambda body: body["overall_state"] == "no_members",
+    ),
+    mine("health of the coordination", FED + "/health"),
+    *reads(
+        "snapshot", HEALTH + "/snapshot", check=lambda body: body["member_count"] == 5
+    ),
+    mine(
+        "snapshot of the coordination",
+        FED + "/snapshot",
+        check=lambda body: body["member_count"] == 4,
+    ),
+    Case(
+        "snapshot of nothing",
+        BARE + "/snapshot",
+        check=lambda body: body["members"] == [],
+    ),
+    *reads("seen", FED + "/context", check=lambda body: len(body["models"]) == 3),
+    Case("seen in nothing", BARE + "/context", check=lambda body: body["models"] == []),
+    *reads("fit", FED + "/alignment", check=lambda body: body["state"] == "warning"),
+    Case(
+        "fit of nothing",
+        BARE + "/alignment",
+        check=lambda body: body["state"] == "unknown",
+    ),
+    *reads("checks", FED + "/validation", check=lambda body: not body["passed"]),
+    mine("checks with a long patience", FED + "/validation?stale_pin_days=100000"),
+    mine("checks with none", FED + "/validation?stale_pin_days=-5"),
+    mine("checks, patience in words", FED + "/validation?stale_pin_days=x", 422),
+    Case(
+        "checks of nothing",
+        BARE + "/validation",
+        check=lambda body: body["findings"][0]["element_ref"] is None,
+    ),
+    *reads("newer", FED + "/updates", check=lambda body: len(body["updates"]) == 2),
+    Case("nothing newer", BARE + "/updates", check=lambda body: body["updates"] == []),
+    Case("saved version", FEDERATIONS + "{federation_mine}/versions/1"),
+    Case(
+        "saved version from outside",
+        FEDERATIONS + "{federation_mine}/versions/1",
+        who="stranger",
+        expect=404,
+        by="python",
+    ),
+    Case(
+        "saved version of shared",
+        FEDERATION + "/versions/1",
+        check=lambda body: body["member_count"] == 2,
+    ),
+    Case(
+        "saved version that is empty",
+        FEDERATION + "/versions/3",
+        check=lambda body: body["composition"] == {},
+    ),
+    Case("no such version", FEDERATION + "/versions/9", expect=404, by="python"),
+    Case("version in words", FEDERATION + "/versions/x", expect=422, by="python"),
 ]
 CASES = [
     Case("links of a line", LINKS + "?boq_position_id={wall}", check=listed(2)),
-    Case("links of a line without any", LINKS + "?boq_position_id={bare}", check=listed(0)),
-    Case("links of no line", LINKS + "?boq_position_id={unknown}", expect=404, by="python"),
+    Case(
+        "links of a line without any",
+        LINKS + "?boq_position_id={bare}",
+        check=listed(0),
+    ),
+    Case(
+        "links of no line",
+        LINKS + "?boq_position_id={unknown}",
+        expect=404,
+        by="python",
+    ),
     Case("links without a line", LINKS, expect=422, by="python"),
-    Case("links of a foreign line", LINKS + "?boq_position_id={wall}", who="stranger", expect=404, by="python"),
+    Case(
+        "links of a foreign line",
+        LINKS + "?boq_position_id={wall}",
+        who="stranger",
+        expect=404,
+        by="python",
+    ),
     Case("quantity rules", MAPS),
     Case("quantity rules of nobody's project", MAPS, who="stranger"),
-    Case("quantity rules, administrator", MAPS, who="admin", check=lambda body: body["total"] == 7),
-    Case("quantity rules page", MAPS + "?offset=1&limit=2", check=lambda body: len(body["items"]) == 2),
-    Case("quantity rules past the end", MAPS + "?offset=100", check=lambda body: body["items"] == []),
-    Case("quantity rules, limit of nothing", MAPS + "?limit=0", expect=422, by="python"),
-    Case("quantity rules, limit too large", MAPS + "?limit=501", expect=422, by="python"),
+    Case(
+        "quantity rules, administrator",
+        MAPS,
+        who="admin",
+        check=lambda body: body["total"] == 7,
+    ),
+    Case(
+        "quantity rules page",
+        MAPS + "?offset=1&limit=2",
+        check=lambda body: len(body["items"]) == 2,
+    ),
+    Case(
+        "quantity rules past the end",
+        MAPS + "?offset=100",
+        check=lambda body: body["items"] == [],
+    ),
+    Case(
+        "quantity rules, limit of nothing", MAPS + "?limit=0", expect=422, by="python"
+    ),
+    Case(
+        "quantity rules, limit too large", MAPS + "?limit=501", expect=422, by="python"
+    ),
     Case("quantity rules, bad offset", MAPS + "?offset=-1", expect=422, by="python"),
     Case("groups", GROUPS + "?project_id={shared}", check=lambda body: len(body) == 3),
     Case(
-        "groups of a model", GROUPS + "?project_id={shared}&model_id={model_shared}", check=lambda body: len(body) == 3
+        "groups of a model",
+        GROUPS + "?project_id={shared}&model_id={model_shared}",
+        check=lambda body: len(body) == 3,
     ),
     Case(
-        "groups of another model", GROUPS + "?project_id={shared}&model_id={unknown}", check=lambda body: len(body) == 2
+        "groups of another model",
+        GROUPS + "?project_id={shared}&model_id={unknown}",
+        check=lambda body: len(body) == 2,
     ),
-    Case("groups of an empty project", GROUPS + "?project_id={company}", who="lead", check=lambda body: body == []),
-    Case("groups that follow a filter", GROUPS + "?project_id={own}", who="lead", by="python"),
-    Case("groups of a foreign project", GROUPS + "?project_id={foreign}", who="stranger", expect=404, by="python"),
-    Case("groups of no project", GROUPS + "?project_id={unknown}", expect=404, by="python"),
+    Case(
+        "groups of an empty project",
+        GROUPS + "?project_id={company}",
+        who="lead",
+        check=lambda body: body == [],
+    ),
+    Case(
+        "groups that follow a filter",
+        GROUPS + "?project_id={own}",
+        who="lead",
+        by="python",
+    ),
+    Case(
+        "groups of a foreign project",
+        GROUPS + "?project_id={foreign}",
+        who="stranger",
+        expect=404,
+        by="python",
+    ),
+    Case(
+        "groups of no project",
+        GROUPS + "?project_id={unknown}",
+        expect=404,
+        by="python",
+    ),
     Case("groups without a project", GROUPS, expect=422, by="python"),
     Case(
         "coverage",
@@ -604,17 +1564,44 @@ CASES = [
         COVERAGE + "?project_id={shared}",
         check=lambda body: body["elements_with_activities"] >= 2,
     ),
-    Case("coverage by tasks", COVERAGE + "?project_id={shared}", check=lambda body: body["elements_with_tasks"] >= 3),
-    Case("coverage of my project", COVERAGE + "?project_id={mine}", check=covered(elements_linked_to_boq=0)),
     Case(
-        "coverage of an empty project", COVERAGE + "?project_id={company}", who="lead", check=covered(elements_total=0)
+        "coverage by tasks",
+        COVERAGE + "?project_id={shared}",
+        check=lambda body: body["elements_with_tasks"] >= 3,
     ),
-    Case("coverage of a foreign project", COVERAGE + "?project_id={foreign}", who="stranger", expect=404, by="python"),
-    Case("coverage of no project", COVERAGE + "?project_id={unknown}", expect=404, by="python"),
+    Case(
+        "coverage of my project",
+        COVERAGE + "?project_id={mine}",
+        check=covered(elements_linked_to_boq=0),
+    ),
+    Case(
+        "coverage of an empty project",
+        COVERAGE + "?project_id={company}",
+        who="lead",
+        check=covered(elements_total=0),
+    ),
+    Case(
+        "coverage of a foreign project",
+        COVERAGE + "?project_id={foreign}",
+        who="stranger",
+        expect=404,
+        by="python",
+    ),
+    Case(
+        "coverage of no project",
+        COVERAGE + "?project_id={unknown}",
+        expect=404,
+        by="python",
+    ),
     Case("coverage without a project", COVERAGE, expect=422, by="python"),
     Case("federations", FEDERATIONS + "?project_id={shared}", check=listed(2)),
     Case("federations page", FEDERATIONS + "?project_id={shared}&offset=1&limit=1"),
-    Case("federations of an empty project", FEDERATIONS + "?project_id={company}", who="lead", check=listed(0)),
+    Case(
+        "federations of an empty project",
+        FEDERATIONS + "?project_id={company}",
+        who="lead",
+        check=listed(0),
+    ),
     Case(
         "federations of a foreign project",
         FEDERATIONS + "?project_id={foreign}",
@@ -622,15 +1609,47 @@ CASES = [
         expect=404,
         by="python",
     ),
-    Case("federations, limit too large", FEDERATIONS + "?project_id={shared}&limit=501", expect=422, by="python"),
-    Case("federation", FEDERATIONS + "{federation_shared_0}", check=lambda body: len(body["members"]) == 2),
-    Case("federation without members", FEDERATIONS + "{federation_shared_1}", check=lambda body: body["members"] == []),
-    Case("foreign federation", FEDERATIONS + "{federation_foreign_2}", who="stranger", expect=404, by="python"),
+    Case(
+        "federations, limit too large",
+        FEDERATIONS + "?project_id={shared}&limit=501",
+        expect=422,
+        by="python",
+    ),
+    Case(
+        "federation",
+        FEDERATIONS + "{federation_shared_0}",
+        check=lambda body: len(body["members"]) == 2,
+    ),
+    Case(
+        "federation without members",
+        FEDERATIONS + "{federation_shared_1}",
+        check=lambda body: body["members"] == [],
+    ),
+    Case(
+        "foreign federation",
+        FEDERATIONS + "{federation_foreign_2}",
+        who="stranger",
+        expect=404,
+        by="python",
+    ),
     Case("no such federation", FEDERATIONS + "{unknown}", expect=404, by="python"),
-    Case("federation, no sign-in", FEDERATIONS + "{federation_shared_0}", who=None, expect=401),
+    Case(
+        "federation, no sign-in",
+        FEDERATIONS + "{federation_shared_0}",
+        who=None,
+        expect=401,
+    ),
     Case("versions", FEDERATIONS + "{federation_shared_0}/versions", check=paged(3, 3)),
-    Case("versions page", FEDERATIONS + "{federation_shared_0}/versions?offset=1&limit=1", check=paged(1, 3)),
-    Case("versions of a federation without any", FEDERATIONS + "{federation_shared_1}/versions", check=paged(0, 0)),
+    Case(
+        "versions page",
+        FEDERATIONS + "{federation_shared_0}/versions?offset=1&limit=1",
+        check=paged(1, 3),
+    ),
+    Case(
+        "versions of a federation without any",
+        FEDERATIONS + "{federation_shared_1}/versions",
+        check=paged(0, 0),
+    ),
     Case(
         "versions of a foreign federation",
         FEDERATIONS + "{federation_foreign_2}/versions",
@@ -638,29 +1657,104 @@ CASES = [
         expect=404,
         by="python",
     ),
-    Case("versions of no federation", FEDERATIONS + "{unknown}/versions", expect=404, by="python"),
     Case(
-        "versions, limit too large", FEDERATIONS + "{federation_shared_0}/versions?limit=501", expect=422, by="python"
+        "versions of no federation",
+        FEDERATIONS + "{unknown}/versions",
+        expect=404,
+        by="python",
+    ),
+    Case(
+        "versions, limit too large",
+        FEDERATIONS + "{federation_shared_0}/versions?limit=501",
+        expect=422,
+        by="python",
     ),
     Case("assets", ASSETS + "?project_id={shared}", check=paged(4, 4)),
-    Case("assets page", ASSETS + "?project_id={shared}&offset=1&limit=2", check=paged(2, 4)),
-    Case("assets past the end", ASSETS + "?project_id={shared}&offset=50", check=paged(0, 4)),
-    Case("assets of a kind", ASSETS + "?project_id={shared}&element_type=Pump", check=paged(2, 2)),
-    Case("assets of an empty kind", ASSETS + "?project_id={shared}&element_type=", check=paged(0, 0)),
-    Case("assets in use", ASSETS + "?project_id={shared}&operational_status=active", check=paged(1, 1)),
-    Case("assets by maker", ASSETS + "?project_id={shared}&search=%20M%C3%9CLL%20", check=paged(1, 1)),
-    Case("assets by number", ASSETS + "?project_id={shared}&search=sn-1", check=paged(1, 1)),
-    Case("assets by tag", ASSETS + "?project_id={shared}&search=at_7", check=paged(1, 1)),
-    Case("assets by any sign", ASSETS + "?project_id={shared}&search=%25", check=paged(4, 4)),
-    Case("assets by blanks", ASSETS + "?project_id={shared}&search=%20", check=paged(4, 4)),
-    Case("assets by nothing", ASSETS + "?project_id={shared}&search=", expect=422, by="python"),
-    Case("assets, limit too large", ASSETS + "?project_id={shared}&limit=501", expect=422, by="python"),
-    Case("assets of an empty project", ASSETS + "?project_id={company}", who="lead", check=paged(0, 0)),
-    Case("assets of a foreign project", ASSETS + "?project_id={foreign}", who="stranger", expect=404, by="python"),
-    Case("assets of no project", ASSETS + "?project_id={unknown}", expect=404, by="python"),
+    Case(
+        "assets page",
+        ASSETS + "?project_id={shared}&offset=1&limit=2",
+        check=paged(2, 4),
+    ),
+    Case(
+        "assets past the end",
+        ASSETS + "?project_id={shared}&offset=50",
+        check=paged(0, 4),
+    ),
+    Case(
+        "assets of a kind",
+        ASSETS + "?project_id={shared}&element_type=Pump",
+        check=paged(2, 2),
+    ),
+    Case(
+        "assets of an empty kind",
+        ASSETS + "?project_id={shared}&element_type=",
+        check=paged(0, 0),
+    ),
+    Case(
+        "assets in use",
+        ASSETS + "?project_id={shared}&operational_status=active",
+        check=paged(1, 1),
+    ),
+    Case(
+        "assets by maker",
+        ASSETS + "?project_id={shared}&search=%20M%C3%9CLL%20",
+        check=paged(1, 1),
+    ),
+    Case(
+        "assets by number",
+        ASSETS + "?project_id={shared}&search=sn-1",
+        check=paged(1, 1),
+    ),
+    Case(
+        "assets by tag", ASSETS + "?project_id={shared}&search=at_7", check=paged(1, 1)
+    ),
+    Case(
+        "assets by any sign",
+        ASSETS + "?project_id={shared}&search=%25",
+        check=paged(4, 4),
+    ),
+    Case(
+        "assets by blanks",
+        ASSETS + "?project_id={shared}&search=%20",
+        check=paged(4, 4),
+    ),
+    Case(
+        "assets by nothing",
+        ASSETS + "?project_id={shared}&search=",
+        expect=422,
+        by="python",
+    ),
+    Case(
+        "assets, limit too large",
+        ASSETS + "?project_id={shared}&limit=501",
+        expect=422,
+        by="python",
+    ),
+    Case(
+        "assets of an empty project",
+        ASSETS + "?project_id={company}",
+        who="lead",
+        check=paged(0, 0),
+    ),
+    Case(
+        "assets of a foreign project",
+        ASSETS + "?project_id={foreign}",
+        who="stranger",
+        expect=404,
+        by="python",
+    ),
+    Case(
+        "assets of no project",
+        ASSETS + "?project_id={unknown}",
+        expect=404,
+        by="python",
+    ),
     Case("assets without a project", ASSETS, expect=422, by="python"),
     Case("assets, no sign-in", ASSETS + "?project_id={shared}", who=None, expect=401),
-    Case("coverage, no sign-in", COVERAGE + "?project_id={shared}", who=None, expect=401),
+    Case(
+        "coverage, no sign-in", COVERAGE + "?project_id={shared}", who=None, expect=401
+    ),
     *CLEANUPS,
     *WRITES,
+    *DEPTH,
 ]
