@@ -83,7 +83,12 @@ pub(crate) fn ring(stored: &str) -> Result<Vec<(f64, f64)>, Stop> {
     Ok(points.unwrap_or_default())
 }
 
-pub(crate) async fn register(ctx: &Ctx, db: &mut PgConnection, user: &Principal, project: &str) -> Result<Register, Stop> {
+pub(crate) async fn register(
+    ctx: &Ctx,
+    db: &mut PgConnection,
+    user: &Principal,
+    project: &str,
+) -> Result<Register, Stop> {
     let markets = markets::active(ctx, user).await?;
     let info: Option<(String, Option<String>)> =
         sqlx::query_as("SELECT currency, country_code FROM oe_projects_project WHERE id = $1")
@@ -182,11 +187,8 @@ impl Register {
                     });
                 }
             }
-            let id_valid = if self.profile.id_pattern.is_empty() {
-                None
-            } else {
-                Some(self.profile.id_valid(&p.parcel_ref)?)
-            };
+            let id_valid =
+                if self.profile.id_pattern.is_empty() { None } else { Some(self.profile.id_valid(&p.parcel_ref)?) };
             subject.parcels.push(rules::Parcel {
                 id: p.id.0.clone(),
                 reference: p.parcel_ref.clone(),
@@ -230,7 +232,9 @@ impl Register {
             _ => None,
         };
         let parent_ids = match &p.parent_ids {
-            Some(text) => serde_json::from_str::<Option<Vec<String>>>(text).map_err(|_| UNREADABLE)?.unwrap_or_default(),
+            Some(text) => {
+                serde_json::from_str::<Option<Vec<String>>>(text).map_err(|_| UNREADABLE)?.unwrap_or_default()
+            }
             None => Vec::new(),
         };
         let told = |f: &&Told| f.element_ref.split(',').any(|part| part == p.id.0);
@@ -346,6 +350,15 @@ pub(crate) struct Detail {
     rights: Vec<Right>,
 }
 
+impl Detail {
+    /// A write answers with the amount as it was sent, which the column may pad.
+    pub fn cost_as_sent(&mut self, cost: Option<String>) {
+        if let Some(cost) = cost {
+            self.base.acquisition_cost = Some(cost);
+        }
+    }
+}
+
 /// The rights of a project, or of one parcel of it, each with the name of its party.
 async fn rights(db: &mut PgConnection, project: &str, parcel: Option<&str>) -> Result<Vec<Right>, Stop> {
     sqlx::query_as(
@@ -364,11 +377,8 @@ async fn rights(db: &mut PgConnection, project: &str, parcel: Option<&str>) -> R
 
 /// The parcel of an id, of a project the caller can reach.
 pub(crate) async fn reachable(ctx: &Ctx, db: &mut PgConnection, user: &Principal, id: &str) -> Result<Parcel, Stop> {
-    let found: Option<Parcel> = sqlx::query_as(&format!("{PARCEL} WHERE id = $1"))
-        .bind(id)
-        .fetch_optional(db)
-        .await
-        .map_err(failed)?;
+    let found: Option<Parcel> =
+        sqlx::query_as(&format!("{PARCEL} WHERE id = $1")).bind(id).fetch_optional(db).await.map_err(failed)?;
     let found = found.ok_or(MISSING)?;
     projects::check(&ctx.pool, &found.project_id.0, user, Rule::Shared).await.map_err(|_| MISSING)?;
     Ok(found)

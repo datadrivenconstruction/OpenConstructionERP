@@ -164,10 +164,11 @@ async def plots(world: World) -> None:
 #: a tolerance formula and a corner class.
 PROFILE = {"market_profile": {"primary": {"country": "RU"}, "extra_markets": ["KZ"]}}
 STORED: dict[str, str | None] = {}
-USERS = "oe_users_user"
+USERS, CRS = "oe_users_user", "oe_survey_project_crs"
 
 
 async def arrive(world: World) -> None:
+    await world.fill(CRS, project_id=world.projects["shared"], horizontal_epsg=25832)
     admin = world.people["admin"]
     STORED[admin] = await world.db.fetchval(
         f"SELECT metadata::text FROM {USERS} WHERE id = $1", admin
@@ -180,6 +181,9 @@ async def arrive(world: World) -> None:
 
 
 async def leave(world: World) -> None:
+    await world.db.execute(
+        f"DELETE FROM {CRS} WHERE project_id = $1", world.projects["shared"]
+    )
     for admin, metadata in STORED.items():
         await world.db.execute(
             f"UPDATE {USERS} SET metadata = $2::text::json WHERE id = $1",
@@ -656,4 +660,142 @@ CASES += [
 EMPTY += [
     Case("no parcels", of("parcels"), check=listed(0, 0)),
     Case("no summary", of("summary")),
+]
+
+
+NEW_PLOTS = of("parcels")
+
+
+def drawn(x: float, y: float, **point: object) -> list[dict]:
+    return [{"e": e, "n": n} | point for e, n in square(x, y)]
+
+
+NEW_PLOT = {
+    "parcel_ref": " 77:01:0001001:40 ",
+    "name": "Flurstück neu",
+    "legal_area": "99.5",
+    "status": "acquired",
+    "acquisition_cost": "1500.5",
+    "acquired_on": "2026-04-05",
+    "note": "ü",
+    "points": drawn(
+        200.00005,
+        300,
+        mark="pin",
+        accuracy_m=0.25,
+        accuracy_class="ru_rosreestr_p0393_settlement",
+    )
+    + [{"e": 200.00005, "n": 300}],
+}
+MADE_PLOT = logged(f"INSERT {PARCEL}") | {f"INSERT {POINT}": 4}
+BARE_PLOT = {
+    "parcel_ref": "line",
+    "points": [{"e": 0, "n": 0, "label": " A "}, {"e": 5, "n": 0}],
+}
+OVERLAPPING = {"parcel_ref": "x", "points": drawn(2, 2)}
+RENAMED = {"name": " Neu ", "legal_area": 120, "acquisition_cost": "7.5"}
+CLEARED = {"clear": ["legal_area", "acquired_on"]}
+REDRAW = {"points": drawn(1, 1, corner_status="set")}
+CHANGED = logged(f"UPDATE {PARCEL}")
+REDRAWN = logged(f"UPDATE {PARCEL}") | {f"DELETE {POINT}": 4, f"INSERT {POINT}": 4}
+
+
+def line(points: int) -> dict[str, int]:
+    return logged(f"INSERT {PARCEL}") | {f"INSERT {POINT}": points}
+
+
+CASES += [
+    write("POST", "new parcel", NEW_PLOTS, NEW_PLOT, 201, leaves=MADE_PLOT),
+    write(
+        "POST", "new parcel without a ring", NEW_PLOTS, BARE_PLOT, 201, leaves=line(2)
+    ),
+    write(
+        "POST", "new parcel that overlaps", NEW_PLOTS, OVERLAPPING, 201, leaves=line(4)
+    ),
+    refused("POST", "new parcel without a reference", NEW_PLOTS, {"name": "x"}, 422),
+    refused(
+        "POST",
+        "new parcel of a negative area",
+        NEW_PLOTS,
+        {"parcel_ref": "x", "legal_area": -1},
+        422,
+    ),
+    refused(
+        "POST",
+        "new parcel, a point without north",
+        NEW_PLOTS,
+        {"parcel_ref": "x", "points": [{"e": 1}]},
+        422,
+    ),
+    refused("POST", "new parcel as viewer", NEW_PLOTS, NEW_PLOT, 403, who="viewer"),
+    refused(
+        "POST",
+        "new parcel from outside",
+        of("parcels", project="foreign"),
+        NEW_PLOT,
+        404,
+        who="stranger",
+    ),
+    refused(
+        "POST",
+        "new parcel without a CRS",
+        of("parcels", project="own"),
+        NEW_PLOT,
+        409,
+        who="lead",
+    ),
+    write("PATCH", "change a parcel", plot(22), RENAMED, leaves=CHANGED),
+    write(
+        "PATCH",
+        "a parcel becomes acquired",
+        plot(22),
+        {"status": "acquired", "note": None},
+        leaves=CHANGED,
+    ),
+    write("PATCH", "clear the fields of a parcel", plot(23), CLEARED, leaves=CHANGED),
+    write(
+        "PATCH",
+        "a parcel left as it is",
+        plot(23),
+        {"parcel_ref": "77:01:0001001:13"},
+        leaves=logged(),
+    ),
+    refused("PATCH", "change a parcel to no status", plot(22), {"status": "sold"}, 422),
+    refused(
+        "PATCH", "change a parcel as viewer", plot(22), {"name": "x"}, 403, who="viewer"
+    ),
+    refused(
+        "PATCH",
+        "change a parcel of another project",
+        plot(21),
+        {"name": "x"},
+        404,
+        who="stranger",
+    ),
+    refused("PATCH", "change no parcel", PARCELS + NOBODY, {"name": "x"}, 404),
+    write("PUT", "new corners", plot(20, "/points"), REDRAW, leaves=REDRAWN),
+    write(
+        "PUT",
+        "no corners",
+        plot(20, "/points"),
+        {"points": []},
+        leaves=logged() | {f"DELETE {POINT}": 4},
+    ),
+    refused("PUT", "corners without a list", plot(20, "/points"), {}, 422),
+    refused(
+        "PUT",
+        "corners as viewer",
+        plot(20, "/points"),
+        {"points": []},
+        403,
+        who="viewer",
+    ),
+    refused(
+        "PUT",
+        "corners of another project",
+        plot(21, "/points"),
+        {"points": []},
+        404,
+        who="stranger",
+    ),
 ]

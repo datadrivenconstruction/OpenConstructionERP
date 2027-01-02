@@ -135,7 +135,7 @@ fn derived(metadata: &Value, project_countries: &[String]) -> Result<Vec<String>
         }
     }
     // Stable, so that equal counts keep the order of the projects, as `Counter.most_common` does.
-    counted.sort_by(|a, b| b.1.cmp(&a.1));
+    counted.sort_by_key(|(_, count)| std::cmp::Reverse(*count));
     candidates.extend(counted.into_iter().map(|(country, _)| country));
     let mut ordered: Vec<Value> = Vec::new();
     for candidate in candidates.into_iter().filter(|text| !text.is_empty()) {

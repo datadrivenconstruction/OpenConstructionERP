@@ -68,7 +68,7 @@ fn square_metres(value: f64) -> String {
     let (whole, fraction) = text.split_once('.').unwrap_or((text.as_str(), "00"));
     let mut out = String::new();
     for (i, digit) in whole.chars().enumerate() {
-        if i > 0 && (whole.len() - i) % 3 == 0 {
+        if i > 0 && (whole.len() - i).is_multiple_of(3) {
             out.push(',');
         }
         out.push(digit);

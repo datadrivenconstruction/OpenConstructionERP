@@ -56,7 +56,7 @@ fn profile(country: &str, found: &Value) -> Result<Profile, Stop> {
         let own = text(found, key);
         if own.is_empty() { neutral.to_owned() } else { own.to_owned() }
     };
-    let number = |key: &str| {
+    let number = |key: &str| -> Result<Num, Stop> {
         Num::read(text(&found["area_tolerance"], key))?.ok_or(Stop::Forward("a tolerance that is no number"))
     };
     let tolerance = match text(&found["area_tolerance"], "formula") {

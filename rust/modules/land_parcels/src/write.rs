@@ -18,7 +18,7 @@ use crate::{Party, Right, Tolerances, read, tolerances};
 const MISSING: Stop = Stop::Forward("Python words this refusal");
 
 /// One row of the audit log, and the activity that Python mirrors it into.
-async fn audited(
+pub(crate) async fn audited(
     change: &mut Change,
     user: &Principal,
     action: &'static str,
@@ -45,7 +45,7 @@ async fn audited(
     Ok(Activity { entity_type, entity_id: entity_id.to_owned(), action, module: Some("audit_legacy_shim"), metadata })
 }
 
-fn done(change: Change, reply: Reply, row: Activity) -> Written {
+pub(crate) fn done(change: Change, reply: Reply, row: Activity) -> Written {
     change.done(reply, History::Rows(vec![row]), Events::Silent("Python publishes no event"))
 }
 

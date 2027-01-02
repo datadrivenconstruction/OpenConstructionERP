@@ -1,6 +1,7 @@
 //! Land parcels: the parties, the rights they hold, the tolerances of a project and removals.
 
 mod geometry;
+mod points;
 mod profiles;
 mod read;
 mod rules;
@@ -116,6 +117,30 @@ pub fn module() -> Module {
             write::validate,
         )
         .get("get_parcel", "/api/v1/land-parcels/parcels/{parcel_id}", of_record, State::On, read::get_parcel)
+        .write_body(
+            "create_parcel",
+            Method::POST,
+            "/api/v1/land-parcels/projects/{project_id}/parcels",
+            writing,
+            State::On,
+            points::create,
+        )
+        .write_body(
+            "update_parcel",
+            Method::PATCH,
+            "/api/v1/land-parcels/parcels/{parcel_id}",
+            by_record,
+            State::On,
+            points::update,
+        )
+        .write_body(
+            "put_points",
+            Method::PUT,
+            "/api/v1/land-parcels/parcels/{parcel_id}/points",
+            by_record,
+            State::On,
+            points::put,
+        )
 }
 
 fn page(ctx: &Ctx) -> Result<(i64, i64), Stop> {
