@@ -2483,13 +2483,6 @@ async def back_to_front(world: World) -> None:
 ON_HIRE = BACK.format(MORE.format(30))
 CASES += [
     Case(
-        "a hire of a blocked machine with no reason",
-        HIRE,
-        method="POST",
-        body=hire(override_reason=None),
-        expect=409,
-    ),
-    Case(
         "a machine is hired", HIRE, method="POST", body=hire(), expect=201, leaves=HIRED
     ),
     Case(
@@ -2602,6 +2595,17 @@ CASES += [
         HIRE,
         method="POST",
         body=hire(equipment_id=BARE),
+        expect=409,
+    ),
+]
+
+# After the hires that succeed: the first body of a route is the one its general cases send.
+CASES += [
+    Case(
+        "a hire of a blocked machine with no reason",
+        HIRE,
+        method="POST",
+        body=hire(override_reason=None),
         expect=409,
     ),
 ]
