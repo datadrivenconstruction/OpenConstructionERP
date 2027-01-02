@@ -32,8 +32,8 @@ async def seed(world: World) -> None:
         *((project, ()) for project in ("own", "company", "archived", "mine")),
     ):
         of = {"project_id": world.projects[project]}
-        plan = await world.add(
-            "oe_staffing_plan",
+        # A project has one plan, and another module of the same run may have made it already.
+        values = dict(
             catalogue_id="neutral",
             catalogue_source="shipped",
             catalogue_version=1,
@@ -42,8 +42,13 @@ async def seed(world: World) -> None:
             approval_source="",
             bound_snapshot="{}",
             version=1,
-            **of,
         )
+        plan = await world.db.fetchval("SELECT id FROM oe_staffing_plan WHERE project_id = $1", of["project_id"])
+        if plan is None:
+            plan = await world.add("oe_staffing_plan", **values, **of)
+        else:
+            sets = ", ".join(f"{column} = ${place}" for place, column in enumerate(values, 2))
+            await world.db.execute(f"UPDATE oe_staffing_plan SET {sets} WHERE id = $1", plan, *values.values())
         position = await world.add(
             "oe_staffing_position",
             plan_id=plan,
@@ -756,8 +761,8 @@ def trips() -> list[Case]:
     least = {"kind": "business", "depart_date": "2026-06-01"}
     priced = {**least, "cost": "12.5", "currency": "EUR"}
     made, changed = (
-        {"leaves": {f"INSERT {TRAVEL}": 1}},
-        {"leaves": {f"UPDATE {TRAVEL}": 1}},
+        {"leaves": {f"INSERT {TRAVEL}": 1, NOTED: 1}},
+        {"leaves": {f"UPDATE {TRAVEL}": 1, NOTED: 1}},
     )
     full = {
         "kind": "demobilisation",
@@ -769,12 +774,13 @@ def trips() -> list[Case]:
         "cost": 120,
         "currency": "CHF",
     }
+    moved = {"leaves": {f"UPDATE {TRAVEL}": 1, NOTED: 2}}
     return [
         write("POST", "trip", new, 201, full, **made),
         write("POST", "trip, the least", new, 201, least, **made),
         write("POST", "trip with cents", new, 201, {**priced, "cost": "12.500"}, **made, check=lambda body: body["cost"] == "12.500"),
         write("POST", "trip, no cost", new, 201, {**least, "cost": "", "return_date": None}, **made),
-        write("POST", "trip, twice", new, 201, priced, again=201, leaves={f"INSERT {TRAVEL}": 2}),
+        write("POST", "trip, twice", new, 201, priced, again=201, leaves={f"INSERT {TRAVEL}": 2, NOTED: 2}),
         write("POST", "trip of somebody who has left", f"{FILES}/{{left_shared}}/travel", 201, least, **made),
         write("POST", "trip of somebody erased", f"{FILES}/{{erased_shared}}/travel", 409, least),
         write("POST", "trip, parts of a cent", new, 422, {**priced, "cost": "1.005"}),
@@ -792,26 +798,26 @@ def trips() -> list[Case]:
         *guarded("POST", "trip", "travel", least, ""),
         write("PATCH", "trip", one, 200, {"to_place": " Wien ", "cost": "99", "return_date": None}, **changed),
         write("PATCH", "trip, every field", one, 200, full, **changed),
-        write("PATCH", "trip, nothing", one, 200, {}, check=lambda body: body["cost"] == "120.50"),
-        write("PATCH", "trip, the same", one, 200, {"cost": "120.5", "kind": "mobilisation"}, check=lambda body: body["cost"] == "120.5"),
+        write("PATCH", "trip, nothing", one, 200, {}, check=lambda body: body["cost"] == "120.50", leaves={NOTED: 1}),
+        write("PATCH", "trip, the same", one, 200, {"cost": "120.5", "kind": "mobilisation"}, check=lambda body: body["cost"] == "120.5", leaves={NOTED: 1}),
         write("PATCH", "trip, no cost", one, 200, {"cost": None, "currency": ""}, **changed),
         write("PATCH", "trip, nulls", one, 422, {"kind": None, "currency": None, "cost": None}),
         write("PATCH", "trip, no currency for the cost", one, 422, {"currency": ""}),
         write("PATCH", "trip, back before it starts", one, 422, {"depart_date": "2026-03-10"}),
         write("PATCH", "trip, a status", one, 422, {"status": "done"}, by="python"),
         *guarded("PATCH", "trip", "travel/{travel_id_shared}", {"to_place": "x"}, "{travel_id_shared}"),
-        write("POST", "trip booked", f"{one}/status", 200, {"status": "booked"}, **changed),
-        write("POST", "trip booked, twice", f"{one}/status", 200, {"status": "booked"}, again=409, **changed),
-        write("POST", "trip done", f"{OWN_FILE}/travel/{{booked_shared}}/status", 200, {"status": "done"}, **changed),
-        write("POST", "trip cancelled", f"{one}/status", 200, {"status": "cancelled"}, **changed),
-        write("POST", "trip, no state", f"{one}/status", 200, {"status": ""}),
+        write("POST", "trip booked", f"{one}/status", 200, {"status": "booked"}, **moved),
+        write("POST", "trip booked, twice", f"{one}/status", 200, {"status": "booked"}, again=409, **moved),
+        write("POST", "trip done", f"{OWN_FILE}/travel/{{booked_shared}}/status", 200, {"status": "done"}, **moved),
+        write("POST", "trip cancelled", f"{one}/status", 200, {"status": "cancelled"}, **moved),
+        write("POST", "trip, no state", f"{one}/status", 200, {"status": ""}, leaves={NOTED: 1}),
         write("POST", "trip done too early", f"{one}/status", 409, {"status": "done"}),
         write("POST", "trip, unknown state", f"{one}/status", 409, {"status": "lost"}, headers=GERMAN),
         write("POST", "trip cancelled before", f"{OWN_FILE}/travel/{{gone_shared}}/status", 409, {"status": "booked"}),
         write("POST", "trip, a state too long", f"{one}/status", 422, {"status": "x" * 21}, by="python"),
         *guarded("POST", "trip booked", "travel/{travel_id_shared}/status", {"status": "booked"}, "{travel_id_shared}"),
-        write("DELETE", "trip", one, 204, leaves={f"DELETE {TRAVEL}": 1}),
-        write("DELETE", "trip, twice", one, 204, again=404, leaves={f"DELETE {TRAVEL}": 1}),
+        write("DELETE", "trip", one, 204, leaves={f"DELETE {TRAVEL}": 1, NOTED: 1}),
+        write("DELETE", "trip, twice", one, 204, again=404, leaves={f"DELETE {TRAVEL}": 1, NOTED: 1}),
         *guarded("DELETE", "trip", "travel/{travel_id_shared}", None, "{travel_id_shared}"),
     ]  # fmt: skip
 
@@ -820,9 +826,10 @@ def absences() -> list[Case]:
     new, one = f"{OWN_FILE}/leave", f"{OWN_FILE}/leave/{{leave_id_shared}}"
     asked = {"leave_type": "annual", "from_date": "2026-10-01", "to_date": "2026-10-10"}
     made, changed = (
-        {"leaves": {f"INSERT {LEAVE}": 1}},
-        {"leaves": {f"UPDATE {LEAVE}": 1}},
+        {"leaves": {f"INSERT {LEAVE}": 1, NOTED: 1}},
+        {"leaves": {f"UPDATE {LEAVE}": 1, NOTED: 1}},
     )
+    moved = {"leaves": {f"UPDATE {LEAVE}": 1, NOTED: 2}}
 
     def over(first: str, last: str) -> dict[str, str]:
         return {**asked, "from_date": first, "to_date": last}
@@ -836,7 +843,7 @@ def absences() -> list[Case]:
         write("POST", "leave over a gate", f"{IN_MINE}/{{file_id_mine}}/leave", 201, over("2026-07-10", "2026-09-30"), who="admin", **made, check=warned("2026-07-10")),
         write("POST", "leave over another gate", f"{IN_MINE}/{{file_id_mine}}/leave", 201, over("2026-09-01", "2026-09-30"), who="admin", **made, check=warned(None)),
         write("POST", "leave over both", f"{IN_MINE}/{{file_id_mine}}/leave", 201, over("2026-02-01", "2026-09-30"), who="admin", **made, check=warned("mobilisation")),
-        write("POST", "leave, twice", new, 201, asked, again=201, leaves={f"INSERT {LEAVE}": 2}),
+        write("POST", "leave, twice", new, 201, asked, again=201, leaves={f"INSERT {LEAVE}": 2, NOTED: 2}),
         write("POST", "leave, unknown type", new, 422, {**asked, "leave_type": "moon"}),
         write("POST", "leave, unknown type, German", new, 422, {**asked, "leave_type": "moon"}, headers=GERMAN),
         write("POST", "leave, ends before it starts", new, 422, over("2026-10-02", "2026-10-01")),
@@ -845,23 +852,23 @@ def absences() -> list[Case]:
         write("POST", "leave, a reason", new, 422, {**asked, "reason": "x"}, by="python"),
         *guarded("POST", "leave", "leave", asked, ""),
         write("PATCH", "leave", one, 200, {"leave_type": "unpaid", "from_date": "2026-07-02", "to_date": "2026-07-02"}, **changed),
-        write("PATCH", "leave, nothing", one, 200, {}),
-        write("PATCH", "leave, the same", one, 200, {"leave_type": "annual", "to_date": "2026-07-14"}),
+        write("PATCH", "leave, nothing", one, 200, {}, leaves={NOTED: 1}),
+        write("PATCH", "leave, the same", one, 200, {"leave_type": "annual", "to_date": "2026-07-14"}, leaves={NOTED: 1}),
         write("PATCH", "leave, nulls", one, 422, {"to_date": None, "from_date": None}),
         write("PATCH", "leave, unknown type", one, 422, {"leave_type": "moon"}),
         write("PATCH", "leave, ends before it starts", one, 422, {"to_date": "2026-06-30"}),
         write("PATCH", "leave that is approved", f"{OWN_FILE}/leave/{{approved_shared}}", 409, {"to_date": "2026-08-03"}),
         *guarded("PATCH", "leave", "leave/{leave_id_shared}", {"to_date": "2026-07-20"}, "{leave_id_shared}"),
-        write("POST", "leave approved", f"{one}/status", 200, {"status": "approved"}, **changed),
-        write("POST", "leave cancelled", f"{one}/status", 200, {"status": "cancelled"}, **changed),
-        write("POST", "approved leave taken", f"{OWN_FILE}/leave/{{approved_shared}}/status", 200, {"status": "taken"}, **changed, check=lambda body: body["approved_at"] == "2026-03-04T05:06:07+00:00"),
+        write("POST", "leave approved", f"{one}/status", 200, {"status": "approved"}, leaves={f"UPDATE {LEAVE}": 2, NOTED: 2}),
+        write("POST", "leave cancelled", f"{one}/status", 200, {"status": "cancelled"}, **moved),
+        write("POST", "approved leave taken", f"{OWN_FILE}/leave/{{approved_shared}}/status", 200, {"status": "taken"}, **moved, check=lambda body: body["approved_at"] == "2026-03-04T05:06:07+00:00"),
         write("POST", "leave taken too early", f"{one}/status", 409, {"status": "taken"}),
         write("POST", "leave, no state", f"{one}/status", 409, {"status": ""}),
         write("POST", "leave taken before", f"{OWN_FILE}/leave/{{taken_shared}}/status", 409, {"status": "approved"}, headers=GERMAN),
         write("POST", "leave, the same state", f"{one}/status", 409, {"status": "requested"}),
         *guarded("POST", "leave approved", "leave/{leave_id_shared}/status", {"status": "approved"}, "{leave_id_shared}"),
-        write("DELETE", "leave", one, 204, leaves={f"DELETE {LEAVE}": 1}),
-        write("DELETE", "leave, twice", one, 204, again=404, leaves={f"DELETE {LEAVE}": 1}),
+        write("DELETE", "leave", one, 204, leaves={f"DELETE {LEAVE}": 1, NOTED: 1}),
+        write("DELETE", "leave, twice", one, 204, again=404, leaves={f"DELETE {LEAVE}": 1, NOTED: 1}),
         *guarded("DELETE", "leave", "leave/{leave_id_shared}", None, "{leave_id_shared}"),
     ]  # fmt: skip
 
