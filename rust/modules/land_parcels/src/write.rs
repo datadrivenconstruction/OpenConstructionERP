@@ -13,7 +13,7 @@ use oe_core::{
 };
 use serde_json::{Map, Value, json};
 
-use crate::{Party, Right, Tolerances, tolerances};
+use crate::{Party, Right, Tolerances, read, tolerances};
 
 const MISSING: Stop = Stop::Forward("Python words this refusal");
 
@@ -346,4 +346,12 @@ pub(crate) async fn add_right(ctx: Ctx, user: Principal, new: RightBody, mut cha
     let row = audited(&mut change, &user, "create", "land_right", &right.id.0, details).await?;
     let reply = Reply::json(&right)?.created();
     Ok(done(change, reply, row))
+}
+
+/// A check that changes nothing, sent as a POST.
+pub(crate) async fn validate(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let language = read::locale(&ctx)?.to_owned();
+    let register = read::register(&ctx, change.db(), &user, ctx.project()?).await?;
+    let reply = Reply::json(&register.report(&ctx, &language)?)?;
+    Ok(change.done(reply, History::Silent("nothing changes"), Events::Silent("nothing changes")))
 }

@@ -9,8 +9,8 @@ from kit import Case, World
 ROOT = "/api/v1/land-parcels/projects/"
 PARCEL, PARTY = "oe_land_parcel", "oe_land_party"
 RIGHT, SETTINGS = "oe_land_right", "oe_land_parcel_settings"
-ZONE = "oe_land_work_zone"
-TABLES = [RIGHT, PARTY, PARCEL, SETTINGS, ZONE]
+ZONE, POINT = "oe_land_work_zone", "oe_land_parcel_point"
+TABLES = [POINT, RIGHT, PARTY, PARCEL, SETTINGS, ZONE]
 MADE = "7c5e0000-0000-4000-800c-0000000000{:02d}"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 PARTIES = [MADE.format(at) for at in range(5)]
@@ -73,6 +73,7 @@ async def seed(world: World) -> None:
             gap_tolerance_m=Decimal(gap),
         )
     await zones(world)
+    await plots(world)
 
 
 #: Closed, open, closed only within the tolerance, empty, one point.
@@ -95,6 +96,95 @@ async def zones(world: World) -> None:
             epsg=None if at % 2 else 25832,
             source_filename="" if at % 2 else "lot.geojson",
             created_at=datetime(2026, 5, 6, 7, 8, at, tzinfo=UTC),
+        )
+
+
+def square(x: float, y: float = 0.0, size: float = 10.0) -> list[tuple[float, float]]:
+    return [(x, y), (x + size, y), (x + size, y + size), (x, y + size)]
+
+
+#: Number, reference, status, legal area, ring: one that overlaps the first, one a sliver away, one
+#: that crosses itself, one replaced by a split, and one that meets the tolerance of its country.
+PLOTS = (
+    (22, "77:01:0001001:12", "negotiating", "90.0000", square(5)),
+    (23, "77:01:0001001:13", "acquired", "99.5000", square(15.05)),
+    (24, "Weg 4", "expropriation", None, [(30, 0), (40, 10), (40, 0), (30, 10)]),
+    (25, "12/0-old", "needed", "400.0000", square(0, 0, 20)),
+    (26, "77:01:0001001:14", "needed", "600.0000", square(100, 100, 24.5)),
+)
+
+
+async def corners(world: World, parcel: int, ring: list[tuple[float, float]]) -> None:
+    for at, (e, n) in enumerate(ring):
+        await world.add(
+            POINT,
+            parcel_id=MADE.format(parcel),
+            seq=at + 1,
+            label="" if at == 3 else f"P{parcel}-{at + 1}",
+            e=Decimal(str(e)),
+            n=Decimal(str(n)),
+            mark=("monument", "pin", "", "unmarked")[at],
+            accuracy_m=None if at == 1 else Decimal("0.2500"),
+            corner_status="found" if at == 0 else "",
+            accuracy_class="ru_rosreestr_p0393_settlement" if at in (0, 1) else "",
+        )
+
+
+async def plots(world: World) -> None:
+    await corners(world, 20, square(0))
+    for number, reference, status, legal, ring in PLOTS:
+        await world.add(
+            PARCEL,
+            id=MADE.format(number),
+            project_id=world.projects["shared"],
+            parcel_ref=reference,
+            name=f"Flurstück {number}",
+            status=status,
+            legal_area=None if legal is None else Decimal(legal),
+            computed_area=None
+            if number == 24
+            else Decimal("600.2500" if number == 26 else "100.0000"),
+            ring_closed=True,
+            epsg=25832,
+            acquisition_cost=Decimal("1500.50") if number in (22, 23) else None,
+            currency="EUR",
+            acquired_on=date(2026, 3, 4) if status == "acquired" else None,
+            note="",
+            source="geojson" if number == 22 else "manual",
+            source_filename="lot.geojson" if number == 22 else "",
+            boq_position_id=MADE.format(90) if number == 23 else None,
+            sent_at=START if number == 23 else None,
+            parent_ids=json.dumps([MADE.format(25)]) if number == 22 else None,
+            superseded=number == 25,
+        )
+        await corners(world, number, ring)
+
+
+#: The company works in Russia and Kazakhstan while these cases run, which brings a number format,
+#: a tolerance formula and a corner class.
+PROFILE = {"market_profile": {"primary": {"country": "RU"}, "extra_markets": ["KZ"]}}
+STORED: dict[str, str | None] = {}
+USERS = "oe_users_user"
+
+
+async def arrive(world: World) -> None:
+    admin = world.people["admin"]
+    STORED[admin] = await world.db.fetchval(
+        f"SELECT metadata::text FROM {USERS} WHERE id = $1", admin
+    )
+    await world.db.execute(
+        f"UPDATE {USERS} SET metadata = $2::text::json WHERE id = $1",
+        admin,
+        json.dumps(PROFILE),
+    )
+
+
+async def leave(world: World) -> None:
+    for admin, metadata in STORED.items():
+        await world.db.execute(
+            f"UPDATE {USERS} SET metadata = $2::text::json WHERE id = $1",
+            admin,
+            metadata or "{}",
         )
 
 
@@ -401,7 +491,8 @@ CASES += [
         PARCEL_PATH,
         expect=204,
         again=404,
-        leaves=logged(f"DELETE {PARCEL}") | {f"DELETE {RIGHT}": 4},
+        leaves=logged(f"DELETE {PARCEL}")
+        | {f"DELETE {RIGHT}": 4, f"DELETE {POINT}": 4},
     ),
     refused(
         "DELETE", "delete a parcel as viewer", PARCEL_PATH, None, 403, who="viewer"
@@ -436,4 +527,133 @@ CASES += [
         None,
         404,
     ),
+]
+
+
+PARCELS = "/api/v1/land-parcels/parcels/"
+
+
+def plot(number: int, extra: str = "") -> str:
+    return PARCELS + MADE.format(number) + extra
+
+
+def found(*rules: str):
+    return lambda body: {f["rule_id"] for f in body["findings"]} >= set(rules)
+
+
+EVERY = ("PAR-001", "PAR-002", "PAR-003", "PAR-004", "PAR-005", "PAR-006")
+VALIDATE = of("validate")
+
+CASES += [
+    Case("the profile", of("profile"), check=lambda body: body["country"] == "RU"),
+    Case(
+        "the profile of a project without parcels",
+        of("profile", project="own"),
+        who="lead",
+    ),
+    Case(
+        "the profile of a foreign project",
+        of("profile", project="foreign"),
+        who="stranger",
+        expect=404,
+    ),
+    Case("the profile, a role that is none", of("profile"), who="nobody", expect=403),
+    Case("the profile, no sign-in", of("profile"), who=None, expect=401),
+    Case("parcels", of("parcels"), check=listed(6, 6)),
+    Case(
+        "parcels and the replaced ones",
+        of("parcels", "?include_superseded=true"),
+        check=listed(7, 7),
+    ),
+    Case("parcels, a page", of("parcels", "?limit=2&offset=1"), check=listed(2, 6)),
+    Case("parcels behind the last", of("parcels", "?offset=30"), check=listed(0, 6)),
+    Case(
+        "parcels, findings in German", of("parcels", "?locale=de"), check=listed(6, 6)
+    ),
+    Case("parcels, too many", of("parcels", "?limit=5001"), expect=422, by="python"),
+    Case(
+        "parcels of a project without any",
+        of("parcels", project="own"),
+        who="lead",
+        check=listed(0, 0),
+    ),
+    Case(
+        "parcels of a foreign project",
+        of("parcels", project="foreign"),
+        who="stranger",
+        expect=404,
+    ),
+    Case("parcels, a role that is none", of("parcels"), who="nobody", expect=403),
+    Case(
+        "the summary",
+        of("summary"),
+        check=lambda body: body["parcels"] == 7 and body["blocking_works"] > 0,
+    ),
+    Case(
+        "the summary of a project without parcels",
+        of("summary", project="own"),
+        who="lead",
+    ),
+    Case(
+        "the summary of a foreign project",
+        of("summary", project="foreign"),
+        who="stranger",
+        expect=404,
+    ),
+    Case("the summary, a role that is none", of("summary"), who="nobody", expect=403),
+    write("POST", "the checks", VALIDATE, None, check=found(*EVERY, "SRV-101")),
+    write(
+        "POST",
+        "the checks in German",
+        VALIDATE + "?locale=de",
+        None,
+        check=found(*EVERY),
+    ),
+    write("POST", "the checks as viewer", VALIDATE, None, who="viewer"),
+    write(
+        "POST",
+        "the checks of no parcels",
+        of("validate", project="own"),
+        None,
+        who="lead",
+    ),
+    refused(
+        "POST",
+        "the checks from outside",
+        of("validate", project="foreign"),
+        None,
+        404,
+        who="stranger",
+        by="rust",
+    ),
+    refused(
+        "POST", "the checks, a role that is none", VALIDATE, None, 403, who="nobody"
+    ),
+    Case(
+        "a parcel with findings", plot(22), check=found("PAR-001", "PAR-003", "PAR-004")
+    ),
+    Case("a parcel in German", plot(22, "?locale=de"), check=found("PAR-004")),
+    Case("an acquired parcel", plot(23), check=found("PAR-005")),
+    Case("a ring that crosses itself", plot(24), check=found("PAR-002", "PAR-006")),
+    Case(
+        "a replaced parcel",
+        plot(25),
+        check=lambda body: body["superseded"] and not body["findings"],
+    ),
+    Case(
+        "a parcel with rights",
+        plot(20),
+        check=lambda body: body["rights_count"] == 4 and len(body["points"]) == 4,
+    ),
+    Case("a parcel within its tolerance", plot(26)),
+    Case(
+        "a parcel of another project", plot(21), who="stranger", expect=404, by="python"
+    ),
+    Case("no parcel", PARCELS + NOBODY, expect=404, by="python"),
+    Case("a parcel, a role that is none", plot(20), who="nobody", expect=403),
+    Case("a parcel, no sign-in", plot(20), who=None, expect=401),
+]
+EMPTY += [
+    Case("no parcels", of("parcels"), check=listed(0, 0)),
+    Case("no summary", of("summary")),
 ]

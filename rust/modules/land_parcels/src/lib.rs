@@ -2,6 +2,7 @@
 
 mod geometry;
 mod profiles;
+mod read;
 mod rules;
 mod write;
 
@@ -16,6 +17,8 @@ pub fn module() -> Module {
     let writing = Access::Project { permission: Some("survey.write"), rule: Rule::Shared };
     let by_record =
         Access::NoProject { permission: Some("survey.write"), reason: "the handler checks the project of the record" };
+    let of_record =
+        Access::NoProject { permission: Some("survey.read"), reason: "the handler checks the project of the record" };
     Module::new("land_parcels")
         .write_body(
             "create_party",
@@ -88,6 +91,31 @@ pub fn module() -> Module {
         .get("get_settings", "/api/v1/land-parcels/projects/{project_id}/settings", of_project, State::On, get_settings)
         .get("list_zones", "/api/v1/land-parcels/projects/{project_id}/work-zones", of_project, State::On, list_zones)
         .reading(|ctx| page(ctx).map(drop))
+        .get(
+            "get_profile",
+            "/api/v1/land-parcels/projects/{project_id}/profile",
+            of_project,
+            State::On,
+            read::get_profile,
+        )
+        .get(
+            "list_parcels",
+            "/api/v1/land-parcels/projects/{project_id}/parcels",
+            of_project,
+            State::On,
+            read::list_parcels,
+        )
+        .reading(|ctx| read::listing(ctx).map(drop))
+        .get("summary", "/api/v1/land-parcels/projects/{project_id}/summary", of_project, State::On, read::summary)
+        .write(
+            "validate",
+            Method::POST,
+            "/api/v1/land-parcels/projects/{project_id}/validate",
+            of_project,
+            State::On,
+            write::validate,
+        )
+        .get("get_parcel", "/api/v1/land-parcels/parcels/{parcel_id}", of_record, State::On, read::get_parcel)
 }
 
 fn page(ctx: &Ctx) -> Result<(i64, i64), Stop> {
@@ -105,7 +133,7 @@ struct Party {
 }
 
 #[derive(Debug, Serialize, FromRow)]
-struct Right {
+pub(crate) struct Right {
     party_id: Option<Id>,
     kind: String,
     share: String,
