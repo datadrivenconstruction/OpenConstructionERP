@@ -2,10 +2,13 @@
 
 import json
 import re
+import shutil
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from pathlib import Path
 from typing import Any
 
+from app.core.storage import get_storage_backend
 from kit import Case, Reader, World
 
 ROOT = "/api/v1/bim-hub/"
@@ -1856,4 +1859,90 @@ CASES = [
     *WRITES,
     *DEPTH,
     *WORKSPACE,
+]
+
+
+#: Blobs of the shared model in the storage Python reads: an original upload, geometry and an artifact.
+BLOBS = (
+    ("original.ifc", 3_000_000),
+    ("geometry.GLB", 1_500_000),
+    ("tiles/0.bin", 7_000),
+)
+
+
+BEFORE: dict = {}
+
+
+def blob_folder(world: World, project: str) -> Path:
+    base = get_storage_backend().base_dir
+    return (
+        base
+        / "bim"
+        / str(world.projects[project])
+        / str(world.objects[f"model_{project}"])
+    )
+
+
+async def arrive(world: World) -> None:
+    folder = blob_folder(world, "shared")
+    for name, size in BLOBS:
+        (folder / name).parent.mkdir(parents=True, exist_ok=True)
+        (folder / name).write_bytes(b"x" * size)
+    model = world.objects["model_shared"]
+    BEFORE.update(
+        await world.db.fetchrow(
+            "SELECT model_format, metadata::text FROM oe_bim_model WHERE id = $1", model
+        )
+    )
+    await world.db.execute(
+        "UPDATE oe_bim_model SET model_format = 'ifc', metadata = $2::text::json WHERE id = $1",
+        model,
+        json.dumps({"error_code": "converter_required", "note": "ü"}),
+    )
+
+
+async def leave(world: World) -> None:
+    shutil.rmtree(blob_folder(world, "shared"), ignore_errors=True)
+    await world.db.execute(
+        "UPDATE oe_bim_model SET model_format = $2, metadata = $3::text::json WHERE id = $1",
+        world.objects["model_shared"],
+        BEFORE["model_format"],
+        BEFORE["metadata"],
+    )
+
+
+def of_project(project: str, extra: str = "") -> str:
+    return f"{ROOT}?project_id={{{project}}}{extra}"
+
+
+CASES += [
+    Case("models", of_project("shared")),
+    Case("models of another", of_project("mine")),
+    Case("models, a page behind the last", of_project("shared", "&offset=50&limit=10")),
+    Case(
+        "models, too many", of_project("shared", "&limit=201"), expect=422, by="python"
+    ),
+    Case(
+        "models of another project",
+        of_project("foreign"),
+        who="stranger",
+        expect=404,
+        by="python",
+    ),
+    Case("models, no sign-in", of_project("shared"), who=None, expect=401),
+    Case("model with its files", ROOT + "{model_shared}"),
+    Case("model without files", ROOT + "{model_mine}"),
+    Case(
+        "model of another project",
+        ROOT + "{model_foreign}",
+        who="stranger",
+        expect=404,
+        by="python",
+    ),
+    Case(
+        "no model",
+        ROOT + "00000000-0000-4000-8000-000000000000",
+        expect=404,
+        by="python",
+    ),
 ]

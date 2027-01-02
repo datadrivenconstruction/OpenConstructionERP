@@ -7,6 +7,7 @@ mod assets;
 mod coordination;
 mod elements;
 mod left;
+mod models;
 mod reports;
 
 use http::Method;
@@ -33,6 +34,8 @@ pub fn module() -> Module {
             State::On,
             left::cleanup_stale,
         )
+        .get("list_models", "/api/v1/bim-hub/", listed, State::On, models::list)
+        .get("get_model", "/api/v1/bim-hub/{model_id}", listed, State::On, models::get)
         .get("list_links", "/api/v1/bim-hub/links/", listed, State::On, list_links)
         .get("list_quantity_maps", "/api/v1/bim-hub/quantity-maps/", listed, State::On, list_quantity_maps)
         .get(

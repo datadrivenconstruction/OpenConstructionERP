@@ -1267,12 +1267,12 @@ impl Input for ModelBody {
 }
 
 #[derive(Serialize, FromRow)]
-struct Model {
+pub(crate) struct Model {
     id: Id,
     project_id: Id,
     name: String,
     discipline: Option<String>,
-    model_format: Option<String>,
+    pub model_format: Option<String>,
     version: String,
     import_date: Option<String>,
     status: String,
@@ -1280,17 +1280,17 @@ struct Model {
     storey_count: i32,
     bounding_box: Option<Stored<Option<Record>>>,
     original_file_id: Option<String>,
-    canonical_file_path: Option<String>,
+    pub canonical_file_path: Option<String>,
     parent_model_id: Option<Id>,
     error_message: Option<String>,
     #[sqlx(skip)]
     error_code: Option<String>,
     #[sqlx(skip)]
-    conversion_artifact_size_mb: Option<f64>,
+    pub conversion_artifact_size_mb: Option<f64>,
     #[sqlx(skip)]
-    has_original: Option<bool>,
+    pub has_original: Option<bool>,
     #[sqlx(skip)]
-    has_geometry: bool,
+    pub has_geometry: bool,
     conversion_stage: Option<String>,
     conversion_started_at: Option<String>,
     conversion_timeout_s: Option<i64>,
@@ -1314,7 +1314,14 @@ macro_rules! progress {
     };
 }
 
-async fn model(db: &mut PgConnection, id: &str) -> Result<Model, Stop> {
+impl Model {
+    /// The stable code of a failed conversion, lifted out of the metadata.
+    pub fn read_error_code(&mut self) {
+        self.error_code = self.metadata.0.get("error_code").and_then(Value::as_str).map(str::to_owned);
+    }
+}
+
+pub(crate) async fn model(db: &mut PgConnection, id: &str) -> Result<Model, Stop> {
     sqlx::query_as(concat!(
         "SELECT t.id, t.project_id, t.name, t.discipline, t.model_format, t.version, t.import_date, t.status, ",
         "t.element_count, t.storey_count, t.bounding_box::text AS bounding_box, t.original_file_id, ",
