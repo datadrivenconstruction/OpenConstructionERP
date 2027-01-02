@@ -19,7 +19,7 @@ const BEYOND: Stop = Stop::Forward("an amount beyond what can be kept exactly");
 const SPELLING: Stop = Stop::Forward("a day or a number written another way");
 
 /// `_day_or_none`: the day a text starts with. Other ISO shapes are left to Python.
-fn day(text: Option<&str>) -> Result<Option<Date>, Stop> {
+pub(crate) fn day(text: Option<&str>) -> Result<Option<Date>, Stop> {
     let Some(text) = text.filter(|text| !text.is_empty()) else { return Ok(None) };
     let start: String = text.chars().take(10).collect();
     let shaped = start.len() == 10

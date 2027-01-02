@@ -69,7 +69,7 @@ pub(crate) fn add(module: Module) -> Module {
 }
 
 /// `Decimal(str(value or 0))`: a zero of any scale turns into a bare one.
-fn bare(value: Option<Num>) -> Num {
+pub(crate) fn bare(value: Option<Num>) -> Num {
     value.filter(|value| !value.is_zero()).unwrap_or(Num::ZERO)
 }
 
@@ -97,7 +97,7 @@ fn entries(value: Option<&Value>) -> Result<&[Value], Stop> {
     }
 }
 
-fn record(text: Option<&str>) -> Result<Record, Stop> {
+pub(crate) fn record(text: Option<&str>) -> Result<Record, Stop> {
     match text.map(serde_json::from_str::<Value>) {
         Some(Ok(Value::Object(fields))) => Ok(fields),
         None | Some(Ok(Value::Null)) => Ok(Record::new()),
@@ -158,6 +158,15 @@ async fn released(pool: &PgPool, contract: &str, metadata: &Record) -> Result<Nu
     Ok(released)
 }
 
+/// `_payment_change_orders_net`: the changes noted on the contract, else the figure of its terms.
+pub(crate) fn agreed(metadata: &Record, terms: Option<&str>) -> Result<Num, Stop> {
+    if metadata.contains_key("change_order_total") || metadata.contains_key("variation_total") {
+        noted(metadata.get("change_order_total"))?.plus(noted(metadata.get("variation_total"))?)
+    } else {
+        noted(record(terms)?.get("change_orders_net"))
+    }
+}
+
 // The dashboard.
 
 #[derive(Serialize)]
@@ -198,11 +207,7 @@ async fn dashboard(ctx: Ctx, user: Principal) -> Outcome {
         }
     }
     let count = entries(metadata.get("change_order_ids"))?.len() + entries(metadata.get("variation_ids"))?.len();
-    let agreed = if metadata.contains_key("change_order_total") || metadata.contains_key("variation_total") {
-        noted(metadata.get("change_order_total"))?.plus(noted(metadata.get("variation_total"))?)?
-    } else {
-        noted(record(row.terms.as_deref())?.get("change_orders_net"))?
-    };
+    let agreed = agreed(&metadata, row.terms.as_deref())?;
     let original = match row.original.as_deref() {
         Some(text) => Num::read(text)?.ok_or(Stop::Forward("a stored amount that is no number"))?,
         None => total.minus(agreed)?,

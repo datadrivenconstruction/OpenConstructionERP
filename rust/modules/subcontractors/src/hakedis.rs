@@ -5,19 +5,16 @@ use std::collections::HashMap;
 
 use http::{Method, StatusCode};
 use oe_core::{
-    Access, Change, Ctx, Events, Fields, History, Input, Module, Outcome, Principal, Refusal, Reply, State, Stop,
-    Written, ask, body,
+    Access, Change, Ctx, Module, Outcome, Principal, Refusal, Reply, State, Stop, Written,
     num::Num,
     stored::{Record, Stored, failed},
     text::py_strip,
 };
 use oe_mod_contracts::hakedis::{
     calc::{Party, WorkLine},
-    document::{
-        self, Entered, Kit, Prior, Source, TaxEntry, address_line, own_company, save_line, save_options, save_taxes,
-        view,
-    },
-    layout::{Choice, has_layout, languages},
+    document::{self, Kit, Prior, Source, address_line, own_company, save_line, save_options, save_taxes, view},
+    entry::{NewLine, NewOptions, NewTaxes, answer, asked, locale},
+    layout::{has_layout, languages},
 };
 use serde_json::{Map, Value};
 use sqlx::{FromRow, PgConnection};
@@ -45,15 +42,6 @@ pub(crate) fn routes(module: Module) -> Module {
         .reading(asked)
         .write_body("put_payment_hakedis_taxes", Method::PUT, TAXES, update(), State::On, put_taxes)
         .reading(asked)
-}
-
-fn asked(ctx: &Ctx) -> Result<(), Stop> {
-    locale(ctx).map(drop)
-}
-
-/// The languages of the document: one, or both side by side.
-fn locale(ctx: &Ctx) -> Result<&str, Stop> {
-    Ok(ask::one_of(ctx, "locale", &["tr", "en", "tr-en"])?.unwrap_or("tr"))
 }
 
 #[derive(FromRow)]
@@ -333,34 +321,6 @@ async fn shown(ctx: Ctx, user: Principal) -> Outcome {
     Reply::json(&view(&ctx, &kit, &mut db, &source, locale).await?)
 }
 
-/// Answer a write with the certificate as it is now.
-async fn answer(ctx: &Ctx, kit: &Kit, mut change: Change, source: &Source) -> Result<Written, Stop> {
-    let now = view(ctx, kit, change.db(), source, locale(ctx)?).await?;
-    let history = History::Silent("Python logs nothing for an entry on a certificate");
-    Ok(change.done(Reply::json(&now)?, history, Events::Silent("and publishes no event")))
-}
-
-/// An amount of at most 18 digits with at most 4 decimals. A finer one is refused, not rounded.
-fn exact(sent: &Value) -> Option<Num> {
-    let limit = Num::new(10u128.pow(14), 0);
-    let fits = |amount: &Num| amount.places() <= 4 && amount.abs().compare(limit).is_ok_and(|order| order.is_lt());
-    body::amount(sent).filter(fits)
-}
-
-struct NewLine(Entered);
-
-impl Input for NewLine {
-    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
-        let rate = |pct: &Num| !pct.is_negative() && pct.compare(Num::HUNDRED).is_ok_and(|order| order.is_le());
-        Ok(Self(Entered {
-            state: fields.get("state", body::one_of(&["value", "not_applicable", "unset"]))?.required()?,
-            amount: fields.get("amount", exact)?.optional(),
-            pct: fields.get("pct", |sent| body::decimal(9, 4)(sent).filter(rate))?.optional(),
-            note: fields.get("note", body::stripped(0, 2000))?.or(String::new())?,
-        }))
-    }
-}
-
 async fn put_line(ctx: Ctx, user: Principal, new: NewLine, mut change: Change) -> Result<Written, Stop> {
     let (payment, agreement) = payment(&ctx, &user).await?;
     let kit = Kit::of(&ctx)?;
@@ -369,51 +329,12 @@ async fn put_line(ctx: Ctx, user: Principal, new: NewLine, mut change: Change) -
     answer(&ctx, &kit, change, &source).await
 }
 
-struct NewOptions(bool);
-
-impl Input for NewOptions {
-    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
-        Ok(Self(fields.get("is_final", body::flag)?.required()?))
-    }
-}
-
 async fn put_options(ctx: Ctx, user: Principal, new: NewOptions, mut change: Change) -> Result<Written, Stop> {
     let (payment, agreement) = payment(&ctx, &user).await?;
     let kit = Kit::of(&ctx)?;
     let source = source(&ctx, &kit, change.db(), &payment, &agreement, languages(locale(&ctx)?)[0]).await?;
     save_options(&kit, change.db(), &source, new.0, &user.id).await?;
     answer(&ctx, &kit, change, &source).await
-}
-
-struct NewTaxes(TaxEntry);
-
-/// `HakedisTaxChoice`
-fn choice(sent: &Value) -> Option<Choice> {
-    let fields = Fields::of(sent)?;
-    let read = || -> Result<Choice, Stop> {
-        Ok(Choice {
-            state: fields.get("state", body::one_of(&["selected", "not_applicable", "unset"]))?.required()?,
-            code: fields.get("code", body::stripped(0, 64))?.or(String::new())?,
-            reason: fields.get("reason", body::stripped(0, 500))?.or(String::new())?,
-        })
-    };
-    read().ok()
-}
-
-impl Input for NewTaxes {
-    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
-        let value = |sent: &Value| exact(sent).filter(|amount| !amount.is_negative());
-        Ok(Self(TaxEntry {
-            choices: [
-                fields.get("vat_withholding", choice)?.optional(),
-                fields.get("income_withholding", choice)?.optional(),
-                fields.get("stamp_duty", choice)?.optional(),
-            ],
-            designated: fields.get("buyer_is_designated", body::flag)?.sent(),
-            work_value: fields.get("work_value_incl_vat", value)?.sent(),
-            work_note: fields.get("work_value_note", body::stripped(0, 500))?.sent(),
-        }))
-    }
 }
 
 async fn put_taxes(ctx: Ctx, user: Principal, new: NewTaxes, mut change: Change) -> Result<Written, Stop> {

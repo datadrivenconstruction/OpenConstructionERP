@@ -3,7 +3,9 @@
 //! spreadsheet, and the certification that freezes it, are left to Python.
 
 pub mod calc;
+pub(crate) mod claim;
 pub mod document;
+pub mod entry;
 pub mod layout;
 pub mod print;
 pub mod rules;

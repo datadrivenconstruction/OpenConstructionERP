@@ -7,9 +7,13 @@ from decimal import Decimal
 from typing import Any
 
 import shipped
+from frozen import freeze
 from kit import Case, World
 
 TABLES = [
+    "oe_contracts_certificate_line",
+    "oe_tax_withholding_statutory_line",
+    "oe_tax_withholding_statutory_calc",
     "oe_contracts_progress_claim_line",
     "oe_contracts_progress_claim",
     "oe_contracts_party",
@@ -1076,6 +1080,7 @@ async def seed(world: World) -> None:
     await to_break(world)
     await to_remove(world)
     await releases(world)
+    await hakedis(world)
     for table in TABLES:
         await world.db.execute(f"ANALYZE {table}")
 
@@ -2746,3 +2751,229 @@ CASES += [
     void("void a release of someone else", R_PROPOSED, 404, who="stranger"),
     void("void by a viewer", R_PROPOSED, 403, who="viewer"),
 ]
+
+
+_HAKEDIS = f"{ROOT}/progress-claims/{{claim_id}}/hakedis"
+
+
+async def scheduled(world: World, contract_id: str, *rows: tuple[str, str, str, str]) -> list[str]:
+    """Lines of a schedule of values: code, quantity, rate, value."""
+    return [
+        await world.fill(
+            "oe_contracts_contract_line",
+            contract_id=contract_id,
+            code=code,
+            description=f"Kalıp {code}",
+            scope_section="Kaba yapı" if at else None,
+            line_type="work",
+            unit="m²" if at else None,
+            quantity=Decimal(quantity),
+            unit_rate=Decimal(rate),
+            total_value=Decimal(value),
+            order_index=at,
+        )
+        for at, (code, quantity, rate, value) in enumerate(rows)
+    ]
+
+
+async def billed(world: World, claim: str, line: str, quantity: str, amount: str, percent: str, **more: Any) -> None:
+    figures = {
+        "period_completed_qty": Decimal(quantity),
+        "period_completed_value": Decimal(amount),
+        "period_completed_pct": Decimal(percent),
+        "cumulative_completed_value": Decimal(amount),
+    }
+    claim_id = world.objects[f"hk_{claim}"]
+    await world.fill(
+        "oe_contracts_progress_claim_line", progress_claim_id=claim_id, contract_line_id=line, **{**figures, **more}
+    )
+
+
+async def hakedis(world: World) -> None:
+    """Contracts with a certificate: measured, at a lump sum, at cost, one that has a frozen one, one without."""
+    shared = world.projects["shared"]
+    preset = {"hakedis": {"preset": "tr"}}
+    advanced = {"hakedis": {"preset": "tr", "advance_amount": "20.00"}}
+    for name, kind, party, party_id, total, terms, more in (
+        ("measured", "unit_price", "subcontractor", TRADE, "3000.00", advanced, {}),
+        ("lump", "lump_sum", "client", COMPANY, "1000.00", preset, {"start_date": "2026-01-01", "end_date": ""}),
+        (
+            "cost",
+            "cost_plus",
+            "client",
+            None,
+            "0",
+            advanced,
+            {"original_contract_value": Decimal("500.005"), "metadata": '{"change_order_total": "12.50"}'},
+        ),
+        ("past", "lump_sum", "subcontractor", PERSON, "2000.00", preset, {}),
+        ("plain", "lump_sum", "client", UNKNOWN, "10.00", {}, {}),
+    ):
+        world.objects[f"hkc_{name}"] = await world.fill(
+            "oe_contracts_contract",
+            project_id=shared,
+            code=f"HK-{name}",
+            title=f"Sözleşme {name}",
+            contract_type=kind,
+            counterparty_type=party,
+            counterparty_id=party_id,
+            total_value=Decimal(total),
+            currency="TRY",
+            retention_percent=Decimal("5"),
+            retention_release_event="substantial_completion",
+            status="active",
+            terms=json.dumps(terms),
+            **more,
+        )
+    # name, contract, status, end of the period, gross, more
+    for at, (name, of_contract, status, ends, gross, more) in enumerate(
+        (
+            ("first", "measured", "paid", date(2026, 1, 31), "1000.33", {}),
+            ("turned", "measured", "rejected", date(2026, 2, 10), "77.00", {}),
+            ("open", "measured", "draft", date(2026, 2, 28), "500.10", {}),
+            ("sold", "lump", "certified", date(2026, 1, 31), "350.00", {}),
+            ("drawn", "lump", "draft", date(2026, 2, 15), "9.00", {}),
+            ("sent", "lump", "submitted", date(2026, 2, 28), "150.00", {"application_date": date(2026, 3, 2)}),
+            ("spent", "cost", "approved", None, "80.126", {"period_start": "2026-01-01", "period_end": "2026-01-31"}),
+            ("spends", "cost", "submitted", None, "40.005", {"period_end": "2026-02-28T00:00:00"}),
+            ("held", "past", "certified", date(2026, 1, 31), "1000.00", {}),
+            ("next", "past", "approved", date(2026, 2, 28), "500.00", {"currency": ""}),
+            ("plain", "plain", "draft", date(2026, 2, 28), "1.00", {}),
+        )
+    ):
+        if name == "sent":
+            more = {**more, "metadata": json.dumps({"prior_claim_ids": [world.objects["hk_sold"], 7]})}
+        world.objects[f"hk_{name}"] = await world.fill(
+            "oe_contracts_progress_claim",
+            contract_id=world.objects[f"hkc_{of_contract}"],
+            claim_number=f"HK-{at}",
+            status=status,
+            gross_amount=Decimal(gross),
+            retention_amount=Decimal("5.00"),
+            period_from=ends.replace(day=1) if ends else None,
+            period_to=ends,
+            **{"currency": "TRY", **more},
+            **when(at),
+        )
+
+    parent, slab, wall, column = await scheduled(
+        world,
+        world.objects["hkc_measured"],
+        ("01", "0", "0", "3000.00"),
+        ("01.1", "100", "10.0033", "1000.33"),
+        ("01.2", "20.5", "73.17", "1499.985"),
+        ("02", "0", "0", "0"),
+    )
+    await world.db.execute(
+        "UPDATE oe_contracts_contract_line SET parent_line_id = $1 WHERE id = ANY($2::text[])", parent, [slab, wall]
+    )
+    await billed(world, "first", slab, "100", "1000.33", "0")
+    await billed(world, "turned", wall, "1", "77.00", "0")
+    await billed(world, "open", wall, "6.8346", "500.0977", "0", materials_stored_value=Decimal("10.005"))
+    await billed(world, "open", column, "0", "0.0023", "0")
+
+    first, second, third, last = await scheduled(
+        world,
+        world.objects["hkc_lump"],
+        ("1", "1", "300", "300.00"),
+        ("2", "1", "600.005", "600.005"),
+        ("3", "1", "99.995", "99.995"),
+        ("4", "1", "0", "0"),
+    )
+    # Fifty of the first claim are on no line.
+    await billed(world, "sold", first, "0", "150.00", "50")
+    await billed(world, "sold", second, "0", "150.00", "0")
+    await billed(world, "drawn", third, "0", "9.00", "9")
+    await billed(world, "sent", first, "0", "60.00", "70", cumulative_completed_value=Decimal("210.00"))
+    await billed(world, "sent", second, "0", "90.00", "0", prior_completed_value=Decimal("150.00"))
+    await billed(world, "sent", last, "0", "0.00", "0", materials_stored_value=Decimal("3.335"))
+
+    (only,) = await scheduled(world, world.objects["hkc_past"], ("1", "1", "2000", "2000.00"))
+    await billed(world, "held", only, "0", "1000.00", "50")
+    await billed(world, "next", only, "0", "500.00", "75", cumulative_completed_value=Decimal("1500.00"))
+    await freeze(world, "progress_claim", world.objects["hk_held"], shared, "1000.00", date(2026, 1, 31))
+
+
+def certificate(name: str, tail: str = "") -> str:
+    return _HAKEDIS.replace("{claim_id}", "{hk_" + name + "}") + tail
+
+
+def entered(name: str, tail: str, body: Any, expect: int = 200, claim: str = "open", **how: Any) -> Case:
+    return Case(name, certificate(claim, tail), method="PUT", body=body, expect=expect, **{"leaves": {}, **how})
+
+
+_ADVANCE, _BEFORE = "/lines/advance_recovery", "/lines/previous_certificates"
+_TWELVE = {"state": "value", "amount": "12.5"}
+_ENTRY = {"INSERT oe_contracts_certificate_line": 1}
+_TAXED = {"INSERT oe_tax_withholding_statutory_calc": 1, "INSERT oe_tax_withholding_statutory_line": 5}
+_CHOSEN = {
+    "vat_withholding": {"state": "selected", "code": "601"},
+    "income_withholding": {"state": "selected", "code": "construction_multi_year"},
+    "stamp_duty": {"state": "not_applicable", "reason": "paid"},
+    "buyer_is_designated": True,
+}
+_TURKEY = stands("TR", "{}")
+_SHOWN = ("first", "turned", "open", "sold", "drawn", "sent", "spent", "spends", "held", "next")
+CASES += [
+    *(Case(f"certificate of {name}", certificate(name), check=shows(frozen=name == "held")) for name in _SHOWN),
+    *(
+        Case(f"certificate of {name} in {language}", certificate(name, "?locale=" + language))
+        for name in ("open", "sent", "spends", "held")
+        for language in ("en", "tr-en")
+    ),
+    Case("certificate, German", certificate("sent"), headers=GERMAN),
+    Case("certificate in another language", certificate("open", "?locale=de"), expect=422, by="python"),
+    Case("no certificate for this contract", certificate("plain"), expect=404),
+    Case("certificate of nothing", _HAKEDIS.replace("{claim_id}", UNKNOWN), expect=404, by="python"),
+    Case("certificate for a stranger", _HAKEDIS.replace("{claim_id}", FOREIGN_CLAIM), expect=404, who="stranger"),
+    entered("certificate: an amount", _ADVANCE, {**_TWELVE, "note": " agreed "}, leaves=_ENTRY),
+    entered("certificate: an amount twice", _ADVANCE, _TWELVE, leaves=_ENTRY, again=200),
+    entered("certificate: an amount on an approved claim", _ADVANCE, _TWELVE, claim="spends", leaves=_ENTRY),
+    entered("certificate: the total before", _BEFORE, {"state": "value", "amount": "900"}, leaves=_ENTRY),
+    entered("certificate: the total of a certified one", _BEFORE, _TWELVE, 409, claim="next"),
+    entered("certificate: nothing entered", _ADVANCE, {"state": "value"}, 422),
+    entered("certificate: a computed line", "/lines/retention", _TWELVE, 409),
+    entered("certificate: no such line", "/lines/nothing", _TWELVE, 404),
+    entered("certificate: after payment", _ADVANCE, _TWELVE, 409, claim="first"),
+    entered("certificate: a finer amount", _ADVANCE, {"state": "value", "amount": "1.00001"}, 422, by="python"),
+    entered("certificate: an entry by a viewer", _ADVANCE, _TWELVE, 403, who="viewer"),
+    entered("certificate: the final one", "/options", {"is_final": True}, leaves=_ENTRY, again=200),
+    entered("certificate: the final one of a certified claim", "/options", {"is_final": True}, 409, claim="held"),
+    entered("certificate: final, nothing said", "/options", {}, 422, by="python"),
+    entered("certificate: final by a viewer", "/options", {"is_final": True}, 403, who="viewer"),
+    entered("certificate: the taxes", "/taxes", _CHOSEN, claim="next", leaves=_TAXED, before=_TURKEY),
+    entered("certificate: the taxes twice", "/taxes", _CHOSEN, claim="next", leaves=_TAXED, before=_TURKEY, again=200),
+    entered("certificate: the taxes of nothing chosen", "/taxes", {}, claim="next", leaves=_TAXED, before=_TURKEY),
+    entered("certificate: the taxes of an unknown total", "/taxes", _CHOSEN, 409, claim="sent", before=_TURKEY),
+    entered("certificate: the taxes after payment", "/taxes", _CHOSEN, 409, claim="first", before=_TURKEY),
+    entered("certificate: the taxes by a viewer", "/taxes", _CHOSEN, 403, claim="next", who="viewer"),
+    Case("certificate for the country alone", certificate("plain"), before=_TURKEY),
+    Case("certificate after the country is gone", certificate("plain"), expect=404, before=moved_back),
+    *(
+        Case(
+            f"certificate: {name} of someone else",
+            _HAKEDIS.replace("{claim_id}", FOREIGN_CLAIM) + tail,
+            method="PUT",
+            body=body,
+            expect=404,
+            who="stranger",
+            leaves={},
+        )
+        for name, tail, body in (
+            ("an entry", _ADVANCE, {"state": "unset"}),
+            ("the final one", "/options", {"is_final": False}),
+            ("the taxes", "/taxes", {}),
+        )
+    ),
+]
+BODY |= {
+    f"PUT {certificate('open', _ADVANCE)}": _TWELVE,
+    f"PUT {certificate('open', '/options')}": {"is_final": True},
+    f"PUT {certificate('next', '/taxes')}": {},
+}
+BASE |= {
+    f"GET {_HAKEDIS}": certificate("open"),
+    f"PUT {_HAKEDIS}/lines/{{line_key}}": certificate("open", _ADVANCE),
+    f"PUT {_HAKEDIS}/options": certificate("open", "/options"),
+    f"PUT {_HAKEDIS}/taxes": certificate("next", "/taxes"),
+}
