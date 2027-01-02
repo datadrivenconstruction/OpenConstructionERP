@@ -349,6 +349,13 @@ BODY = {
         "to_position_id": "{taker}",
     },
     f"PATCH {ROOT}/{{project_id}}/plan": {"requires_accommodation": True},
+    f"POST {ROOT}/{{project_id}}/positions": {"role_code": "scheduler", "phase": "execution"},
+    f"PATCH {ROOT}/{{project_id}}/positions/{{position_id}}": {"title": "Los 2"},
+    f"POST {ROOT}/{{project_id}}/positions/{{position_id}}/status": {"status": "recruiting"},
+    f"POST {ROOT}/{{project_id}}/positions/{{position_id}}/fills": {
+        "roster_member_id": "00000000-0000-4000-8000-000000000000",
+        "from_date": "2026-11-01",
+    },
 }
 
 OF_FILE = f"{ROOT}/{{project_id}}/personnel-files/{{file_id}}"
@@ -903,9 +910,96 @@ def plans() -> list[Case]:
     ]  # fmt: skip
 
 
+def positions() -> list[Case]:
+    shared, mine = f"{ROOT}/{{shared}}/positions", f"{ROOT}/{{mine}}/positions"
+    giver, moved = f"{shared}/{{giver_shared}}", f"{shared}/{{giver_shared}}/status"
+    made = {"leaves": {"INSERT oe_staffing_position": 1, NOTED: 1}}
+    saved = {"leaves": {"UPDATE oe_staffing_position": 1, NOTED: 1}}
+    filled = {"leaves": {"INSERT oe_staffing_fill": 1, NOTED: 1}}
+    ended = {"leaves": {"UPDATE oe_staffing_fill": 2, NOTED: 2}}
+    plain = {"role_code": "scheduler", "phase": "execution"}
+    dated = {
+        **plain,
+        "fte": "0.5",
+        "headcount": 2,
+        "title": " Bauzeit ",
+        "entry_date": "2026-09-01",
+        "exit_date": "2027-03-31",
+        "recruiting_channel": "agency",
+        "sort_order": 3,
+    }
+    lead = {"role_code": "site_manager", "phase": "execution"}
+    fits = {"phase": "execution", "organisation": "owner_site_supervision"}
+    man = {"roster_member_id": ROSTERED, "from_date": "2026-11-01"}
+    proposed, fills = f"{shared}/{{giver_shared}}/fills", f"{ROOT}/{{shared}}/fills"
+    return [
+        Case("positions", shared, check=lambda body: body["total"] == len(body["items"]) > 3),
+        Case("positions for a viewer", shared, who="viewer"),
+        Case("positions of an area lead", mine, who="ann"),
+        Case("positions, plan in review", mine, **IN_REVIEW),
+        Case("positions of an own project", f"{ROOT}/{{own}}/positions", who="lead"),
+        Case("positions of a foreign project", f"{ROOT}/{{foreign}}/positions", who="lead", expect=404),
+        Case("positions, no sign-in", shared, who=None, expect=401),
+        write("POST", "position", shared, 201, plain, **made),
+        write("POST", "position with dates", shared, 201, dated, **made),
+        write("POST", "position, a gate role", shared, 201, lead, **made),
+        write("POST", "position, an editor keeps the defaults", mine, 201, lead, who="ann", **made),
+        write("POST", "position, an editor changes a gate field", mine, 403, {**lead, "key_role": False}, who="ann"),
+        write("POST", "position, custom without a label", shared, 422, {"role_code": "custom", "phase": "execution"}),
+        write("POST", "position, unknown role", shared, 422, {**plain, "role_code": "astronaut"}),
+        write("POST", "position, wrong phase", shared, 422, {**plain, "phase": "operation"}),
+        write("POST", "position, unknown organisation", shared, 422, {**plain, "organisation": "nobody"}),
+        write("POST", "position, too much time", shared, 422, {**plain, "fte": "1.5"}),
+        write("POST", "position, too precise, German", shared, 422, {**plain, "fte": "0.125"}, headers=GERMAN),
+        write("POST", "position, exit first", shared, 422, {**plain, "entry_date": "2026-09-01", "exit_date": "2026-08-01"}),
+        write("POST", "position, no phase", shared, 422, {"role_code": "scheduler"}, by="python"),
+        write("POST", "position, unknown field", shared, 422, {**plain, "status": "open"}, by="python"),
+        write("POST", "position, plan in review", mine, 409, plain, **IN_REVIEW),
+        write("POST", "position, a foreign project", f"{ROOT}/{{foreign}}/positions", 404, plain),
+        write("POST", "position, a viewer", shared, 403, plain, who="viewer"),
+        write("PATCH", "position", giver, 200, {**fits, "title": "Los 2", "fte": "0.8"}, **saved),
+        write("PATCH", "position, a gate field", giver, 200, {**fits, "required_before": "construction_start"}, **saved),
+        write("PATCH", "position, the seeded phase does not fit", giver, 422, {"title": "Los 2"}),
+        write("PATCH", "position, derived status", giver, 422, {"status": "filled"}),
+        write("PATCH", "position, unknown", f"{shared}/{UNKNOWN}", 404, {"title": "x"}),
+        write("PATCH", "position of another project", f"{shared}/{{giver_own}}", 404, {"title": "x"}),
+        write("PATCH", "position, plan in review", f"{mine}/{{giver_mine}}", 409, fits, **IN_REVIEW),
+        write("PATCH", "position, a foreign project", f"{ROOT}/{{foreign}}/positions/{{giver_foreign}}", 404, {}),
+        write("PATCH", "position, a viewer", giver, 403, {}, who="viewer"),
+        write("POST", "position status", moved, 200, {"status": "recruiting"}, **saved),
+        write("POST", "position status, twice", moved, 200, {"status": "on_hold"}, again=409, **saved),
+        write("POST", "position status, no move", moved, 409, {"status": "open"}),
+        write("POST", "position status, derived", moved, 422, {"status": "filled"}),
+        write("POST", "position status, no such state", moved, 409, {"status": "gone"}),
+        write("POST", "position status, nothing sent", moved, 422, {}, by="python"),
+        write("POST", "position status, unknown", f"{shared}/{UNKNOWN}/status", 404, {"status": "recruiting"}),
+        write("POST", "position status of another project", f"{shared}/{{giver_own}}/status", 404, {"status": "recruiting"}),
+        write("POST", "position status, plan in review", f"{mine}/{{giver_mine}}/status", 409, {"status": "recruiting"}, **IN_REVIEW),
+        write("POST", "position status, a viewer", moved, 403, {"status": "recruiting"}, who="viewer"),
+        write("POST", "fill", proposed, 201, man, **filled),
+        write("POST", "fill with an end", proposed, 201, {**man, "fte_share": "0.4", "to_date": "2027-01-31"}, **filled),
+        write("POST", "fill, no share", proposed, 422, {**man, "fte_share": "0"}),
+        write("POST", "fill, ends first", proposed, 422, {**man, "to_date": "2026-10-01"}),
+        write("POST", "fill, nobody of the roster", proposed, 404, {**man, "roster_member_id": UNKNOWN}),
+        write("POST", "fill, unknown position", f"{shared}/{UNKNOWN}/fills", 404, man),
+        write("POST", "fill, position of another project", f"{shared}/{{giver_own}}/fills", 404, man),
+        write("POST", "fill, no person", proposed, 422, {"from_date": "2026-11-01"}, by="python"),
+        write("POST", "fill, plan in review", f"{mine}/{{giver_mine}}/fills", 409, man, **IN_REVIEW),
+        write("POST", "fill, a viewer", proposed, 403, man, who="viewer"),
+        write("POST", "fill ends", f"{fills}/{{confirmed_shared}}/end", 200, **ended),
+        write("POST", "fill ends twice", f"{fills}/{{confirmed_shared}}/end", 200, again=409, **ended),
+        write("POST", "fill ends, not confirmed", f"{fills}/{{fill_shared}}/end", 409),
+        write("POST", "fill ends, unknown", f"{fills}/{UNKNOWN}/end", 404),
+        write("POST", "fill of another project ends", f"{fills}/{{confirmed_own}}/end", 404),
+        write("POST", "fill ends, plan in review", f"{ROOT}/{{mine}}/fills/{{confirmed_mine}}/end", 409, **IN_REVIEW),
+        write("POST", "fill ends, a viewer", f"{fills}/{{confirmed_shared}}/end", 403, who="viewer"),
+    ]  # fmt: skip
+
+
 CASES = [
     # First: cases below leave another catalogue pinned.
     *plans(),
+    *positions(),
     *trips(),
     *absences(),
     Case("catalogue with a governance model", MINE, check=resolvable(True)),
