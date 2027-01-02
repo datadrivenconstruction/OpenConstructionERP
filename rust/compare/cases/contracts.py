@@ -1085,6 +1085,7 @@ async def seed(world: World) -> None:
     await releases(world)
     await hakedis(world)
     await applications(world)
+    await retained(world)
     for table in TABLES:
         await world.db.execute(f"ANALYZE {table}")
 
@@ -3137,6 +3138,96 @@ async def applications(world: World) -> None:
         )
 
 
+async def retained(world: World) -> None:
+    """Contracts with a ladder of retention of their own, and a log of releases from before there were records."""
+    ladder = [{"from_percent_complete": "50", "rate": 5.0}, {"from_percent_complete": 0, "rate": "10.00"}]
+    stated = {"statute_reference": "§ 17 VOB/B", "effective_date": "2026-01-01", "source": "pack"}
+    capped = {"payment_terms": {"retention_cap_percent": "5.0"}}
+    log = [{"event": "handover", "amount_released": "12.50"}, {"amount_released": 3}, {"amount_released": None}, "odd"]
+    invoiced = {"einvoice": {"vat_rate": 19.0}}
+    for name, terms, metadata, rules in (
+        ("steps", capped, {**invoiced, "retention_releases": log}, [{"tiers": ladder}, {"tiers": []}]),
+        ("stated", capped, {"retention_basis": "gross", **invoiced}, [{"tiers": [{"rate": 3}], **stated, "cap": {}}]),
+        (
+            "capped",
+            {},
+            {"retention_basis": "net", **invoiced},
+            [{"tiers": ladder, "cap": {"percent_of_contract_sum": 4}}],
+        ),
+        ("stored", capped, invoiced, [{"tiers": ladder, "tier_mode": "recompute", "stored_materials_rate": "2.50"}]),
+        ("flat", capped, {"einvoice": {"vat_rate": "much"}}, []),
+        ("high", {"payment_terms": {"retention_cap_percent": 101}}, {"einvoice": {"vat_rate": ""}}, [{"percent": 5}]),
+        ("broken", {}, {}, [{"tiers": [{"from_percent_complete": 5, "rate": 5}]}]),
+    ):
+        made = world.objects[f"rtc_{name}"] = await world.fill(
+            "oe_contracts_contract",
+            project_id=world.projects["shared"],
+            code=f"RT-{name}",
+            title=f"Retention {name}",
+            contract_type="lump_sum",
+            counterparty_type="client",
+            total_value=Decimal("1000.00"),
+            currency="EUR",
+            retention_percent=Decimal("0") if name == "high" else Decimal("7.5"),
+            retention_release_event="substantial_completion",
+            status="active",
+            terms=json.dumps(terms),
+            metadata=json.dumps(metadata),
+        )
+        for at, rule in enumerate(rules):
+            await world.fill(
+                "oe_contracts_retention_schedule",
+                contract_id=made,
+                accrual_rule=json.dumps(rule),
+                release_rule="{}",
+                **when(at),
+            )
+    # contract, number, status, held back, end of the period
+    for at, (name, number, status, held, ends) in enumerate(
+        (
+            ("steps", "RT-2", "approved", "70.00", date(2026, 3, 31)),
+            ("steps", "RT-1", "submitted", "30.00", date(2026, 2, 28)),
+            ("steps", "RT-0", "rejected", "9.00", date(2026, 1, 31)),
+            ("stored", "RT-3", "draft", "5.00", None),
+            ("stated", "RT-4", "paid", "5.00", None),
+        )
+    ):
+        made = await world.fill(
+            "oe_contracts_progress_claim",
+            contract_id=world.objects[f"rtc_{name}"],
+            claim_number=number,
+            status=status,
+            gross_amount=Decimal("100.00"),
+            retention_amount=Decimal(held),
+            period_to=ends,
+            currency="EUR",
+            metadata="{}",
+            **when(at),
+        )
+        for event, state, amount in (
+            ("handover", "billed", "4.00"),
+            ("final_account", "proposed", "1.25"),
+            ("rate_step_down", "void", "2.00"),
+        ):
+            await world.fill(
+                "oe_contracts_retention_release",
+                contract_id=world.objects[f"rtc_{name}"],
+                progress_claim_id=made if state == "billed" else None,
+                event=event,
+                status=state,
+                amount=Decimal(amount),
+                document_ids='["a"]',
+            )
+
+
+_RETENTION = f"{ROOT}/contracts/{{contract_id}}/retention"
+_HELD = ("steps", "stated", "capped", "stored", "flat", "high")
+
+
+def held_back(name: str, tail: str = "") -> str:
+    return _RETENTION.replace("{contract_id}", "{" + name + "}") + tail
+
+
 _APPLIED = ("one", "two", "three", "bare", "over", "last", "flat", "hours", "more", "lines")
 _COMPANY_OF = "d0417ac7-0000-4000-8000-000000000001"
 
@@ -3230,3 +3321,27 @@ BASE |= {
     f"GET {_APPLICATION}": application("pa_last"),
     f"GET {ROOT}/progress-claims/{{claim_id}}/{{form_slug}}": application("pa_last"),
 }
+CASES += [
+    *(
+        Case(f"retention of {name}{tail}{where}", held_back(f"rtc_{name}", tail), before=before)
+        for where, before in (("", None), (" in Germany", stands("DE", "{}")))
+        for tail in ("", "/policy")
+        for name in _HELD
+    ),
+    *(
+        Case(f"retention of {name}{tail}", held_back(name, tail), before=stands(None, "{}"))
+        for tail in ("", "/policy")
+        for name in ("pac_engine", "pac_mixed", "pac_yen", "hkc_plain", "hkc_past")
+    ),
+    Case("a ladder from nowhere", held_back("rtc_broken", "/policy"), expect=422, by="python"),
+    Case("the ledger beside a ladder from nowhere", held_back("rtc_broken"), before=moved_back),
+    *(
+        Case(f"retention{tail}: {name}", _RETENTION.replace("{contract_id}", contract_id) + tail, **how)
+        for tail in ("", "/policy")
+        for name, contract_id, how in (
+            ("of nothing", UNKNOWN, {"expect": 404, "by": "python"}),
+            ("for a stranger", "{rtc_steps}", {"expect": 404, "who": "stranger"}),
+        )
+    ),
+]
+BASE |= {f"GET {_RETENTION}{tail}": held_back("rtc_steps", tail) for tail in ("", "/policy")}

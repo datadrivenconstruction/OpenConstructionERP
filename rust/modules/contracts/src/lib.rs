@@ -14,6 +14,7 @@ mod quantities;
 mod reads;
 mod records;
 mod regimes;
+mod retention;
 mod schedule;
 mod settle;
 mod sov;
@@ -50,7 +51,8 @@ pub fn module() -> Module {
     let by_id = Access::NoProject { permission: PERMISSION, reason: "the handler checks the project of the contract" };
     let catalogue = Access::Permission("contracts.read");
     let module = settling(writes(reads_of(of_project, by_id, catalogue)));
-    hakedis::claim::add(closing::add(sov::add(state::add(templates::add(regimes::add(reads::add(module)))))))
+    let module = templates::add(regimes::add(retention::add(reads::add(module))));
+    hakedis::claim::add(closing::add(sov::add(state::add(module))))
 }
 
 fn reads_of(of_project: Access, by_id: Access, catalogue: Access) -> Module {

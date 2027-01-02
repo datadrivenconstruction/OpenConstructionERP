@@ -377,6 +377,14 @@ child!(Release, RELEASE, "oe_contracts_retention_release",
     metadata: Stored<Record>,
 });
 
+pub(crate) const RELEASES_OF: &str = rows!(
+    "t.id, t.contract_id, t.event, t.status, t.amount, t.withheld_for_open_items, \
+     to_char(t.released_on, 'YYYY-MM-DD') AS released_on, t.progress_claim_id, \
+     t.document_ids::text AS document_ids, t.created_by, t.metadata::text AS metadata",
+    "oe_contracts_retention_release",
+    "t.contract_id = $1 ORDER BY t.created_at, t.id"
+);
+
 child!(Schedule, SCHEDULE, "oe_contracts_retention_schedule",
     "t.id, t.contract_id, t.accrual_rule::text AS accrual_rule, t.release_rule::text AS release_rule, t.notes", {
     accrual_rule: Stored<Record>,

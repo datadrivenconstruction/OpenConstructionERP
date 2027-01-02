@@ -73,13 +73,13 @@ pub(crate) fn bare(value: Option<Num>) -> Num {
     value.filter(|value| !value.is_zero()).unwrap_or(Num::ZERO)
 }
 
-fn read(text: Option<&str>) -> Result<Num, Stop> {
+pub(crate) fn read(text: Option<&str>) -> Result<Num, Stop> {
     let number = text.map(|text| Num::read(text)?.ok_or(Stop::Forward("a stored amount that is no number")));
     Ok(bare(number.transpose()?))
 }
 
 /// A number or a text of the metadata or the terms, as `Decimal(str(value or 0))` reads it.
-fn noted(value: Option<&Value>) -> Result<Num, Stop> {
+pub(crate) fn noted(value: Option<&Value>) -> Result<Num, Stop> {
     match value {
         None | Some(Value::Null | Value::Bool(false)) => Ok(Num::ZERO),
         Some(Value::String(text)) if text.is_empty() => Ok(Num::ZERO),
