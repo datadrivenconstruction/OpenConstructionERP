@@ -39,6 +39,7 @@ const RULES: [Filtered; 2] = [
         ],
         marks: &["legacy_source"],
         without: &[
+            ("bid_management/src/decide.rs", 18, "`held` locks the package with the condition first"),
             (
                 "bid_management/src/leveling.rs",
                 2,

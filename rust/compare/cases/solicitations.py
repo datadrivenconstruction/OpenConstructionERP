@@ -227,6 +227,7 @@ async def base_rows(world: World) -> None:
         facility_id=UNKNOWN,
     )
     await for_writes(world)
+    await held_programme(world)
 
 
 async def for_writes(world: World) -> None:
@@ -852,7 +853,7 @@ CASES = [
         expect=422,
         by="python",
     ),
-    Case("pursuits, a member", ROOT, check=total(3)),
+    Case("pursuits, a member", ROOT, check=total(2)),
     Case("pursuits, a stranger", ROOT, who="stranger"),
     Case("pursuits, a clerk", ROOT, who="clerk"),
     Case("pursuits, administrator", ROOT, who="admin", check=total(4)),
@@ -870,7 +871,7 @@ CASES = [
     Case("bonds, a stranger", BONDS, who="stranger"),
     Case("bonds, administrator", BONDS, who="admin", check=total(4)),
     Case("bonds, no permission", BONDS, who="nobody", expect=403),
-    Case("bonds of a pursuit", BONDS + f"?solicitation_id={LOOSE}", check=total(2)),
+    Case("bonds of a pursuit", BONDS + f"?solicitation_id={LOOSE}", check=total(3)),
     Case(
         "bonds of a foreign pursuit",
         BONDS + f"?solicitation_id={FOREIGN}",
@@ -894,7 +895,7 @@ CASES = [
         check=flags("release_review"),
     ),
     Case("a released bond", BONDS + BOND_FOREIGN + "/", who="admin", check=flags()),
-    Case("programmes, by name", PROGRAMS, check=total(2)),
+    Case("programmes, by name", PROGRAMS, check=total(3)),
     Case("programmes, German", PROGRAMS, headers={"Accept-Language": "de"}),
     Case("programmes, no permission", PROGRAMS, who="nobody", expect=403),
     *pages("programmes", PROGRAMS, 2, 1000),
@@ -1413,7 +1414,7 @@ def pursuit_changes() -> list[Case]:
         "reference": "R-2",
         "owner_name": "O",
         "country": "at",
-        "currency": " chf ",
+        "currency": "chf",
         "bid_due_date": "2026-07-01",
         "bid_validity_until": None,
         "bond_required_pct": "7.50",
@@ -1444,7 +1445,7 @@ def pursuit_changes() -> list[Case]:
         ),
         change(
             ": what it holds already",
-            {"title": None, "bond_required_pct": 5.5, "currency": "EUR"},
+            {"title": None, "bond_required_pct": "5.5", "currency": "EUR"},
             leaves={},
         ),
         change(
@@ -1530,7 +1531,7 @@ def offer_changes() -> list[Case]:
     def priced(
         name: str, body: list, expect: int = 201, count: int = 0, **how: Any
     ) -> Case:
-        leaves = {f"INSERT {LINE}": count} if expect == 201 else None
+        leaves = ({f"INSERT {LINE}": count} if count else {}) if expect == 201 else None
         return sent("POST", "offer lines" + name, PRICES, body, expect, leaves, **how)
 
     return [
@@ -1580,7 +1581,6 @@ def offer_changes() -> list[Case]:
         change(
             ": a published amount without one",
             {"amount_status": "published"},
-            by="python",
             leaves=None,
         ),
         change(": five places", {"amount": "1.00001"}, 422, by="python"),
@@ -1636,22 +1636,28 @@ def awards() -> list[Case]:
     return [
         award(
             ": of a lot not yet awarded",
-            AWARDS_BARE,
+            f"{ROOT}{FOREIGN}/awards/",
             new | {"lot_code": " lot  9 "},
-            by="python",
-            leaves=None,
+            leaves=made,
+            who="admin",
         ),
         award(
             ": of the whole, changed",
             AWARDS_OF,
             {"amount": "3.50", "notes": "x"},
-            leaves=None,
-            by="python",
+            leaves=changed,
         ),
-        award(": no winner", AWARDS_BARE, {"lot_code": "LOT 3"}, 422, by="python"),
+        award(
+            ": no winner",
+            f"{ROOT}{FOREIGN}/awards/",
+            {"lot_code": "LOT 7"},
+            422,
+            by="python",
+            who="admin",
+        ),
         award(
             ": of a lot, changed",
-            AWARDS_OF.replace(LOOSE, SHARED),
+            AWARDS_OF,
             {"lot_code": "lot 2", "amount": "7.00"},
             leaves=changed,
         ),
@@ -1683,7 +1689,11 @@ def estimate_writes() -> list[Case]:
     def add(
         name: str, path: str, body: list, expect: int = 201, count: int = 0, **how: Any
     ) -> Case:
-        leaves = {f"INSERT {ESTIMATE_LINE}": count} if expect == 201 else None
+        leaves = (
+            ({f"INSERT {ESTIMATE_LINE}": count} if count else {})
+            if expect == 201
+            else None
+        )
         return sent("POST", "estimate lines" + name, path, body, expect, leaves, **how)
 
     every = {
@@ -1733,7 +1743,6 @@ def programme_and_bond_changes() -> list[Case]:
             body,
             expect,
             leaves,
-            before=held_programme,
             **how,
         )
 

@@ -844,11 +844,11 @@ const DERIVED: &str = "SELECT round($1::text::numeric * s.bond_required_pct * 0.
 
 async fn update_bond(ctx: Ctx, _: Principal, sent: BondChange, mut change: Change) -> Result<Written, Stop> {
     let bond_id = ctx.id("bond_id")?.to_owned();
-    let found: Option<i32> = sqlx::query_scalar("SELECT 1 FROM oe_pursuit_bond WHERE id = $1 FOR UPDATE")
+    let version: Option<i32> = sqlx::query_scalar("SELECT version FROM oe_pursuit_bond WHERE id = $1 FOR UPDATE")
         .bind(&bond_id)
         .fetch_optional(change.db())
         .await?;
-    found.ok_or(MISSING)?;
+    let version = version.ok_or(MISSING)?;
     let row: Bond = sqlx::query_as(BOND).bind(&bond_id).fetch_one(change.db()).await.map_err(failed)?;
     let released = row.release_status == "released_confirmed";
     let mut update = Update::new("oe_pursuit_bond");
@@ -939,10 +939,7 @@ async fn update_bond(ctx: Ctx, _: Principal, sent: BondChange, mut change: Chang
         return Err(Stop::Forward("the limits of a surety programme are Python's to check"));
     }
     if update.changes() {
-        sqlx::query("UPDATE oe_pursuit_bond SET version = version + 1 WHERE id = $1")
-            .bind(&bond_id)
-            .execute(change.db())
-            .await?;
+        update.put("version", version + 1, "");
     }
     update.run(&bond_id, change.db()).await?;
     let row: Bond = sqlx::query_as(BOND).bind(&bond_id).fetch_one(change.db()).await.map_err(failed)?;
