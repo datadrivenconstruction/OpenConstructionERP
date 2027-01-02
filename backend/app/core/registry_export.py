@@ -125,6 +125,28 @@ def _lps_transitions() -> dict[str, dict[str, list[str]]]:
     return {name: {state: sorted(next_) for state, next_ in moves.items()} for name, moves in machines.items()}
 
 
+def _project_weeks() -> dict[str, Any]:
+    """How the schedule finds the working week and the holiday country of a project from its region."""
+    from app.core import calendar
+    from app.core import classification_registry as regions
+    from app.modules.schedule import service
+
+    countries = {country: country for country in regions.COUNTRY_TO_STANDARD}
+    own = calendar._canonical_holiday_country
+    return {
+        "weeks": {name: sorted(week["work_days"]) for name, week in service.WORK_CALENDARS.items()},
+        # The first that fits answers.
+        "labels": sorted(service._CALENDAR_BY_LABEL.items(), key=lambda label: len(label[0]), reverse=True),
+        "heads": service._CALENDAR_BY_PICKER_REGION | service._CALENDAR_BY_LEGACY_HEAD | service._CALENDAR_BY_COUNTRY,
+        "countries": countries | regions.REGION_ALIAS_TO_COUNTRY | dict(regions._catalogue_region_to_country()),
+        "groups": sorted(regions.MACRO_REGION_TOKENS),
+        # Codes that are answered with the holidays of a neighbour, which a project does not take.
+        "borrowed": sorted(
+            code for code in calendar._HOLIDAY_FUNCS if not calendar._same_jurisdiction(code, own(code))
+        ),
+    }
+
+
 def _procurement_profiles() -> dict[str, Any]:
     from app.modules.procurement_concept.profile_service import exported_profiles
 
@@ -382,6 +404,7 @@ TABLES: dict[str, Callable[[], Any]] = {
     "payment_regimes": _payment_regimes,
     "phase_capabilities": _phase_capabilities,
     "procurement_profiles": _procurement_profiles,
+    "project_weeks": _project_weeks,
     "site_logistics_catalogues": _site_logistics_catalogues,
     "subcontract_documents": _subcontract_documents,
     "submission_profiles": _submission_profiles,
