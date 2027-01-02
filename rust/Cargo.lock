@@ -1489,6 +1489,7 @@ version = "0.1.0"
 dependencies = [
  "http",
  "oe-core",
+ "oe-mod-i18n_foundation",
  "rust_decimal",
  "serde",
  "serde_json",

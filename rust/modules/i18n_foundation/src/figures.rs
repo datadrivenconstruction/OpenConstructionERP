@@ -10,7 +10,7 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::Value;
-use sqlx::FromRow;
+use sqlx::{FromRow, PgConnection};
 use time::{Date, OffsetDateTime};
 
 use crate::{Tax, awaiting_confirmation, resolve};
@@ -240,15 +240,14 @@ pub async fn working_days(ctx: Ctx, _: Principal) -> Outcome {
     })
 }
 
-pub async fn tax_rate(ctx: Ctx, _: Principal) -> Outcome {
-    let country = ctx.word("country_code")?;
-    let on = ctx.query("on_date").filter(|day| !day.is_empty()).map_or_else(today, str::to_owned);
+/// Every rate on file for a country.
+async fn rates(db: &mut PgConnection, country: &str) -> Result<Vec<resolve::Row>, Stop> {
     let rows: Vec<Tax> = sqlx::query_as(taxes!("WHERE t.country_code = $1 ORDER BY t.country_code, t.tax_name"))
-        .bind(country.to_uppercase())
-        .fetch_all(&ctx.pool)
+        .bind(country)
+        .fetch_all(db)
         .await
         .map_err(failed)?;
-    let rows: Vec<resolve::Row> = rows
+    Ok(rows
         .into_iter()
         .map(|tax| resolve::Row {
             unconfirmed: awaiting_confirmation(&tax.metadata.0),
@@ -262,7 +261,26 @@ pub async fn tax_rate(ctx: Ctx, _: Principal) -> Outcome {
             to: tax.effective_to,
             standard: tax.is_default,
         })
-        .collect();
+        .collect())
+}
+
+/// The total rate in percent for a place on a day, as other modules ask for it. None where the rates
+/// on file do not say it.
+pub async fn combined_rate(
+    db: &mut PgConnection,
+    country: &str,
+    subdivision: Option<&str>,
+    on: &str,
+) -> Result<Option<String>, Stop> {
+    let rows = rates(db, country).await?;
+    Ok(resolve::resolve(&rows, country, subdivision, on)?.combined_rate_pct)
+}
+
+pub async fn tax_rate(ctx: Ctx, _: Principal) -> Outcome {
+    let country = ctx.word("country_code")?;
+    let on = ctx.query("on_date").filter(|day| !day.is_empty()).map_or_else(today, str::to_owned);
+    let mut db = ctx.pool.acquire().await.map_err(failed)?;
+    let rows = rates(&mut db, &country.to_uppercase()).await?;
     Reply::json(&resolve::resolve(&rows, country, ctx.query("subdivision_code"), &on)?)
 }
 

@@ -4,6 +4,7 @@
 
 mod breakdown;
 mod closing;
+pub mod hakedis;
 mod note;
 mod parties;
 mod payment;

@@ -9,8 +9,14 @@ publish.workspace = true
 [package.metadata.python]
 reads = [
     "backend/app/core/commercial_checks.py",
+    "backend/app/core/company_profile.py",
+    "backend/app/core/currency_registry.py",
     "backend/app/core/decimal_types.py",
     "backend/app/core/json_merge.py",
+    "backend/app/core/payment_taxes/__init__.py",
+    "backend/app/core/payment_taxes/calc.py",
+    "backend/app/core/payment_taxes/tables.py",
+    "backend/app/core/regional_format.py",
     "backend/app/core/sequence_codes.py",
     "backend/app/core/validation/rules/commercial_control.py",
     "backend/app/core/valuation_grid.py",
@@ -18,12 +24,16 @@ reads = [
     "backend/app/modules/boq/models.py",
     "backend/app/modules/contacts/models.py",
     "backend/app/modules/i18n_foundation/models.py",
+    "backend/app/modules/i18n_foundation/service.py",
     "backend/app/modules/i18n_foundation/tax_rules.py",
     "backend/app/modules/projects/models.py",
     "backend/app/modules/schedule/milestone_events.py",
     "backend/app/modules/schedule/models.py",
     "backend/app/modules/signing/models.py",
     "backend/app/modules/subcontractors/models.py",
+    "backend/app/modules/tax_withholding/models.py",
+    "backend/app/modules/tax_withholding/repository.py",
+    "backend/app/modules/tax_withholding/service.py",
     "backend/app/modules/us_pack/billing_forms.py",
     "backend/app/modules/users/models.py",
     "backend/app/modules/variations/models.py",
@@ -35,6 +45,7 @@ workspace = true
 [dependencies]
 http.workspace = true
 oe-core.workspace = true
+oe-mod-i18n_foundation = { path = "../i18n_foundation" }
 rust_decimal.workspace = true
 serde.workspace = true
 serde_json.workspace = true
