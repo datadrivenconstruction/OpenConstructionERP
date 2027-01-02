@@ -393,6 +393,56 @@ pub(crate) async fn health(ctx: Ctx, user: Principal) -> Outcome {
     })
 }
 
+// ── clash runs ──────────────────────────────────────────────────────────────
+
+#[derive(Serialize, FromRow)]
+struct ClashRun {
+    id: Id,
+    name: String,
+    description: Option<String>,
+    clash_type: String,
+    status: String,
+    model_ids: Stored<Vec<String>>,
+    element_count: i32,
+    total_clashes: i32,
+    federation_id: Option<Id>,
+    created_at: String,
+    completed_at: Option<String>,
+}
+
+#[derive(Serialize)]
+struct ClashRuns {
+    items: Vec<ClashRun>,
+    total: usize,
+    offset: i64,
+    limit: i64,
+}
+
+pub(crate) async fn clash_runs(ctx: Ctx, user: Principal) -> Outcome {
+    let offset = ask::whole(&ctx, "offset", 0, i64::MAX)?.unwrap_or(0);
+    let limit = ask::whole(&ctx, "limit", 1, 500)?.unwrap_or(500);
+    let (id, _) = federation(&ctx, &user).await?;
+    let rows: Vec<ClashRun> = sqlx::query_as(concat!(
+        "SELECT s.id, s.name, s.description, s.clash_type, s.status, s.model_ids::text AS model_ids, ",
+        "s.element_count, s.total_clashes, s.federation_id, ",
+        moment!("s.created_at"),
+        " AS created_at, ",
+        moment!("s.completed_at"),
+        " AS completed_at FROM oe_clash_run s WHERE s.federation_id = $1 ORDER BY s.created_at DESC"
+    ))
+    .bind(id)
+    .fetch_all(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    let total = rows.len();
+    let skip = usize::try_from(offset).unwrap_or(usize::MAX);
+    let items: Vec<ClashRun> = rows.into_iter().skip(skip).take(usize::try_from(limit).unwrap_or(0)).collect();
+    if items.iter().any(|run| !run.model_ids.0.iter().all(|model| is_id(model))) {
+        return Err(Stop::Forward("an id in another form"));
+    }
+    Reply::json(&ClashRuns { items, total, offset, limit })
+}
+
 // ── snapshot ────────────────────────────────────────────────────────────────
 
 #[derive(Serialize)]

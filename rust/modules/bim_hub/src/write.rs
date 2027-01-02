@@ -42,6 +42,7 @@ pub(crate) fn routes(module: Module) -> Module {
     let saved = path!("federations/{federation_id}/versions");
     let restored = path!("federations/{federation_id}/versions/{version_number}/restore");
     let switched = path!("federations/{federation_id}/models/{model_id}/switch");
+    let autolink = path!("federations/{federation_id}/autolink-cde");
     let groups = path!("element-groups/");
     let group = path!("element-groups/{group_id}");
     let maps = path!("quantity-maps/");
@@ -55,6 +56,7 @@ pub(crate) fn routes(module: Module) -> Module {
         .write("remove_federation_member", Method::DELETE, part, edit, State::On, remove_member)
         .write_body("save_federation_version", Method::POST, saved, edit, State::On, save_version)
         .write("restore_federation_version", Method::POST, restored, edit, State::On, restore_version)
+        .write("autolink_federation_cde", Method::POST, autolink, edit, State::On, autolink_cde)
         .write_body("switch_federation_member", Method::POST, switched, edit, State::On, switch_member)
         .write_body("create_element_group", Method::POST, groups, create, State::On, create_group)
         .write_body("update_element_group", Method::PATCH, group, edit, State::On, update_group)
@@ -422,6 +424,58 @@ async fn remove_member(ctx: Ctx, user: Principal, mut change: Change) -> Result<
     let held = held_member(change.db(), federation, ctx.id("model_id")?).await?;
     sqlx::query("DELETE FROM oe_bim_federation_model WHERE id = $1").bind(&held.id).execute(change.db()).await?;
     Ok(done(change, Reply::nothing()))
+}
+
+/// A member that has no CDE filing yet.
+#[derive(FromRow)]
+struct Unfiled {
+    id: String,
+    model: String,
+    project: String,
+    revision: Option<String>,
+    code: Option<String>,
+}
+
+#[derive(Serialize)]
+struct Linked {
+    linked: u32,
+}
+
+/// Fill the CDE container and revision of the members whose model is filed in the CDE.
+async fn autolink_cde(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let federation = ctx.id("federation_id")?;
+    open_row(&ctx, &user, change.db(), A_FEDERATION, federation).await?;
+    let members: Vec<Unfiled> = sqlx::query_as(
+        "SELECT f.id::text AS id, m.id::text AS model, m.project_id::text AS project, \
+         f.cde_revision_id::text AS revision, f.cde_revision_code AS code \
+         FROM oe_bim_federation_model f JOIN oe_bim_model m ON m.id = f.bim_model_id \
+         WHERE f.federation_id = $1 AND f.cde_container_id IS NULL FOR UPDATE OF f",
+    )
+    .bind(federation)
+    .fetch_all(change.db())
+    .await?;
+    let mut linked = 0;
+    for member in members {
+        let filing: Option<(String, String, Option<String>)> = sqlx::query_as(
+            "SELECT r.container_id::text, r.id::text, r.revision_code FROM oe_cde_revision r \
+             WHERE r.document_id::text IN (SELECT d.id::text FROM oe_documents_document d \
+             WHERE d.project_id = $1 AND d.metadata::jsonb ->> 'source_id' = $2) \
+             ORDER BY r.revision_number DESC LIMIT 1",
+        )
+        .bind(&member.project)
+        .bind(&member.model)
+        .fetch_optional(change.db())
+        .await?;
+        let Some((container, revision, code)) = filing else { continue };
+        let mut update = Update::new("oe_bim_federation_model");
+        update.set("cde_container_id", &None, Some(container));
+        update.set("cde_revision_id", &member.revision, Some(revision));
+        update.set("cde_revision_code", &member.code, code);
+        update.run(&member.id, change.db()).await?;
+        linked += 1;
+    }
+    let reply = Reply::json(&Linked { linked })?;
+    Ok(done(change, reply))
 }
 
 // Saved versions.
