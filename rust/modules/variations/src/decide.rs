@@ -341,9 +341,7 @@ async fn create_order(_: Ctx, user: Principal, new: NewOrder, mut change: Change
     let mut row: Order = sqlx::query_as(ORDER).bind(&order).fetch_one(change.db()).await.map_err(failed)?;
     // The answer shows what was sent, before the column rounds it.
     row.final_cost_impact = Plain(new.amount).to_string();
-    if let Value::Object(metadata) = metadata {
-        row.metadata = Stored::sent(metadata)?;
-    }
+    row.metadata = Stored::sent(metadata)?;
     let data = json!({
         "project_id": new.project_id,
         "vo_id": order,
