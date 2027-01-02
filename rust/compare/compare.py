@@ -316,6 +316,9 @@ def expectations(case: Case, response: httpx.Response) -> list[str]:
 
 
 class Run:
+    pid: int | None = None
+    peak = 0.0
+
     def __init__(
         self, world: World, python: httpx.AsyncClient, rust: httpx.AsyncClient, routes: list[dict[str, Any]]
     ) -> None:
@@ -330,8 +333,6 @@ class Run:
         #: Failed cases of routes that are off by default.
         self.off_different: list[str] = []
         self.passed = self.failed = 0
-        self.pid: int | None = None
-        self.peak = 0.0
         #: The rows of the projects after the seed of each module.
         self.projects: dict[str, list[asyncpg.Record]] = {}
         #: Per module: the ids its seed has named. Another module may use the same name.
