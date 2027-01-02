@@ -144,7 +144,14 @@ fn no_way(what: &str, moves: &Moves, from: &str, to: &str) -> String {
     format!("Cannot transition {what} from '{from}' to '{to}'. Allowed: {allowed}.")
 }
 
-fn log(ctx: &Ctx, what: &'static str, row: &str, from: String, to: String, why: &str) -> Result<History, Stop> {
+pub(crate) fn log(
+    ctx: &Ctx,
+    what: &'static str,
+    row: &str,
+    from: String,
+    to: String,
+    why: &str,
+) -> Result<History, Stop> {
     let mut metadata = Map::new();
     metadata.insert("transition_description".to_owned(), why.into());
     metadata.insert("project_id".to_owned(), ctx.project()?.into());

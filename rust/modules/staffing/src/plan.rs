@@ -69,16 +69,34 @@ async fn locked(ctx: &Ctx, db: &mut PgConnection) -> Result<Plan, Stop> {
 
 // --- what may be done now, `staffing/rules.py` ---
 
-const NOT_APPLICABLE: [&str; 3] = ["plan_not_editable", "plan_not_in_review", "approved_by_gate_decision"];
+const NOT_APPLICABLE: [&str; 17] = [
+    "already_in_state",
+    "invalid_transition",
+    "status_is_derived",
+    "plan_not_editable",
+    "plan_not_in_review",
+    "approved_by_gate_decision",
+    "position_not_recruiting",
+    "resource_request_exists",
+    "fill_not_confirmed",
+    "fill_not_proposed",
+    "fill_anonymised",
+    "file_not_active",
+    "file_not_ended",
+    "file_not_held",
+    "file_anonymised",
+    "document_without_validity",
+    "own_file_only",
+];
 
-fn can(allowed: bool, reason: &str, state: Option<&str>) -> Value {
+pub(crate) fn can(allowed: bool, reason: &str, state: Option<&str>) -> Value {
     let refused = (!allowed).then_some(reason);
     let applies = state.is_none_or(|state| !NOT_APPLICABLE.contains(&state));
     json!({"allowed": allowed, "reason": refused, "applies": applies})
 }
 
 /// A capability from the refusal of this caller and the one the state alone gives.
-fn flagged(refused: Option<&str>, state: Option<&str>) -> Value {
+pub(crate) fn flagged(refused: Option<&str>, state: Option<&str>) -> Value {
     can(refused.is_none(), refused.unwrap_or_default(), state)
 }
 
