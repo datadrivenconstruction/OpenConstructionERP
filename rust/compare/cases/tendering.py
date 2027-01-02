@@ -7,6 +7,8 @@ from typing import Any
 from kit import Case, Reader, World
 
 TABLES = [
+    "oe_boq_position",
+    "oe_boq_boq",
     "oe_contacts_party_review",
     *(
         f"oe_tendering_{name}"
@@ -884,6 +886,115 @@ CASES += [
 ]
 
 
+# The bill a package is raised over, and what is read off it.
+COMPARED, ENTERED, UNBILLED, SCOPED = (ID.format(i) for i in range(41, 45))
+BILL, PART, ASIDE, SQUARE, CUBE, PIECE, RUN, BLANK = (ID.format(i) for i in range(50, 58))
+rows_before_the_bill = seed
+
+
+async def seed(world: World) -> None:
+    await rows_before_the_bill(world)
+    own = world.projects["own"]
+    await world.fill("oe_boq_boq", id=BILL, project_id=own, name="LV Rohbau")
+    for order, (ident, parent, ordinal, unit, quantity, rate, total, metadata) in enumerate(
+        (
+            (PART, None, "01", "section", "0", "0", "0", {}),
+            (SQUARE, PART, "01.01", "m2", "3.5", "10.005", "35.02", {}),
+            (CUBE, PART, "01.02", " M3 ", "2", "100.00", "0", {"currency": "EUR"}),
+            (ASIDE, None, "02", "", "0", "0", "0", {}),
+            (PIECE, ASIDE, "02.01", "pcs", "1", "7", "7.00", {"gaeb_provis": "WithoutTotal"}),
+            (RUN, None, "02.02", "lm", "4", "2.5", "10", {}),
+            (BLANK, ASIDE, "02.03", "m2", "0", "0", "0", {}),
+        )
+    ):
+        await world.fill(
+            "oe_boq_position",
+            id=ident,
+            boq_id=BILL,
+            parent_id=parent,
+            ordinal=ordinal,
+            description="" if ident == BLANK else f"Los {ordinal} S\u00fcd",
+            unit=unit,
+            quantity=quantity,
+            unit_rate=rate,
+            total=total,
+            sort_order=order,
+            metadata=json.dumps(metadata),
+            classification="{}",
+            cad_element_ids="[]",
+        )
+    published = {"id": "a1", "revision_no": 1, "published_at": START.isoformat(), "acknowledged_by": []}
+    awards = {PART: {"bid_id": "b1", "company_name": "Alpha"}}
+    for ident, boq, metadata in (
+        (
+            COMPARED,
+            BILL,
+            {
+                "source_section_ids": [PART],
+                "scope_position_ids": [SQUARE, CUBE, PIECE],
+                "section_awards": awards,
+                "addenda": [published, {"id": "a2", "revision_no": 2}],
+                "boq_revision_no": 1,
+            },
+        ),
+        (ENTERED, BILL, {"budget_override": "999.5", "line_item_template": [{"position_id": RUN}]}),
+        (UNBILLED, None, {}),
+        (SCOPED, BILL, {"resource_scope": {"kinds": ["labor"]}}),
+    ):
+        await world.add(
+            "oe_tendering_package",
+            id=ident,
+            project_id=own,
+            boq_id=boq,
+            name="Rohbau",
+            description="",
+            status="collecting",
+            metadata=json.dumps(metadata),
+        )
+
+    def line(position: str, rate: Any, total: Any) -> dict[str, Any]:
+        return {"position_id": position, "unit_rate": rate, "total": total}
+
+    for company, total, currency, lines, metadata in (
+        ("Alpha", "250.10", "EUR", [line(SQUARE, "11.115", "38.90"), line(CUBE, 90, 180.5)], {"boq_revision_no": 1}),
+        ("Beta", "0", "EUR", [line(SQUARE, "", "0"), line(PIECE, "8", "8")], {"recipient_id": "r9"}),
+        ("Gamma", "300", "CHF", [line(SQUARE, "12", "42")], {}),
+        ("Delta", "not priced", "", [], {}),
+    ):
+        await world.add(
+            "oe_tendering_bid",
+            package_id=COMPARED,
+            company_name=company,
+            total_amount=total,
+            currency=currency,
+            contact_email="x@bid.test",
+            notes="",
+            status="submitted",
+            line_items=json.dumps(lines),
+            metadata=json.dumps(metadata),
+        )
+
+
+def names(body: Any) -> list[str]:
+    return [section["description"] for section in body["sections"]]
+
+
+CASES += [
+    *reads("the scope of a package", COMPARED, "/scope", lambda body: body["included_position_count"] == 3),
+    Case("the scope by its lines", at(ENTERED, "/scope"), who="lead", check=lambda body: not body["sections_recorded"]),
+    Case("the scope without a bill", at(UNBILLED, "/scope"), who="lead", check=lambda body: names(body) == []),
+    *reads("awards by section", COMPARED, "/section-awards/", lambda body: body["open_sections"] == [ASIDE]),
+    Case("sections still open", at(ENTERED, "/section-awards/"), who="lead"),
+    Case("no sections without a bill", at(UNBILLED, "/section-awards/"), who="lead"),
+    Case("awards by section, sealed", at(AHEAD, "/section-awards/"), who="lead", expect=409, by="python"),
+    *reads("the comparison", COMPARED, "/comparison/", lambda body: (body["bid_count"], len(body["rows"])) == (4, 3)),
+    Case("the comparison with an entered budget", at(ENTERED, "/comparison/"), who="lead"),
+    Case("the comparison without a bill", at(UNBILLED, "/comparison/"), who="lead", check=lambda b: b["rows"] == []),
+    Case("the comparison of a resource scope", at(SCOPED, "/comparison/"), who="lead", by="python"),
+    Case("the comparison, sealed", at(AHEAD, "/comparison/"), who="lead", expect=409, by="python"),
+]
+
+
 # The record of the first case is in a project only the lead may open.
 READERS = dict.fromkeys(
     (
@@ -904,6 +1015,9 @@ READERS = dict.fromkeys(
         "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/clarifications/{clarification_id}/promote/",
         "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/clarifications/{clarification_id}/publish/",
         "DELETE /api/v1/bid-management/tenders/main-contract/packages/{package_id}",
+        "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/scope",
+        "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/section-awards/",
+        "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/comparison/",
         "POST /api/v1/bid-management/tenders/main-contract/packages/",
         "PATCH /api/v1/bid-management/tenders/main-contract/packages/{package_id}",
         "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/cancel/",

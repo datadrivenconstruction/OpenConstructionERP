@@ -200,61 +200,6 @@ pub(crate) async fn plugs(ctx: Ctx, user: Principal) -> Outcome {
     Reply::json(&Plugs { items, total, offset: page.offset, limit: page.limit })
 }
 
-/// The unit as a reader writes it, `display_unit_for` of `core/unit_conversion.py` in metric.
-fn unit_label(unit: &str) -> String {
-    const METRIC: [(&str, &str); 19] = [
-        ("m", "m"),
-        ("m2", "m²"),
-        ("m3", "m³"),
-        ("m²", "m²"),
-        ("m³", "m³"),
-        ("kg", "kg"),
-        ("km", "km"),
-        ("cm", "cm"),
-        ("mm", "mm"),
-        ("t", "t"),
-        ("lm", "l.m"),
-        ("mm2", "mm²"),
-        ("cm2", "cm²"),
-        ("dm2", "dm²"),
-        ("mm²", "mm²"),
-        ("cm²", "cm²"),
-        ("dm²", "dm²"),
-        ("ha", "ha"),
-        ("l", "l"),
-    ];
-    const IMPERIAL: [(&str, &str); 17] = [
-        ("ft", "ft"),
-        ("ft2", "sq ft"),
-        ("ft3", "cu ft"),
-        ("lb", "lb"),
-        ("mi", "mi"),
-        ("in", "in"),
-        ("in2", "sq in"),
-        ("ton", "ton"),
-        ("ton_us", "ton"),
-        ("lft", "l.ft"),
-        ("ac", "ac"),
-        ("gal", "gal"),
-        ("cy", "cu yd"),
-        ("yd3", "cu yd"),
-        ("bdft", "bd ft"),
-        ("yd2", "sq yd"),
-        ("sq", "sq"),
-    ];
-    let key = oe_core::text::py_strip(unit);
-    let lower = key.to_lowercase();
-    let in_table = |table: &[(&str, &'static str)], key: &str| {
-        table.iter().find(|(name, _)| *name == key).map(|(_, label)| *label)
-    };
-    in_table(&METRIC, key)
-        .or_else(|| in_table(&METRIC, &lower))
-        .or_else(|| in_table(&IMPERIAL, key))
-        .or_else(|| in_table(&IMPERIAL, &lower))
-        .unwrap_or(key)
-        .to_owned()
-}
-
 #[derive(Serialize)]
 pub(crate) struct Cell {
     pub bidder_id: String,
@@ -353,7 +298,7 @@ fn row(line: Line, bidders: &[Bidder], priced: &[Option<&[SubmissionLine]>]) -> 
     Ok(MatrixRow {
         line_item_id: id(line.id)?,
         line_item_code: line.code,
-        unit_label: unit_label(&line.unit),
+        unit_label: oe_core::text::unit_label(&line.unit),
         description: line.description,
         unit: line.unit,
         quantity: line.quantity,
@@ -404,17 +349,4 @@ pub(crate) async fn matrix(ctx: Ctx, user: Principal) -> Outcome {
         bidder_names: bidders.into_iter().map(|bidder| bidder.company_name).collect(),
         rows,
     })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn units() {
-        for (unit, label) in [("m2", "m²"), (" M3 ", "m³"), ("FT2", "sq ft"), ("lm", "l.m"), ("L", "l"), ("pcs", "pcs")]
-        {
-            assert_eq!(unit_label(unit), label, "{unit}");
-        }
-    }
 }
