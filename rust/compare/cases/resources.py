@@ -1149,11 +1149,15 @@ async def arrive(world: World) -> None:
         status="approved",
         **mine,
     )
-    await world.fill("oe_staffing_plan", id=PLANNED["plan"], status="draft", catalogue_version=1, **mine)
+    # A project has one plan, and the seed of the staffing module may have made it already.
+    plan = await world.db.fetchval("SELECT id FROM oe_staffing_plan WHERE project_id = $1", *mine.values())
+    if plan is None:
+        plan = PLANNED["plan"]
+        await world.fill("oe_staffing_plan", id=plan, status="draft", catalogue_version=1, **mine)
     await world.fill(
         "oe_staffing_position",
         id=PLANNED["position"],
-        plan_id=PLANNED["plan"],
+        plan_id=plan,
         role_code="Rigger",
         title="Night shift",
         fte=Decimal("0.5"),

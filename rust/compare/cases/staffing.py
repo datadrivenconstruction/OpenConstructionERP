@@ -32,8 +32,8 @@ async def seed(world: World) -> None:
         *((project, ()) for project in ("own", "company", "archived", "mine")),
     ):
         of = {"project_id": world.projects[project]}
-        # A project has one plan, and another module of the same run may have made it already.
-        values = dict(
+        plan = await world.add(
+            "oe_staffing_plan",
             catalogue_id="neutral",
             catalogue_source="shipped",
             catalogue_version=1,
@@ -42,13 +42,8 @@ async def seed(world: World) -> None:
             approval_source="",
             bound_snapshot="{}",
             version=1,
+            **of,
         )
-        plan = await world.db.fetchval("SELECT id FROM oe_staffing_plan WHERE project_id = $1", of["project_id"])
-        if plan is None:
-            plan = await world.add("oe_staffing_plan", **values, **of)
-        else:
-            sets = ", ".join(f"{column} = ${place}" for place, column in enumerate(values, 2))
-            await world.db.execute(f"UPDATE oe_staffing_plan SET {sets} WHERE id = $1", plan, *values.values())
         position = await world.add(
             "oe_staffing_position",
             plan_id=plan,
