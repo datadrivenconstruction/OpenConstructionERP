@@ -14,6 +14,7 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::{Value, json};
+use sqlx::PgConnection;
 
 use crate::{
     Account, Line, reads,
@@ -139,11 +140,11 @@ pub(crate) async fn create_snapshot(
 // ── Cash flow ───────────────────────────────────────────────────────────
 
 /// `_project_fx_context`: the base currency and the rate of each other code.
-async fn fx(change: &mut Change, project: &str) -> Result<(String, HashMap<String, String>), Stop> {
+pub(crate) async fn fx(db: &mut PgConnection, project: &str) -> Result<(String, HashMap<String, String>), Stop> {
     let found: Option<(Option<String>, String)> =
         sqlx::query_as("SELECT currency, COALESCE(fx_rates::text, 'null') FROM oe_projects_project WHERE id = $1")
             .bind(project)
-            .fetch_optional(change.db())
+            .fetch_optional(db)
             .await
             .map_err(failed)?;
     let Some((currency, raw)) = found else { return Ok((String::new(), HashMap::new())) };
@@ -167,7 +168,7 @@ async fn fx(change: &mut Change, project: &str) -> Result<(String, HashMap<Strin
 }
 
 /// `_amount_in_base`.
-fn in_base(raw: &str, currency: &str, base: &str, rates: &HashMap<String, String>) -> Result<Num, Stop> {
+pub(crate) fn in_base(raw: &str, currency: &str, base: &str, rates: &HashMap<String, String>) -> Result<Num, Stop> {
     let zero = Num::new(0, 0);
     let Some(amount) = Num::read(raw)? else { return Ok(zero) };
     if currency.is_empty() || base.is_empty() || currency == base {
@@ -334,7 +335,7 @@ pub(crate) async fn generate_cash_flow(ctx: Ctx, _: Principal, mut change: Chang
         let detail = "No budget lines found for the project".to_owned();
         return Err(refused(StatusCode::NOT_FOUND, detail));
     }
-    let (base, rates) = fx(&mut change, &project).await?;
+    let (base, rates) = fx(change.db(), &project).await?;
     let whole = |line: &Planned| {
         line.start.as_deref().is_some_and(|day| !day.is_empty())
             && line.end.as_deref().is_some_and(|day| !day.is_empty())

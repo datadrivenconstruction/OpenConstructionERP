@@ -3,6 +3,7 @@
 
 mod budget;
 mod changes;
+mod ledger;
 mod making;
 mod order;
 mod reads;
@@ -28,6 +29,13 @@ const READ: &str = "costmodel.read";
 pub fn module() -> Module {
     let project = Access::Project { permission: Some(READ), rule: Rule::Shared };
     writes(Module::new("costmodel"))
+        .get(
+            "get_budget_ledger",
+            "/api/v1/costmodel/projects/{project_id}/budget-ledger/",
+            project,
+            State::On,
+            ledger::read,
+        )
         .get("get_variance", "/api/v1/costmodel/variance/", project, State::On, variance::read)
         .get(
             "list_company_accounts",
@@ -81,6 +89,86 @@ fn writes(module: Module) -> Module {
         Access::NoProject { permission: Some("costmodel.manage"), reason: "the handler checks the project of the row" };
     let manage = Access::Project { permission: Some("costmodel.manage"), rule: Rule::Shared };
     module
+        .write_body(
+            "create_transfer",
+            Method::POST,
+            "/api/v1/costmodel/projects/{project_id}/budget-ledger/transfers/",
+            own,
+            State::On,
+            ledger::create_transfer,
+        )
+        .write_body(
+            "update_transfer",
+            Method::PUT,
+            "/api/v1/costmodel/projects/{project_id}/budget-ledger/transfers/{entry_id}/",
+            own,
+            State::On,
+            ledger::update_transfer,
+        )
+        .write(
+            "delete_transfer",
+            Method::DELETE,
+            "/api/v1/costmodel/projects/{project_id}/budget-ledger/transfers/{entry_id}/",
+            own,
+            State::On,
+            ledger::delete_transfer,
+        )
+        .write(
+            "submit_transfer",
+            Method::POST,
+            "/api/v1/costmodel/projects/{project_id}/budget-ledger/transfers/{entry_id}/submit/",
+            own,
+            State::On,
+            ledger::submit_transfer,
+        )
+        .write_body(
+            "decide_transfer",
+            Method::POST,
+            "/api/v1/costmodel/projects/{project_id}/budget-ledger/transfers/{entry_id}/{decision}/",
+            manage,
+            State::On,
+            ledger::decide_transfer,
+        )
+        .write_body(
+            "create_modification",
+            Method::POST,
+            "/api/v1/costmodel/projects/{project_id}/budget-ledger/modifications/",
+            own,
+            State::On,
+            ledger::create_modification,
+        )
+        .write_body(
+            "update_modification",
+            Method::PUT,
+            "/api/v1/costmodel/projects/{project_id}/budget-ledger/modifications/{entry_id}/",
+            own,
+            State::On,
+            ledger::update_modification,
+        )
+        .write(
+            "delete_modification",
+            Method::DELETE,
+            "/api/v1/costmodel/projects/{project_id}/budget-ledger/modifications/{entry_id}/",
+            own,
+            State::On,
+            ledger::delete_modification,
+        )
+        .write(
+            "submit_modification",
+            Method::POST,
+            "/api/v1/costmodel/projects/{project_id}/budget-ledger/modifications/{entry_id}/submit/",
+            own,
+            State::On,
+            ledger::submit_modification,
+        )
+        .write_body(
+            "decide_modification",
+            Method::POST,
+            "/api/v1/costmodel/projects/{project_id}/budget-ledger/modifications/{entry_id}/{decision}/",
+            manage,
+            State::On,
+            ledger::decide_modification,
+        )
         .write(
             "delete_budget_line",
             Method::DELETE,
