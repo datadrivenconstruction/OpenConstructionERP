@@ -1266,6 +1266,10 @@ PARTS = {"project": "PRJ1", "originator": "ABC", "functional": "ZZ", "spatial": 
 MOVED = "d5c10000-0000-4000-8023-000000000001"
 
 
+async def uncounted(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_design_number_counter WHERE project_id = $1", world.projects["mine"])
+
+
 async def numbered(world: World) -> None:
     """A drawing of an earlier scheme in every project; the one of `mine` has a fixed id."""
     for name in ("shared", "own", "company", "foreign", "archived", "mine"):
@@ -1341,13 +1345,14 @@ def numbering_cases() -> list[Case]:
         ask("preview with nothing", "preview", {}, check=lambda body: "originator" in body["missing"]),
         ask("preview in lower case", "preview", {"fields": {**PARTS, "discipline": "a"}, "phase_code": "P1"}),
         ask("preview without a setup", "preview", full, 404, before=gone),
-        ask("preview without a setup, German", "preview", full, 404, headers={"Accept-Language": "de"}),
+        ask("preview without a setup, German", "preview", full, 404, before=gone, headers={"Accept-Language": "de"}),
         ask("preview with an unknown field", "preview", {"why": "x"}, 422, by="python"),
         ask(
             "allocation",
             "allocate",
             full,
-            leaves={"INSERT oe_design_number_counter": 1},
+            before=uncounted,
+            leaves={"INSERT oe_design_number_counter": 1, "UPDATE oe_design_number_counter": 1},
             check=lambda body: body["parts"]["number"] == "0001",
         ),
         ask("allocation twice", "allocate", full, leaves=None, again=200),
@@ -1501,9 +1506,8 @@ def sheet_cases() -> list[Case]:
         ask("packages of no phase", "GET", base + "deliverables?phase_code=NONE", check=lambda b: b["total"] == 0),
         ask("overview", "GET", base + "completeness", check=lambda body: body["totals"]["late_sheets"] == 1),
         ask("overview, German", "GET", base + "completeness", headers=german),
-        ask(
-            "overview with a verdict to write", "GET", base + "completeness", before=unjudged, by="python", leaves=None
-        ),
+        # Python is asked first and writes the verdict, so Rust finds it written and answers.
+        ask("overview with a verdict to write", "GET", base + "completeness", before=unjudged, leaves=None),
         ask("of a package", "GET", sheets, check=lambda body: body["verdict"]["wrong_status"] == ["002"]),
         ask("of an unknown package", "GET", base + f"deliverables/{UNKNOWN}/sheets", expect=404),
         ask(
@@ -1583,7 +1587,13 @@ def sheet_cases() -> list[Case]:
             "PATCH",
             package,
             {"waived": True, "waived_rationale": "not needed any more"},
-            leaves={judged_again: 1, audit: 1},
+            # The fields, the state and the verdict; the change of the verdict is announced.
+            leaves={
+                judged_again: 3,
+                audit: 1,
+                "INSERT oe_integrations_delivery": 1,
+                "UPDATE oe_integrations_delivery": 1,
+            },
             check=lambda body: body["completeness_state"] == "waived",
         ),
         ask(
@@ -1591,7 +1601,7 @@ def sheet_cases() -> list[Case]:
             "PATCH",
             package,
             {"planned_count": 2, "planned_count_rationale": "one sheet was merged"},
-            leaves={judged_again: 1, audit: 1},
+            leaves={judged_again: 2, audit: 1},
         ),
         refusal("package planned smaller without a reason", "PATCH", package, {"planned_count": 2}, 422),
         refusal("package waived without a reason", "PATCH", package, {"waived": True}, 422),
@@ -1648,7 +1658,7 @@ def release_cases() -> list[Case]:
             check=ready("package_incomplete"),
         ),
         ask("listed with the gate off", "GET", base, before=setting("completeness_gate", "off"), check=ready(None)),
-        refusal("listed with a verdict to write", "GET", base, None, 200, before=unjudged, leaves=None),
+        ask("listed with a verdict to write", "GET", base, before=unjudged, leaves=None),
         ask("previewed", "GET", one + "/preview", check=lambda body: body["total"] == 2),
         ask("previewed unknown", "GET", base + f"/{UNKNOWN}/preview", expect=404),
         refusal("previewed with a revision of yesterday", "GET", one + "/preview", None, 422, before=moved_on),

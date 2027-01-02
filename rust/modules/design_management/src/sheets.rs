@@ -1230,10 +1230,15 @@ async fn patch_deliverable(ctx: Ctx, user: Principal, new: Changes, mut change: 
             .execute(change.db())
             .await?;
     }
+    let before = stored(row);
     let (view, _, events) = refresh(&mut change, project).await?;
     let row = view.packages.iter().find(|row| row.id.0 == did).ok_or(REFUSED)?;
-    let fresh: Package =
+    let mut fresh: Package =
         sqlx::query_as(packages!("WHERE t.id = $1")).bind(&row.id.0).fetch_one(change.db()).await.map_err(failed)?;
+    // Python answers a verdict it has just written in the order it computed it, not in the database's.
+    if before != row.completeness.0 {
+        fresh.completeness = Stored(row.completeness.0.clone());
+    }
     let reply = Reply::json(&shown(&fresh, ctx.holds(&user, "design.edit")?))?;
     let history = audit("design_deliverable", did, "updated", json!({}));
     Ok(change.done(reply, history, announce(events)))
