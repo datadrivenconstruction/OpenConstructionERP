@@ -9,6 +9,7 @@ mod elements;
 mod left;
 mod models;
 mod reports;
+mod smart;
 
 use http::Method;
 use oe_core::{
@@ -36,6 +37,21 @@ pub fn module() -> Module {
         )
         .get("list_models", "/api/v1/bim-hub/", listed, State::On, models::list)
         .get("get_model", "/api/v1/bim-hub/{model_id}", listed, State::On, models::get)
+        .get(
+            "get_smart_view_property_catalog",
+            "/api/v1/bim-hub/smart-views/properties",
+            Access::NoProject { permission, reason: "the handler checks the project of the model" },
+            State::On,
+            smart::properties,
+        )
+        .write_body(
+            "preview_smart_view",
+            Method::POST,
+            "/api/v1/bim-hub/smart-views/preview",
+            Access::NoProject { permission, reason: "the handler checks the project named in the body" },
+            State::On,
+            smart::preview,
+        )
         .get("list_links", "/api/v1/bim-hub/links/", listed, State::On, list_links)
         .get("list_quantity_maps", "/api/v1/bim-hub/quantity-maps/", listed, State::On, list_quantity_maps)
         .get(

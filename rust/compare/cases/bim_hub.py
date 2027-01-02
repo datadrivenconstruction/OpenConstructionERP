@@ -1883,7 +1883,91 @@ def blob_folder(world: World, project: str) -> Path:
     )
 
 
+#: Elements with values of every kind a filter reads.
+SMART = (
+    (
+        "IfcWall",
+        "Wand Ü 1",
+        "EG",
+        "ARC",
+        {
+            "Material": "Concrete C30",
+            "fire_rating": "F90",
+            "phase created": "New",
+            "[Type] Mark": "W-1",
+            "load_bearing": True,
+            "mark_no": 330,
+            "layers": [1, 2],
+            "classification": {"din276": "330", "nrm": ""},
+            "category": "Walls",
+        },
+        {"Area": 12.5, "Volume": 3, "length_m": 5, "Custom Q": "7"},
+    ),
+    (
+        "IfcWall",
+        "Wand 2",
+        "EG",
+        "ARC",
+        {
+            "Material": "brick",
+            "mark_no": "330",
+            "fire_rating": "",
+            "classification": {"din276": "340"},
+        },
+        {"area_m2": 30, "area": 1},
+    ),
+    (
+        "IfcSlab",
+        "Decke",
+        "OG1",
+        None,
+        {"Material": None, "load_bearing": False, "mark_no": 1},
+        {"area_m2": "n/a"},
+    ),
+    (None, None, None, None, {}, {}),
+)
+
+
+async def smart_model(world: World) -> None:
+    labels = {
+        "column_labels": {
+            "fire_rating": "Fire Rating",
+            "phase created": "Phase Created",
+        }
+    }
+    model = await world.fill(
+        "oe_bim_model",
+        project_id=world.projects["mine"],
+        name="Smart",
+        version="1",
+        status="ready",
+        element_count=len(SMART),
+        storey_count=2,
+        model_format="Revit",
+        metadata=json.dumps(labels),
+        created_at=START,
+        updated_at=START,
+    )
+    world.objects["model_smart"] = model
+    for i, (kind, name, storey, discipline, properties, quantities) in enumerate(SMART):
+        moment = START + timedelta(seconds=i)
+        world.objects[f"smart_{i}"] = await world.fill(
+            "oe_bim_element",
+            model_id=model,
+            stable_id=f"smart-{i}",
+            element_type=kind,
+            name=name,
+            storey=storey,
+            discipline=discipline,
+            properties=json.dumps(properties, ensure_ascii=False),
+            quantities=json.dumps(quantities),
+            created_at=moment,
+            updated_at=moment,
+        )
+
+
 async def arrive(world: World) -> None:
+    await smart_model(world)
     folder = blob_folder(world, "shared")
     for name, size in BLOBS:
         (folder / name).parent.mkdir(parents=True, exist_ok=True)
@@ -1902,6 +1986,9 @@ async def arrive(world: World) -> None:
 
 
 async def leave(world: World) -> None:
+    smart = world.objects["model_smart"]
+    await world.db.execute("DELETE FROM oe_bim_element WHERE model_id = $1", smart)
+    await world.db.execute("DELETE FROM oe_bim_model WHERE id = $1", smart)
     shutil.rmtree(blob_folder(world, "shared"), ignore_errors=True)
     await world.db.execute(
         "UPDATE oe_bim_model SET model_format = $2, metadata = $3::text::json WHERE id = $1",
@@ -1944,5 +2031,169 @@ CASES += [
         ROOT + "00000000-0000-4000-8000-000000000000",
         expect=404,
         by="python",
+    ),
+]
+
+PREVIEW = ROOT + "smart-views/preview"
+CATALOG = ROOT + "smart-views/properties?model_id="
+
+
+def matching(name: str, rule: dict, count: int | None = None, **body) -> Case:
+    sent = {"model_id": "{model_smart}", "rule_tree": rule} | body
+    check = None if count is None else (lambda found: found["matched_count"] == count)
+    return post(name, PREVIEW, sent, 200, check=check)
+
+
+def leaf(field: str, op: str, value: Any = None) -> dict:
+    return {"field": field, "op": op, "value": value}
+
+
+def criteria(name: str, sent: dict, count: int | None = None) -> Case:
+    check = None if count is None else (lambda found: found["matched_count"] == count)
+    return post(
+        name,
+        PREVIEW,
+        {"model_id": "{model_smart}", "filter_criteria": sent},
+        200,
+        check=check,
+    )
+
+
+CASES += [
+    Case(
+        "fields of a model",
+        CATALOG + "{model_smart}",
+        check=lambda body: body["element_count"] == 4,
+    ),
+    Case("fields of a model without properties", CATALOG + "{model_mine}"),
+    Case(
+        "fields of another project",
+        CATALOG + "{model_foreign}",
+        who="stranger",
+        expect=404,
+        by="python",
+    ),
+    Case(
+        "fields of no model",
+        CATALOG + "00000000-0000-4000-8000-000000000000",
+        expect=404,
+        by="python",
+    ),
+    Case(
+        "fields without a model",
+        ROOT + "smart-views/properties",
+        expect=422,
+        by="python",
+    ),
+    Case("fields, no sign-in", CATALOG + "{model_smart}", who=None, expect=401),
+    matching("preview of everything", {}, 4),
+    matching("preview of one leaf", leaf("element_type", "=", "ifcwall"), 2),
+    matching("preview not equal", leaf("element_type", "!=", "IfcWall"), 2),
+    matching("preview by number", leaf("properties.mark_no", "=", "330.0"), 2),
+    matching("preview in a list", leaf("properties.mark_no", "in", [330]), 2),
+    matching("preview not in a list", leaf("storey", "not_in", ["EG", None]), 1),
+    matching(
+        "preview contains", leaf("properties.material", "contains", "CONCRETE"), 1
+    ),
+    matching("preview starts with", leaf("name", "starts_with", "wand"), 2),
+    matching("preview ends with", leaf("name", "ends_with", "ü 1"), 1),
+    matching("preview of a type parameter", leaf("properties.mark", "=", "w-1"), 1),
+    matching("preview of a category", leaf("category", "=", "walls"), 1),
+    matching("preview of a class", leaf("identity.din276", ">=", 330), 2),
+    matching(
+        "preview of an area between", leaf("geometry.area_m2", "between", [40, 10]), 2
+    ),
+    matching("preview of a truth", leaf("properties.load_bearing", "=", True), 1),
+    matching("preview of the empty", leaf("properties.Material", "is_empty"), 2),
+    matching("preview of the filled", leaf("quantities.custom q", "is_not_empty"), 1),
+    matching("preview less than", leaf("geometry.volume_m3", "<", "4"), 1),
+    matching("preview of an id", leaf("id", "=", "{smart_2}"), 1),
+    matching(
+        "preview of groups",
+        {
+            "op": "AND",
+            "rules": [
+                leaf("storey", "=", "EG"),
+                {
+                    "op": "OR",
+                    "rules": [
+                        leaf("properties.fire_rating", "=", "F90"),
+                        leaf("discipline", "=", "x"),
+                    ],
+                },
+            ],
+        },
+        1,
+    ),
+    matching("preview of an empty choice", {"op": "OR", "rules": []}, 0),
+    matching(
+        "preview with a sample of one", leaf("storey", "=", "EG"), 2, sample_limit=1
+    ),
+    matching("preview with no sample", leaf("storey", "=", "EG"), 2, sample_limit=0),
+    criteria(
+        "preview of saved criteria",
+        {"element_type": ["IfcWall"], "storey": "eg", "name_contains": "Wand"},
+        2,
+    ),
+    criteria(
+        "preview of saved properties",
+        {"category": "Walls", "property_filter": {"fire_rating": "f90"}},
+        1,
+    ),
+    criteria(
+        "preview of criteria that are a tree",
+        {"op": "OR", "rules": [leaf("storey", "=", "OG1")]},
+        1,
+    ),
+    criteria(
+        "preview of criteria with a tree", {"rule_tree": leaf("storey", "=", "OG1")}, 1
+    ),
+    criteria("preview of empty criteria", {}, 4),
+    post(
+        "preview of a project",
+        PREVIEW,
+        {"project_id": "{mine}", "rule_tree": leaf("storey", "=", "OG1")},
+        200,
+    ),
+    post(
+        "preview of another project",
+        PREVIEW,
+        {"project_id": "{foreign}"},
+        404,
+        who="stranger",
+    ),
+    post(
+        "preview of another model",
+        PREVIEW,
+        {"model_id": "{model_foreign}"},
+        404,
+        who="stranger",
+    ),
+    post("preview of nothing", PREVIEW, {}, 400),
+    post(
+        "preview of an unknown field",
+        PREVIEW,
+        {"model_id": "{model_smart}", "rule_tree": leaf("x", "=", 1)},
+        400,
+    ),
+    post(
+        "preview, too large a sample",
+        PREVIEW,
+        {"model_id": "{model_smart}", "sample_limit": 201},
+        422,
+    ),
+    post(
+        "preview with a field too many",
+        PREVIEW,
+        {"model_id": "{model_smart}", "x": 1},
+        422,
+    ),
+    post(
+        "preview, no sign-in",
+        PREVIEW,
+        {"model_id": "{model_smart}"},
+        401,
+        who=None,
+        by="rust",
     ),
 ]
