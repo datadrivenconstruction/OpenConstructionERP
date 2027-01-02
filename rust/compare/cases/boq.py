@@ -2815,6 +2815,25 @@ READERS |= dict.fromkeys(
 )
 
 
+def _state(ordinal: str, quantity: str, total: str, **more: Any) -> dict[str, Any]:
+    row = {"ordinal": ordinal, "description": f"Wall {ordinal}", "unit": "m2", "quantity": quantity}
+    return {**row, "unit_rate": "10", "total": total, "metadata": {}, **more}
+
+
+_EARLIER = [
+    _state("01", "2", "20.00"),
+    _state("02", "3", "30.0000"),
+    _state("03", "1", "10"),
+    _state("04", "1", "", metadata={"gaeb_provis": "WithoutTotal"}),
+]
+_LATER = [
+    _state("01", "2", "20.00"),
+    _state("02", "4", "40.0000"),
+    _state("05", "1", "7.505"),
+    _state("06", "1", "99", metadata={"gaeb_provis": " WithoutTotal "}),
+]
+
+
 async def long_bills(add: Seed) -> None:
     """A Canadian project, and a bill to compare with the priced one and to number again."""
     await add.world.db.execute(
@@ -2870,6 +2889,16 @@ async def long_bills(add: Seed) -> None:
             total="0" if quantity == "0" else str(int(quantity) * 10),
             sort_order=order,
             metadata=metadata,
+        )
+    for name, lines in (("earlier state", _EARLIER), ("later state", _LATER)):
+        await add.world.fill(
+            "oe_boq_snapshot",
+            id=fixed(name),
+            boq_id=fixed("ordinals"),
+            name=name,
+            total_value="100.00",
+            position_count=len(lines),
+            snapshot_data=json.dumps({"positions": lines}),
         )
 
 
@@ -2977,6 +3006,37 @@ READERS |= dict.fromkeys(
     ),
     Reader(("ann",), refused=404),
 )
+
+
+COMPARE_STATES = bill("ordinals", "/snapshots/compare")
+
+
+def states(name: str, first: str, second: str, expect: int = 200, **how: Any) -> Case:
+    how.setdefault("body", {"snapshot_id_a": first, "snapshot_id_b": second})
+    how.setdefault("leaves", {})
+    return change(name, COMPARE_STATES, expect, **how)
+
+
+CASES += [
+    states(
+        "two states compared",
+        fixed("earlier state"),
+        fixed("later state"),
+        check=lambda b: b["summary"]["positions_added"] == 2 and b["summary"]["positions_changed"] == 1,
+    ),
+    states("two states the other way", fixed("later state"), fixed("earlier state")),
+    states("a state with itself", fixed("earlier state"), fixed("earlier state")),
+    states("a state of another bill", fixed("earlier state"), fixed("old state"), 404),
+    states("no such state", NOTHING, fixed("later state"), 404),
+    states("states by a stranger", fixed("earlier state"), fixed("later state"), 404, who="stranger"),
+    states("one state to compare", "", "", 422, body={"snapshot_id_a": fixed("earlier state")}),
+]
+BASE["POST /api/v1/boq/boqs/{boq_id}/snapshots/compare"] = COMPARE_STATES
+BODY["POST /api/v1/boq/boqs/{boq_id}/snapshots/compare"] = {
+    "snapshot_id_a": fixed("earlier state"),
+    "snapshot_id_b": fixed("later state"),
+}
+READERS["POST /api/v1/boq/boqs/{boq_id}/snapshots/compare"] = Reader(("ann",), refused=404)
 
 
 def reviewed(name: str, card: str, expect: int = 200, **how: Any) -> Case:

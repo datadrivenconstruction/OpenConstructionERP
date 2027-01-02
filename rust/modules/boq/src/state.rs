@@ -6,7 +6,7 @@ use oe_core::{
     json::dumps,
     moment, new_id,
     num::{Num, Plain},
-    stored,
+    rows, stored,
 };
 use serde::Serialize;
 use serde_json::{Map, Value, json};
@@ -94,47 +94,64 @@ const LINKS: &str = "SELECT json_build_object(\
 
 async fn records(change: &mut Change, sql: &'static str, bill: &str) -> Result<Vec<Map<String, Value>>, Stop> {
     let rows: Vec<String> = sqlx::query_scalar(sql).bind(bill).fetch_all(change.db()).await?;
-    rows.iter()
-        .map(|row| {
-            serde_json::from_str::<Value>(row)
-                .ok()
-                .filter(stored::alike)
-                .and_then(|value| match value {
-                    Value::Object(record) => Some(record),
-                    _ => None,
-                })
-                .ok_or(Stop::Forward("a stored value that Python may write otherwise"))
-        })
-        .collect()
+    rows.iter().map(|row| record(row)).collect()
 }
 
-/// What the priced lines add up to, as their totals are stored. Headers and lines that a tender
-/// leaves out of its sum do not count.
-fn snapshot_total(lines: &[Map<String, Value>]) -> Result<Num, Stop> {
+fn record(row: &str) -> Result<Map<String, Value>, Stop> {
+    serde_json::from_str::<Value>(row)
+        .ok()
+        .filter(stored::alike)
+        .and_then(|value| match value {
+            Value::Object(record) => Some(record),
+            _ => None,
+        })
+        .ok_or(Stop::Forward("a stored value that Python may write otherwise"))
+}
+
+/// What a priced line adds to the sum, as its total is stored. Headers and lines that a tender
+/// leaves out of its sum add nothing.
+fn adds(line: &Map<String, Value>) -> Result<Num, Stop> {
     const ODD: Stop = Stop::Forward("a line of another shape");
     let none = Map::new();
-    let mut sum = Num::ZERO;
-    for line in lines {
-        let word = |name: &str| line.get(name).and_then(Value::as_str).unwrap_or_default();
-        let metadata = match line.get("metadata") {
-            Some(Value::Object(metadata)) => metadata,
-            Some(Value::Null) => &none,
-            _ => return Err(ODD),
-        };
-        let provis = metadata.get("gaeb_provis").and_then(Value::as_str).unwrap_or_default();
-        let priced = Line {
-            unit: word("unit"),
-            description: "",
-            quantity: word("quantity"),
-            unit_rate: word("unit_rate"),
-            total: word("total"),
-            metadata,
-        };
-        if !priced.is_section()? && provis.trim().to_lowercase() != "withouttotal" {
-            sum = sum.plus(Num::read(word("total"))?.unwrap_or(Num::ZERO))?;
-        }
+    let word = |name: &str| line.get(name).and_then(Value::as_str).unwrap_or_default();
+    let metadata = match line.get("metadata") {
+        Some(Value::Object(metadata)) => metadata,
+        Some(Value::Null) => &none,
+        _ => return Err(ODD),
+    };
+    let provis = metadata.get("gaeb_provis").and_then(Value::as_str).unwrap_or_default();
+    let priced = Line {
+        unit: word("unit"),
+        description: "",
+        quantity: word("quantity"),
+        unit_rate: word("unit_rate"),
+        total: word("total"),
+        metadata,
+    };
+    if priced.is_section()? || provis.trim().to_lowercase() == "withouttotal" {
+        return Ok(Num::ZERO);
     }
-    Ok(sum)
+    Ok(Num::read(word("total"))?.unwrap_or(Num::ZERO))
+}
+
+/// The lines as the JSON text of the snapshot, their number and their sum. A large bill is held
+/// once, as text, and one line at a time is read.
+async fn positions(change: &mut Change, bill: &str) -> Result<(String, usize, Num), Stop> {
+    let (mut text, mut count, mut sum) = (String::from("["), 0_usize, Num::ZERO);
+    let lines = sqlx::query_scalar::<_, String>(LINES).bind(bill).fetch(change.db());
+    rows::each(lines, |row| {
+        let line = record(&row)?;
+        sum = sum.plus(adds(&line)?)?;
+        if count > 0 {
+            text.push_str(", ");
+        }
+        text.push_str(&dumps(&Value::Object(line)));
+        count += 1;
+        Ok(())
+    })
+    .await?;
+    text.push(']');
+    Ok((text, count, sum))
 }
 
 #[derive(Serialize)]
@@ -161,7 +178,7 @@ pub(crate) async fn create_snapshot(
         .fetch_optional(change.db())
         .await?;
     let (boq_name, boq_status) = head.ok_or(Stop::Forward("the bill is gone"))?;
-    let lines = records(&mut change, LINES, bill).await?;
+    let (lines, count, total) = positions(&mut change, bill).await?;
     let markups = records(&mut change, MARKUPS, bill).await?;
     let mut links = records(&mut change, LINKS, bill).await?;
     // Python keeps an empty list or object where nothing is stored.
@@ -174,16 +191,24 @@ pub(crate) async fn create_snapshot(
             }
         }
     }
-    let total = snapshot_total(&lines)?;
-    let count = lines.len();
-    let kept = json!({
-        "boq_name": boq_name,
-        "boq_status": boq_status,
-        "positions": lines,
-        "markups": markups,
-        "position_count": count,
-        "quantity_links": links,
-    });
+    let mut kept = format!(
+        "{{\"boq_name\": {}, \"boq_status\": {}, \"positions\": ",
+        dumps(&Value::from(boq_name)),
+        dumps(&Value::from(boq_status))
+    );
+    kept.push_str(&lines);
+    drop(lines);
+    let markups = Value::from(markups.into_iter().map(Value::Object).collect::<Vec<_>>());
+    let links = Value::from(links.into_iter().map(Value::Object).collect::<Vec<_>>());
+    for (key, value) in [
+        (", \"markups\": ", dumps(&markups)),
+        (", \"position_count\": ", count.to_string()),
+        (", \"quantity_links\": ", dumps(&links)),
+    ] {
+        kept.push_str(key);
+        kept.push_str(&value);
+    }
+    kept.push('}');
     let name = if new.name.is_empty() { format!("Snapshot ({count} positions)") } else { new.name };
     if name.chars().count() > 255 {
         return Err(Stop::Forward("a name the database does not hold"));
@@ -199,7 +224,7 @@ pub(crate) async fn create_snapshot(
     .bind(bill)
     .bind(&name)
     .bind(&new.description)
-    .bind(dumps(&kept))
+    .bind(kept)
     .bind(total.to_string())
     .bind(i32::try_from(count).map_err(|_| Stop::Forward("too many lines"))?)
     .bind(&user.id)
@@ -236,7 +261,7 @@ mod tests {
             line("m3", "1", "x", Value::Null),
             line("m", "0", "-0.5", json!({})),
         ];
-        assert_eq!(snapshot_total(&lines).unwrap().to_string(), "99.5050");
-        assert_eq!(snapshot_total(&[]).unwrap().to_string(), "0");
+        let sum = lines.iter().try_fold(Num::ZERO, |sum: Num, line| -> Result<Num, Stop> { sum.plus(adds(line)?) });
+        assert_eq!(sum.unwrap().to_string(), "99.5050");
     }
 }

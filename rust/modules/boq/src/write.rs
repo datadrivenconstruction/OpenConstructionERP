@@ -7,7 +7,7 @@ use oe_core::{Access, Change, Events, History, Module, Reply, Rule, State, Stop,
 
 use crate::{
     bill_edits, bill_writes, bills, cards, columns, copy, edit, flags, layouts, markup_writes, position_writes, remove,
-    state, templates,
+    state, templates, versions,
 };
 
 /// The project is found through the row in the path, and checked by the handler.
@@ -151,6 +151,14 @@ pub(crate) fn declare(module: Module) -> Module {
             update,
             State::On,
             state::create_snapshot,
+        )
+        .write_body(
+            "compare_snapshots",
+            Method::POST,
+            "/api/v1/boq/boqs/{boq_id}/snapshots/compare",
+            read,
+            State::On,
+            versions::compare,
         )
         .write_body(
             "validate_template_body",

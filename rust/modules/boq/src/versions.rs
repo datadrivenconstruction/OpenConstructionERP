@@ -1,15 +1,19 @@
 //! The kept versions of a bill and the reports of what an exchange file lost.
 
+use std::collections::BTreeMap;
+
 use oe_core::{
-    Ctx, Outcome, PageQuery, Principal, Reply, Stop, moment,
+    Change, Ctx, Fields, Input, Outcome, PageQuery, Principal, Reply, Stop, Written,
+    body::id,
+    moment,
     num::{Num, Plain},
     stored::{Id, Record, Stored, failed},
 };
-use serde::Serialize;
-use serde_json::Value;
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value, json};
 use sqlx::FromRow;
 
-use crate::access;
+use crate::{access, write::done};
 
 #[derive(FromRow, Serialize)]
 struct Version {
@@ -59,6 +63,169 @@ pub(crate) async fn one(ctx: Ctx, user: Principal) -> Outcome {
         return Err(Stop::Forward("a snapshot without data"));
     }
     Reply::json(&row)
+}
+
+pub(crate) struct Pair {
+    a: String,
+    b: String,
+}
+
+impl Input for Pair {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self { a: fields.get("snapshot_id_a", id)?.required()?, b: fields.get("snapshot_id_b", id)?.required()? })
+    }
+}
+
+/// What a comparison reads of a kept state; the rest of it is passed over.
+#[derive(Deserialize)]
+struct Kept {
+    #[serde(default)]
+    positions: Vec<KeptLine>,
+}
+
+#[derive(Deserialize)]
+struct KeptLine {
+    ordinal: String,
+    description: Option<String>,
+    unit: Option<String>,
+    quantity: Option<String>,
+    unit_rate: Option<String>,
+    total: Option<String>,
+    metadata: Option<KeptMeta>,
+}
+
+#[derive(Deserialize)]
+struct KeptMeta {
+    gaeb_provis: Option<String>,
+}
+
+#[derive(Serialize)]
+struct Difference {
+    ordinal: String,
+    description: String,
+    change_type: &'static str,
+    fields: Map<String, Value>,
+}
+
+/// A kept state as the list shows it, without its data.
+async fn head(ctx: &Ctx, bill: &str, one: &str) -> Result<Version, Stop> {
+    let mut row = read(ctx, bill, Some(one)).await?.pop().ok_or(Stop::Forward("no such snapshot"))?;
+    row.snapshot_data = None;
+    Ok(row)
+}
+
+/// The lines by ordinal; of two with one ordinal the later one stays.
+async fn kept(ctx: &Ctx, bill: &str, one: &str) -> Result<BTreeMap<String, KeptLine>, Stop> {
+    let text: Option<String> =
+        sqlx::query_scalar("SELECT snapshot_data::text FROM oe_boq_snapshot WHERE boq_id = $1 AND id = $2")
+            .bind(bill)
+            .bind(one)
+            .fetch_one(&ctx.pool)
+            .await
+            .map_err(failed)?;
+    let kept: Kept = text
+        .as_deref()
+        .and_then(|text| serde_json::from_str(text).ok())
+        .ok_or(Stop::Forward("a kept state of another shape"))?;
+    Ok(kept.positions.into_iter().map(|line| (line.ordinal.clone(), line)).collect())
+}
+
+fn only(line: &KeptLine, change_type: &'static str) -> Result<Difference, Stop> {
+    let fields = [("quantity", &line.quantity), ("unit_rate", &line.unit_rate), ("total", &line.total)];
+    Ok(Difference {
+        ordinal: line.ordinal.clone(),
+        description: line.description.clone().ok_or(Stop::Forward("a line without a text"))?,
+        change_type,
+        fields: fields.into_iter().map(|(name, value)| (name.to_owned(), json!(value))).collect(),
+    })
+}
+
+fn sum(lines: &BTreeMap<String, KeptLine>) -> Result<Num, Stop> {
+    let mut sum = Num::ZERO;
+    for line in lines.values() {
+        let provis = line.metadata.as_ref().and_then(|meta| meta.gaeb_provis.as_deref()).unwrap_or_default();
+        if provis.trim().to_lowercase() == "withouttotal" {
+            continue;
+        }
+        let total = line.total.as_deref().map(str::trim).unwrap_or_default();
+        if !total.is_empty() {
+            sum = sum.plus(Num::read(total)?.unwrap_or(Num::ZERO))?;
+        }
+    }
+    Ok(sum)
+}
+
+#[derive(Serialize)]
+struct Totals {
+    total_a: String,
+    total_b: String,
+    total_change_amount: String,
+    total_change_percent: f64,
+    positions_added: usize,
+    positions_removed: usize,
+    positions_changed: usize,
+}
+
+#[derive(Serialize)]
+struct Comparison {
+    snapshot_a: Version,
+    snapshot_b: Version,
+    added: Vec<Difference>,
+    removed: Vec<Difference>,
+    changed: Vec<Difference>,
+    summary: Totals,
+}
+
+pub(crate) async fn compare(ctx: Ctx, user: Principal, pair: Pair, change: Change) -> Result<Written, Stop> {
+    let bill = access::bill(&ctx, &user).await?;
+    let first = head(&ctx, bill, &pair.a).await?;
+    let second = head(&ctx, bill, &pair.b).await?;
+    let (a, b) = (kept(&ctx, bill, &pair.a).await?, kept(&ctx, bill, &pair.b).await?);
+    let added = b.iter().filter(|(ordinal, _)| !a.contains_key(*ordinal));
+    let added = added.map(|(_, line)| only(line, "added")).collect::<Result<Vec<_>, _>>()?;
+    let removed = a.iter().filter(|(ordinal, _)| !b.contains_key(*ordinal));
+    let removed = removed.map(|(_, line)| only(line, "removed")).collect::<Result<Vec<_>, _>>()?;
+    let mut changed = Vec::new();
+    for (ordinal, old) in &a {
+        let Some(new) = b.get(ordinal) else { continue };
+        let pairs = [
+            ("description", &old.description, &new.description),
+            ("unit", &old.unit, &new.unit),
+            ("quantity", &old.quantity, &new.quantity),
+            ("unit_rate", &old.unit_rate, &new.unit_rate),
+            ("total", &old.total, &new.total),
+        ];
+        let fields: Map<String, Value> = pairs
+            .into_iter()
+            .filter(|(_, old, new)| old != new)
+            .map(|(name, old, new)| (name.to_owned(), json!({"old": old, "new": new})))
+            .collect();
+        if !fields.is_empty() {
+            changed.push(Difference {
+                ordinal: ordinal.clone(),
+                description: new.description.clone().ok_or(Stop::Forward("a line without a text"))?,
+                change_type: "changed",
+                fields,
+            });
+        }
+    }
+    let (total_a, total_b) = (sum(&a)?, sum(&b)?);
+    let amount = total_b.minus(total_a)?;
+    if total_a.is_negative() {
+        return Err(Stop::Forward("a negative total, where Python may write a negative zero"));
+    }
+    let percent = if total_a.is_zero() { 0.0 } else { amount.over(total_a)?.times(Num::HUNDRED)?.float()? };
+    let summary = Totals {
+        total_a: total_a.to_string(),
+        total_b: total_b.to_string(),
+        total_change_amount: amount.to_string(),
+        total_change_percent: format!("{percent:.2}").parse().unwrap_or(percent),
+        positions_added: added.len(),
+        positions_removed: removed.len(),
+        positions_changed: changed.len(),
+    };
+    let reply = Reply::json(&Comparison { snapshot_a: first, snapshot_b: second, added, removed, changed, summary })?;
+    done(change, reply)
 }
 
 #[derive(FromRow, Serialize)]
