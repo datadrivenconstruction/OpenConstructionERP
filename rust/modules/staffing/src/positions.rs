@@ -433,6 +433,52 @@ async fn list_positions(ctx: Ctx, user: Principal) -> Outcome {
     Reply::json(&Page { items, total, offset: 0, limit: total })
 }
 
+/// `org_chart`: per phase, per organisation, the positions with their people.
+async fn org_chart(ctx: Ctx, _: Principal) -> Outcome {
+    let mut db = ctx.pool.acquire().await?;
+    let mut phases = Map::new();
+    for view in views(&ctx, &Rights::default(), &mut db).await? {
+        if view["status"] == "cancelled" {
+            continue;
+        }
+        let people: Vec<Value> = entries(&view, "fills")
+            .iter()
+            .filter(|fill| fill["status"] != "ended")
+            .map(|fill| json!({"name": fill["name"], "fte_share": fill["fte_share"], "status": fill["status"]}))
+            .collect();
+        let text = |name: &str| view[name].as_str().unwrap_or_default().to_owned();
+        let row = json!({
+            "position_id": view["id"],
+            "role_code": view["role_code"],
+            "custom_label": view["custom_label"],
+            "title": view["title"],
+            "key_role": view["key_role"],
+            "vacant": view["status"] != "filled",
+            "people": people,
+        });
+        let organisations = phases.entry(text("phase")).or_insert_with(|| Value::Object(Map::new()));
+        if let Value::Object(organisations) = organisations
+            && let Value::Array(rows) = organisations.entry(text("organisation")).or_insert_with(|| json!([]))
+        {
+            rows.push(row);
+        }
+    }
+    let phases: Vec<Value> = phases
+        .into_iter()
+        .map(|(phase, organisations)| {
+            let organisations: Vec<Value> = match organisations {
+                Value::Object(map) => map,
+                _ => Map::new(),
+            }
+            .into_iter()
+            .map(|(organisation, positions)| json!({"organisation": organisation, "positions": positions}))
+            .collect();
+            json!({"phase": phase, "organisations": organisations})
+        })
+        .collect();
+    Reply::json(&json!({"phases": phases}))
+}
+
 // --- a position ---
 
 /// A decimal written plainly, which Python writes back the way it came.
@@ -977,6 +1023,7 @@ pub fn declare(module: Module) -> Module {
     let one = at!("positions/{position_id}");
     module
         .get("list_positions", all, read, State::On, list_positions)
+        .get("org_chart", at!("org-chart"), read, State::On, org_chart)
         .write_body("create_position", Method::POST, all, edit, State::On, create_position)
         .write_body("update_position", Method::PATCH, one, edit, State::On, update_position)
         .write_body(
