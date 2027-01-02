@@ -65,10 +65,6 @@ impl Plan {
         Ok(Self { packages, furnished })
     }
 
-    pub fn exists(&self) -> bool {
-        self.packages.is_some()
-    }
-
     pub fn furnished(&self, id: &str) -> Option<&Furnished> {
         self.furnished.get(id)
     }

@@ -6,7 +6,7 @@ use http::{Method, StatusCode};
 use oe_core::{
     Access, Activity, Change, Ctx, Entry, Event, Events, Fields, History, Input, Module, Principal, Refusal, Reply,
     Rule, State, Stop, Written,
-    body::{day, flag, id, list, one_of, record, stripped},
+    body::{day, flag, id, list, record, stripped},
     json::dumps,
     new_id,
     num::Num,

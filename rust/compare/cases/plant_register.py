@@ -311,7 +311,12 @@ async def seed_register(world: World, item: Any, add: Any) -> None:
     world.objects["plant_quote_other"] = await quote(21, QUOTED, "mine", "expert_estimate", 50)
     await quote(22, ENQUIRED, "mine", "expert_estimate", 8, is_basis=True)
     await quote(23, SLOTTED, "mine", "historic_order", 60, is_basis=True)
-    terms = {"reservation_fee": Decimal("0"), "fee_refundable": "full", "convert_by_date": date(2027, 12, 1)}
+    terms = {
+        "reservation_fee": Decimal("0"),
+        "currency": "CHF",
+        "fee_refundable": "full",
+        "convert_by_date": date(2027, 12, 1),
+    }
     world.objects["plant_slot"] = await add(SLOT, 20, QUOTED, "mine", **terms)
     world.objects["plant_slot_held"] = await add(SLOT, 21, SLOTTED, "mine", status="held", **terms)
     await add(LIMIT, 20, SLOTTED, "mine", step="supply", party="owner")
@@ -1595,8 +1600,8 @@ CASES += [
         check=says("item_not_found"),
     ),
     send("item read from its sources", "POST", mine(DONE, "sync"), None, 200, MOVED),
-    send("item its sources leave alone", "POST", mine(SLOTTED, "sync"), None, 200),
-    send("item before a route is not read", "POST", mine(OPEN, "sync"), None, 200),
+    send("item its sources leave alone", "POST", mine(SLOTTED, "sync"), None, 200, logs=0),
+    send("item before a route is not read", "POST", mine(OPEN, "sync"), None, 200, logs=0),
     send(
         "unknown item read",
         "POST",
@@ -1662,7 +1667,7 @@ CASES += [
         mine(QUOTED, "quotes"),
         A_QUOTE | {"set_basis": True},
         201,
-        RE_BASED,
+        {**RE_BASED, CHANGED + QUOTE: 2},
     ),
     send(
         "first quote of an item",
@@ -1676,7 +1681,7 @@ CASES += [
             "document_ref": "D",
         },
         201,
-        QUOTED_TOO,
+        {**QUOTED_TOO, CHANGED + QUOTE: 1},
         check=lambda body: body["is_basis"],
     ),
     send(
@@ -1922,6 +1927,15 @@ CASES += [
         check=says("invalid_transition"),
     ),
     send(
+        "slot released in a shared project",
+        "POST",
+        of(FULL, "slot/{slot_id_shared}/transition"),
+        {"target": "released"},
+        200,
+        SLOT_MOVED,
+        check=lambda body: body["status"] == "released",
+    ),
+    send(
         "slot without terms held",
         "POST",
         of(FULL, "slot/{slot_id_shared}/transition"),
@@ -2160,12 +2174,17 @@ _DELETED = (
     ROOT + "{project_id}/it-services/{service_id}",
     ROOT + "{project_id}/site-plant-positions/{position_id}",
 )
-READERS = dict.fromkeys([key for key in BODY if key.startswith(("POST ", "PUT ", "PATCH "))], _KEEPERS) | {
-    f"DELETE {path}": _KEEPERS for path in _DELETED
-}
+#: Changes without a body.
+_ACTED = (ITEM_PATH + "/sync", ITEM_PATH + "/quotes/{quote_id}/basis")
+READERS = (
+    dict.fromkeys([key for key in BODY if key.startswith(("POST ", "PUT ", "PATCH "))], _KEEPERS)
+    | {f"DELETE {path}": _KEEPERS for path in _DELETED}
+    | {f"POST {path}": _KEEPERS for path in _ACTED}
+)
 #: A member who may not change the register is refused, so the item of this one is in a project with members.
 BASE = {
     "PUT " + ITEM_PATH + "/delivery-limits": of(FULL, "delivery-limits"),
+    "POST " + ITEM_PATH + "/sync": of(FULL, "sync"),
     # Read by every role that may read, most of whom are no members of "mine".
     ITEM_PATH: ROOT + "{shared}/items/" + FULL,
     ROOT + "{project_id}/submittals/{submittal_id}/lead-time": ROOT + "{shared}/submittals/" + UNKNOWN + "/lead-time",

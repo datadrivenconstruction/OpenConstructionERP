@@ -367,6 +367,8 @@ async fn move_position(ctx: Ctx, user: Principal, sent: Moved, mut change: Chang
     .bind(&position.id)
     .execute(change.db())
     .await?;
+    // Python reads the row again, so a number is answered with the places of its column.
+    let mut position = held(&ctx, &mut change).await?;
     named(&ctx, change.db(), &mut position).await?;
     let id = position.id.clone();
     let reply = Reply::json(&shown(&ctx, &user, position).await?)?;
