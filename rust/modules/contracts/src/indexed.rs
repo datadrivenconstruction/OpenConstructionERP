@@ -174,7 +174,7 @@ fn settle<'a>(asked: &'a Asked, indices: &[(Num, Num)]) -> Result<Settlement<'a>
     let (mut seen, mut weights) = (HashSet::new(), Num::ZERO);
     for row in &asked.items {
         let allowed =
-            !row.coefficient.is_negative() && !(regime.weights == Weights::BelowOne && row.coefficient.is_zero());
+            !(row.coefficient.is_negative() || regime.weights == Weights::BelowOne && row.coefficient.is_zero());
         if !allowed || !seen.insert(row.item.to_lowercase()) {
             return Err(INVALID);
         }
