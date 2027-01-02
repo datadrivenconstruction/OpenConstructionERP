@@ -37,6 +37,8 @@ OWN_POOL = "erp-rust"
 OWN_SLOTS = 5
 # Runs of these branches take slots of their own, so that two base branches compare beside each other.
 SECOND_BASE = "wip/rust-base-13b-"
+# This job always takes them, so that a full comparison does not make it wait.
+ALWAYS_SECOND = {"rust:quick"}
 OWN_POOLS: dict[str, tuple[int, ...]] = {
     "rust:quick": (0,),
     "rust:build": (0,),
@@ -204,15 +206,17 @@ def _pick(slots: list[int]) -> str:
     return f"fromJSON('{json.dumps(slots)}')[strategy.job-index]" if len(slots) > 1 else str(slots[0])
 
 
-def own_group(offsets: tuple[int, ...], slots: int = OWN_SLOTS) -> str:
+def own_group(key: str, slots: int = OWN_SLOTS) -> str:
     """The concurrency group of a job in OWN_POOLS. Expressions cannot divide, but the last digit is enough."""
     if 10 % slots:
         raise ValueError("the last digit spreads evenly over 1, 2, 5 or 10 slots only")
     options = []
     for turn in range(slots):
         digits = " || ".join(f"endsWith(github.run_number, '{digit}')" for digit in range(turn, 10, slots))
-        options.append(f"({digits}) && {_pick([(turn + offset) % slots + 1 for offset in offsets])}")
-    second = f"${{{{ startsWith(github.ref_name, '{SECOND_BASE}') && 'second-' || '' }}}}"
+        options.append(f"({digits}) && {_pick([(turn + offset) % slots + 1 for offset in OWN_POOLS[key]])}")
+    second = "second-"
+    if key not in ALWAYS_SECOND:
+        second = f"${{{{ startsWith(github.ref_name, '{SECOND_BASE}') && 'second-' || '' }}}}"
     return f"{OWN_POOL}-{second}${{{{ {' || '.join(options)} }}}}"
 
 
@@ -236,7 +240,7 @@ def render(name: str, text: str, cap: int = CAP) -> str:
                 slot = f"${{{{ {ON_TAG} && {tag} || {other} }}}}"
             else:
                 slot = tag if legs == 1 else f"${{{{ {tag} }}}}"
-            group = own_group(OWN_POOLS[key]) if key in OWN_POOLS else f"{POOL}-{slot}"
+            group = own_group(key) if key in OWN_POOLS else f"{POOL}-{slot}"
             lines = f"    concurrency:\n      group: {group}\n      queue: max\n"
             block = _BLOCK.sub("", block)
             block = re.sub(r"(?m)^(?=    runs-on:)", lambda _, new=lines: new, block, count=1)
