@@ -81,10 +81,14 @@ struct Sum {
 /// and exponents, and writes them back in its own way.
 fn number(text: Option<&str>) -> Result<Num, Stop> {
     let text = text.unwrap_or_default();
+    let number = Num::read(text)?;
     if text.chars().any(|c| c.is_ascii_alphabetic()) {
-        return Err(Stop::Forward("a number in another spelling"));
+        let word = py_strip(text).trim_start_matches(['+', '-']).to_ascii_lowercase();
+        if number.is_some() || ["inf", "nan", "snan"].iter().any(|special| word.starts_with(special)) {
+            return Err(Stop::Forward("a number in another spelling"));
+        }
     }
-    Ok(Num::read(text)?.unwrap_or(Num::ZERO))
+    Ok(number.unwrap_or(Num::ZERO))
 }
 
 fn written(value: Num) -> String {
