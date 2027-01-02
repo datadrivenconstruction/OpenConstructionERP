@@ -1234,5 +1234,7 @@ BODY |= {
     "PATCH " + BRANCH: {"name": "x"},
     "POST " + BRANCH + "/renumber-preview": {"code": "GEN-2"},
 }
+# The preview is a read for every role of the project everybody is in.
+BASE["POST " + BRANCH + "/renumber-preview"] = PROJECT + "wbs/{node_id_shared}/renumber-preview"
 RECORDS["GET " + PACKAGES + "options/{kind}"] = PACKAGES + "options/wbs_nodes"
 CASES += tree_cases()
