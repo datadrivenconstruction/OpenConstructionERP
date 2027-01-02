@@ -3351,6 +3351,7 @@ version = "0.1.0"
 dependencies = [
  "http",
  "oe-core",
+ "oe-mod-contracts",
  "oe-mod-finance",
  "serde",
  "serde_json",

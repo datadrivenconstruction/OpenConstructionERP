@@ -5,6 +5,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
+from frozen import freeze
 from generated.subcontractors import CASES as WRITTEN
 from generated.subcontractors import ROWS
 from kit import UNKNOWN, Case, Reader, World, as_sent, changed_rules, put
@@ -26,6 +27,9 @@ TABLES = [
     "oe_subcontractors_subcontract_levy",
     "oe_subcontractors_subcontract_terms",
     "oe_subcontractors_agreement_document",
+    "oe_contracts_certificate_line",
+    "oe_tax_withholding_statutory_line",
+    "oe_tax_withholding_statutory_calc",
     "oe_subcontractors_change",
     "oe_subcontractors_lien_waiver",
     "oe_subcontractors_retention_ledger",
@@ -436,6 +440,7 @@ async def seed(world: World) -> None:
     await insured(world, today, at)
     await chained(world, today, at)
     await signed(world, at)
+    await certified(world, at)
 
 
 async def worked(world: World, at: datetime) -> None:
@@ -3805,3 +3810,285 @@ CASES += [
     asked("lines for a claim of somebody else", of(LINES, "rollfar"), 404),
     asked("lines for a claim, a stranger", of(LINES, "up"), 404, who="stranger"),
 ]
+
+
+# The payment certificate of a pay application.
+HAKEDIS = PAYMENTS + "{hk_@}/hakedis"
+ENTRIES, TAXES, FINAL = HAKEDIS + "/lines/", HAKEDIS + "/taxes", HAKEDIS + "/options"
+CHOSEN = {
+    "vat_withholding": {"state": "selected", "code": "601"},
+    "income_withholding": {"state": "selected", "code": "construction_multi_year"},
+    "stamp_duty": {"state": "not_applicable", "reason": " paid with the contract "},
+    "buyer_is_designated": True,
+}
+
+
+async def certified(world: World, at: datetime) -> None:
+    """Three subcontracts with a certificate: one in use, one with a frozen certificate, one that has no work."""
+    own = world.projects["own"]
+    holder = await firm(
+        world,
+        "certified",
+        trade_name="Certified",
+        tax_id="1234567890",
+        address=json.dumps({"street": " Main  St 1 ", "postal_code": "06100", "city": "Town", "country": "TR"}),
+    )
+    own_lines = {"hakedis": {"preset": "tr", "advance_amount": "20.00"}, "agreement_number": "SC-7"}
+    for name, value, metadata in (
+        ("used", "1000.00", own_lines),
+        ("past", "3000.00", {"hakedis": {"preset": "tr"}}),
+        ("idle", "0", {"hakedis": {"preset": "tr"}}),
+        ("plain", "10.00", {}),
+    ):
+        world.objects[f"ag_hk_{name}"] = await world.fill(
+            "oe_subcontractors_agreement",
+            subcontractor_id=holder,
+            project_id=own,
+            title=f"certified {name}",
+            status="active",
+            currency="TRY",
+            total_value=Decimal(value),
+            retention_percent=Decimal("5.00"),
+            start_date=date(2026, 1, 1),
+            end_date=date(2026, 12, 31),
+            metadata=json.dumps(metadata),
+            created_at=at,
+        )
+    packages: dict[str, list[str]] = {}
+    for name, planned in (("used", ("300.00", "700.00", "0.00")), ("past", ("3000.00",))):
+        packages[name] = [
+            await world.fill(
+                "oe_subcontractors_work_package",
+                agreement_id=world.objects[f"ag_hk_{name}"],
+                name=f"Kısım {i} & co",
+                status="planned",
+                planned_value=Decimal(value),
+                created_at=at + timedelta(minutes=i),
+            )
+            for i, value in enumerate(planned)
+        ]
+    # name, agreement, status, end of the period, gross, claimed by package
+    for i, (name, agreement, status, ends, gross, claimed) in enumerate(
+        (
+            ("paid", "used", "paid", date(2026, 1, 31), "100.00", ("33.33", "66.67")),
+            ("refused", "used", "rejected", date(2026, 2, 10), "50.00", ("50.00",)),
+            ("open", "used", "submitted", date(2026, 2, 28), "345.67", ("100.00", "200.10")),
+            ("after", "used", "submitted", date(2026, 3, 31), "1200.00", ("-5.00", "1200.00")),
+            ("noend", "used", "submitted", None, "10.00", ()),
+            ("first", "past", "paid", date(2026, 1, 31), "1000.00", ("1000.00",)),
+            ("next", "past", "foreman_approved", date(2026, 2, 28), "500.00", ("500.00",)),
+            ("empty", "idle", "submitted", date(2026, 2, 28), "0", ()),
+            ("plain", "plain", "submitted", date(2026, 2, 28), "1.00", ()),
+        )
+    ):
+        settled = status == "paid"
+        money = Decimal(gross)
+        world.objects[f"hk_{name}"] = await world.fill(
+            "oe_subcontractors_payment_application",
+            agreement_id=world.objects[f"ag_hk_{agreement}"],
+            application_number=f"HK-{i}",
+            status=status,
+            gross_amount=money,
+            net_amount=money,
+            retention_amount=Decimal("5.00"),
+            approved_gross_amount=money if settled else None,
+            approved_net_amount=money if settled else None,
+            approved_retention_amount=Decimal("5.00") if settled else None,
+            currency="TRY" if i % 2 else "",
+            period_start=date(2026, 1, 1) if ends else None,
+            period_end=ends,
+            submitted_at=at + timedelta(hours=i),
+            created_at=at,
+        )
+        for package, amount in zip(packages.get(agreement, []), claimed, strict=False):
+            await world.fill(
+                "oe_subcontractors_payment_application_line",
+                payment_application_id=world.objects[f"hk_{name}"],
+                work_package_id=package,
+                claimed_amount=Decimal(amount),
+                approved_amount=Decimal(amount) if settled else Decimal("0"),
+            )
+    await freeze(world, "sub_payment_application", world.objects["hk_first"], own, "1000.00", date(2026, 1, 31))
+
+
+async def turkish(world: World) -> None:
+    sql = "UPDATE oe_projects_project SET country_code = 'TR' WHERE id = $1"
+    await world.db.execute(sql, world.projects["own"])
+
+
+def taxed(status: str) -> object:
+    """Taxes on file in this state, computed from other amounts, one of them entered by hand."""
+
+    async def change(world: World) -> None:
+        await turkish(world)
+        document = world.objects["hk_next"]
+        about = {"project_id": world.projects["own"], "source_kind": "sub_payment_application", "source_id": document}
+        await world.db.execute("DELETE FROM oe_tax_withholding_statutory_line WHERE source_id = $1", document)
+        await world.db.execute("DELETE FROM oe_tax_withholding_statutory_calc WHERE source_id = $1", document)
+        calc = await world.fill(
+            "oe_tax_withholding_statutory_calc",
+            **about,
+            direction="withheld_by_us",
+            country_code="TR",
+            currency_code="TRY",
+            document_date=date(2026, 2, 28),
+            net_amount=Decimal("400.0000"),
+            vat_rate_pct=Decimal("20.000000"),
+            work_value_incl_vat=Decimal("6000000.0000"),
+            work_value_note="the main work",
+            status=status,
+        )
+        for kind, chosen in (
+            ("vat_computed", ""),
+            ("vat_withheld", "selected"),
+            ("vat_payable", ""),
+            ("income_withheld", "selected"),
+            ("stamp_duty", "unset"),
+        ):
+            hand = kind == "income_withheld"
+            await world.fill(
+                "oe_tax_withholding_statutory_line",
+                **about,
+                calc_id=calc,
+                kind=kind,
+                calc_status="held",
+                currency_code="TRY",
+                reason_key="not_chosen",
+                choice_state=chosen,
+                choice_code="construction_multi_year" if hand else "601" if chosen == "selected" else "",
+                override_amount=Decimal("12.5000") if hand else None,
+                override_reason="agreed" if hand else "",
+                overridden_by=world.people["lead"] if hand else None,
+            )
+
+    return change
+
+
+def enter(name: str, line: str, body: Any, expect: int = 200, document: str = "open", **how: Any) -> Case:
+    return own("PUT", name, of(ENTRIES, document) + line, body, expect, **{"leaves": {}} | how)
+
+
+def value(amount: str, **more: Any) -> dict[str, Any]:
+    return {"state": "value", "amount": amount} | more
+
+
+def tax(name: str, body: Any, expect: int = 200, document: str = "next", **how: Any) -> Case:
+    return own("PUT", name, of(TAXES, document), body, expect, **{"leaves": {}, "before": turkish} | how)
+
+
+ENTRY = {"INSERT oe_contracts_certificate_line": 1}
+COMPUTED = {"INSERT oe_tax_withholding_statutory_calc": 1, "INSERT oe_tax_withholding_statutory_line": 5}
+RECOMPUTED = {"UPDATE oe_tax_withholding_statutory_calc": 1, "UPDATE oe_tax_withholding_statutory_line": 4}
+CASES += [
+    *(
+        asked(f"the certificate of {name}", of(HAKEDIS, name), check=is_(frozen=name == "first"))
+        for name in ("paid", "refused", "open", "after", "first", "next", "empty")
+    ),
+    *(
+        asked(f"the certificate of {name} in {language}", of(HAKEDIS, name) + "?locale=" + language)
+        for name in ("open", "first")
+        for language in ("en", "tr-en")
+    ),
+    asked("a certificate, German", of(HAKEDIS, "after"), headers=GERMAN),
+    asked("a certificate in Turkey", of(HAKEDIS, "next"), before=turkish),
+    asked("a certificate for the country alone", of(HAKEDIS, "plain") + "?locale=en", before=turkish),
+    asked("a certificate with old taxes", of(HAKEDIS, "next"), before=taxed("confirmed")),
+    asked("a certificate with void taxes", of(HAKEDIS, "next"), before=taxed("void")),
+    asked("a certificate without an end", of(HAKEDIS, "noend"), 409),
+    asked("no certificate for this subcontract", of(HAKEDIS, "plain"), 404),
+    asked("a certificate in a language it has not", of(HAKEDIS, "open") + "?locale=de", 422, by="python"),
+    asked("the certificate of nothing", PAYMENTS + UNKNOWN + "/hakedis", 404),
+    asked("the certificate of somebody else", PAYMENTS + "{pa_foreign}/hakedis", 404, who="stranger"),
+    enter("enter an amount", "advance_recovery", value("12.5", note=" agreed "), leaves=ENTRY),
+    enter("enter an amount twice", "advance_recovery", value("12.5"), leaves=ENTRY, again=200),
+    enter("enter a percent", "advance_recovery", {"state": "value", "pct": "2.5"}, leaves=ENTRY),
+    enter("enter that it does not apply", "advance_recovery", {"state": "not_applicable", "note": "x"}, leaves=ENTRY),
+    enter("take back what was not entered", "advance_recovery", {"state": "unset"}),
+    enter("enter the total before", "previous_certificates", value("90"), leaves=ENTRY),
+    enter("enter the total before the first", "previous_certificates", value("0"), document="empty", leaves=ENTRY),
+    enter("enter a percent before", "previous_certificates", {"state": "value", "pct": "5"}, 422),
+    enter("enter the total of a certified one", "previous_certificates", value("90"), 409, document="next"),
+    enter("enter the total of an open one", "previous_certificates", value("90"), 409, document="after"),
+    enter("enter nothing", "advance_recovery", {"state": "value"}, 422),
+    enter("enter both", "advance_recovery", value("1", pct="1"), 422),
+    enter("enter a deduction below zero", "advance_recovery", value("-1"), 422),
+    enter("enter no reason", "advance_recovery", {"state": "not_applicable", "note": " "}, 422),
+    enter("enter into a computed line", "retention", value("1"), 409),
+    enter("enter into no line", "nothing", value("1"), 404),
+    enter("enter after payment", "advance_recovery", value("1"), 409, document="paid"),
+    enter("enter a finer amount", "advance_recovery", value("1.00001"), 422, by="python"),
+    enter("enter too much of a percent", "advance_recovery", {"state": "value", "pct": "101"}, 422, by="python"),
+    enter("enter an unknown state", "advance_recovery", {"state": "maybe"}, 422, by="python"),
+    enter("enter without the right", "advance_recovery", value("1"), 403, who="viewer"),
+    own("PUT", "the final certificate", of(FINAL, "open"), {"is_final": True}, leaves=ENTRY, again=200),
+    own("PUT", "the final certificate after payment", of(FINAL, "paid"), {"is_final": True}, 409, leaves={}),
+    own("PUT", "the final certificate of nothing said", of(FINAL, "open"), {}, 422, by="python", leaves={}),
+    own(
+        "PUT",
+        "the final certificate without the right",
+        of(FINAL, "open"),
+        {"is_final": True},
+        403,
+        who="viewer",
+        leaves={},
+    ),
+    tax("compute the taxes", CHOSEN, leaves=COMPUTED),
+    tax("compute the taxes twice", CHOSEN, leaves=COMPUTED, again=200),
+    tax("compute the taxes on nothing chosen", {}, leaves=COMPUTED),
+    tax(
+        "compute the taxes for another buyer",
+        CHOSEN | {"buyer_is_designated": False, "work_value_incl_vat": "4999999.99", "work_value_note": " main "},
+        leaves=COMPUTED,
+    ),
+    tax("compute the taxes again", {"buyer_is_designated": None}, before=taxed("draft"), leaves=RECOMPUTED),
+    tax(
+        "compute the taxes without the one entered",
+        {"income_withholding": {"state": "unset"}},
+        409,
+        before=taxed("draft"),
+    ),
+    tax("compute confirmed taxes", {}, 409, before=taxed("confirmed")),
+    tax("compute void taxes", {}, 409, before=taxed("void")),
+    tax("compute the taxes on a finer value", CHOSEN | {"work_value_incl_vat": "1.005"}, 422),
+    tax("compute the taxes of an unknown total", CHOSEN, 409, document="after"),
+    tax("compute the taxes after payment", CHOSEN, 409, document="paid"),
+    tax("compute the taxes below nothing", {"work_value_incl_vat": "-1"}, 422, by="python"),
+    tax("compute the taxes without the right", CHOSEN, 403, who="viewer"),
+    *(
+        own(
+            "PUT",
+            f"{name} of somebody else",
+            PAYMENTS + "{pa_foreign}/hakedis/" + path,
+            body,
+            404,
+            who="stranger",
+            leaves={},
+        )
+        for name, path, body in (
+            ("an entry", "lines/advance_recovery", {"state": "unset"}),
+            ("the final certificate", "options", {"is_final": False}),
+            ("the taxes", "taxes", {}),
+        )
+    ),
+]
+_DOCUMENT = PAYMENTS + "{payment_id}/hakedis"
+BODY |= {
+    "PUT " + of(ENTRIES, "open") + "advance_recovery": value("12.5"),
+    "PUT " + of(FINAL, "open"): {"is_final": True},
+    "PUT " + of(TAXES, "next"): {},
+}
+BASE |= {
+    "GET " + _DOCUMENT: of(HAKEDIS, "open"),
+    "PUT " + _DOCUMENT + "/lines/{line_key}": of(ENTRIES, "open") + "advance_recovery",
+    "PUT " + _DOCUMENT + "/options": of(FINAL, "open"),
+    "PUT " + _DOCUMENT + "/taxes": of(TAXES, "next"),
+}
+READERS |= dict.fromkeys(
+    (
+        "GET " + _DOCUMENT,
+        "PUT " + _DOCUMENT + "/lines/{line_key}",
+        "PUT " + _DOCUMENT + "/options",
+        "PUT " + _DOCUMENT + "/taxes",
+    ),
+    Reader(("lead",), refused=404, by="rust"),
+)
