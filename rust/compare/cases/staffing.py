@@ -124,10 +124,20 @@ async def arrive(world: World) -> None:
         user_id=world.people["manager"],
         display_name="Kranführer",
     )
+    for project, project_id in world.projects.items():
+        if f"member_{project}" in world.objects:
+            await world.fill(
+                "oe_teams_roster_member",
+                id=world.objects[f"member_{project}"],
+                project_id=project_id,
+                display_name="Polier",
+            )
 
 
 async def leave(world: World) -> None:
-    await world.db.execute("DELETE FROM oe_teams_roster_member WHERE id = $1", ROSTERED)
+    members = [row for name, row in world.objects.items() if name.startswith("member_")]
+    for row in (ROSTERED, *members):
+        await world.db.execute("DELETE FROM oe_teams_roster_member WHERE id = $1", row)
     for table in ("oe_governance_gate", "oe_governance_area", MODEL):
         await world.db.execute(f"DELETE FROM {table} WHERE project_id = $1", world.projects["mine"])
 
@@ -161,6 +171,8 @@ async def seed_states(world: World) -> None:
                 version=1,
                 **of,
             )
+        # The row itself is there only while these cases run, see `arrive`.
+        world.objects[f"member_{project}"] = fixed(f"member {project}")
         for name in ("giver", "taker", "spare"):
             world.objects[f"{name}_{project}"] = await world.add(
                 "oe_staffing_position",
@@ -353,7 +365,7 @@ BODY = {
     f"PATCH {ROOT}/{{project_id}}/positions/{{position_id}}": {"title": "Los 2"},
     f"POST {ROOT}/{{project_id}}/positions/{{position_id}}/status": {"status": "recruiting"},
     f"POST {ROOT}/{{project_id}}/positions/{{position_id}}/fills": {
-        "roster_member_id": "00000000-0000-4000-8000-000000000000",
+        "roster_member_id": "{member}",
         "from_date": "2026-11-01",
     },
 }
@@ -949,8 +961,8 @@ def positions() -> list[Case]:
         write("POST", "position", shared, 201, plain, **made),
         write("POST", "position with dates", shared, 201, dated, **made),
         write("POST", "position, a gate role", shared, 201, lead, **made),
-        write("POST", "position, an editor keeps the defaults", mine, 201, lead, who="ann", **made),
-        write("POST", "position, an editor changes a gate field", mine, 403, {**lead, "key_role": False}, who="ann"),
+        write("POST", "position, an editor keeps the defaults", mine, 201, lead, who="ann", before=planned("draft"), **made),
+        write("POST", "position, an editor changes a gate field", mine, 403, {**lead, "key_role": False}, who="ann", before=planned("draft")),
         write("POST", "position, custom without a label", shared, 422, {"role_code": "custom", "phase": "execution"}),
         write("POST", "position, unknown role", shared, 422, {**plain, "role_code": "astronaut"}),
         write("POST", "position, wrong phase", shared, 422, {**plain, "phase": "operation"}),

@@ -10,7 +10,6 @@ use oe_core::{
     body::{day, flag, id, one_of, stripped, whole},
     catalogues::{self, Pin},
     governance, new_id,
-    stored::failed,
 };
 use serde_json::{Map, Value, json};
 use sqlx::{FromRow, PgConnection};
@@ -836,7 +835,7 @@ async fn update_position(ctx: Ctx, user: Principal, sent: PositionChange, mut ch
         .fetch_one(change.db())
         .await?;
     if other {
-        update.put("fte", fte.clone(), "::text::numeric");
+        update.put("fte", fte, "::text::numeric");
     }
     update.set("headcount", &old.headcount, headcount);
     update.set("entry_date", &old.entry_date, entry_date);
@@ -850,8 +849,8 @@ async fn update_position(ctx: Ctx, user: Principal, sent: PositionChange, mut ch
     update.set("notes", &old.notes, notes);
     update.set("sort_order", &old.sort_order, sort_order);
     update.run(row, change.db()).await?;
-    let mut view = found(views(&ctx, &rights, change.db()).await?, row)?;
-    view["fte"] = fte.into();
+    // Unlike a new row, a changed one is read again before Python answers.
+    let view = found(views(&ctx, &rights, change.db()).await?, row)?;
     let reply = Reply::json(&view)?;
     let history = History::Rows(vec![activity(POSITION, row, "position_updated", Map::new())]);
     Ok(change.done(reply, history, SILENT))
