@@ -27,6 +27,7 @@ mod remove;
 mod state;
 mod stored;
 mod supplier;
+mod templates;
 mod totals;
 mod versions;
 mod widgets;
@@ -51,6 +52,14 @@ pub fn module() -> Module {
         .get("layouts", "/api/v1/boq/boq-layouts/", READ, State::On, layouts::list)
         .reading(|ctx| layouts::page(ctx).map(drop))
         .get("limits", "/api/v1/boq/limits/", READ, State::On, limits)
+        .get("get_template", "/api/v1/boq/boqs/templates/{template_id}/", READ, State::On, templates::one)
+        .get(
+            "get_pdf_details",
+            "/api/v1/boq/projects/{project_id}/pdf-details/",
+            PROJECT_SHARED,
+            State::On,
+            edit::read_pdf_details,
+        )
         .get("list_trade_template_infos", "/api/v1/boq/boqs/trade-templates/", READ, State::On, panels::trade_templates)
         .get(
             "quantity_history",

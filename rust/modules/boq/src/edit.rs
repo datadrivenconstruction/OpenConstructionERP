@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 
 use oe_core::{
-    Change, Ctx, Fields, Input, Principal, Reply, Stop, Written,
+    Change, Ctx, Fields, Input, Outcome, Principal, Reply, Stop, Written,
     body::{day, id, list, one_of, stripped, text, whole},
     json::dumps,
     new_id, stored,
@@ -198,6 +198,35 @@ impl Input for PdfDetails {
             hidden_columns: fields.get("hidden_columns", columns)?.optional().unwrap_or_default(),
         })
     }
+}
+
+/// `read_details`: the defaults where nothing is stored.
+pub(crate) async fn read_pdf_details(ctx: Ctx, _: Principal) -> Outcome {
+    let project = ctx.project()?;
+    let held: Option<Option<String>> =
+        sqlx::query_scalar("SELECT (metadata -> 'boq_pdf')::text FROM oe_projects_project WHERE id = $1")
+            .bind(project)
+            .fetch_optional(&ctx.pool)
+            .await?;
+    let held = held.ok_or(Stop::Forward("no such project"))?;
+    let held: Value = serde_json::from_str(held.as_deref().unwrap_or("null"))
+        .map_err(|_| Stop::Forward("stored details that Python may read otherwise"))?;
+    let stored = held.as_object().cloned().unwrap_or_default();
+    let line = |name: &str, most, lines| match stored.get(name) {
+        None | Some(Value::Null) => Ok(String::new()),
+        Some(Value::String(sent)) => Ok(clean(sent, most, lines)),
+        Some(_) => Err(Stop::Forward("a stored value that Python writes as text")),
+    };
+    Reply::json(&PdfDetails {
+        client_name: line("client_name", 200, false)?,
+        client_address: line("client_address", 500, true)?,
+        client_tax_id: line("client_tax_id", 60, false)?,
+        project_number: line("project_number", 60, false)?,
+        site_address: line("site_address", 500, true)?,
+        payment_terms: line("payment_terms", 2000, true)?,
+        footer_note: line("footer_note", 300, false)?,
+        hidden_columns: stored.get("hidden_columns").and_then(columns).unwrap_or_default(),
+    })
 }
 
 /// The details live in the metadata of the project, which Python writes even when nothing differs.

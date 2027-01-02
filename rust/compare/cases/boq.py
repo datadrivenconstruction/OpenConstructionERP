@@ -306,7 +306,28 @@ async def seed(world: World) -> None:
     await cards_in_force(add)
     await priced_to_change(add)
     await revisions(add)
+    await templates(add)
     await world.db.execute("ANALYZE oe_boq_position")
+
+
+async def templates(add: Seed) -> None:
+    """A template with content of every rule, and a bill with client details for the PDF."""
+    ann = add.world.people["ann"]
+    line = {"ordinal": "1", "description": "Slab", "unit": "m2", "quantity": "2.5", "rate": "10", "classification": {}}
+    sections = [
+        {"ordinal": "01", "description": "Shell", "classification": {"din276": "330"}, "positions": [line, line]},
+        {"ordinal": "02", "description": "", "classification": {}, "positions": []},
+    ]
+    markups = [{"name": "Risk", "percentage": "120", "fixed_amount": "0", "metadata": {}}]
+    await add.world.fill(
+        "oe_boq_template",
+        id=fixed("kept template"),
+        owner_id=ann,
+        name="kept",
+        classification_standard="din276",
+        sections=json.dumps(sections),
+        markups=json.dumps(markups),
+    )
 
 
 async def revisions(add: Seed) -> None:
@@ -1537,3 +1558,79 @@ CASES += [
     ),
     post("revision of nothing", f"{ROOT}/boqs/{NOTHING}/create-revision/", 404, body={}, by="python", leaves={}),
 ]
+
+
+KEPT_TEMPLATE = f"{ROOT}/boqs/templates/{fixed('kept template')}/"
+NEW_TEMPLATE = f"{ROOT}/boqs/templates/"
+FROM_BILL = f"{ROOT}/boqs/templates/from-boq/"
+ADDED_TEMPLATE = {"INSERT oe_boq_template": 1}
+DRAFT_BODY = {
+    "name": "Fit-out",
+    "classification_standard": "din276",
+    "sections": [
+        {"ordinal": "01", "description": "A", "positions": [{"ordinal": "1", "quantity": "007,50", "rate": 3}]},
+        {"ordinal": "02", "positions": []},
+    ],
+    "markups": [{"name": "Overhead", "percentage": "12.50"}, {"name": "Lump", "fixed_amount": None}],
+}
+
+
+def issued(count: int):  # noqa: ANN201
+    return lambda body: len(body if isinstance(body, list) else body["warnings"]) == count
+
+
+def template(name: str, path: str, expect: int = 200, method: str = "POST", **how: Any) -> Case:
+    how.setdefault("leaves", {})
+    return change(name, path, expect, method, **how)
+
+
+CASES += [
+    Case("a template of its author", KEPT_TEMPLATE, check=lambda b: b["name"] == "kept" and b["warnings"]),
+    refused("template of someone else", KEPT_TEMPLATE, who="lead"),
+    Case("no such template", f"{ROOT}/boqs/templates/{NOTHING}/", expect=404),
+    refused("a built-in template", f"{ROOT}/boqs/templates/no-such-builtin/"),
+    Case("template without sign-in", KEPT_TEMPLATE, who=None, expect=401),
+    template("checked template", NEW_TEMPLATE + "validate/", body=DRAFT_BODY, check=issued(5)),
+    template("checked, nothing in it", NEW_TEMPLATE + "validate/", body={}, check=issued(2)),
+    template("checked, a markup without name", NEW_TEMPLATE + "validate/", 422, body={"markups": [{}]}),
+    template("checked, a rate that is none", NEW_TEMPLATE + "validate/", 422,
+             body={"sections": [{"positions": [{"rate": "ten"}]}]}),
+    template("template made", NEW_TEMPLATE, 201, body=DRAFT_BODY, leaves=ADDED_TEMPLATE),
+    template("template made without a name", NEW_TEMPLATE, 201, body={}, leaves=ADDED_TEMPLATE),
+    template("template name too long", NEW_TEMPLATE, 422, body={"name": "x" * 256}),
+    template("template by a viewer", NEW_TEMPLATE, 403, who="viewer", body={}),
+    template("template rewritten", KEPT_TEMPLATE, method="PUT", body=DRAFT_BODY,
+             leaves={"UPDATE oe_boq_template": 1}),
+    template("template keeps its name", KEPT_TEMPLATE, method="PUT", body={"description": "d"},
+             leaves={"UPDATE oe_boq_template": 1}, check=lambda b: b["name"] == "kept"),
+    template("rewrite of another's template", KEPT_TEMPLATE, 404, "PUT", who="lead", body={}, by="rust"),
+    template("rewrite of no template", f"{ROOT}/boqs/templates/{NOTHING}/", 404, "PUT", body={}, by="rust"),
+    template("rewrite with a wrong body", KEPT_TEMPLATE, 422, "PUT", body={"sections": 1}),
+    template("template copied", KEPT_TEMPLATE + "duplicate/", 201, leaves=ADDED_TEMPLATE),
+    template("template copied under a name", KEPT_TEMPLATE + "duplicate/?name=second", 201, leaves=ADDED_TEMPLATE),
+    template("copy of another's template", KEPT_TEMPLATE + "duplicate/", 404, who="lead", by="rust"),
+    template("copy of no template", f"{ROOT}/boqs/templates/{NOTHING}/duplicate/", 404, by="rust"),
+    template("copy, name too long", KEPT_TEMPLATE + f"duplicate/?name={'x' * 256}", 422),
+    template("template from a bill", FROM_BILL, 201, body={"boq_id": fixed("base")}, leaves=ADDED_TEMPLATE),
+    template("template from a bill with quantities", FROM_BILL, 201,
+             body={"boq_id": fixed("moving"), "keep_quantities": True, "renumber": False, "name": "m"},
+             leaves=ADDED_TEMPLATE),
+    template("template from an empty bill", FROM_BILL, 201, body={"boq_id": fixed("empty")}, leaves=ADDED_TEMPLATE),
+    template("template from a bill with markups", FROM_BILL, 201,
+             body={"boq_id": fixed("issue 0"), "include_markups": True}, leaves=ADDED_TEMPLATE),
+    template("template from no bill", FROM_BILL, 404, body={"boq_id": NOTHING}),
+    template("template from a bill of someone else", FROM_BILL, 404, who="stranger", body={"boq_id": fixed("base")}),
+    template("template from nothing named", FROM_BILL, 422, body={}),
+    Case("pdf details of a project", PDF),
+    Case("pdf details of an own project", f"{ROOT}/projects/{{mine}}/pdf-details/"),
+    refused("pdf details, stranger", PDF, who="stranger"),
+    refused("pdf details of no project", f"{ROOT}/projects/{NOTHING}/pdf-details/"),
+]
+READERS |= dict.fromkeys(
+    (
+        "GET /api/v1/boq/boqs/templates/{template_id}/",
+        "PUT /api/v1/boq/boqs/templates/{template_id}/",
+        "POST /api/v1/boq/boqs/templates/{template_id}/duplicate/",
+    ),
+    Reader(("ann",), refused=404, admin=False, by="rust"),
+) | {"POST /api/v1/boq/boqs/templates/from-boq/": Reader(("ann",), refused=404)}

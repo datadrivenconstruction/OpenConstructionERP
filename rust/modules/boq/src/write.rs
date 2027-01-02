@@ -7,6 +7,7 @@ use oe_core::{Access, Change, Events, History, Module, Reply, Rule, State, Stop,
 
 use crate::{
     bill_writes, bills, cards, columns, copy, edit, flags, layouts, markup_writes, position_writes, remove, state,
+    templates,
 };
 
 /// The project is found through the row in the path, and checked by the handler.
@@ -142,6 +143,46 @@ pub(crate) fn declare(module: Module) -> Module {
             update,
             State::On,
             state::create_snapshot,
+        )
+        .write_body(
+            "validate_template_body",
+            Method::POST,
+            "/api/v1/boq/boqs/templates/validate/",
+            by_row("boq.read"),
+            State::On,
+            templates::check,
+        )
+        .write_body(
+            "create_template",
+            Method::POST,
+            "/api/v1/boq/boqs/templates/",
+            by_row("boq.create"),
+            State::On,
+            templates::create,
+        )
+        .write_body(
+            "update_template",
+            Method::PUT,
+            "/api/v1/boq/boqs/templates/{template_id}/",
+            update,
+            State::On,
+            templates::update,
+        )
+        .write(
+            "duplicate_template",
+            Method::POST,
+            "/api/v1/boq/boqs/templates/{template_id}/duplicate/",
+            new_copy,
+            State::On,
+            templates::duplicate,
+        )
+        .write_body(
+            "create_template_from_boq",
+            Method::POST,
+            "/api/v1/boq/boqs/templates/from-boq/",
+            new_copy,
+            State::On,
+            templates::from_bill,
         )
         .write_body("save_layout", Method::POST, "/api/v1/boq/boq-layouts/", update, State::On, layouts::save)
         .write(
