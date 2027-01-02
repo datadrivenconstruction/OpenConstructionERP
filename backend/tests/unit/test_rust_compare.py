@@ -56,6 +56,19 @@ def told(watch: writes.Watch, changes: list[writes.Change]) -> tuple[dict[str, i
     return watch.told(changes, plain), plain(json.dumps({"id": changes[1].new}))
 
 
+@pytest.mark.parametrize("heard", [True, False])
+def test_an_event_is_heard_under_its_own_id(watch: writes.Watch, heard: bool) -> None:
+    """The record it tells of may be an event as well, and its id stands first."""
+    for name, columns in ((writes.OUTBOX, ["id", "event_name", "object_key"]), (writes.DELIVERY, ["payload"])):
+        watch.tables[name] = writes.Table(columns, columns, {})
+    payload = json.dumps({"data": {"event_id": OLD}, "event": "clock", "event_id": ONE if heard else TWO})
+    changes = [
+        writes.Change(writes.OUTBOX, "INSERT", None, row(ONE, "clock", "clock:1")),
+        writes.Change(writes.DELIVERY, "INSERT", None, row(payload)),
+    ]
+    assert watch.not_heard(changes) == ([] if heard else [f"the events ['{ONE}'] of clock:1 were heard as []"])
+
+
 def test_an_id_made_inside_a_json_list_is_new_wherever_it_stands(watch: writes.Watch) -> None:
     assert told(watch, promoted(ONE)) == told(watch, promoted(TWO))
 

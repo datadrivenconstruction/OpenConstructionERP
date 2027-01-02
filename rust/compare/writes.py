@@ -49,7 +49,6 @@ BY_JOBS = {"oe_finance_invoice_mailbox": {"last_polled_at", "last_error", "updat
 #: success of Python, and when all is done with the answer. What comes later shows as a difference.
 EVENTS, QUIET, SOON = 0.7, 0.4, 0.15
 TIME = re.compile(r"(\d{4}-\d\d-\d\d)([T ])(\d\d:\d\d:\d\d)(\.\d+)?")
-HEARD = re.compile(r'"event_id": ?"([0-9a-f-]{36})"')
 EVENT_ID = re.compile(r'("event_id": ?)"[0-9a-f-]{36}"')
 
 SCHEMA = """
@@ -378,7 +377,7 @@ class Watch:
         for row in rows(OUTBOX):
             if row["event_name"] not in self.background:
                 sent.setdefault(str(row["object_key"]), []).append(str(row["id"]))
-        heard = [match[1] for row in rows(DELIVERY) if (match := HEARD.search(row["payload"] or ""))]
+        heard = [json.loads(row["payload"] or "{}").get("event_id") for row in rows(DELIVERY)]
         return [
             f"the events {ids} of {key} were heard as {got}"
             for key, ids in sent.items()

@@ -11,9 +11,12 @@ A country pack or a module can add a rule to a set at run time, or put its own i
 from __future__ import annotations
 
 import importlib
+import json
 from functools import cache
+from pathlib import Path
 from typing import Any
 
+from app.core.validation.control_rules import SHARED_KEYS, ControlRule
 from app.core.validation.engine import ValidationRule, rule_registry
 
 #: Rule set, the module with its rules, and the name of the rule classes in the order of registration.
@@ -116,6 +119,18 @@ def shipped(rule_set: str) -> tuple[ValidationRule, ...]:
     return tuple(rule() if isinstance(rule, type) else rule for rule in rules)
 
 
+@cache
+def _texts() -> dict[str, Any]:
+    return json.loads((Path(__file__).parent / "messages" / "en.json").read_text(encoding="utf-8"))
+
+
+def _own_keys(rule: Any) -> set[str]:
+    """The keys with a text in the section of the rule. Empty where every key has."""
+    if isinstance(rule, ControlRule):
+        return set(_texts()[rule.message_section]) - SHARED_KEYS
+    return set(getattr(rule, "own_message_keys", ()))
+
+
 def _about(rule: Any) -> dict[str, Any]:
     # A rule that is no ``MoneyRule`` has its words in the code, and the front server writes them itself.
     return {
@@ -125,7 +140,7 @@ def _about(rule: Any) -> dict[str, Any]:
         "enabled": rule.enabled,
         # A rule that is no ``MoneyRule`` has its words in the code or the catalogue of this server.
         "messages": getattr(rule, "message_section", None),
-        "own_messages": sorted(getattr(rule, "own_message_keys", ())),
+        "own_messages": sorted(_own_keys(rule)),
         "suggestion": getattr(rule, "suggestion_key", None),
         "category": rule.category.value,
     }
