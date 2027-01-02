@@ -1091,6 +1091,7 @@ async def seed(world: World) -> None:
     await priced(world)
     await lined(world)
     await billable(world)
+    await release_ruled(world)
     for table in TABLES:
         await world.db.execute(f"ANALYZE {table}")
 
@@ -3820,4 +3821,76 @@ CASES += [
     bill("bill by a viewer", LR_FREE, LN_DRAFT, 403, who="viewer"),
     void("void a release billed on a draft", LR_ON_DRAFT, leaves=None),
     void("void a release billed on a claim already sent", LR_ON_SENT, 409, by="python"),
+]
+
+
+# -- a release previewed and proposed from the contract's own schedule ---------------------------------------------------
+
+LR_RULED, LR_UNRULED = (f"c0417ac9-0000-4000-8000-0000000009{i:02}" for i in range(11, 13))
+
+
+async def release_ruled(world: World) -> None:
+    """A running contract whose schedule says what the end of the defects period pays, and one that says nothing."""
+    rule = json.dumps(
+        {
+            "events": [
+                {
+                    "event": "defects_period_end",
+                    "release_percent_of_held": "50",
+                    "required_documents": ["final_certificate"],
+                    "statute_reference": "FIDIC 14.9",
+                }
+            ]
+        }
+    )
+    for at, (id, code, release) in enumerate(((LR_RULED, "LR-1", rule), (LR_UNRULED, "LR-2", "{}"))):
+        await contract(world, id, "shared", code, 140 + at, status="active", retention_percent=Decimal("10"))
+        await world.add("oe_contracts_retention_schedule", contract_id=id, accrual_rule="{}", release_rule=release)
+        await world.add(
+            "oe_contracts_progress_claim",
+            contract_id=id,
+            claim_number=f"{code}-A",
+            status="certified",
+            currency="EUR",
+            gross_amount=Decimal("10000"),
+            retention_amount=Decimal("1000.33"),
+            prior_claims_total=Decimal("0"),
+            net_due=Decimal("8999.67"),
+        )
+
+
+_PREVIEW_RELEASE = f"{ROOT}/contracts/{{contract_id}}/retention/releases/preview"
+_PROPOSE_RELEASE = f"{ROOT}/contracts/{{contract_id}}/retention/releases"
+_END = {"event": "defects_period_end"}
+BASE |= {f"POST {path}": path.replace("{contract_id}", LR_RULED) for path in (_PREVIEW_RELEASE, _PROPOSE_RELEASE)}
+BODY |= {f"POST {path}": _END for path in (_PREVIEW_RELEASE, _PROPOSE_RELEASE)}
+
+
+def previewed(name: str, contract_id: str, body: dict[str, Any], expect: int = 200, **how: Any) -> Case:
+    path = _PREVIEW_RELEASE.replace("{contract_id}", contract_id)
+    return Case(f"release preview: {name}", path, method="POST", body=body, expect=expect, leaves={}, **how)
+
+
+def proposed(name: str, contract_id: str, body: dict[str, Any], expect: int = 201, **how: Any) -> Case:
+    path = _PROPOSE_RELEASE.replace("{contract_id}", contract_id)
+    how = {"who": "manager", "leaves": {"INSERT oe_contracts_retention_release": 1} if expect == 201 else {}, **how}
+    return Case(f"release proposed: {name}", path, method="POST", body=body, expect=expect, **how)
+
+
+CASES += [
+    previewed("half at the end of the defects period", LR_RULED, _END, check=shows(amount="500.17", held="1000.33")),
+    previewed("with open items stated", LR_RULED, {**_END, "open_items_value": "100.005"}),
+    previewed("an agreed figure", LR_RULED, {"event": "rate_step_down", "amount": 5}),
+    previewed("more than is held", LR_RULED, {**_END, "amount": "5000"}),
+    previewed("an event without a share", LR_RULED, {"event": "security_substituted"}, 422, by="python"),
+    previewed("a schedule that states nothing", LR_UNRULED, _END, by="python"),
+    previewed("at completion", LR_RULED, {"event": "final_completion", "amount": 5}, by="python"),
+    previewed("of an unknown contract", UNKNOWN, _END, 404, by="python"),
+    previewed("of someone else", LR_RULED, _END, 404, who="stranger"),
+    proposed("at the end of the defects period", LR_RULED, {**_END, "released_on": "2026-09-30", "notes": "fällig"}),
+    proposed("an agreed figure", LR_RULED, {"event": "security_substituted", "amount": "100"}),
+    proposed("twice", LR_RULED, _END, again=409),
+    proposed("on a draft contract", LN_ON, _END, 409, by="python"),
+    proposed("of someone else", LR_RULED, _END, 404, who="stranger"),
+    proposed("by a viewer", LR_RULED, _END, 403, who="viewer"),
 ]

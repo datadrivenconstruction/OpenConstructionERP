@@ -57,11 +57,11 @@ pub(crate) fn add(module: Module) -> Module {
 }
 
 #[derive(sqlx::FromRow)]
-struct Contract {
-    currency: String,
+pub(crate) struct Contract {
+    pub(crate) currency: String,
     percent: Option<String>,
     terms: Option<String>,
-    metadata: Option<String>,
+    pub(crate) metadata: Option<String>,
     country: Option<String>,
     accrued: String,
     /// A claim has left the contractor and did not come back.
@@ -77,7 +77,7 @@ const CONTRACT: &str = "\
              WHERE c.contract_id = t.id AND c.status NOT IN ('draft', 'rejected')) AS issued \
       FROM oe_contracts_contract t LEFT JOIN oe_projects_project p ON p.id = t.project_id WHERE t.id = $1";
 
-async fn contract(db: &mut PgConnection, id: &str) -> Result<Contract, Stop> {
+pub(crate) async fn contract(db: &mut PgConnection, id: &str) -> Result<Contract, Stop> {
     let row: Option<Contract> = sqlx::query_as(CONTRACT).bind(id).fetch_optional(db).await.map_err(failed)?;
     row.ok_or(MISSING)
 }
@@ -137,13 +137,19 @@ const PAID_BACK: &str = "\
       LEFT JOIN oe_contracts_progress_claim c ON c.id = r.progress_claim_id AND c.contract_id = r.contract_id \
      WHERE r.contract_id = $1 AND r.status <> 'void' ORDER BY r.created_at, r.id";
 
-/// `retention_summary`.
-async fn summary(ctx: Ctx, user: Principal) -> Outcome {
-    let id = ctx.id("contract_id")?;
-    may_open(&ctx, &user, id).await?;
-    let mut db = ctx.pool.acquire().await.map_err(failed)?;
-    let row = contract(&mut db, id).await?;
-    let metadata = record(row.metadata.as_deref())?;
+/// What the certified claims hold, what was paid back and what other releases have spoken for.
+pub(crate) struct Balances {
+    pub(crate) accrued: Num,
+    pub(crate) released: Num,
+    pub(crate) pending: Num,
+}
+
+pub(crate) async fn balances(
+    db: &mut PgConnection,
+    row: &Contract,
+    metadata: &Record,
+    id: &str,
+) -> Result<Balances, Stop> {
     let accrued = read(Some(&row.accrued))?;
     let (mut released, mut pending) = (Num::ZERO, Num::ZERO);
     for entry in entries(metadata.get("retention_releases"))? {
@@ -152,11 +158,22 @@ async fn summary(ctx: Ctx, user: Principal) -> Outcome {
         }
     }
     let amounts: Vec<(Option<String>, bool)> =
-        sqlx::query_as(PAID_BACK).bind(id).fetch_all(&mut *db).await.map_err(failed)?;
+        sqlx::query_as(PAID_BACK).bind(id).fetch_all(db).await.map_err(failed)?;
     for (amount, paid) in amounts {
         let sum = if paid { &mut released } else { &mut pending };
         *sum = sum.plus(read(amount.as_deref())?)?;
     }
+    Ok(Balances { accrued, released, pending })
+}
+
+/// `retention_summary`.
+async fn summary(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ctx.id("contract_id")?;
+    may_open(&ctx, &user, id).await?;
+    let mut db = ctx.pool.acquire().await.map_err(failed)?;
+    let row = contract(&mut db, id).await?;
+    let metadata = record(row.metadata.as_deref())?;
+    let Balances { accrued, released, pending } = balances(&mut db, &row, &metadata, id).await?;
     let held = accrued.minus(released)?;
     let free = held.minus(pending)?;
     let (retention_basis, retention_basis_vat_percent, retention_basis_reason) =

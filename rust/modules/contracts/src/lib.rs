@@ -16,6 +16,7 @@ mod quantities;
 mod reads;
 mod records;
 mod regimes;
+mod releases;
 mod retention;
 mod schedule;
 mod settle;
@@ -52,7 +53,7 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission: PERMISSION, rule: Rule::Shared };
     let by_id = Access::NoProject { permission: PERMISSION, reason: "the handler checks the project of the contract" };
     let catalogue = Access::Permission("contracts.read");
-    let module = claim_lines_by_hand(settling(writes(reads_of(of_project, by_id, catalogue))));
+    let module = releases::add(claim_lines_by_hand(settling(writes(reads_of(of_project, by_id, catalogue)))));
     let module = templates::add(regimes::add(retention::add(reads::add(module))));
     indexed::add(hakedis::claim::add(closing::add(sov::add(state::add(module)))))
 }
