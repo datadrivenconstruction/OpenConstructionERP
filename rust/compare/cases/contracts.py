@@ -3790,6 +3790,7 @@ async def billable(world: World) -> None:
         id=LB_LINE,
         contract_id=LB,
         code="LB.1",
+        order_index=0,
         description="Estrich",
         line_type="work",
         unit="m2",
