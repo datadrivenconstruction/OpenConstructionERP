@@ -170,11 +170,16 @@ LINKED_ROWS: list[tuple[str, int, dict[str, Any]]] = [
 async def arrive(world: World) -> None:
     # Another module has records under the same names.
     world.objects.update(ENTRIES)
+    # A project has one roadmap, which the cases of permits may have made already.
+    shared = world.projects["shared"]
+    planned = await world.db.fetchval("SELECT count(*) FROM oe_permits_roadmap WHERE project_id = $1", shared)
     for minutes, (table, number, values) in enumerate(LINKED_ROWS):
+        if table == "oe_permits_roadmap" and planned:
+            continue
         await world.fill(
             table,
             id=ID.format(100 + number),
-            project_id=world.projects["shared"],
+            project_id=shared,
             created_at=START + timedelta(minutes=minutes),
             **values,
         )

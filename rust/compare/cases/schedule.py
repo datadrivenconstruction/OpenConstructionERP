@@ -472,7 +472,7 @@ async def arrive(world: World) -> None:
     shared = world.projects["shared"]
     await world.fill("oe_boq_boq", id=BILL, project_id=shared, name="linked", status="draft")
     await world.fill("oe_boq_position", id=ID.format(70), boq_id=BILL, ordinal="1", total="1000.10")
-    await world.fill("oe_contracts_contract", id=CONTRACT, project_id=shared, code="C-1", title="linked")
+    await world.fill("oe_contracts_contract", id=CONTRACT, project_id=shared, code="SCHEDULE-1", title="linked")
     await world.fill("oe_contracts_milestone", contract_id=CONTRACT, code="M-1", name="slab", schedule_id=RING)
     for assembly, owner in ((OWN_ASSEMBLY, "ann"), (OTHER_ASSEMBLY, "stranger")):
         await world.fill("oe_assemblies_assembly", id=assembly, owner_id=world.people[owner], code=assembly[-4:])
