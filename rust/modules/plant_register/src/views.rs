@@ -14,7 +14,7 @@ use serde_json::{Map, Value, json};
 use sqlx::{FromRow, PgConnection};
 use time::{Date, Duration, OffsetDateTime};
 
-use crate::{Paper, Quote, Slot, Spare, catalogue_of, owns_area, write};
+use crate::{Paper, Quote, Slot, Spare, catalogue_of, owns_area, plan, write};
 
 #[derive(Serialize, FromRow)]
 pub struct ItemRow {
@@ -220,6 +220,9 @@ pub struct View {
     /// Whether a spare of the item is neither handed over nor waived.
     #[serde(skip)]
     pub spares_open: bool,
+    /// What the route of the item has against the package plan.
+    #[serde(skip)]
+    pub route_findings: Vec<String>,
 }
 
 pub const STATES: [&str; 10] = [
@@ -300,6 +303,7 @@ struct Rows {
     spares: Vec<Spare>,
     activities: Vec<Activity>,
     reviews: BTreeMap<String, Option<i32>>,
+    plan: plan::Plan,
 }
 
 async fn rows(ctx: &Ctx, db: &mut PgConnection, items: &[ItemRow]) -> Result<Rows, Stop> {
@@ -335,7 +339,8 @@ async fn rows(ctx: &Ctx, db: &mut PgConnection, items: &[ItemRow]) -> Result<Row
     .bind(project)
     .fetch_all(&mut *db)
     .await?;
-    Ok(Rows { quotes, papers, slots, limits, spares, activities, reviews: reviews.into_iter().collect() })
+    let plan = plan::Plan::load(db, project).await?;
+    Ok(Rows { quotes, papers, slots, limits, spares, activities, reviews: reviews.into_iter().collect(), plan })
 }
 
 fn buffer(item: &ItemRow, name: &str, default: i64) -> i64 {
@@ -468,11 +473,16 @@ fn derive(item: ItemRow, cat: &Cat, steps: &[String], rows: &Rows, today: Date) 
         strategic_spares_ok: strategic,
         redundancy_ok: redundancy,
         vendor_findings,
-        delivery_model: "not_installed",
+        delivery_model: "installed",
     };
     let quote_count = quotes.len();
     let spares_open = spares.iter().any(|spare| spare.status != "handed_over" && spare.status != "waived");
-    Ok(View { item, derived, can: Value::Null, quote_count, basis_count, spares_open })
+    let route_findings = rows.plan.route_errors(
+        item.procurement_route.as_deref(),
+        item.contract_package_id.as_ref().map(|id| id.0.as_str()),
+        item.owner_furnished_item_id.as_ref().map(|id| id.0.as_str()),
+    );
+    Ok(View { item, derived, can: Value::Null, quote_count, basis_count, spares_open, route_findings })
 }
 
 /// Every item of the project, or the one asked for, in code order.
@@ -587,10 +597,7 @@ pub fn transition_blockers(view: &View, target: &str) -> Vec<String> {
     if limited && !derived.delivery_limit_gaps.is_empty() {
         add("delivery_limit_gap");
     }
-    // The delivery model is not installed, so a route that is set has nothing to disagree with.
-    if view.item.procurement_route.is_none() {
-        add("route_missing");
-    }
+    out.extend(view.route_findings.iter().cloned());
     out
 }
 

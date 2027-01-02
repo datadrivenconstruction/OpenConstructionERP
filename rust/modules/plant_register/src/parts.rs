@@ -699,7 +699,10 @@ async fn create_paper(ctx: Ctx, user: Principal, sent: PaperBody, mut change: Ch
     .bind(dumps(&Value::Object(row.clone())))
     .execute(change.db())
     .await?;
-    let reply = Reply::json(&paper_row(&mut change, &paper).await?)?.created();
+    let reply = Reply::json(&paper_row(&mut change, &paper).await?)?
+        .ordered_as(&row.get("options"))?
+        .ordered_as(&row.get("criteria"))?
+        .created();
     let history = History::Rows(vec![note("plant_decision_paper", &paper, "created", json!({"item": item}))]);
     Ok(change.done(reply, history, Events::Silent(SILENT)))
 }
@@ -744,7 +747,9 @@ async fn update_paper(ctx: Ctx, user: Principal, sent: PaperBody, mut change: Ch
     let mut fields: Vec<&str> = sent.keys().map(String::as_str).collect();
     fields.sort_unstable();
     let history = History::Rows(vec![note("plant_decision_paper", &paper, "updated", json!({"fields": fields}))]);
-    let reply = Reply::json(&paper_row(&mut change, &paper).await?)?;
+    let reply = Reply::json(&paper_row(&mut change, &paper).await?)?
+        .ordered_as(&sent.get("options"))?
+        .ordered_as(&sent.get("criteria"))?;
     Ok(change.done(reply, history, Events::Silent(SILENT)))
 }
 

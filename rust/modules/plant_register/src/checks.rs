@@ -280,7 +280,8 @@ async fn findings(ctx: &Ctx) -> Result<(Vec<View>, Vec<Finding>), Stop> {
             .then(|| (graded(v), v.derived.paper_status.as_deref() == Some("approved"), Vec::new()))
     });
     each(&mut out, &items, "route_consistent_with_package_plan", |v| {
-        v.item.procurement_route.is_some().then(|| (ERROR, true, Vec::new()))
+        let found = &v.route_findings;
+        v.item.procurement_route.is_some().then(|| (ERROR, found.is_empty(), vec![("reason", found.join(","))]))
     });
     for (code, slot) in &held {
         let passed = parts::hold_blockers(slot)?.is_empty();
@@ -329,6 +330,16 @@ async fn validation(ctx: Ctx, _: Principal) -> Outcome {
         let (message, suggestion) = match &finding.failed {
             None => (texts.say("plant.common.ok", &[])?, None),
             Some((key, values)) => {
+                let mut values = values.clone();
+                for (name, text) in &mut values {
+                    if *name == "reason" {
+                        let said = text.split(',').map(|found| match found.split_once(':') {
+                            Some((_, reason)) => texts.say(&format!("plant.reasons.{reason}"), &[]),
+                            None => texts.say(&format!("plant.errors.{found}"), &[]),
+                        });
+                        *text = said.collect::<Result<Vec<_>, _>>()?.join("; ");
+                    }
+                }
                 let values: Vec<(&str, &str)> = values.iter().map(|(name, text)| (*name, text.as_str())).collect();
                 let message = texts.say(&format!("plant.rules.{key}.fail"), &values)?;
                 (message, Some(texts.say(&format!("plant.rules.{key}.suggestion"), &[])?))

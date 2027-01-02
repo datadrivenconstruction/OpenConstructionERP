@@ -16,6 +16,7 @@ use serde_json::{Map, Value, json};
 
 use crate::{
     catalogue_of,
+    plan::Plan,
     views::{self, Cat, ItemRow, View, item_select},
     write::{conflict, editor, invalid, lists, message, missing, quantity, refuse},
 };
@@ -83,7 +84,15 @@ fn performance(value: &Value) -> Option<Value> {
     let key = row.get("key", stripped(1, 120)).ok()?.required().ok()?;
     let told = row.get("value", stripped(0, 255)).ok()?.or(String::new()).ok()?;
     let unit = row.get("unit", stripped(0, 40)).ok()?.or(String::new()).ok()?;
-    Some(json!({"key": key, "value": told, "unit": unit}))
+    // Python keeps what was sent, in the order of the schema.
+    let mut out = Record::new();
+    out.insert("key".to_owned(), key.into());
+    for (name, text) in [("value", told), ("unit", unit)] {
+        if value.get(name).is_some() {
+            out.insert(name.to_owned(), text.into());
+        }
+    }
+    Some(Value::Object(out))
 }
 
 fn buffers(value: &Value) -> Option<Value> {
@@ -343,6 +352,14 @@ async fn sync(ctx: &Ctx, change: &mut Change, item: &ItemRow) -> Result<Option<(
             _ => None,
         };
     }
+    if let Some(id) = &item.owner_furnished_item_id {
+        let plan = Plan::load(change.db(), project).await?;
+        let furnished = plan.furnished(&id.0).and_then(crate::plan::Furnished::progress);
+        // The further of the two sources counts.
+        if furnished.is_some() && best != Some("delivered") {
+            best = furnished;
+        }
+    }
     if let Some(system) = &item.cx_system_id
         && best == Some("delivered")
     {
@@ -438,7 +455,11 @@ async fn create_item(ctx: Ctx, user: Principal, new: NewItem, mut change: Change
         return conflict(&ctx, "item_code_taken");
     }
     let told = text(item, "quantity").to_owned();
-    let reply = Reply::json(&shown(&ctx, &user, &mut change, &row, Some(&told)).await?)?.created();
+    let reply = Reply::json(&shown(&ctx, &user, &mut change, &row, Some(&told)).await?)?
+        .ordered_as(&item.get("performance"))?
+        .ordered_as(&item.get("maintainability"))?
+        .ordered_as(&item.get("order_buffers"))?
+        .created();
     let history = History::Full(Box::new(Entry {
         to: Some("identified".to_owned()),
         ..Entry::of(note(&row, "created", Value::Null))
@@ -522,8 +543,10 @@ async fn update_item(ctx: Ctx, user: Principal, sent: Changes, mut change: Chang
             events.push(told);
         }
     }
-    let told = changed.get("quantity").and_then(Value::as_str);
-    let reply = Reply::json(&shown(&ctx, &user, &mut change, &row, told).await?)?;
+    let reply = Reply::json(&shown(&ctx, &user, &mut change, &row, None).await?)?
+        .ordered_as(&changed.get("performance"))?
+        .ordered_as(&changed.get("maintainability"))?
+        .ordered_as(&changed.get("order_buffers"))?;
     Ok(change.done(reply, History::Several(history), Events::Send(events)))
 }
 
@@ -568,57 +591,6 @@ async fn sync_item(ctx: Ctx, user: Principal, mut change: Change) -> Result<Writ
     };
     let reply = Reply::json(&shown(&ctx, &user, &mut change, &item.id.0, None).await?)?;
     Ok(change.done(reply, history, events))
-}
-
-struct Route {
-    route: String,
-    package: bool,
-}
-
-impl Input for Route {
-    fn read(_: &Ctx, body: &Fields) -> Result<Self, Stop> {
-        body.only_known(&["procurement_route", "contract_package_id"])?;
-        let routes = one_of(&[
-            "contractor_furnished_installed",
-            "owner_furnished_contractor_installed",
-            "owner_furnished_owner_installed",
-            "owner_procured_novated",
-        ]);
-        Ok(Self {
-            route: body.get("procurement_route", routes)?.required()?,
-            package: body.get("contract_package_id", id)?.optional().is_some(),
-        })
-    }
-}
-
-async fn set_route(ctx: Ctx, user: Principal, sent: Route, mut change: Change) -> Result<Written, Stop> {
-    editor(&ctx, &user).await?;
-    let item = locked(&ctx, &mut change).await?;
-    if views::is_ordered(&item.status) || item.status == "cancelled" {
-        return conflict(&ctx, "route_frozen");
-    }
-    if !lists(catalogue_of(&ctx).await?.as_ref(), "procurement_routes", &sent.route) {
-        return invalid(&ctx, "unknown_route");
-    }
-    // Without the delivery model there is no plan a package id could be read in.
-    if sent.package {
-        return invalid(&ctx, "package_plan_unavailable");
-    }
-    let row = item.id.0.clone();
-    sqlx::query(
-        "UPDATE oe_plant_item SET procurement_route = $1, contract_package_id = NULL, \
-         owner_furnished_item_id = NULL, updated_at = clock_timestamp() WHERE id = $2 AND \
-         (procurement_route IS DISTINCT FROM $1 OR contract_package_id IS NOT NULL \
-          OR owner_furnished_item_id IS NOT NULL)",
-    )
-    .bind(&sent.route)
-    .bind(&row)
-    .execute(change.db())
-    .await?;
-    let reply = Reply::json(&shown(&ctx, &user, &mut change, &row, None).await?)?;
-    let history = History::Rows(vec![note(&row, "route_set", json!({"route": sent.route, "package": null}))]);
-    let data = json!({"project_id": ctx.project()?, "item_id": row, "route": sent.route});
-    Ok(change.done(reply, history, Events::Send(vec![event("plant.item.updated", &row, data)])))
 }
 
 struct Handover {
@@ -685,6 +657,5 @@ pub fn declare(module: Module) -> Module {
             transition_item,
         )
         .write("sync_item", Method::POST, at!("items/{item_id}/sync"), edit, State::On, sync_item)
-        .write_body("set_route", Method::PUT, at!("items/{item_id}/route"), edit, State::On, set_route)
         .write_body("handover_item", Method::POST, at!("items/{item_id}/handover"), edit, State::On, handover_item)
 }

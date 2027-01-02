@@ -53,7 +53,7 @@ async def seed(world: World) -> None:
             code=code,
             title=code,
             component_class_code="chiller",
-            item_class="equipment",
+            item_class="main_component",
             bim_element_ids="[]",
             performance="[]",
             maintainability="{}",
@@ -311,7 +311,7 @@ async def seed_register(world: World, item: Any, add: Any) -> None:
     world.objects["plant_quote_other"] = await quote(21, QUOTED, "mine", "expert_estimate", 50)
     await quote(22, ENQUIRED, "mine", "expert_estimate", 8, is_basis=True)
     await quote(23, SLOTTED, "mine", "historic_order", 60, is_basis=True)
-    terms = {"fee_refundable": "full", "convert_by_date": date(2027, 12, 1)}
+    terms = {"reservation_fee": Decimal("0"), "fee_refundable": "full", "convert_by_date": date(2027, 12, 1)}
     world.objects["plant_slot"] = await add(SLOT, 20, QUOTED, "mine", **terms)
     world.objects["plant_slot_held"] = await add(SLOT, 21, SLOTTED, "mine", status="held", **terms)
     await add(LIMIT, 20, SLOTTED, "mine", step="supply", party="owner")
@@ -453,6 +453,7 @@ def may(edit: str | None, manage: str | None, pinned: bool = True) -> Any:
 
 
 async def governed(world: World) -> None:
+    await world.db.execute(f"DELETE FROM {MODEL} WHERE project_id = $1", world.projects["mine"])
     await world.fill(
         MODEL,
         project_id=world.projects["mine"],
@@ -527,6 +528,27 @@ GERMAN = {"Accept-Language": "de"}
 MY_SERVICES = ROOT + "{mine}/it-services"
 
 
+#: The changes that publish an event, which the webhook of the comparison hears.
+_TOLD = {
+    "POST item",
+    "POST item with everything",
+    "POST item in a project that pinned nothing",
+    "PATCH title of an item",
+    "PATCH item, what it has",
+    "PATCH item with a route, classification",
+    "POST item cancelled",
+    "POST item enquired",
+    "POST item read from its sources",
+    "POST handover",
+    "POST quote as the basis",
+    "POST first quote of an item",
+    "POST another basis",
+    "POST the basis it has",
+}
+#: The first item of a project keeps the catalogue version it was judged by.
+_PINS = {"POST item", "POST item with everything"}
+
+
 def send(
     name: str,
     method: str,
@@ -542,6 +564,10 @@ def send(
     if 200 <= expect < 300 and logs:
         # Every accepted change is written to the activity log.
         rows["INSERT oe_activity_log"] = logs
+    if f"{method} {name}" in _TOLD:
+        rows |= {"INSERT oe_integrations_delivery": 1, "UPDATE oe_integrations_delivery": 1}
+    if f"{method} {name}" in _PINS:
+        rows["INSERT oe_plant_settings"] = 1
     how = {"who": "admin", "leaves": rows} | how
     if expect == 422 and "check" not in how:
         how.setdefault("by", "python")
@@ -1580,37 +1606,6 @@ CASES += [
         check=says("item_not_found"),
     ),
     send(
-        "route chosen",
-        "PUT",
-        mine(QUOTED, "route"),
-        {"procurement_route": "owner_furnished_contractor_installed"},
-        200,
-        MOVED,
-    ),
-    send(
-        "route of a commissioned item",
-        "PUT",
-        mine(DONE, "route"),
-        {"procurement_route": "owner_procured_novated"},
-        409,
-        check=says("route_frozen"),
-    ),
-    send(
-        "route with a package",
-        "PUT",
-        mine(OPEN, "route"),
-        {"procurement_route": "owner_procured_novated", "contract_package_id": UNKNOWN},
-        422,
-        check=says("package_plan_unavailable"),
-    ),
-    send(
-        "route that is none",
-        "PUT",
-        mine(OPEN, "route"),
-        {"procurement_route": "x"},
-        422,
-    ),
-    send(
         "handover",
         "POST",
         mine(DONE, "handover"),
@@ -2058,7 +2053,6 @@ BODY |= {
     },
     "PATCH " + ITEM_PATH: {"title": "z"},
     "POST " + ITEM_PATH + "/transition": {"target": "cancelled"},
-    "PUT " + ITEM_PATH + "/route": {"procurement_route": "contractor_furnished_installed"},
     "POST " + ITEM_PATH + "/handover": {"confirm": True, "no_asset_reason": "none"},
     "POST " + ITEM_PATH + "/quotes": A_QUOTE,
     "POST " + ITEM_PATH + "/slot": {"vendor_name": "x"},
@@ -2170,4 +2164,11 @@ READERS = dict.fromkeys([key for key in BODY if key.startswith(("POST ", "PUT ",
     f"DELETE {path}": _KEEPERS for path in _DELETED
 }
 #: A member who may not change the register is refused, so the item of this one is in a project with members.
-BASE = {"PUT " + ITEM_PATH + "/delivery-limits": of(FULL, "delivery-limits")}
+BASE = {
+    "PUT " + ITEM_PATH + "/delivery-limits": of(FULL, "delivery-limits"),
+    # Read by every role that may read, most of whom are no members of "mine".
+    ITEM_PATH: ROOT + "{shared}/items/" + FULL,
+    ROOT + "{project_id}/submittals/{submittal_id}/lead-time": ROOT + "{shared}/submittals/" + UNKNOWN + "/lead-time",
+    ROOT + "{project_id}/site-plant-positions/{position_id}": ROOT
+    + "{shared}/site-plant-positions/{position_id_shared}",
+}

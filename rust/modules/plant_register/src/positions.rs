@@ -381,7 +381,7 @@ async fn remove_position(ctx: Ctx, user: Principal, mut change: Change) -> Resul
         .execute(change.db())
         .await?;
     let metadata = json!({"fields": [position.kind]});
-    Ok(done(change, Reply::nothing(), ("site_plant_position", &position.id), "removed", metadata))
+    Ok(done(change, Reply::empty(), ("site_plant_position", &position.id), "removed", metadata))
 }
 
 pub fn declare(module: Module) -> Module {
