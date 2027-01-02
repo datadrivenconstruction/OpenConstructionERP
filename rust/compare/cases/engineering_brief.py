@@ -92,12 +92,13 @@ async def seed(world: World) -> None:
     await catalogues.seed(world, "engineering_brief_model", OWN)
     of_set, ids = await requirements(world)
     # The general project cases read the requirements of every project.
-    await brief(world, "own", catalogue_id="de")
-    for project in ("company", "archived", "mine"):
-        await brief(world, project)
+    await brief(world, "own", of_set, catalogue_id="de")
+    for project in ("company", "archived"):
+        await brief(world, project, of_set)
+    await brief(world, "mine")
     world.objects |= {"concept_id_shared": AGREED_ITEM, "milestone_id_shared": EARLY, "study_id_shared": PLAIN_STUDY}
     for project in ("shared", "foreign"):
-        brief_id = await brief(world, project, of_set if project == "shared" else None)
+        brief_id = await brief(world, project, of_set)
         of = {"project_id": world.projects[project], "brief_id": brief_id}
         concept = {"topic_code": "structure", "description": "", "decision": "", "status": "open", **of}
         for code, order, extra in (
@@ -178,7 +179,7 @@ CASES = [
 REQUIREMENTS = f"{ROOT}/{{shared}}/requirements"
 CASES += [
     Case("requirements", REQUIREMENTS, check=lambda body: body["total"] == 3 and body["items"][0]["answered_by"]),
-    Case("requirements of a brief without a set", f"{ROOT}/{{foreign}}/requirements", who="clerk"),
+    Case("requirements of a brief without a set", f"{ROOT}/{{mine}}/requirements", who="admin"),
     Case("requirements of a brief that has nothing", f"{ROOT}/{{own}}/requirements", who="lead"),
 ]
 PINNED, SPECIFICATION = ROOT + "/{}/catalogue", ROOT + "/{}/specification"
@@ -377,6 +378,8 @@ def write(method: str, name: str, path: str, expect: int, rows: dict[str, int], 
     if expect >= 400:
         how.setdefault("by", "python")
     how.setdefault("before", DRAFT)
+    # Rows a case prepares for itself are not left to the next one.
+    how.setdefault("borrowed", how["before"] is not DRAFT)
     return Case(name, path, method=method, expect=expect, body=body, **how)
 
 
@@ -563,15 +566,15 @@ CASES += [
         **SEEN,
     ),
     Case("brief, binding", BRIEF_AT, before=brief_is("binding"), **SEEN),
-    Case("brief of a project with gates", WRITTEN + "brief", check=lambda b: b["gates_in_use"] is True),
+    Case("brief of a project with gates", WRITTEN + "brief", by="python", check=lambda b: b["gates_in_use"] is True),
     Case("findings", FOUND, check=lambda b: b["total"] > 3),
     Case("findings of a planned schedule", FOUND, before=statements(*PLANNED), **SEEN),
-    Case("findings with gates", WRITTEN + "brief/findings"),
+    Case("findings with gates", WRITTEN + "brief/findings", by="python"),
     Case("findings of a complete brief", FOUND, before=complete, **SEEN),
     Case("findings, stranger", FOUND, who="stranger", expect=404),
     Case("validation", CHECKED, check=lambda b: b["total"] >= 12),
     Case("validation, German", CHECKED, headers={"Accept-Language": "de"}),
-    Case("validation with gates", WRITTEN + "validation"),
+    Case("validation with gates", WRITTEN + "validation", by="python"),
     Case("validation of a complete brief", CHECKED, before=complete, **SEEN),
     Case("validation, stranger", CHECKED, who="stranger", expect=404),
     Case("milestones", MILESTONES, check=listing(2)),
@@ -582,7 +585,7 @@ CASES += [
     Case("studies, stranger", STUDIES, who="stranger", expect=404),
     Case("readiness", WRITTEN + "readiness?gate_code=brief_to_concept", check=lambda b: b["in_use"] is True),
     Case("readiness of a decided gate", WRITTEN + "readiness?gate_code=strategy_to_brief"),
-    Case("readiness of a gate it does not have", READY + "nothing", expect=404, by="python"),
+    Case("readiness of a gate it does not have", READY + "nothing", expect=404),
     Case("readiness without a gate", AT + "readiness", expect=422, by="python"),
     Case("readiness, stranger", READY + "x", who="stranger", expect=404),
 ]
@@ -674,15 +677,8 @@ CASES += [
     ),
     write("POST", "backplan: without an anchor", BACK, 200, LOG, {"apply": True}),
     write("POST", "backplan: applied in review", BACK, 409, {}, {"apply": True}, before=IN_REVIEW),
-    write("POST", "milestones of the gates", GATED, 201, {"INSERT oe_engbrief_milestone": 3, **LOG}),
-    write(
-        "POST",
-        "milestones of the gates, German",
-        GATED,
-        201,
-        {"INSERT oe_engbrief_milestone": 3, **LOG},
-        headers={"Accept-Language": "de"},
-    ),
+    write("POST", "milestones of the gates", GATED, 201, LOG, by="python"),
+    write("POST", "milestones of the gates, German", GATED, 201, LOG, by="python", headers={"Accept-Language": "de"}),
     write("POST", "milestones of no gates", AT + "milestones/from-gates", 201, LOG, check=listing(0)),
     write(
         "POST",
@@ -705,7 +701,7 @@ CASES += [
         check=codes("T-operation_proof", "T-commissioning_end"),
     ),
     write("POST", "plan with an unknown template", PLAN, 422, {}, {"codes": ["none"]}, before=PROOFED),
-    write("POST", "plan without a proof", PLAN, 422, {}, {}),
+    write("POST", "plan without a proof", PLAN, 422, {}, {}, by="rust"),
     write("PATCH", "header: its texts", BRIEF_AT, 200, {**PROOF_SET, **LOG}, {"title": " Neu ", "summary": "s"}),
     write(
         "PATCH",
@@ -729,8 +725,8 @@ CASES += [
         check=lambda body: body["status"] == "in_review",
         **SEEN,
     ),
-    write("POST", "submitted incomplete", BRIEF_AT + "/submit", 422, {}),
-    write("POST", "submitted twice", BRIEF_AT + "/submit", 409, {}, before=IN_REVIEW),
+    write("POST", "submitted incomplete", BRIEF_AT + "/submit", 422, {}, by="rust"),
+    write("POST", "submitted twice", BRIEF_AT + "/submit", 409, {}, by="rust", before=IN_REVIEW),
     write("POST", "submitted, viewer", BRIEF_AT + "/submit", 403, {}, who="viewer", by="rust"),
     write(
         "POST",
@@ -741,7 +737,7 @@ CASES += [
         before=IN_REVIEW,
         check=lambda body: body["status"] == "draft",
     ),
-    write("POST", "returned from a draft", BRIEF_AT + "/return", 409, {}),
+    write("POST", "returned from a draft", BRIEF_AT + "/return", 409, {}, by="rust"),
 ]
 
 ITEMS_AT = AT + "requirements/"
@@ -755,7 +751,6 @@ CASES += [
 ]
 
 BASE |= {"PATCH " + MILESTONE_PATH: EARLY_AT}
-BASE |= {"DELETE " + OF + "requirements/{requirement_id}": ITEMS_AT + REQUIREMENT.format(2)}
 BODY |= {
     "PATCH " + MILESTONE_PATH: {"name": "Neu"},
     "POST " + OF + "studies": {"kind": "suitability", "title": "Neu"},
@@ -766,7 +761,9 @@ BODY |= {
     "POST " + OF + "milestones/from-catalogue": {},
     "PATCH " + OF + "brief": {"title": "Neu"},
 }
-QUERY = {"GET " + OF + "readiness": "gate_code=x"}
+QUERY = {"GET " + OF + "readiness": "?gate_code=x"}
+# The general cases ask for one requirement in every project.
+RECORDS = {"DELETE " + OF + "requirements/{requirement_id}": OF + "requirements/" + REQUIREMENT.format(2)}
 ALWAYS = {
     "GET " + OF + "readiness": 404,
     "POST " + OF + "milestones/from-catalogue": 422,

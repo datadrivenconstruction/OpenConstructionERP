@@ -3,6 +3,7 @@
 use std::collections::HashSet;
 
 use http::Method;
+use http::StatusCode;
 use oe_core::{
     Access, Activity, Change, Ctx, Event, Events, Fields, History, Input, Module, Outcome, Principal, Reply, Rule,
     State, Stop, Update, Written,
@@ -493,9 +494,16 @@ async fn check(
 }
 
 async fn operation_proof(change: &mut Change, brief: &str, day: Option<&str>) -> Result<(), Stop> {
-    let sql = "UPDATE oe_engbrief_brief SET operation_proof_date = $2::date, updated_at = clock_timestamp() \
+    let sql = "UPDATE oe_engbrief_brief SET operation_proof_date = $2::date, version = version + 1, updated_at = clock_timestamp() \
                WHERE id = $1 AND operation_proof_date IS DISTINCT FROM $2::date";
     sqlx::query(sql).bind(brief).bind(day).execute(change.db()).await.map_err(failed)?;
+    Ok(())
+}
+
+/// The row is versioned: each flush of a change in Python moves the number by one.
+async fn bump(change: &mut Change, brief: &str, by: i32) -> Result<(), Stop> {
+    let sql = "UPDATE oe_engbrief_brief SET version = version + $2 WHERE id = $1";
+    sqlx::query(sql).bind(brief).bind(by).execute(change.db()).await.map_err(failed)?;
     Ok(())
 }
 
@@ -736,7 +744,8 @@ impl Input for Templates {
 
 async fn from_catalogue(ctx: Ctx, _: Principal, new: Templates, mut change: Change) -> Result<Written, Stop> {
     let (brief, catalogue) = edited(&ctx, &mut change).await?;
-    let proof = load::date(brief.operation_proof_date.as_deref())?.ok_or(Stop::Forward("no operating proof"))?;
+    let proof = load::date(brief.operation_proof_date.as_deref())?
+        .ok_or_else(|| views::refuse(&ctx, StatusCode::UNPROCESSABLE_ENTITY, "operation_proof_missing", Vec::new()))?;
     let all = &catalogue.milestone_templates;
     if new.0.iter().flatten().any(|code| !all.iter().any(|template| template.code == *code)) {
         return Err(Stop::Forward("a template the catalogue does not have"));
@@ -849,6 +858,7 @@ async fn patch_brief(ctx: Ctx, user: Principal, new: Header, mut change: Change)
             update.put("operation_proof_date", proof.clone(), "::date");
         }
         update.run(&brief.id, change.db()).await?;
+        bump(&mut change, &brief.id, 1).await?;
         if let Some(proof) = proof {
             let catalogue = load::catalogue(&ctx, &brief)?;
             let sql = "UPDATE oe_engbrief_milestone SET planned_date = $3::date, updated_at = clock_timestamp() \
@@ -890,12 +900,16 @@ async fn submit(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written
     let brief = load::required(&ctx, change.db(), true).await?;
     let document = views::frame_document(&ctx, change.db()).await?;
     let gates = !load::gates(&ctx).await?.is_empty();
-    if views::action_refusal("submit", &brief.status, document.is_some(), gates).is_some() {
-        return Err(Stop::Forward("a brief that cannot be submitted"));
+    if let Some(code) = views::action_refusal("submit", &brief.status, document.is_some(), gates) {
+        return Err(views::refuse(&ctx, StatusCode::CONFLICT, code, Vec::new()));
     }
     let loaded = load::inputs(&ctx, change.db(), &brief).await?;
-    if rules::findings(&loaded.catalogue, &loaded.inputs)?.iter().any(|one| one.severity == "error") {
-        return Err(Stop::Forward("an incomplete brief"));
+    let mut missing = rules::findings(&loaded.catalogue, &loaded.inputs)?;
+    missing.retain(|one| one.severity == "error");
+    if let Some(first) = missing.first() {
+        let violations = missing.iter().map(serde_json::to_value).collect::<Result<Vec<_>, _>>();
+        let violations = violations.map_err(|_| Stop::Forward("a finding Rust cannot write"))?;
+        return Err(views::refuse(&ctx, StatusCode::UNPROCESSABLE_ENTITY, first.code, violations));
     }
     let description = if brief.status == "draft" { "brief submitted" } else { "revision submitted" };
     let history = moved(&ctx, &brief, "in_review", description, "brief_submitted")?;
@@ -906,6 +920,8 @@ async fn submit(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written
     let now = change.now().await?;
     update.put("submitted_at", now, "::text::timestamptz");
     update.run(&brief.id, change.db()).await?;
+    // The move and the signature are two flushes.
+    bump(&mut change, &brief.id, 2).await?;
     let reply = Reply::json(&views::brief_view(&ctx, &user, change.db(), true).await?)?;
     let event = Event {
         name: "engineering_brief.brief.submitted",
@@ -919,12 +935,13 @@ async fn submit(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written
 async fn send_back(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let brief = load::required(&ctx, change.db(), true).await?;
     if brief.status != "in_review" {
-        return Err(Stop::Forward("a brief that is not in review"));
+        return Err(views::refuse(&ctx, StatusCode::CONFLICT, "brief_not_in_review", Vec::new()));
     }
     let history = moved(&ctx, &brief, "draft", "brief returned", "brief_returned")?;
     let mut update = Update::new("oe_engbrief_brief");
     update.put("status", "draft", "");
     update.run(&brief.id, change.db()).await?;
+    bump(&mut change, &brief.id, 1).await?;
     let reply = Reply::json(&views::brief_view(&ctx, &user, change.db(), true).await?)?;
     quiet(change, reply, history)
 }

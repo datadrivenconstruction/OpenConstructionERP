@@ -2,7 +2,8 @@
 
 use std::collections::{BTreeMap, HashSet};
 
-use oe_core::{Ctx, Outcome, Principal, Reply, Stop, governance, stored::failed, text::py_strip};
+use http::StatusCode;
+use oe_core::{Ctx, Outcome, Principal, Refusal, Reply, Stop, governance, stored::failed, text::py_strip};
 use serde::Serialize;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
@@ -205,7 +206,7 @@ pub(crate) async fn readiness(ctx: Ctx, _: Principal) -> Outcome {
         return Reply::json(&json!({"in_use": false}));
     };
     if !load::gates(&ctx).await?.iter().any(|gate| gate.code == code) {
-        return Err(Stop::Forward("a gate the project does not have"));
+        return Err(refuse(&ctx, StatusCode::NOT_FOUND, "gate_not_found", Vec::new()));
     }
     let loaded = load::inputs(&ctx, &mut db, &brief).await?;
     let mut errors = rules::findings(&loaded.catalogue, &loaded.inputs)?;
@@ -367,4 +368,19 @@ pub(crate) async fn brief_view(ctx: &Ctx, user: &Principal, db: &mut PgConnectio
 pub(crate) async fn header(ctx: Ctx, user: Principal) -> Outcome {
     let mut db = ctx.pool.acquire().await?;
     Reply::json(&brief_view(&ctx, &user, &mut db, false).await?)
+}
+
+/// `EngineeringBriefError`, worded in the language of the request.
+pub(crate) fn refuse(ctx: &Ctx, status: StatusCode, code: &str, violations: Vec<Value>) -> Stop {
+    let key = format!("engineering_brief.errors.{code}");
+    let said = ctx.texts("modules/engineering_brief/messages").and_then(|texts| texts.say(&key, &[]));
+    let message = match said {
+        Ok(message) => message,
+        Err(stop) => return stop,
+    };
+    let mut detail = json!({"code": code, "message_key": key, "message": message});
+    if !violations.is_empty() {
+        detail["violations"] = violations.into();
+    }
+    Refusal::new(status, detail).into()
 }
