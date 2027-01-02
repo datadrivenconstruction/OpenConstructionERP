@@ -10,7 +10,7 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::{Map, Value};
-use sqlx::{AssertSqlSafe, FromRow, PgConnection};
+use sqlx::{AssertSqlSafe, FromRow, PgConnection, PgExecutor};
 
 use crate::{
     Right,
@@ -90,10 +90,9 @@ pub(crate) fn ring(stored: &str) -> Result<Vec<(f64, f64)>, Stop> {
 pub(crate) async fn register(
     ctx: &Ctx,
     db: &mut PgConnection,
-    user: &Principal,
+    markets: &[String],
     project: &str,
 ) -> Result<Register, Stop> {
-    let markets = markets::active(ctx, user).await?;
     let info: Option<(String, Option<String>)> =
         sqlx::query_as("SELECT currency, country_code FROM oe_projects_project WHERE id = $1")
             .bind(project)
@@ -101,7 +100,7 @@ pub(crate) async fn register(
             .await
             .map_err(failed)?;
     let (currency, country) = info.ok_or(MISSING)?;
-    let profile = profile_for(&markets, country.as_deref())?;
+    let profile = profile_for(markets, country.as_deref())?;
     let parcels: Vec<Parcel> =
         sqlx::query_as(AssertSqlSafe(format!("{PARCEL} WHERE project_id = $1 ORDER BY parcel_ref, id")))
             .bind(project)
@@ -439,7 +438,9 @@ async fn rights(db: &mut PgConnection, project: &str, parcel: Option<&str>) -> R
 }
 
 /// The parcel of an id, of a project the caller can reach.
-pub(crate) async fn reachable(ctx: &Ctx, db: &mut PgConnection, user: &Principal, id: &str) -> Result<Parcel, Stop> {
+/// A read passes the pool: a connection held over the access check, which takes another one, can
+/// leave every request waiting for the next.
+pub(crate) async fn reachable(ctx: &Ctx, db: impl PgExecutor<'_>, user: &Principal, id: &str) -> Result<Parcel, Stop> {
     let found: Option<Parcel> = sqlx::query_as(AssertSqlSafe(format!("{PARCEL} WHERE id = $1")))
         .bind(id)
         .fetch_optional(db)
@@ -454,11 +455,11 @@ pub(crate) async fn reachable(ctx: &Ctx, db: &mut PgConnection, user: &Principal
 pub(crate) async fn detail(
     ctx: &Ctx,
     db: &mut PgConnection,
-    user: &Principal,
+    markets: &[String],
     parcel: &Parcel,
     language: &str,
 ) -> Result<Detail, Stop> {
-    let register = register(ctx, db, user, &parcel.project_id.0).await?;
+    let register = register(ctx, db, markets, &parcel.project_id.0).await?;
     let rights = rights(db, &parcel.project_id.0, Some(&parcel.id.0)).await?;
     // A replaced parcel is not among the checked ones, but keeps its corners.
     let report = register.report(ctx, language)?;
@@ -543,8 +544,9 @@ struct Listed {
 pub(crate) async fn list_parcels(ctx: Ctx, user: Principal) -> oe_core::Outcome {
     let (offset, limit, all) = listing(&ctx)?;
     let project = ctx.project()?;
+    let markets = markets::active(&ctx, &user).await?;
     let mut db = ctx.pool.acquire().await?;
-    let register = register(&ctx, &mut db, &user, project).await?;
+    let register = register(&ctx, &mut db, &markets, project).await?;
     let rights = rights(&mut db, project, None).await?;
     let report = register.report(&ctx, locale(&ctx)?)?;
     let mut items = Vec::new();
@@ -574,8 +576,9 @@ struct Summary {
 }
 
 pub(crate) async fn summary(ctx: Ctx, user: Principal) -> oe_core::Outcome {
+    let markets = markets::active(&ctx, &user).await?;
     let mut db = ctx.pool.acquire().await?;
-    let register = register(&ctx, &mut db, &user, ctx.project()?).await?;
+    let register = register(&ctx, &mut db, &markets, ctx.project()?).await?;
     let report = register.report(&ctx, "en")?;
     let blocking: BTreeSet<&str> =
         report.findings.iter().filter(|f| f.rule_id == "PAR-003").map(|f| f.element_ref.as_str()).collect();
@@ -607,7 +610,8 @@ pub(crate) async fn summary(ctx: Ctx, user: Principal) -> oe_core::Outcome {
 
 pub(crate) async fn get_parcel(ctx: Ctx, user: Principal) -> oe_core::Outcome {
     let language = locale(&ctx)?;
+    let parcel = reachable(&ctx, &ctx.pool, &user, ctx.id("parcel_id")?).await?;
+    let markets = markets::active(&ctx, &user).await?;
     let mut db = ctx.pool.acquire().await?;
-    let parcel = reachable(&ctx, &mut db, &user, ctx.id("parcel_id")?).await?;
-    Reply::json(&detail(&ctx, &mut db, &user, &parcel, language).await?)
+    Reply::json(&detail(&ctx, &mut db, &markets, &parcel, language).await?)
 }

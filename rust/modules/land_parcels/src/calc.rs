@@ -132,14 +132,13 @@ fn four(value: f64) -> Result<f64, Stop> {
 async fn register(
     ctx: &Ctx,
     db: &mut PgConnection,
-    user: &Principal,
+    markets: &[String],
     parcel: &read::Parcel,
     language: &str,
 ) -> Result<Register, Stop> {
-    let markets = markets::active(ctx, user).await?;
     let stored = points(db, &parcel.id.0).await?;
     let mut classes = Vec::new();
-    for row in profiles::corner_classes(&markets) {
+    for row in profiles::corner_classes(markets) {
         classes.push(Class {
             key: word(row, "key"),
             label: word(row, "label"),
@@ -160,7 +159,7 @@ async fn register(
             .map(|j| (at[j].0 - at[i].0).hypot(at[j].1 - at[i].1))
             .reduce(f64::min)
             .unwrap_or(0.0);
-        let limit = profiles::corner_limit(&point.accuracy_class, &markets, shorter);
+        let limit = profiles::corner_limit(&point.accuracy_class, markets, shorter);
         let accuracy = point.accuracy_m.map(Num::float).transpose()?;
         if let (Some(limit_m), Some(accuracy_m)) = (limit, accuracy) {
             let label = point.label.clone();
@@ -194,9 +193,10 @@ async fn register(
 
 pub(crate) async fn corners(ctx: Ctx, user: Principal) -> oe_core::Outcome {
     let language = read::locale(&ctx)?;
+    let parcel = read::reachable(&ctx, &ctx.pool, &user, ctx.id("parcel_id")?).await?;
+    let markets = markets::active(&ctx, &user).await?;
     let mut db = ctx.pool.acquire().await?;
-    let parcel = read::reachable(&ctx, &mut db, &user, ctx.id("parcel_id")?).await?;
-    Reply::json(&register(&ctx, &mut db, &user, &parcel, language).await?)
+    Reply::json(&register(&ctx, &mut db, &markets, &parcel, language).await?)
 }
 
 /// `CornerPatch`.
@@ -283,7 +283,8 @@ pub(crate) async fn patch(ctx: Ctx, user: Principal, new: Patch, mut change: Cha
     sent.insert("clear_accuracy".to_owned(), json!(new.clear));
     let details = json!({ "seq": seq, "old": old, "new": sent });
     let row = write::audited(&mut change, &user, "update", "land_parcel_corner", &id, details).await?;
-    let reply = Reply::json(&register(&ctx, change.db(), &user, &parcel, &language).await?)?;
+    let reply =
+        Reply::json(&register(&ctx, change.db(), &markets::active(&ctx, &user).await?, &parcel, &language).await?)?;
     Ok(write::done(change, reply, row))
 }
 

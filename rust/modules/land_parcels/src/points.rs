@@ -3,7 +3,7 @@
 use oe_core::{
     Change, Ctx, Fields, Input, Principal, Reply, Stop, Update, Written,
     body::{day, decimal, list, one_of, text},
-    new_id,
+    markets, new_id,
     num::{Num, Plain},
     stored::failed,
     text::py_strip,
@@ -191,7 +191,7 @@ pub(crate) async fn create(ctx: Ctx, user: Principal, new: Create, mut change: C
     let details = json!({ "parcel_ref": reference, "project_id": project });
     let row = write::audited(&mut change, &user, "create", "land_parcel", &id, details).await?;
     let parcel = read::reachable(&ctx, change.db(), &user, &id).await?;
-    let mut detail = read::detail(&ctx, change.db(), &user, &parcel, "en").await?;
+    let mut detail = read::detail(&ctx, change.db(), &markets::active(&ctx, &user).await?, &parcel, "en").await?;
     detail.cost_as_sent(new.cost.map(shown));
     let reply = Reply::json(&detail)?.created();
     Ok(write::done(change, reply, row))
@@ -349,7 +349,7 @@ pub(crate) async fn update(ctx: Ctx, user: Principal, new: Patch, mut change: Ch
     let details = json!({ "old": before, "new": told });
     let row = write::audited(&mut change, &user, "update", "land_parcel", &id, details).await?;
     let parcel = read::reachable(&ctx, change.db(), &user, &id).await?;
-    let mut detail = read::detail(&ctx, change.db(), &user, &parcel, &language).await?;
+    let mut detail = read::detail(&ctx, change.db(), &markets::active(&ctx, &user).await?, &parcel, &language).await?;
     if let Some(cost) = cost_sent.filter(|_| !new.clear.iter().any(|name| name == "acquisition_cost")) {
         detail.cost_as_sent(Some(shown(cost)));
     }
@@ -389,6 +389,7 @@ pub(crate) async fn put(ctx: Ctx, user: Principal, new: Points, mut change: Chan
     });
     let row = write::audited(&mut change, &user, "update", "land_parcel", &id, details).await?;
     let parcel = read::reachable(&ctx, change.db(), &user, &id).await?;
-    let reply = Reply::json(&read::detail(&ctx, change.db(), &user, &parcel, "en").await?)?;
+    let reply =
+        Reply::json(&read::detail(&ctx, change.db(), &markets::active(&ctx, &user).await?, &parcel, "en").await?)?;
     Ok(write::done(change, reply, row))
 }

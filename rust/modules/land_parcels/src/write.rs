@@ -6,7 +6,7 @@
 use oe_core::{
     Activity, Change, Ctx, Events, Fields, History, Input, Principal, Reply, Rule, Stop, Update, Written,
     body::{amount, day, decimal, id, one_of, text},
-    json, new_id,
+    json, markets, new_id,
     num::Num,
     projects,
     stored::{Id, failed},
@@ -351,7 +351,7 @@ pub(crate) async fn add_right(ctx: Ctx, user: Principal, new: RightBody, mut cha
 /// A check that changes nothing, sent as a POST.
 pub(crate) async fn validate(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let language = read::locale(&ctx)?.to_owned();
-    let register = read::register(&ctx, change.db(), &user, ctx.project()?).await?;
+    let register = read::register(&ctx, change.db(), &markets::active(&ctx, &user).await?, ctx.project()?).await?;
     let reply = Reply::json(&register.report(&ctx, &language)?)?;
     Ok(change.done(reply, History::Silent("nothing changes"), Events::Silent("nothing changes")))
 }

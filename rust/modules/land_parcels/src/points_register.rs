@@ -1,7 +1,7 @@
 //! The boundary points of a project, each shared by the parcels that have it as a corner
 //! (`cadastre.boundary_point_register`).
 
-use oe_core::{Ctx, Outcome, Principal, Reply, Stop};
+use oe_core::{Ctx, Outcome, Principal, Reply, Stop, markets};
 use serde::Serialize;
 
 use crate::read;
@@ -33,8 +33,9 @@ struct Register {
 }
 
 pub(crate) async fn boundary_points(ctx: Ctx, user: Principal) -> Outcome {
+    let markets = markets::active(&ctx, &user).await?;
     let mut db = ctx.pool.acquire().await?;
-    let register = read::register(&ctx, &mut db, &user, ctx.project()?).await?;
+    let register = read::register(&ctx, &mut db, &markets, ctx.project()?).await?;
     let mut rows: Vec<Row> = Vec::new();
     let mut named = std::collections::HashMap::new();
     for parcel in register.parcels.iter().filter(|p| !p.superseded) {

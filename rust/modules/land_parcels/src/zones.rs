@@ -5,14 +5,14 @@ use oe_core::{
     Change, Ctx, Fields, Input, Outcome, Principal, Reply, Rule, Stop, Update, Written, ask,
     body::{list, text},
     json::dumps,
-    new_id, plan_edit, projects,
+    markets, new_id, plan_edit, projects,
     stored::{Id, failed},
     text::py_strip,
     write::{Activity, Events, History},
 };
 use serde::Serialize;
 use serde_json::{Value, json};
-use sqlx::PgConnection;
+use sqlx::{PgConnection, PgExecutor};
 
 use crate::{geometry, geometry::Pt, read, write};
 
@@ -57,7 +57,7 @@ fn rounded(value: f64, places: usize) -> Result<f64, Stop> {
 }
 
 /// The zone in the path, checked against the projects of the caller.
-async fn zone(ctx: &Ctx, db: &mut PgConnection, user: &Principal) -> Result<Zone, Stop> {
+async fn zone(ctx: &Ctx, db: impl PgExecutor<'_>, user: &Principal) -> Result<Zone, Stop> {
     let found: Option<Zone> = sqlx::query_as(
         "SELECT id, project_id, name, epsg, source_filename, ring::text AS ring FROM oe_land_work_zone WHERE id = $1",
     )
@@ -74,11 +74,11 @@ async fn zone(ctx: &Ctx, db: &mut PgConnection, user: &Principal) -> Result<Zone
 async fn detail(
     ctx: &Ctx,
     db: &mut PgConnection,
-    user: &Principal,
+    markets: &[String],
     zone: Zone,
     language: &str,
 ) -> Result<Detail, Stop> {
-    let register = read::register(ctx, db, user, &zone.project_id.0).await?;
+    let register = read::register(ctx, db, markets, &zone.project_id.0).await?;
     let ring = read::ring(&zone.ring)?;
     let mut touched = Vec::new();
     for parcel in register.parcels.iter().filter(|p| !p.superseded) {
@@ -118,9 +118,10 @@ async fn detail(
 
 pub(crate) async fn get(ctx: Ctx, user: Principal) -> Outcome {
     let language = read::locale(&ctx)?;
+    let zone = zone(&ctx, &ctx.pool, &user).await?;
+    let markets = markets::active(&ctx, &user).await?;
     let mut db = ctx.pool.acquire().await?;
-    let zone = zone(&ctx, &mut db, &user).await?;
-    Reply::json(&detail(&ctx, &mut db, &user, zone, language).await?)
+    Reply::json(&detail(&ctx, &mut db, &markets, zone, language).await?)
 }
 
 #[derive(Serialize)]
@@ -150,8 +151,9 @@ struct Grid<'a> {
 /// `plan_grid`.
 pub(crate) async fn plan_grid(ctx: Ctx, user: Principal) -> Outcome {
     let project = ctx.project()?;
+    let markets = markets::active(&ctx, &user).await?;
     let mut db = ctx.pool.acquire().await?;
-    let register = read::register(&ctx, &mut db, &user, project).await?;
+    let register = read::register(&ctx, &mut db, &markets, project).await?;
     let epsg: Option<Option<i32>> =
         sqlx::query_scalar("SELECT horizontal_epsg FROM oe_survey_project_crs WHERE project_id = $1")
             .bind(project)
@@ -241,7 +243,7 @@ async fn answer(
     .fetch_one(change.db())
     .await
     .map_err(failed)?;
-    let reply = Reply::json(&detail(ctx, change.db(), user, found, language).await?)?;
+    let reply = Reply::json(&detail(ctx, change.db(), &markets::active(ctx, user).await?, found, language).await?)?;
     let reply = if created { reply.created() } else { reply };
     Ok(change.done(reply, History::Rows(rows), Events::Silent("Python publishes no event")))
 }
