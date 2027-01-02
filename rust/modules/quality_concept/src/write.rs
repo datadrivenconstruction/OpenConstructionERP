@@ -3,7 +3,8 @@
 
 use http::Method;
 use oe_core::{
-    Access, Activity, Change, Ctx, Event, Events, History, Module, Principal, Reply, Rule, State, Stop, Written,
+    Access, Activity, Change, Ctx, Event, Events, History, Module, Outcome, Principal, Reply, Rule, State, Stop,
+    Written,
     body::{self, Field, Fields, Input},
     catalogues::{self, Pin},
     json, new_id,

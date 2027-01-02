@@ -3,7 +3,7 @@
 
 use http::Method;
 use oe_core::{
-    Access, Change, Ctx, Fields, History, Input, Module, Outcome, Principal, Reply, Rule, State, Stop, body, new_id,
+    Access, Change, Ctx, Fields, Input, Module, Outcome, Principal, Reply, Rule, State, Stop, body, new_id,
     stored::Record, write::Written,
 };
 use rust_decimal::Decimal;
