@@ -131,6 +131,14 @@ pub fn module() -> Module {
             State::On,
             package_reads::bid_files,
         )
+        .get(
+            "price_mirror",
+            main_contract!("/packages/{package_id}/price-mirror/"),
+            comparing,
+            State::On,
+            bill_reads::price_mirror,
+        )
+        .reading(|ctx| ask::flag(ctx, "validate").map(drop))
         .get("root", main_contract!("/"), root, State::On, packages::root)
         .reading(|ctx| {
             ask::id(ctx, "project_id")?;
