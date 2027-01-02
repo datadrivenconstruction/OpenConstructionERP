@@ -54,7 +54,7 @@ async def arrive(world: World) -> None:
         name_translations='{"de": "Bauleitung", "en": "Site"}',
         sort_order=2,
         is_active=True,
-        metadata='{"kind": "client", "description": "on site", "n": [1, 2.5]}',
+        metadata='{"kind": "client", "description": "on site", "n": [1, 2]}',
         **team,
     )
     await row(
@@ -65,7 +65,7 @@ async def arrive(world: World) -> None:
         name="old",
         sort_order=1,
         is_active=False,
-        metadata='{"kind": "nobody", "description": 4}',
+        metadata='{"kind": "nobody", "description": 4, "n": [1, 2.5]}',
         **team,
     )
     for at, ident, who, role in (
@@ -318,7 +318,7 @@ _ENTER = of("/roster")
 _CONTACT = ID.format(950)
 _LINE = {
     "display_name": " Nina ", "team_id": SITE, "company_name": "Ost Bau", "trade": "concrete", "site_role": "foreman",
-    "email": "n@example.com", "phone": "1", "starts_on": "2026-01-01", "ends_on": "2099-01-01",
+    "email": "n@example.com", "phone": "1", "starts_on": "2026-01-01", "ends_on": "2049-01-01",
     "allocation_percent": 50, "resource_id": ID.format(951), "notes": " n ",
     "certifications": [
         {"kind": " Crane ", "valid_until": "2020-01-31"},
