@@ -3,6 +3,8 @@
 
 mod escalate;
 mod points;
+mod resource_estimate;
+mod resource_index;
 mod rules;
 mod write;
 
@@ -168,6 +170,30 @@ pub fn module() -> Module {
             may("a norm belongs to no project"),
             State::On,
             delete_norm,
+        )
+        .write_body(
+            "compute",
+            Method::POST,
+            "/api/v1/price-index/resource-index/compute/",
+            Access::SignedIn,
+            State::On,
+            resource_index::compute,
+        )
+        .write_body(
+            "compute_boq",
+            Method::POST,
+            "/api/v1/price-index/resource-index/boqs/{boq_id}/compute/",
+            Access::NoProject { permission: None, reason: "the project is that of the BOQ" },
+            State::On,
+            resource_index::compute_boq,
+        )
+        .write_body(
+            "put_settings",
+            Method::PUT,
+            "/api/v1/price-index/resource-index/boqs/{boq_id}/settings/",
+            Access::NoProject { permission: Some("boq.update"), reason: "the project is that of the BOQ" },
+            State::On,
+            resource_index::put_settings,
         )
 }
 

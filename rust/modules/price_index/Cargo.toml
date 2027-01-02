@@ -6,6 +6,15 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[package.metadata.python]
+reads = [
+    "backend/app/modules/boq/models.py",
+    "backend/app/modules/boq/service.py",
+    "backend/app/modules/i18n_foundation/models.py",
+    "backend/app/modules/i18n_foundation/tax_rules.py",
+    "backend/app/modules/projects/models.py",
+]
+
 [lints]
 workspace = true
 

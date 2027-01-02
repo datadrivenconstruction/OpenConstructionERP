@@ -12,6 +12,7 @@ SERIES, FACTORS = ROOT + "series/", ROOT + "location-factors/"
 ONE = SERIES + "{series_full}/"
 INDICES, NORMS = ROOT + "resource-index/indices/", ROOT + "resource-index/norms/"
 SETTINGS = ROOT + "resource-index/boqs/{}/settings/"
+COMPUTE, COMPUTE_BOQ = ROOT + "resource-index/compute/", ROOT + "resource-index/boqs/{}/compute/"
 
 TABLES = [
     "oe_boq_boq",
@@ -112,6 +113,96 @@ async def seed(world: World) -> None:
             source=NORM_NOTE if i == 1 else "",
             is_sample=i == 1,
         )
+    await seed_estimate(world, add)
+
+
+def resources(*lines: tuple[Any, ...], **more: Any) -> dict[str, Any]:
+    """The resources of a position: type, quantity and price of each."""
+    return {"resources": [{"type": t, "quantity": q, "unit_rate": p, **more} for t, q, p in lines]}
+
+
+#: The lines of the bill to price: basis, quantity, metadata and what else differs.
+BILL: dict[str, tuple[str | None, str, Any, dict[str, Any]]] = {
+    "section": (None, "0", {}, {"unit": "section", "unit_rate": "0"}),
+    "blank": (None, "0", {}, {"description": " "}),
+    "norm": (
+        "norm",
+        "12.50",
+        resources(("labor", 2, "9.5"), ("machine", "0.5", 100.25), ("operator", "0.5", "12"), ("material", "1.02", 50)),
+        {"description": "Trench " + "ü" * 600},
+    ),
+    "other_type": (" NORM ", "3", resources(("Labour", "1", "10"), code="1-100", name="Mason", unit="h"), {}),
+    "unjudged": (None, "4", resources(("material", "1", "7.005"), currency="rub"), {}),
+    "invoice": ("invoice", "1", resources(("labor", "1", "1")), {}),
+    "bare": ("norm", "1", {"resources": []}, {}),
+    "words": ("norm", "1", {"resources": "none"}, {}),
+    "mixed": ("norm", "1", {"resources": [1, "a", None]}, {}),
+    "shares": ("norm", "1", resources(("labor", "1", "1"), estimated=True), {}),
+    "unmapped": ("norm", "1", resources(("tool", "1", "1"), (" ", "1", "1"), ("Crew", "1", "1")), {}),
+    "foreign": ("norm", "1", resources(("labor", "1", "1"), currency="usd"), {}),
+    "no_operator": ("norm", "1", resources(("equipment", "1", "1")), {}),
+    "null": ("norm", "1", resources(("labor", None, "1")), {}),
+    "word": ("norm", "1", resources(("labor", "1", "a b")), {}),
+    "empty": ("norm", "1", resources(("labor", "", " ")), {}),
+    "negative": ("norm", "-1", resources(("labor", "1", "1")), {}),
+    "large": ("norm", "123456789", resources(("material", "1.23456789", "98765.4321")), {}),
+}
+
+
+async def seed_estimate(world: World, add: Any) -> None:
+    """A region with every group, and work types."""
+    groups = {"labor": "31.25", "machine": "12.345678", "operator_wages": "33.1", "material": "8.07"}
+    for i, (region, group, value) in enumerate(
+        [*(("RU-SPE", group, value) for group, value in groups.items()), ("RU-ZER", "labor", "0")]
+    ):
+        await add(
+            "oe_price_index_resource_index", region_code=region, quarter="2026-Q3", resource_group=group,
+            index_value=Decimal(value), source="letter", is_sample=i == 1,
+        )  # fmt: skip
+    for code, nr, sp in (("earth", "92", "46.5"), ("pipes", "112.25", "0")):
+        await add(
+            "oe_price_index_overhead_norm", work_type_code=code, label=f"{code} Ü", nr_pct=Decimal(nr),
+            sp_pct=Decimal(sp), source="812/pr", is_sample=False,
+        )  # fmt: skip
+    await world.db.execute("UPDATE oe_projects_project SET currency = 'eur' WHERE id = $1", world.projects["mine"])
+
+
+async def arrive(world: World) -> None:
+    """Bills whose lines are priced or left out, and the rates of Russia. Shipped ones stand aside."""
+    for name, project, locked in (("priced", "shared", False), ("locked", "shared", True), ("euro", "mine", False)):
+        world.objects[f"boq_{name}"] = await world.fill(
+            "oe_boq_boq", project_id=world.projects[project], name=f"{name} Ü", description="", status="draft",
+            is_locked=locked, metadata=json.dumps({"z": 1, "a": "ü"}),
+        )  # fmt: skip
+    lines = {
+        **{f"priced_{name}": ("priced", line) for name, line in BILL.items()},
+        "euro_norm": ("euro", BILL["other_type"]),
+        "euro_foreign": ("euro", BILL["foreign"]),
+    }
+    for at, (name, (bill, (basis, quantity, metadata, more))) in enumerate(lines.items()):
+        row = {"ordinal": f"{at:03}", "description": name, "unit": "m3", "unit_rate": "1", "total": "0", **more}
+        world.objects[f"line_{name}"] = await world.fill(
+            "oe_boq_position", boq_id=world.objects[f"boq_{bill}"], price_basis=basis, quantity=quantity,
+            metadata=json.dumps(metadata), sort_order=at, **row,
+        )  # fmt: skip
+    await world.db.execute("UPDATE oe_i18n_tax_config SET country_code = 'ZR' WHERE country_code = 'RU'")
+    for name, rate, starts, ends, standard in (
+        ("compare NDS", "20.0", "2019-01-01", "2025-12-31", True),
+        ("compare NDS", "22.0", "2026-01-01", None, True),
+        ("compare reduced", "10.0", "2004-01-01", None, False),
+    ):
+        await world.fill(
+            "oe_i18n_tax_config", country_code="RU", tax_name=name, tax_code="NDS", rate_pct=rate, tax_type="vat",
+            combination="national", effective_from=starts, effective_to=ends, is_default=standard,
+        )  # fmt: skip
+
+
+async def leave(world: World) -> None:
+    bills = [world.objects[f"boq_{name}"] for name in ("priced", "locked", "euro")]
+    await world.db.execute("DELETE FROM oe_boq_position WHERE boq_id = ANY($1)", bills)
+    await world.db.execute("DELETE FROM oe_boq_boq WHERE id = ANY($1)", bills)
+    await world.db.execute("DELETE FROM oe_i18n_tax_config WHERE tax_name LIKE 'compare %' AND country_code = 'RU'")
+    await world.db.execute("UPDATE oe_i18n_tax_config SET country_code = 'RU' WHERE country_code = 'ZR'")
 
 
 #: Regions of these cases alone, and items nobody lists.
@@ -183,6 +274,9 @@ BODY = {
     "PATCH " + ONE_INDEX: {"source": "letter"},
     "POST " + NORMS: NEW_NORM,
     "PATCH " + ONE_NORM: {"label": "changed"},
+    "POST " + COMPUTE: {"region_code": "RU-SPE", "quarter": "2026-Q3", "positions": []},
+    "POST " + COMPUTE_BOQ.format("{boq_id}"): {"region_code": "RU-SPE", "quarter": "2026-Q3"},
+    "PUT " + SETTINGS.format("{boq_id}"): {"region_code": "RU-SPE"},
 }
 
 
@@ -464,12 +558,12 @@ CASES = [
     Case("unknown series", SERIES + "{none}/", expect=404, by="python"),
     Case("no id", SERIES + "nothing/", expect=400, by="python"),
     Case("factors", FACTORS, check=lambda b: len(b) == 5),
-    *paged("indices", INDICES, 12),
-    *paged("norms", NORMS, 3),
+    *paged("indices", INDICES, 17),
+    *paged("norms", NORMS, 5),
     Case("indices of a region", INDICES + "?region_code=%20ru-mow%20", check=lambda b: b["total"] == 6),
     Case("indices of a quarter", INDICES + "?quarter=2026-q2", check=lambda b: b["total"] == 6),
     Case("indices of both", INDICES + "?region_code=DE&quarter=2026-Q1", check=lambda b: b["total"] == 3),
-    Case("indices of empty filters", INDICES + "?region_code=&quarter=", check=lambda b: b["total"] == 12),
+    Case("indices of empty filters", INDICES + "?region_code=&quarter=", check=lambda b: b["total"] == 17),
     Case("indices of no quarter", INDICES + "?quarter=2026-Q5", expect=422, by="python"),
     Case("indices, quarter too long", INDICES + "?quarter=2026-Q1x", expect=422, by="python"),
     Case("BOQ settings", SETTINGS.format("{boq_set}"), check=lambda b: b["work_types"] == {"b": "02", "a": "Ü"}),
@@ -481,3 +575,133 @@ CASES = [
     Case("BOQ settings, unknown id", SETTINGS.format("{none}"), expect=404, by="python"),
     *WRITES,
 ]
+
+LINES = [
+    {"kind": "labor", "code": " 1-100 ", "name": "Mason", "unit": "h", "quantity": "2.50", "base_unit_price": 9.5},
+    {"kind": "machine", "quantity": 0.5, "base_unit_price": "100.255"},
+    {"kind": "operator", "quantity": 0.5, "base_unit_price": "12"},
+    {"kind": "material", "quantity": "1.02", "base_unit_price": "50.01"},
+]
+TRENCH = {"quantity": "10", "work_type": " earth ", "resources": LINES}
+CHOSEN = {"region_code": " ru-spe ", "quarter": "2026-q3", "default_work_type": "earth"}
+
+
+def adds_up(**totals: str) -> Any:
+    return lambda body: {name: body["totals"][name] for name in totals} == totals
+
+
+def refused(code: str, **facts: Any) -> Any:
+    return lambda body: body["detail"]["code"] == code and {n: body["detail"][n] for n in facts} == facts
+
+
+def estimates() -> list[Case]:
+    """Positions that are sent. Nothing is written."""
+
+    def post(name: str, positions: Any, expect: int = 200, *, by: str = "rust", **how: Any) -> Case:
+        known = {key: how.pop(key) for key in ("who", "check", "headers") if key in how}
+        body = {"region_code": "ru-spe", "quarter": "2026-Q3", "on_date": "2026-05-06", "positions": positions, **how}
+        return Case(f"estimate: {name}", COMPUTE, method="POST", body=body, expect=expect, by=by, leaves={}, **known)
+
+    def one(**changes: Any) -> list[dict[str, Any]]:
+        return [{**TRENCH, **changes}]
+
+    def line(kind: str, **changes: Any) -> list[dict[str, Any]]:
+        return one(resources=[{"kind": kind, "quantity": 1, "base_unit_price": 1, **changes}])
+
+    def sources(body: Any) -> bool:
+        return [line["ref"] for line in body["positions"]] == ["1", "r", "3"]
+
+    pipes = {"ref": "r", "ordinal": "1.1", "description": " Rohr Ü ", "unit": "m", "quantity": 3, "work_type": "pipes"}
+    gone = refused("missing_index", groups=["labor", "machine", "material", "operator_wages"])
+    return [
+        post("one position", one(), check=adds_up(base_ot="237.50", base_em="561.28", base_otm="60.00", ot="7421.88")),
+        post("several, two work types", [TRENCH, pipes, TRENCH], check=sources),
+        post("none", [], check=adds_up(total_with_vat="0.00")),
+        post("by a viewer", one(), who="viewer"),
+        post("the rate of an earlier year", one(), on_date="2025-12-31", check=adds_up(vat_rate_pct="20")),
+        post("today", one(), on_date=None, check=adds_up(vat_rate_pct="22")),
+        post("only the reduced rate", one(), 422, on_date="2018-06-01", by="python"),
+        post("no rate on file", one(), 422, on_date="1999-06-01", check=refused("vat_unresolved")),
+        post("no index", one(), 422, region_code="RU-XXX", check=gone),
+        post("no index of some groups", one(), 422, region_code="RU-ZER"),
+        post("an index of zero", line("labor"), 422, region_code="RU-ZER", check=refused("invalid_index")),
+        post("no norm", [pipes, {**TRENCH, "work_type": "x"}], 422, check=refused("missing_overhead_norm")),
+        post("a norm below zero", one(work_type="02"), 422, check=refused("invalid_input")),
+        post("a machine without an operator", line("machine"), 422, check=refused("missing_operator_wages")),
+        post("an operator alone", line("operator")),
+        post("large figures", line("material", quantity="1000000000", base_unit_price="999999.999")),
+        post("many digits", line("material", quantity="1.123456789012", base_unit_price="2.123456789")),
+        post("a negative quantity", one(quantity=-1), 422, by="python"),
+        post("another kind", line("tool"), 422, by="python"),
+        post("no work type", one(work_type=" "), 422, by="python"),
+        post("no such quarter", one(), 422, quarter="2026-Q5", by="python"),
+        post("no such day", one(), 422, on_date="2026-02-30", by="python"),
+        post("no region", one(), 422, region_code="", by="python"),
+    ]
+
+
+def bill_estimates() -> list[Case]:
+    def post(name: str, expect: int = 200, boq: str = "{boq_priced}", *, by: str = "rust", **how: Any) -> Case:
+        known = {key: how.pop(key) for key in ("who", "check", "headers") if key in how}
+        path, body = COMPUTE_BOQ.format(boq), {**CHOSEN, "on_date": "2026-05-06", **how}
+        return Case(f"bill: {name}", path, method="POST", body=body, expect=expect, by=by, leaves={}, **known)
+
+    def left_out(*reasons: str) -> Any:
+        return lambda body: [line["reason"] for line in body["excluded"]] == list(reasons)
+
+    always = (
+        "not_base_prices", "no_resources", "no_resources", "no_resources", "estimated_resources",
+        "unmapped_resource_type", "foreign_currency", "machine_without_operator_wages", "bad_number", "bad_number",
+        "bad_number",
+    )  # fmt: skip
+    chosen = {"{line_priced_norm}": " pipes ", "{line_priced_empty}": "", "x": "earth"}
+    return [
+        post("lines on a norm", check=left_out("base_prices_unconfirmed", *always)),
+        post("base prices confirmed", resources_at_base_prices=True, check=left_out(*always)),
+        post("work types of their own", work_types=chosen, check=lambda b: b["positions"][0]["work_type"] == "pipes"),
+        post("no default work type", default_work_type="", work_types=chosen, check=lambda b: b["priced_count"] == 1),
+        post("today", on_date=None),
+        post("without lines", boq="{boq_set}", check=lambda b: b["is_complete"] and b["positions"] == []),
+        post("a locked bill", boq="{boq_locked}"),
+        post("in another currency", boq="{boq_euro}", check=left_out("foreign_currency", "foreign_currency")),
+        post("by a viewer", who="viewer"),
+        post("no region", 422, region_code="", check=refused("settings_incomplete")),
+        post("no quarter", 422, quarter=" ", check=refused("settings_incomplete")),
+        post("no index", 422, region_code="RU-XXX", check=refused("missing_index")),
+        post("no norm", 422, default_work_type="y", check=refused("missing_overhead_norm", work_types=["y"])),
+        post("no rate on file", 422, on_date="1999-06-01", check=refused("vat_unresolved")),
+        post("a long work type", 422, work_types={"a": "x" * 65}, by="python"),
+        post("a quarter that is none", 422, quarter="2026", by="python"),
+        post("of a foreign project", 404, "{boq_foreign}"),
+        post("unknown", 404, "{none}"),
+        post("unknown, German", 404, "{none}", headers={"Accept-Language": "de"}),
+        post("no id", 400, "nothing", by="python"),
+    ]
+
+
+def settings_writes() -> list[Case]:
+    def put(name: str, body: Any, expect: int = 200, boq: str = "{boq_set}", **how: Any) -> Case:
+        how.setdefault("leaves", {"UPDATE oe_boq_boq": 1} if expect == 200 else {})
+        return Case(f"choices: {name}", SETTINGS.format(boq), method="PUT", body=body, expect=expect, **how)
+
+    every = {**CHOSEN, "work_types": {"b": " 02 ", "a": "", "c": "Ü"}, "resources_at_base_prices": True}
+    german = {"Accept-Language": "de"}
+    return [
+        put("every field", every, check=lambda b: b["region_code"] == "RU-SPE" and b["work_types"] == {"b": "02", "c": "Ü"}),
+        put("nothing, which empties them", {}, check=lambda b: b["region_code"] == ""),
+        put("the first ones of a bill", every, boq="{boq_priced}"),
+        put("over a value of another shape", CHOSEN, boq="{boq_odd}"),
+        put("a null", {"region_code": None}, 422, by="python"),
+        put("a quarter that is none", {"quarter": "2026"}, 422, by="python"),
+        put("a long region", {"region_code": "x" * 65}, 422, by="python"),
+        put("a locked bill", CHOSEN, 409, "{boq_locked}"),
+        put("a locked bill, German", CHOSEN, 409, "{boq_locked}", headers=german),
+        put("a foreign project", CHOSEN, 404, "{boq_foreign}"),
+        put("unknown", CHOSEN, 404, "{none}"),
+        put("by a viewer", CHOSEN, 403, who="viewer", by="python"),
+        put("twice", CHOSEN, again=200),
+        put("at once", CHOSEN, together=4),
+    ]  # fmt: skip
+
+
+CASES += [*estimates(), *bill_estimates(), *settings_writes()]
