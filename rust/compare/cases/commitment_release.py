@@ -465,3 +465,43 @@ CASES += [
     off("precondition that is not there", f"{ITEMS}/{{held_id_shared}}/preconditions/{{nowhere}}?reason=x", 404,
         who="manager"),
 ]  # fmt: skip
+
+EVALUATE = f"{SCHEDULES}/evaluate"
+
+
+def ask(
+    name: str,
+    amount: object,
+    kind: str = "works",
+    schedule: str = "neutral",
+    tier: str | None = None,
+    expect: int = 200,
+    **how: object,
+) -> Case:
+    body = {"schedule_id": schedule, "commitment_type": kind, "amount": amount} | how.pop("more", {})
+    how.setdefault("leaves", {})
+    if expect == 200:
+        how.setdefault("check", lambda answer: answer["required_tier"] == tier)
+    return Case(name, EVALUATE, method="POST", body=body, expect=expect, **how)
+
+
+CASES += [
+    ask("tier of a small amount", "100", tier="project_manager"),
+    ask("tier at the edge of a band", "50000.00", tier="project_manager"),
+    ask("tier just above a band", "50000.01", tier="sponsor"),
+    ask("tier of a negative amount", "-5", tier="project_manager", who="viewer"),
+    ask("above every band", "5000000.5", tier=None),
+    ask("raised by a flag", "10", tier="board", more={"flags": ["novel_contentious", "nothing"]}),
+    ask("raised by its type", "10", "claim_settlement", tier="sponsor"),
+    ask("a flag below the band", "900000", "claim_settlement", tier="board"),
+    ask("bands of the type", "40000", schedule="de_public_owner", tier="project_lead"),
+    ask("bands of any type", "40000", "services", "de_public_owner", tier="department_head"),
+    ask("a version", "1", tier="project_manager", more={"schedule_version": 1, "schedule_source": "shipped"}),
+    ask("an unknown version", "1", expect=404, by="python", more={"schedule_version": 9}),
+    ask("an unknown schedule", "1", schedule="nothing", expect=404, by="python"),
+    ask("an unknown type", "1", "nothing", expect=422, by="python"),
+    ask("no amount", None, expect=422, by="python"),
+    ask("an amount that is none", "much", expect=422, by="python"),
+    ask("an amount as a number", 7, by="python", tier="project_manager"),
+    ask("tier without sign-in", "1", expect=401, who=None),
+]  # fmt: skip
