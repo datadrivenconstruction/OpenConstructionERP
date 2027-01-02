@@ -75,6 +75,9 @@ fn record(text: Option<&str>) -> Result<serde_json::Map<String, Value>, Stop> {
 
 pub(crate) async fn send(ctx: Ctx, user: Principal, asked: Send, mut change: Change) -> Result<Written, Stop> {
     let id = ctx.id("parcel_id")?;
+    if !ctx.holds(&user, "survey.confirm")? {
+        return Err(Stop::Forward("who may confirm is for Python to say"));
+    }
     sqlx::query("SELECT id FROM oe_land_parcel WHERE id = $1 FOR UPDATE").bind(id).execute(change.db()).await?;
     let found = read::reachable(&ctx, change.db(), &user, id).await?;
     let (id, reference) = (found.id.0, found.parcel_ref);

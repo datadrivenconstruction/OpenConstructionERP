@@ -78,6 +78,9 @@ BASE |= {
     )
 }
 BASE |= {
+    "GET " + ROOT + "{model_id}": ROOT + "{model_shared}",
+    "GET " + ROOT + "smart-views/properties": ROOT
+    + "smart-views/properties?model_id={model_shared}",
     # One element of the model carries asset details stored as null, which Python cannot answer.
     "GET " + ROOT + "models/{model_id}/elements/": MODEL
     + "elements/?element_type=Wall",
@@ -2060,6 +2063,8 @@ def criteria(name: str, sent: dict, count: int | None = None) -> Case:
 
 
 CASES += [
+    Case("fields of the shared model", CATALOG + "{model_shared}"),
+    post("preview of the shared model", PREVIEW, {"model_id": "{model_shared}"}, 200),
     Case(
         "fields of a model",
         CATALOG + "{model_smart}",

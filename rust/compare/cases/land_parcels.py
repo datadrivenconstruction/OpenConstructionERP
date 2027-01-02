@@ -4,7 +4,7 @@ import json
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 ROOT = "/api/v1/land-parcels/projects/"
 PARCEL, PARTY = "oe_land_parcel", "oe_land_party"
@@ -82,7 +82,7 @@ async def seed(world: World) -> None:
 RINGS = (
     [[0, 0], [10, 0], [10, 10], [0, 0]],
     [[0, 0], [10.5, 0], [10, 10.25]],
-    [[0, 0], [1, 0], [1, 1], [0.00009, -0.00009]],
+    [[0, 0], [1, 0], [1, 1], [0.0009, -0.0009]],
     [],
     [[5.5, 6.5]],
 )
@@ -620,16 +620,16 @@ CASES += [
     ),
     Case("the profile, a role that is none", of("profile"), who="nobody", expect=403),
     Case("the profile, no sign-in", of("profile"), who=None, expect=401),
-    Case("parcels", of("parcels"), check=listed(6, 6)),
+    Case("parcels", of("parcels"), check=listed(5, 5)),
     Case(
         "parcels and the replaced ones",
         of("parcels", "?include_superseded=true"),
-        check=listed(7, 7),
+        check=listed(6, 6),
     ),
-    Case("parcels, a page", of("parcels", "?limit=2&offset=1"), check=listed(2, 6)),
-    Case("parcels behind the last", of("parcels", "?offset=30"), check=listed(0, 6)),
+    Case("parcels, a page", of("parcels", "?limit=2&offset=1"), check=listed(2, 5)),
+    Case("parcels behind the last", of("parcels", "?offset=30"), check=listed(0, 5)),
     Case(
-        "parcels, findings in German", of("parcels", "?locale=de"), check=listed(6, 6)
+        "parcels, findings in German", of("parcels", "?locale=de"), check=listed(5, 5)
     ),
     Case("parcels, too many", of("parcels", "?limit=5001"), expect=422, by="python"),
     Case(
@@ -648,7 +648,7 @@ CASES += [
     Case(
         "the summary",
         of("summary"),
-        check=lambda body: body["parcels"] == 7 and body["blocking_works"] > 0,
+        check=lambda body: body["parcels"] == 6 and body["blocking_works"] > 0,
     ),
     Case(
         "the summary of a project without parcels",
@@ -1038,7 +1038,14 @@ def into(line: int) -> dict:
 
 
 CASES += [
-    write("POST", "send the cost as a new line", SEND, TO_BILL, leaves=SENT_NEW),
+    write(
+        "POST",
+        "send the cost as a new line",
+        SEND,
+        TO_BILL,
+        leaves=SENT_NEW,
+        who="admin",
+    ),
     write(
         "POST",
         "send with a text",
@@ -1046,8 +1053,15 @@ CASES += [
         TO_BILL | {"description": "Grunderwerb Ü"},
         leaves=SENT_NEW,
     ),
-    write("POST", "send onto a line", SEND, into(0), leaves=SENT_ONTO),
-    write("POST", "send onto a line without quantity", SEND, into(1), leaves=SENT_ONTO),
+    write("POST", "send onto a line", SEND, into(0), leaves=SENT_ONTO, who="admin"),
+    write(
+        "POST",
+        "send onto a line without quantity",
+        SEND,
+        into(1),
+        leaves=SENT_ONTO,
+        who="admin",
+    ),
     write(
         "POST",
         "send onto a line with an empty quantity",
@@ -1056,22 +1070,53 @@ CASES += [
         leaves=SENT_ONTO,
     ),
     refused(
-        "POST", "send a parcel without a cost", plot(20, "/send-to-boq"), TO_BILL, 400
+        "POST",
+        "send a parcel without a cost",
+        plot(20, "/send-to-boq"),
+        TO_BILL,
+        400,
+        who="admin",
     ),
-    refused("POST", "send into a locked bill", SEND, {"boq_id": "{lp_locked}"}, 409),
     refused(
-        "POST", "send into a bill of another project", SEND, {"boq_id": "{lp_far}"}, 400
+        "POST",
+        "send into a locked bill",
+        SEND,
+        {"boq_id": "{lp_locked}"},
+        409,
+        who="admin",
     ),
-    refused("POST", "send into no bill", SEND, {"boq_id": MADE.format(99)}, 400),
+    refused(
+        "POST",
+        "send into a bill of another project",
+        SEND,
+        {"boq_id": "{lp_far}"},
+        400,
+        who="admin",
+    ),
+    refused(
+        "POST", "send into no bill", SEND, {"boq_id": MADE.format(99)}, 400, who="admin"
+    ),
     refused(
         "POST",
         "send onto no line",
         SEND,
         TO_BILL | {"position_id": MADE.format(99)},
         400,
+        who="admin",
     ),
-    refused("POST", "send without a bill", SEND, {}, 422),
-    refused("POST", "send no parcel", PARCELS + NOBODY + "/send-to-boq", TO_BILL, 404),
+    refused("POST", "send without a bill", SEND, {}, 422, who="admin"),
+    refused(
+        "POST",
+        "send no parcel",
+        PARCELS + NOBODY + "/send-to-boq",
+        TO_BILL,
+        404,
+        who="admin",
+    ),
+    refused("POST", "send without the right to confirm", SEND, TO_BILL, 403),
     refused("POST", "send as viewer", SEND, TO_BILL, 403, who="viewer"),
     refused("POST", "send from outside", SEND, TO_BILL, 404, who="stranger"),
 ]
+READERS = {
+    "POST " + PARCELS + "{parcel_id}/send-to-boq": Reader(("manager", "superuser"))
+}

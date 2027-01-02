@@ -35,7 +35,13 @@ pub fn module() -> Module {
             State::On,
             left::cleanup_stale,
         )
-        .get("list_models", "/api/v1/bim-hub/", listed, State::On, models::list)
+        .get(
+            "list_models",
+            "/api/v1/bim-hub/",
+            Access::NoProject { permission, reason: asked },
+            State::On,
+            models::list,
+        )
         .get(
             "get_model",
             "/api/v1/bim-hub/{model_id}",

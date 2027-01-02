@@ -256,7 +256,8 @@ pub(crate) async fn patch(ctx: Ctx, user: Principal, new: Patch, mut change: Cha
             update.put("accuracy_m", None::<String>, "::text::numeric");
         }
     } else if let Some(value) = new.accuracy {
-        let value = Num::of_float(value)?.round_even(4)?;
+        // `round(x, 4)` of Python rounds the binary value, as the formatting here does.
+        let value = Num::read(&format!("{value:.4}"))?.ok_or(Stop::Forward("a number of another form"))?;
         let same = match point.accuracy_m {
             Some(before) => before.compare(value)?.is_eq(),
             None => false,

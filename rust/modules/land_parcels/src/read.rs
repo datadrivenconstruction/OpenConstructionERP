@@ -6,7 +6,7 @@ use oe_core::{
     Ctx, Finding, Principal, Reply, Rule, Severity, Stop, markets, moment,
     num::{Num, Plain},
     projects,
-    stored::{Id, failed},
+    stored::{Id, failed, plain},
 };
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -80,7 +80,11 @@ pub(crate) struct Register {
 /// A ring as `validators._ring` reads it: pairs of numbers.
 pub(crate) fn ring(stored: &str) -> Result<Vec<(f64, f64)>, Stop> {
     let points: Option<Vec<(f64, f64)>> = serde_json::from_str(stored).map_err(|_| UNREADABLE)?;
-    Ok(points.unwrap_or_default())
+    let points = points.unwrap_or_default();
+    if !points.iter().all(|(e, n)| plain(*e) && plain(*n)) {
+        return Err(Stop::Forward("a fraction that Python may write in another form"));
+    }
+    Ok(points)
 }
 
 pub(crate) async fn register(
