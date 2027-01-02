@@ -1331,6 +1331,10 @@ async def compare(args: argparse.Namespace) -> int:
                 mine = [route for route in ready if route["module"] == name]
                 piece = pieces.get(name, "all")
                 halves = {"first": mine[::2], "second": mine[1::2]}
+                own = [as_held(case, mine) for case in file.CASES] if piece != "first" else []
+                # A quick run may be cut off, so what the branch wrote itself comes first there.
+                for case in own if args.only else []:
+                    await run.case(name, case)
                 for route in halves.get(piece, mine):
                     copies = StandIns(world, tuple(file.TABLES), references)
                     path = await copies.settle(route, paths[key_of(route)], good_cases(route, file.CASES))
@@ -1348,8 +1352,8 @@ async def compare(args: argparse.Namespace) -> int:
                         await copies.leave()
                     except Exception as exc:
                         fault(name, f"stand-ins of {key_of(route)}", exc)
-                for case in file.CASES if piece != "first" else []:
-                    await run.case(name, as_held(case, mine))
+                for case in [] if args.only else own:
+                    await run.case(name, case)
                 clock.lap(f"{name}: cases")
                 finished(run, name, before, clock.steps[f"{name}: cases"])
                 if args.report:
