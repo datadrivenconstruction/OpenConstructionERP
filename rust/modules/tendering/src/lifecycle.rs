@@ -41,10 +41,15 @@ async fn isoformat(change: &mut Change) -> Result<String, Stop> {
     Ok(change.now().await?.replace('Z', "+00:00"))
 }
 
-async fn package_reply(db: &mut PgConnection, id: &str) -> Result<Reply, Stop> {
+/// `written` is what the write set: Python answers with its own key order, the column has another.
+async fn package_reply(db: &mut PgConnection, id: &str, written: Option<Meta>) -> Result<Reply, Stop> {
     let row: Row =
         sqlx::query_as(concat!(select_packages!(), "WHERE p.id = $1")).bind(id).fetch_one(db).await.map_err(failed)?;
-    Reply::json(&Package::new(row)?)
+    let mut package = Package::new(row)?;
+    if let Some(written) = written {
+        package.metadata = written;
+    }
+    Reply::json(&package)
 }
 
 // ── Create ──
@@ -102,7 +107,7 @@ pub(crate) async fn create_package(
     .bind(&new.name)
     .bind(&new.description)
     .bind(&new.deadline)
-    .bind(alike(metadata)?)
+    .bind(alike(metadata.clone())?)
     .execute(change.db())
     .await?;
     mirror::refresh(change.db(), &id).await?;
@@ -110,7 +115,7 @@ pub(crate) async fn create_package(
         "package_id": id, "project_id": new.project, "boq_id": new.boq, "name": new.name, "deadline": new.deadline,
     });
     let sent = vec![event("tendering.package.created", &id, data)];
-    let reply = package_reply(change.db(), &id).await?.created();
+    let reply = package_reply(change.db(), &id, Some(metadata)).await?.created();
     Ok(change.done(reply, silent(), Events::Send(sent)))
 }
 
@@ -231,14 +236,14 @@ pub(crate) async fn update_package(
     ];
     fields.extend(named.into_iter().filter_map(|(name, set)| set.then_some(name)));
     if fields.is_empty() {
-        let reply = package_reply(change.db(), &package.id).await?;
+        let reply = package_reply(change.db(), &package.id, None).await?;
         return Ok(change.done(reply, silent(), Events::Silent("nothing changed")));
     }
-    let metadata = metadata.map(alike).transpose()?;
+    let stored = metadata.clone().map(alike).transpose()?;
     sqlx::query(
         "UPDATE oe_tendering_package SET name = coalesce($2, name), description = coalesce($3, description), \
          status = coalesce($4, status), deadline = CASE WHEN $5 THEN $6 ELSE deadline END, \
-         metadata = coalesce($7::text::json, metadata), updated_at = clock_timestamp() WHERE id = $1",
+         metadata = coalesce($7::text::json, metadata::json), updated_at = clock_timestamp() WHERE id = $1",
     )
     .bind(&package.id)
     .bind(&patch.name)
@@ -246,13 +251,13 @@ pub(crate) async fn update_package(
     .bind(&status)
     .bind(deadline.is_some())
     .bind(deadline.flatten())
-    .bind(metadata)
+    .bind(stored)
     .execute(change.db())
     .await?;
     mirror::refresh(change.db(), &package.id).await?;
     let data = json!({"package_id": package.id, "updated_fields": fields});
     let sent = vec![event("tendering.package.updated", &package.id, data)];
-    let reply = package_reply(change.db(), &package.id).await?;
+    let reply = package_reply(change.db(), &package.id, metadata).await?;
     Ok(change.done(reply, silent(), Events::Send(sent)))
 }
 
@@ -289,13 +294,13 @@ pub(crate) async fn cancel_package(
          updated_at = clock_timestamp() WHERE id = $1",
     )
     .bind(&package.id)
-    .bind(alike(meta)?)
+    .bind(alike(meta.clone())?)
     .execute(change.db())
     .await?;
     mirror::refresh(change.db(), &package.id).await?;
     let data = json!({"package_id": package.id, "project_id": package.project_id, "reason": reason.0});
     let sent = vec![event("tendering.package.cancelled", &package.id, data)];
-    let reply = package_reply(change.db(), &package.id).await?;
+    let reply = package_reply(change.db(), &package.id, Some(meta)).await?;
     Ok(change.done(reply, silent(), Events::Send(sent)))
 }
 
@@ -424,7 +429,7 @@ pub(crate) async fn create_bid(ctx: Ctx, user: Principal, new: NewBid, mut chang
     .bind(&new.submitted_at)
     .bind(&new.status)
     .bind(&new.notes)
-    .bind(alike(metadata)?)
+    .bind(alike(metadata.clone())?)
     .execute(change.db())
     .await?;
     collecting(&mut change, &package, meta).await?;
@@ -435,7 +440,9 @@ pub(crate) async fn create_bid(ctx: Ctx, user: Principal, new: NewBid, mut chang
     });
     let sent = vec![event("tendering.bid.created", &package.id, data)];
     let row: StoredBid = sqlx::query_as(select_bid!()).bind(&id).fetch_one(change.db()).await.map_err(failed)?;
-    let reply = Reply::json(&bid(row)?)?.created();
+    let mut entered = bid(row)?;
+    entered.metadata = metadata;
+    let reply = Reply::json(&entered)?.created();
     Ok(change.done(reply, silent(), Events::Send(sent)))
 }
 
@@ -564,7 +571,7 @@ pub(crate) async fn submission_mode(ctx: Ctx, user: Principal, new: Mode, mut ch
         }
         audited(&mut change, "mode_sealed", &package.id, &user, json!({"dual_opening": new.dual})).await?;
     }
-    let reply = package_reply(change.db(), &package.id).await?;
+    let reply = package_reply(change.db(), &package.id, None).await?;
     Ok(change.done(reply, silent(), Events::Silent("Python publishes none here")))
 }
 

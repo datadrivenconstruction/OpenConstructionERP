@@ -133,7 +133,7 @@ pub(crate) struct Package {
     description: String,
     status: String,
     deadline: Option<String>,
-    metadata: Map<String, Value>,
+    pub(crate) metadata: Map<String, Value>,
     created_at: String,
     updated_at: String,
     bid_count: i64,
