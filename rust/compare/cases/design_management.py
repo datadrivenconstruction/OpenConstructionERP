@@ -1381,6 +1381,8 @@ BODY |= {
     "POST " + NUMBERING + "validate": {"number": "PRJ1-ABC-ZZ-01-DR-A-0001"},
     "POST " + NUMBERING + "renumber-apply": {"mapping": {"{moved}": "PRJ1-ABC-ZZ-01-DR-A-0009"}},
 }
+# The drawing in the body is one of the project that is asked.
+RECORDS["POST " + NUMBERING + "renumber-apply"] = True
 CASES += clean(numbering_cases())
 
 
