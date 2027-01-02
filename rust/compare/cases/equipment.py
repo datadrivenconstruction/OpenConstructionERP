@@ -2402,3 +2402,141 @@ CASES += [
     Case("savings over no days", OPTIMIZE + "?window_days=0", expect=422, by="python"),
     Case("savings without the permission", OPTIMIZE, who="nobody", expect=403),
 ]
+
+HIRE = ROOT + "/rentals/"
+BACK = HIRE + "{}/return"
+# The row and the events the hire sends off.
+HIRED = {"INSERT oe_equipment_rental": 1}
+
+
+def hire(**changes: Any) -> dict[str, Any]:
+    return {
+        "equipment_id": BARE,
+        "project_id": "{shared}",
+        "start_date": day(1),
+        "internal_rate_per_day": "125.5",
+        "internal_rate_per_hour": 20,
+        "currency": "EUR",
+    } | changes
+
+
+async def back_to_front(world: World) -> None:
+    """The bare machine on a hire that began long ago, billed by telematics or not."""
+    for number, metadata in (
+        (30, "{}"),
+        (31, '{"billing_mode": "telematics"}'),
+        (32, "{}"),
+    ):
+        await world.add(
+            "oe_equipment_rental",
+            id=MORE.format(number),
+            equipment_id=BARE,
+            project_id=world.projects["shared"],
+            start_date="2026-03-01",
+            internal_rate_per_day=Decimal("80.25"),
+            internal_rate_per_hour=0,
+            currency="EUR",
+            status="returned" if number == 32 else "active",
+            metadata=metadata,
+        )
+
+
+ON_HIRE = BACK.format(MORE.format(30))
+CASES += [
+    Case(
+        "a machine is hired", HIRE, method="POST", body=hire(), expect=201, leaves=HIRED
+    ),
+    Case(
+        "a hire with an end and a reason",
+        HIRE,
+        method="POST",
+        body=hire(equipment_id=CRANE, end_date=day(9), override_reason="short notice"),
+        expect=201,
+        leaves=HIRED,
+    ),
+    Case(
+        "a hire that ends before it starts",
+        HIRE,
+        method="POST",
+        body=hire(end_date=day(0)),
+        expect=409,
+    ),
+    Case(
+        "a hire of no machine",
+        HIRE,
+        method="POST",
+        body=hire(equipment_id=UNKNOWN),
+        expect=409,
+    ),
+    Case(
+        "a hire to a foreign project",
+        HIRE,
+        method="POST",
+        body=hire(project_id="{foreign}"),
+        expect=404,
+    ),
+    Case(
+        "a hire without a start",
+        HIRE,
+        method="POST",
+        body={"equipment_id": BARE},
+        expect=422,
+        by="python",
+    ),
+    Case(
+        "a hire without the permission",
+        HIRE,
+        method="POST",
+        body=hire(),
+        who="nobody",
+        expect=403,
+    ),
+    Case(
+        "a machine comes back",
+        ON_HIRE + "?end_date=2026-03-10",
+        method="POST",
+        before=back_to_front,
+    ),
+    Case("a machine comes back today", ON_HIRE, method="POST", before=back_to_front),
+    Case(
+        "a machine billed by telematics comes back",
+        BACK.format(MORE.format(31)) + "?end_date=2026-03-10",
+        method="POST",
+        before=back_to_front,
+    ),
+    Case(
+        "a return before the start",
+        ON_HIRE + "?end_date=2026-02-01",
+        method="POST",
+        expect=409,
+        before=back_to_front,
+    ),
+    Case(
+        "a second return",
+        BACK.format(MORE.format(32)),
+        method="POST",
+        expect=409,
+        before=back_to_front,
+    ),
+    Case("a return of no rental", BACK.format(UNKNOWN), method="POST", expect=404),
+    Case(
+        "a return in a foreign project",
+        BACK.format("{rental_id_foreign}"),
+        method="POST",
+        expect=404,
+    ),
+    Case(
+        "a return on a day that is none",
+        ON_HIRE + "?end_date=x",
+        method="POST",
+        expect=422,
+        by="python",
+    ),
+    Case(
+        "a return without the permission",
+        ON_HIRE,
+        method="POST",
+        who="nobody",
+        expect=403,
+    ),
+]

@@ -143,7 +143,7 @@ pub(crate) fn missing(what: &str) -> Stop {
     Refusal::new(StatusCode::NOT_FOUND, what).into()
 }
 
-fn conflict(detail: String) -> Stop {
+pub(crate) fn conflict(detail: String) -> Stop {
     Refusal::new(StatusCode::CONFLICT, detail).into()
 }
 

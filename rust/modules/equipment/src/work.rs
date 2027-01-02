@@ -54,11 +54,11 @@ pub(crate) fn routes(module: Module) -> Module {
         .write("revoke_device", Method::POST, revoke, update, State::On, revoke_device)
 }
 
-fn announce(change: Change, reply: Reply, events: Vec<Event>) -> Result<Written, Stop> {
+pub(crate) fn announce(change: Change, reply: Reply, events: Vec<Event>) -> Result<Written, Stop> {
     Ok(change.done(reply, History::Silent("the fleet keeps no history"), Events::Send(events)))
 }
 
-fn event(name: &'static str, machine: &str, data: Value) -> Event {
+pub(crate) fn event(name: &'static str, machine: &str, data: Value) -> Event {
     Event { name, source_module: "equipment", object: format!("equipment:{machine}"), data }
 }
 

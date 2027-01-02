@@ -304,12 +304,12 @@ impl Item {
 }
 
 #[derive(Serialize)]
-struct Defaults<'a> {
+pub(crate) struct Defaults<'a> {
     equipment_id: &'a str,
-    item_id: Option<Id>,
-    catalogue_name: Option<String>,
+    pub(crate) item_id: Option<Id>,
+    pub(crate) catalogue_name: Option<String>,
     currency: String,
-    hourly_rate: Option<Num>,
+    pub(crate) hourly_rate: Option<Num>,
     daily_rate: Option<Num>,
     monthly_rate: Option<Num>,
     synthetic: bool,
@@ -319,6 +319,10 @@ struct Defaults<'a> {
 /// What a rental of this machine would be billed at, from the rate it is linked to.
 pub(crate) async fn rental_defaults(ctx: Ctx, _: Principal) -> Outcome {
     let equipment = ask::required(ask::id(&ctx, "equipment_id")?)?;
+    Reply::json(&defaults(&ctx, equipment).await?)
+}
+
+pub(crate) async fn defaults<'a>(ctx: &Ctx, equipment: &'a str) -> Result<Defaults<'a>, Stop> {
     let machine: Option<(Option<String>, Option<String>)> =
         sqlx::query_as("SELECT currency, rate_item_id FROM oe_equipment_equipment WHERE id = $1")
             .bind(equipment)
@@ -336,11 +340,11 @@ pub(crate) async fn rental_defaults(ctx: Ctx, _: Principal) -> Outcome {
         synthetic: false,
         tolerance_pct: None,
     };
-    let Some(rate_item) = rate_item else { return Reply::json(&out) };
+    let Some(rate_item) = rate_item else { return Ok(out) };
     let item: Option<Inputs> =
         sqlx::query_as(items!("WHERE i.id = $1")).bind(&rate_item).fetch_optional(&ctx.pool).await.map_err(failed)?;
-    let Some(item) = item else { return Reply::json(&out) };
-    let head = catalogues(&ctx).await?.into_iter().find(|row| row.id.0 == item.catalogue_id.0).ok_or(NOT_THERE)?;
+    let Some(item) = item else { return Ok(out) };
+    let head = catalogues(ctx).await?.into_iter().find(|row| row.id.0 == item.catalogue_id.0).ok_or(NOT_THERE)?;
     let rates = breakdown(&item, &head.interest_convention, number(head.working_days_per_month.as_deref())?)?;
     out.item_id = Some(item.id);
     out.catalogue_name = Some(head.name);
@@ -350,5 +354,5 @@ pub(crate) async fn rental_defaults(ctx: Ctx, _: Principal) -> Outcome {
     (out.hourly_rate, out.daily_rate, out.monthly_rate) = (rates.hourly, rates.daily, rates.monthly);
     out.synthetic = head.is_synthetic;
     out.tolerance_pct = head.tolerance_pct;
-    Reply::json(&out)
+    Ok(out)
 }
