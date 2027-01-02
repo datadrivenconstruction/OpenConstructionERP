@@ -1369,7 +1369,7 @@ _EQUIPMENT = ONE_INVENTORY + "/a5-equipment-fuel"
 _FLEET = ACTIVITIES + "/fleet-fuel"
 _ON_SITE_BODY = {"fuel_litres": {"diesel": "120.5", "coal": 3}, "electricity_kwh": "900", "grid_factor": "0.38"}
 _QUARTER = {"period_start": "2029-01-01", "period_end": "2029-03-31"}
-_BOOKED = "oe_carbon_company_activity"
+_COMPANY_ROW = "oe_carbon_company_activity"
 _ON_SITE = [
     post("site energy", f"{_MINE}/a5-site-energy", _ON_SITE_BODY, _LINE, who="manager"),
     post("site energy: nothing burnt", f"{_MINE}/a5-site-energy", {"grid_factor": 0}, _LINE, who="manager"),
@@ -1420,7 +1420,7 @@ _ON_SITE = [
         method="POST",
         who="manager",
         expect=201,
-        leaves={f"INSERT {_BOOKED}": 3},
+        leaves={f"INSERT {_COMPANY_ROW}": 3},
         check=lambda body: [row["description"] for row in body] == ["Fleet diesel", "Fleet petrol", "Fleet lpg"],
     ),
     Case("fleet fuel of a year without", _FLEET + "?year=1999", method="POST", who="manager", expect=201, leaves={}),
