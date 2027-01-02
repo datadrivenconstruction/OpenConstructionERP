@@ -1,21 +1,22 @@
-//! The schedule of values: what of each line was billed, and changing a line. The change holds only
-//! while the contract is a draft and nothing was billed. Python keeps no history of it and publishes no
+//! The schedule of values: what of each line was billed, and adding and changing lines. Lines are added
+//! only to a draft, and changed only while nothing was billed on them. Python keeps no history of it and publishes no
 //! event.
 
 use http::Method;
 use oe_core::{
     Access, Change, Ctx, Events, Fields, History, Input, Module, Outcome, Principal, Reply, State, Stop, Update,
     Written,
-    body::{Field, id, stripped, whole},
+    body::{Field, id, list, stripped, whole},
+    json, new_id,
     num::Num,
-    stored::failed,
+    stored::{Record, failed},
 };
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::collections::HashMap;
 
 use crate::records::{Line, ONE_LINE};
-use crate::write::{MISSING, choice, locked, money, put, stored};
+use crate::write::{MISSING, amounted, choice, locked, may_change, money, new_meta, put, same_contract, stored};
 
 const LINE: &str = "oe_contracts_contract_line";
 const LINE_TYPES: [&str; 6] = ["work", "material", "labor", "fee", "contingency", "allowance"];
@@ -41,6 +42,160 @@ pub(crate) fn add(module: Module) -> Module {
             State::On,
             update_line,
         )
+        .write_body(
+            "create_contract_line",
+            Method::POST,
+            "/api/v1/contracts/contracts/{contract_id}/lines",
+            may("contracts.create"),
+            State::On,
+            create_line,
+        )
+        .write_body(
+            "bulk_create_contract_lines",
+            Method::POST,
+            "/api/v1/contracts/contracts/{contract_id}/lines/bulk",
+            may("contracts.create"),
+            State::On,
+            create_lines,
+        )
+}
+
+/// The links of a line in its metadata, through which it takes the cost line of something else.
+const LINKS: [&str; 2] = ["boq_position_id", "bid_package_line_id"];
+
+/// `ContractLineCreate`
+pub struct NewLine {
+    contract: String,
+    parent: Option<String>,
+    code: String,
+    description: String,
+    section: Option<String>,
+    kind: String,
+    unit: Option<String>,
+    quantity: Num,
+    rate: Num,
+    order: i32,
+    metadata: Record,
+}
+
+/// `Decimal(str(value or 0))`
+fn sent_amount(fields: &Fields, name: &'static str) -> Result<Num, Stop> {
+    let value = fields.get(name, money)?.or(Num::ZERO)?;
+    Ok(if value.is_zero() { Num::ZERO } else { value })
+}
+
+impl Input for NewLine {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Self::of(fields)
+    }
+}
+
+impl NewLine {
+    fn of(fields: &Fields) -> Result<Self, Stop> {
+        let place = |value: &Value| whole(0, i32::MAX.into())(value).and_then(|n| i32::try_from(n).ok());
+        Ok(Self {
+            contract: fields.get("contract_id", id)?.required()?,
+            parent: fields.get("parent_line_id", id)?.optional(),
+            code: fields.get("code", stripped(0, 80))?.or(String::new())?,
+            description: fields.get("description", stripped(0, 2000))?.or(String::new())?,
+            section: fields.get("scope_section", stripped(0, 255))?.optional(),
+            kind: fields.get("line_type", choice(&LINE_TYPES))?.or("work".into())?,
+            unit: fields.get("unit", stripped(0, 20))?.optional(),
+            quantity: sent_amount(fields, "quantity")?,
+            rate: sent_amount(fields, "unit_rate")?,
+            order: fields.get("order_index", place)?.or(0)?,
+            metadata: new_meta(fields)?,
+        })
+    }
+}
+
+/// `ContractLineBulkCreate`
+pub struct NewLines(Vec<NewLine>);
+
+impl Input for NewLines {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let one = |value: &Value| NewLine::of(&Fields::of(value)?).ok();
+        Ok(Self(fields.get("lines", list(0, 2000, one))?.or(Vec::new())?))
+    }
+}
+
+/// Lines are added to a draft only. A line that would take a cost line from its contract, its bill
+/// position or its bid line is for Python, which writes the split too.
+async fn takes_lines(change: &mut Change, contract: &str, new: &[NewLine]) -> Result<(), Stop> {
+    let (draft, accounted): (bool, bool) =
+        sqlx::query_as("SELECT status = 'draft', cost_line_id IS NOT NULL FROM oe_contracts_contract WHERE id = $1")
+            .bind(contract)
+            .fetch_one(change.db())
+            .await
+            .map_err(failed)?;
+    if !draft {
+        return Err(MISSING);
+    }
+    if !new.is_empty() && accounted {
+        return Err(Stop::Forward("a line that takes the cost line of its contract"));
+    }
+    if new.iter().any(|line| LINKS.iter().any(|link| line.metadata.contains_key(*link))) {
+        return Err(Stop::Forward("a line linked to a bill position or a bid line"));
+    }
+    Ok(())
+}
+
+async fn insert(change: &mut Change, contract: &str, new: NewLine) -> Result<Line, Stop> {
+    let id = new_id();
+    let total = new.quantity.times(new.rate)?;
+    sqlx::query(
+        "INSERT INTO oe_contracts_contract_line (id, created_at, updated_at, contract_id, parent_line_id, code, \
+         description, scope_section, line_type, unit, quantity, unit_rate, total_value, order_index, origin, \
+         metadata) SELECT $1, t, t, $2, $3, $4, $5, $6, $7, $8, $9::text::numeric, $10::text::numeric, \
+         $11::text::numeric, $12, 'original', $13::text::json FROM clock_timestamp() t",
+    )
+    .bind(&id)
+    .bind(contract)
+    .bind(&new.parent)
+    .bind(&new.code)
+    .bind(&new.description)
+    .bind(&new.section)
+    .bind(&new.kind)
+    .bind(&new.unit)
+    .bind(new.quantity.to_string())
+    .bind(new.rate.to_string())
+    .bind(total.to_string())
+    .bind(new.order)
+    .bind(json::dumps(&Value::Object(new.metadata.clone())))
+    .execute(change.db())
+    .await?;
+    // The answer shows the amounts as they were sent and multiplied, not as the columns keep them.
+    let mut row: Line = stored(change, ONE_LINE, &id).await?;
+    row.quantity = amounted(new.quantity)?;
+    row.unit_rate = amounted(new.rate)?;
+    row.total_value = amounted(total)?;
+    row.metadata.0 = new.metadata;
+    Ok(row)
+}
+
+async fn create_line(ctx: Ctx, user: Principal, new: NewLine, mut change: Change) -> Result<Written, Stop> {
+    same_contract(&ctx, &new.contract)?;
+    let contract = new.contract.clone();
+    may_change(&ctx, &user, &mut change, &contract).await?;
+    takes_lines(&mut change, &contract, std::slice::from_ref(&new)).await?;
+    let row = insert(&mut change, &contract, new).await?;
+    let reply = Reply::json(&row)?.created();
+    Ok(change.done(reply, SILENT.0, SILENT.1))
+}
+
+async fn create_lines(ctx: Ctx, user: Principal, NewLines(new): NewLines, mut change: Change) -> Result<Written, Stop> {
+    let contract = ctx.id("contract_id")?.to_owned();
+    may_change(&ctx, &user, &mut change, &contract).await?;
+    if new.iter().any(|line| line.contract != contract) {
+        return Err(MISSING);
+    }
+    takes_lines(&mut change, &contract, &new).await?;
+    let mut rows = Vec::with_capacity(new.len());
+    for line in new {
+        rows.push(insert(&mut change, &contract, line).await?);
+    }
+    let reply = Reply::json(&rows)?.created();
+    Ok(change.done(reply, SILENT.0, SILENT.1))
 }
 
 /// A column that cannot be empty. Python lets a `null` through to the database.

@@ -2670,6 +2670,74 @@ CASES += [
     ),
 ]
 
+_ADDED = f"{_NESTED}/lines"
+_BULK = f"{_ADDED}/bulk"
+_NEW_LINE = {**{name: value for name, value in _LINE.items() if name != "parent_line_id"}, "contract_id": _WC}
+_LINE_META = {"z": 1, "a": "Ü", "n": {"b": [1.5, None]}}
+BASE |= {
+    f"POST {CONTRACTS}/{{contract_id}}/lines": _ADDED,
+    f"POST {CONTRACTS}/{{contract_id}}/lines/bulk": _BULK,
+}
+BODY |= {
+    f"POST {CONTRACTS}/{{contract_id}}/lines": {"contract_id": _WC, "code": "N-1"},
+    f"POST {CONTRACTS}/{{contract_id}}/lines/bulk": {"lines": [{"contract_id": _WC, "code": "N-1"}]},
+}
+
+
+async def give_account(world: World) -> None:
+    await world.db.execute("UPDATE oe_contracts_contract SET cost_line_id = $2 WHERE id = $1", WC["shared"], UNKNOWN)
+
+
+def line(name: str, body: dict[str, Any], expect: int = 201, **how: Any) -> Case:
+    return post(f"new line: {name}", _ADDED, {"contract_id": _WC, **body}, "contract_line", expect, **how)
+
+
+def bulk(name: str, lines: list[dict[str, Any]], expect: int = 201, **how: Any) -> Case:
+    how.setdefault("leaves", {"INSERT oe_contracts_contract_line": len(lines)} if expect == 201 and lines else {})
+    rows = [{"contract_id": _WC, **row} for row in lines]
+    return post(f"lines: {name}", _BULK, {"lines": rows}, "contract_line", expect, **how)
+
+
+CASES += [
+    line("every field", _NEW_LINE),
+    line("defaults", {}, check=shows(quantity="0", unit_rate="0", total_value="0", line_type="work", billed=False)),
+    line("under another", {"parent_line_id": "{line_id_shared}", "code": "1.1"}),
+    line("zeros with places", {"quantity": "0.000", "unit_rate": "1.50"}),
+    line("the product has more places", {"quantity": "1.2345", "unit_rate": "6.7891"}),
+    line("less work", {"quantity": "-3", "unit_rate": "12.5"}),
+    line("numbers", {"quantity": 2.5, "unit_rate": 3}),
+    line("metadata", {"metadata": _LINE_META}),
+    line("nulls", {"parent_line_id": None, "scope_section": None, "unit": None}),
+    line("twice", _NEW_LINE, again=201, leaves={"INSERT oe_contracts_contract_line": 2}),
+    line("three at once", _NEW_LINE, together=3, leaves={"INSERT oe_contracts_contract_line": 3}),
+    *(
+        line(f"bad {name}", bad, 422, by="python")
+        for name, bad in {
+            "kind": {"line_type": "x"},
+            "quantity": {"quantity": "1e16"},
+            "code": {"code": "x" * 81},
+            "place": {"order_index": -1},
+            "metadata": {"metadata": None},
+        }.items()
+    ),
+    *refused("new line: another contract in the path", "POST", f"{_OTHER}/lines", 400, {"contract_id": _WC}),
+    *outside(f"{CONTRACTS}/{{of}}/lines", "contract_line", {}),
+    line("by a viewer", {}, 403, who="viewer", by="python"),
+    line("on a contract in force", {}, 409, by="python", before=put_in_force, borrowed=True),
+    line("on a contract with an account", {}, 0, by="python", leaves=None, before=give_account, borrowed=True),
+    line("linked", {"metadata": {"boq_position_id": UNKNOWN}}, 201, by="python"),
+    bulk("two", [_NEW_LINE, {"code": "B", "quantity": "2", "unit_rate": "1.005", "metadata": _LINE_META}]),
+    bulk("none", []),
+    bulk("twice", [{"code": "A"}, {"code": "A"}], again=201, leaves={"INSERT oe_contracts_contract_line": 4}),
+    bulk("one of them bad", [{"code": "A"}, {"line_type": "x"}], 422, by="python"),
+    bulk("one of another contract", [{"code": "A"}, {"contract_id": WC["own"]}], 400, by="python"),
+    bulk("one of another contract, German", [{"contract_id": WC["own"]}], 400, by="python", headers=GERMAN),
+    bulk("by a stranger", [{"code": "A"}], 404, who="stranger"),
+    bulk("by a viewer", [{"code": "A"}], 403, who="viewer", by="python"),
+    bulk("on a contract in force", [{"code": "A"}], 409, by="python", before=put_in_force, borrowed=True),
+    bulk("one of them linked", [{"code": "A"}, {"metadata": {"boq_position_id": UNKNOWN}}], by="python"),
+]
+
 
 # -- what was billed on the schedule of values ------------------------------------------------------------------------
 
