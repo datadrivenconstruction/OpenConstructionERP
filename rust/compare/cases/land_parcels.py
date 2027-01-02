@@ -1052,6 +1052,7 @@ CASES += [
         plot(22, "/send-to-boq"),
         TO_BILL | {"description": "Grunderwerb Ü"},
         leaves=SENT_NEW,
+        who="admin",
     ),
     write("POST", "send onto a line", SEND, into(0), leaves=SENT_ONTO, who="admin"),
     write(
@@ -1068,13 +1069,14 @@ CASES += [
         SEND,
         into(2),
         leaves=SENT_ONTO,
+        who="admin",
     ),
     refused(
         "POST",
         "send a parcel without a cost",
         plot(20, "/send-to-boq"),
         TO_BILL,
-        400,
+        422,
         who="admin",
     ),
     refused(
@@ -1090,18 +1092,18 @@ CASES += [
         "send into a bill of another project",
         SEND,
         {"boq_id": "{lp_far}"},
-        400,
+        422,
         who="admin",
     ),
     refused(
-        "POST", "send into no bill", SEND, {"boq_id": MADE.format(99)}, 400, who="admin"
+        "POST", "send into no bill", SEND, {"boq_id": MADE.format(99)}, 422, who="admin"
     ),
     refused(
         "POST",
         "send onto no line",
         SEND,
         TO_BILL | {"position_id": MADE.format(99)},
-        400,
+        422,
         who="admin",
     ),
     refused("POST", "send without a bill", SEND, {}, 422, who="admin"),
