@@ -5,6 +5,7 @@
 
 mod addenda;
 mod analysis;
+mod bill_reads;
 mod lifecycle;
 mod mirror;
 mod package_reads;
@@ -35,7 +36,26 @@ pub fn module() -> Module {
         permission: Some("tendering.addendum.read"),
         reason: "the handler checks the project of the package",
     };
+    let comparing = Access::NoProject {
+        permission: Some("tendering.comparison.read"),
+        reason: "the handler checks the project of the package",
+    };
     Module::new("tendering")
+        .get("package_scope", main_contract!("/packages/{package_id}/scope"), by_id, State::On, bill_reads::scope)
+        .get(
+            "section_awards",
+            main_contract!("/packages/{package_id}/section-awards/"),
+            by_id,
+            State::On,
+            bill_reads::section_awards,
+        )
+        .get(
+            "comparison",
+            main_contract!("/packages/{package_id}/comparison/"),
+            comparing,
+            State::On,
+            bill_reads::comparison,
+        )
         .get("package_addenda", main_contract!("/packages/{package_id}/addenda/"), amending, State::On, staff::addenda)
         .get("sealed_status", main_contract!("/packages/{package_id}/sealed/"), by_id, State::On, staff::sealed_status)
         .get(
