@@ -57,6 +57,7 @@ def test_every_file_is_json_and_listed(export: Path) -> None:
 
 
 def test_tables_say_what_python_says(export: Path) -> None:
+    from app.core.classification_registry import normalise_region
     from app.core.regional_packs import resolve_progress_billing
     from app.core.tax import get_vat_rate
     from app.core.vat_regimes import regimes_for
@@ -64,6 +65,7 @@ def test_tables_say_what_python_says(export: Path) -> None:
     from app.modules.guarantees.defaults import defaults_for
     from app.modules.hse_frame.catalogue import shipped_catalogues
     from app.modules.project_governance.catalogue_kinds import phase_capabilities
+    from app.modules.schedule.service import WORK_CALENDARS
 
     def table(name: str) -> Any:
         return json.loads((export / f"tables/{name}.json").read_text(encoding="utf-8"))
@@ -91,9 +93,14 @@ def test_tables_say_what_python_says(export: Path) -> None:
     ]
     assert {rule["suggestion"] for rule in rules} == {"temporary_works.suggestion"}
     assert table("phase_capabilities") == sorted(phase_capabilities())
-    assert table("abort_parameter_fields").keys() == {
-        item["id"] for item in table("catalogues/abort_basis")["items"]
-    }
+    assert table("abort_parameter_fields").keys() == {item["id"] for item in table("catalogues/abort_basis")["items"]}
+    days = table("working_days")
+    assert days["weeks"]["DE"] == [0, 1, 2, 3, 4]
+    assert "0501" in days["holidays"]["DE"][2026 - days["from"]]
+    weeks = table("project_weeks")
+    assert weeks["weeks"]["GULF"] == sorted(WORK_CALENDARS["GULF"]["work_days"])
+    assert weeks["weeks"].keys() >= {*weeks["heads"].values(), *(week for _, week in weeks["labels"]), "DEFAULT"}
+    assert all(weeks["countries"][region] == normalise_region(region) for region in weeks["countries"])
 
 
 def test_answers_do_not_depend_on_the_caller() -> None:

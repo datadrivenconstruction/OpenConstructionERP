@@ -44,6 +44,7 @@ pub mod text;
 pub mod texts;
 pub mod upload;
 pub mod version;
+pub mod workdays;
 pub mod write;
 
 pub use amounts::Amounts;
