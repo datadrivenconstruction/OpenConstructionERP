@@ -886,6 +886,7 @@ pub async fn update_delivery(
     }
     let status = sent.status.clone().flatten().unwrap_or_else(|| row.status.clone());
     let items = sent.lines.take().flatten();
+    let quantities: Vec<String> = items.iter().flatten().map(|item| item.quantity.to_string()).collect();
     let mut slot = Slot { start: &window[0], end: &window[1], ..row.slot() };
     if let Some(gate) = &sent.gate_id {
         slot.gate = gate.as_deref();
@@ -947,7 +948,11 @@ pub async fn update_delivery(
         }
         update.run(&id, change.db()).await?;
     }
-    let shown = shown(&ctx, &user, &mut change, &site, &id).await?;
+    let mut shown = shown(&ctx, &user, &mut change, &site, &id).await?;
+    // Python answers with the quantities as they were sent.
+    for (line, quantity) in shown.lines.iter_mut().zip(quantities) {
+        line.quantity = quantity;
+    }
     if status == "approved" && row.status != "approved" {
         events.push(shown.event("site_logistics.delivery.approved", shown.created_by.as_deref()));
     }
