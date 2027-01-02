@@ -15,7 +15,9 @@ use serde_json::{Map, Value, json};
 use sqlx::{FromRow, PgConnection};
 
 use crate::{
-    KIND, Page, register,
+    KIND, Page,
+    outlook::NAMED,
+    register,
     register::Roadmap,
     requirement::{self, Requirement},
     requirements::{QUIET, edge, row, unframed},
@@ -157,7 +159,7 @@ fn words(source: &str, id: &str, version: i32) -> Value {
 }
 
 /// A row that does not exist yet cannot be locked: of two first calls the unique key lets one through.
-async fn begin(db: &mut PgConnection, project: &str, pin: &Pin, place: &str, user: &str) -> Result<(), Stop> {
+async fn begin(db: &mut PgConnection, project: &str, pin: &Pin, place: &str, user: &str) -> Result<bool, Stop> {
     let made: Option<String> = sqlx::query_scalar(
         "INSERT INTO oe_permits_roadmap (id, created_at, updated_at, project_id, catalogue_source, catalogue_id, \
          catalogue_version, jurisdiction, status, roadmap_area_code, conditions_area_code, internal_review, \
@@ -174,7 +176,7 @@ async fn begin(db: &mut PgConnection, project: &str, pin: &Pin, place: &str, use
     .bind(user)
     .fetch_optional(db)
     .await?;
-    made.map(|_| ()).ok_or(REFUSED)
+    Ok(made.is_some())
 }
 
 /// A link the roadmap may hold: an assessment of the project, an approval route it can use.
@@ -220,7 +222,9 @@ pub(crate) async fn set(ctx: Ctx, user: Principal, asked: Settings, mut change: 
     let row = if let Some(row) = held {
         row
     } else {
-        begin(change.db(), project, &pin, &place, &user.id).await?;
+        if !begin(change.db(), project, &pin, &place, &user.id).await? {
+            return Err(NAMED.conflict(&ctx, "concurrent_roadmap"));
+        }
         register::locked(change.db(), project).await?.ok_or(REFUSED)?
     };
     let mut update = Update::new("oe_permits_roadmap");

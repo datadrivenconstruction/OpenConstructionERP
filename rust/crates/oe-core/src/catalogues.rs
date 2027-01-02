@@ -38,12 +38,22 @@ impl Named {
     /// `as_detail` of the module's error, with the message in the language of the reader.
     #[must_use]
     pub fn not_found(self, ctx: &Ctx, code: &str) -> Stop {
+        self.refusal(ctx, StatusCode::NOT_FOUND, code)
+    }
+
+    /// `conflict`: the state of the record does not allow it now.
+    #[must_use]
+    pub fn conflict(self, ctx: &Ctx, code: &str) -> Stop {
+        self.refusal(ctx, StatusCode::CONFLICT, code)
+    }
+
+    fn refusal(self, ctx: &Ctx, status: StatusCode, code: &str) -> Stop {
         let key = format!("{}.{code}", self.prefix);
         let said = ctx.texts(&format!("modules/{}/messages", self.module)).and_then(|texts| texts.say(&key, &[]));
         match said {
             Ok(message) => {
                 let detail = json!({"code": code, "message_key": key, "message": message});
-                Refusal::new(StatusCode::NOT_FOUND, detail).into()
+                Refusal::new(status, detail).into()
             }
             Err(stop) => stop,
         }

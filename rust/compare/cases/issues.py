@@ -227,6 +227,11 @@ def listed(name: str, query: str = "", total: int | None = None, **how: Any) -> 
     return Case(f"the list, {name}", MINE + query, **how)
 
 
+def seeded(body: Any, table: str) -> int:
+    """How many rows of the page are the ones this module has put there."""
+    return sum((table, item["raw_id"]) in PLACED for item in body["items"])
+
+
 def from_(source: str) -> str:
     return f"&source={source}"
 
@@ -238,7 +243,7 @@ LISTED = [
     Case("the checks of the team", CHECKS, expect=200),
     Case("the list of someone else", f"{API}/?project_id={{foreign}}", expect=404),
     Case("the list, no project", f"{API}/", expect=422, by="python"),
-    listed("what is open", check=lambda body: len(body["sources"]) == 14 and body["counts"]["by_source"]["bcf"] == 3),
+    listed("what is open", check=lambda body: len(body["sources"]) == 14 and body["counts"]["by_source"]["bcf"] >= 3),
     listed("with what is closed", EVERY, check=lambda body: body["counts"]["by_status"]["closed"] > 5),
     *(
         listed(f"{source} alone", EVERY + from_(source), count)
@@ -247,7 +252,6 @@ LISTED = [
             ("ncr", 2),
             ("rfi", 2),
             ("clash", 2),
-            ("bcf", 4),
             ("inspection", 2),
             ("supervision", 2),
             ("task", 2),
@@ -259,6 +263,8 @@ LISTED = [
             ("site_notice", 2),
         )
     ),  # fmt: skip
+    # Other modules keep topics in this project too.
+    listed("bcf alone", EVERY + from_("bcf"), check=lambda body: seeded(body, "oe_bcf_topic") == 4),
     listed("only open ones of two", "&source=inspection&source=markup&status=open", 3),
     listed("words nobody knows", "&source=x&status=x&priority=x"),
     listed("closed alone", "&status=closed"),
