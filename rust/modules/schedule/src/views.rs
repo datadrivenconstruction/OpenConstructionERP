@@ -2,7 +2,8 @@
 
 use http::Method;
 use oe_core::{
-    Access, Change, Ctx, Events, History, Module, Outcome, Principal, Reply, Rule, State, Stop, Update, Written, ask,
+    Access, Change, Ctx, Db, Events, History, Module, Outcome, Principal, Reply, Rule, State, Stop, Update, Written,
+    ask,
     bill::minor_units,
     json,
     num::{self, Num},
@@ -11,7 +12,6 @@ use oe_core::{
     text::{day, py_strip},
 };
 use serde_json::{Map, Value, json};
-use sqlx::PgPool;
 use time::{Date, Duration};
 
 use crate::events::{answer, opened};
@@ -113,7 +113,7 @@ fn due(start: Date, end: Date, cost: Num, on: Date) -> Result<Num, Stop> {
 }
 
 /// The activities of a schedule the user may see, and the currency of its project.
-async fn costed(pool: &PgPool, user: &Principal, schedule: &str) -> Result<(Vec<Costed>, String), Stop> {
+async fn costed(pool: &Db, user: &Principal, schedule: &str) -> Result<(Vec<Costed>, String), Stop> {
     let found: Option<(String, Option<String>)> = sqlx::query_as(
         "SELECT s.project_id, p.currency FROM oe_schedule_schedule s \
          LEFT JOIN oe_projects_project p ON p.id = s.project_id WHERE s.id = $1",
