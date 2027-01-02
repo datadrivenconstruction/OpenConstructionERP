@@ -441,6 +441,34 @@ fn audit(entity_type: &'static str, id: &str, action: &'static str, metadata: Va
 
 // The release gate.
 
+/// The verdicts of a project, loaded when a flag of a release first needs them.
+#[derive(Default)]
+pub(crate) struct Judged(Option<(View, Vec<Verdict>)>);
+
+impl Judged {
+    /// Whether a `block` gate refuses these revisions. Any other gate than `off` evaluates in Python too, so a
+    /// verdict that would change is left to it.
+    pub async fn blocks(
+        &mut self,
+        db: &mut PgConnection,
+        project: &str,
+        mode: &'static str,
+        revisions: &[String],
+    ) -> Result<bool, Stop> {
+        if mode == "off" || revisions.is_empty() {
+            return Ok(false);
+        }
+        let containers = containers_of(db, revisions).await?;
+        if self.0.is_none() {
+            let view = load(db, project).await?;
+            let verdicts = current(&view)?;
+            self.0 = Some((view, verdicts));
+        }
+        let Some((view, verdicts)) = &self.0 else { return Err(STALE) };
+        Ok(mode == "block" && !gate(mode, view, verdicts, &containers).incomplete.is_empty())
+    }
+}
+
 pub(crate) async fn gate_mode(db: &mut PgConnection, project: &str) -> Result<&'static str, Stop> {
     let mode: Option<String> =
         sqlx::query_scalar("SELECT completeness_gate FROM oe_design_setup WHERE project_id = $1")

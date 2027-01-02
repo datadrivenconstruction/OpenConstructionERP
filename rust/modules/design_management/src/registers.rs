@@ -207,7 +207,7 @@ fn short(most: usize) -> impl Fn(&Value) -> Option<String> {
 }
 
 /// The pattern of a record code.
-fn code(value: &Value) -> Option<String> {
+pub(crate) fn code(value: &Value) -> Option<String> {
     stripped(1, 40)(value).filter(|code| {
         code.starts_with(|first: char| first.is_ascii_alphanumeric())
             && code.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))
@@ -223,7 +223,12 @@ async fn lock(db: &mut PgConnection, project: &str, scope: &str) -> Result<(), S
 }
 
 /// `_next_code`: the count plus one, or the first free number after it.
-async fn next_code(db: &mut PgConnection, table: &'static str, project: &str, prefix: &str) -> Result<String, Stop> {
+pub(crate) async fn next_code(
+    db: &mut PgConnection,
+    table: &'static str,
+    project: &str,
+    prefix: &str,
+) -> Result<String, Stop> {
     lock(db, project, table).await?;
     let taken: Vec<String> = sqlx::query_scalar(match table {
         "oe_design_role" => "SELECT code FROM oe_design_role WHERE project_id = $1",
@@ -231,6 +236,7 @@ async fn next_code(db: &mut PgConnection, table: &'static str, project: &str, pr
         "oe_design_review" => "SELECT code FROM oe_design_review WHERE project_id = $1",
         "oe_design_permit" => "SELECT code FROM oe_design_permit WHERE project_id = $1",
         "oe_design_deliverable" => "SELECT code FROM oe_design_deliverable WHERE project_id = $1",
+        "oe_design_release" => "SELECT code FROM oe_design_release WHERE project_id = $1",
         _ => "SELECT code FROM oe_design_report WHERE project_id = $1",
     })
     .bind(project)
@@ -247,7 +253,13 @@ async fn next_code(db: &mut PgConnection, table: &'static str, project: &str, pr
 }
 
 /// `_unique_code`; `but` is the row that may hold it, `""` for none.
-async fn unique(db: &mut PgConnection, table: &'static str, project: &str, code: &str, but: &str) -> Result<(), Stop> {
+pub(crate) async fn unique(
+    db: &mut PgConnection,
+    table: &'static str,
+    project: &str,
+    code: &str,
+    but: &str,
+) -> Result<(), Stop> {
     let taken: bool = sqlx::query_scalar(match table {
         "oe_design_role" => {
             "SELECT EXISTS (SELECT 1 FROM oe_design_role WHERE project_id = $1 AND code = $2 AND id <> $3)"
@@ -263,6 +275,9 @@ async fn unique(db: &mut PgConnection, table: &'static str, project: &str, code:
         }
         "oe_design_deliverable" => {
             "SELECT EXISTS (SELECT 1 FROM oe_design_deliverable WHERE project_id = $1 AND code = $2 AND id <> $3)"
+        }
+        "oe_design_release" => {
+            "SELECT EXISTS (SELECT 1 FROM oe_design_release WHERE project_id = $1 AND code = $2 AND id <> $3)"
         }
         _ => "SELECT EXISTS (SELECT 1 FROM oe_design_report WHERE project_id = $1 AND code = $2 AND id <> $3)",
     })

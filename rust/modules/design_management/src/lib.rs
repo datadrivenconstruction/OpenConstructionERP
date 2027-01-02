@@ -9,6 +9,7 @@ mod numbering;
 mod numbers;
 mod options;
 mod release_rules;
+mod releases;
 mod sheets;
 mod wbs;
 
@@ -27,8 +28,8 @@ const NAMED: Named = Named { module: "design_management", prefix: "design.errors
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("design.read"), rule: Rule::Shared };
-    sheets::routes(numbers::routes(options::routes(wbs::routes(registers::routes(write::routes(Module::new(
-        "design_management",
+    releases::routes(sheets::routes(numbers::routes(options::routes(wbs::routes(registers::routes(write::routes(
+        Module::new("design_management"),
     )))))))
     .write_body(
         "wbs_close",
