@@ -21,12 +21,8 @@ ID = "c0570000-0000-4000-8000-{:012}"
 APART = ID.format(9000)
 POSITION, OTHER_LINE = ID.format(700), ID.format(299)
 #: Rows that only the removals touch.
-OWN_BUDGET, FAR_BUDGET, BOUND_BUDGET, OWN_SNAP, FAR_SNAP = (
-    ID.format(i) for i in range(800, 805)
-)
-DRAFT_SNAP, FROZEN_SNAP, FAR_FORECAST, FREE_ACCOUNT, FREE_LINE, BUSY_LINE = (
-    ID.format(i) for i in range(805, 811)
-)
+OWN_BUDGET, FAR_BUDGET, BOUND_BUDGET, OWN_SNAP, FAR_SNAP = (ID.format(i) for i in range(800, 805))
+DRAFT_SNAP, FROZEN_SNAP, FAR_FORECAST, FREE_ACCOUNT, FREE_LINE, BUSY_LINE = (ID.format(i) for i in range(805, 811))
 BUSY_ACCOUNT = ID.format(100)
 MONTH_SNAP = ID.format(811)
 START = datetime(2026, 3, 1, tzinfo=UTC)
@@ -86,9 +82,7 @@ async def arrive(world: World) -> None:
         ("2026-02", "-0.375", "0", "3", "-4.5", "123456789.987", ""),
     )
     for project in (APART, foreign):
-        for period, due, paid, owed, spent, planned, actual in (
-            flows if project == APART else flows[:1]
-        ):
+        for period, due, paid, owed, spent, planned, actual in flows if project == APART else flows[:1]:
             await world.fill(
                 "oe_costmodel_cash_flow", project_id=project, period=period, category="total", planned_inflow=due,
                 actual_inflow=paid, planned_outflow=owed, actual_outflow=spent, cumulative_planned=planned,
@@ -97,9 +91,7 @@ async def arrive(world: World) -> None:
         for period, planned, earned, actual in (
             ("2026-02", "10.625", "9.999", "9.5"), ("2026-01", "5", "4", "0.005"),
         ):  # fmt: skip
-            named = (
-                {"id": MONTH_SNAP} if (project, period) == (APART, "2026-02") else {}
-            )
+            named = {"id": MONTH_SNAP} if (project, period) == (APART, "2026-02") else {}
             await snapshot(world, project_id=project, period=period, planned_cost=planned, earned_value=earned,
                 actual_cost=actual, **named,
             )  # fmt: skip
@@ -169,9 +161,7 @@ async def arrive(world: World) -> None:
             method="manual",
         )
         for key in ("eigen", "din276"):
-            await world.fill(
-                "oe_costmodel_code_list", project_id=project, key=key, name=key
-            )
+            await world.fill("oe_costmodel_code_list", project_id=project, key=key, name=key)
     await stored(world, foreign)
     await in_every_project(world)
 
@@ -185,9 +175,7 @@ async def in_every_project(world: World) -> None:
     }
     for at, name in enumerate(("own", "company", "archived")):
         project = world.projects[name]
-        line, account, month, choice, method, code_list = (
-            ID.format(820 + at * 10 + i) for i in range(6)
-        )
+        line, account, month, choice, method, code_list = (ID.format(820 + at * 10 + i) for i in range(6))
         held[name] = (line, account, month, "eigen")
         await world.fill(
             "oe_costmodel_cost_line",
@@ -225,9 +213,7 @@ async def in_every_project(world: World) -> None:
         )
     await planned_rows(world)
     for name, values in held.items():
-        world.objects.update(
-            {f"{key}_{name}": value for key, value in zip(names, values, strict=True)}
-        )
+        world.objects.update({f"{key}_{name}": value for key, value in zip(names, values, strict=True)})
         world.objects[f"account_id_{name}"] = ID.format(1)
     for at, (period, planned, earned, actual) in enumerate(
         (("2026-02", "10.625", "9.999", "n/a"), ("2026-01", "5", "", "0.005"))
@@ -316,9 +302,7 @@ async def removal_rows(world: World) -> None:
 async def leave(world: World) -> None:
     tables = TABLES[1:]
     for table in reversed(tables):
-        await world.db.execute(
-            f"DELETE FROM {table} WHERE project_id = $1", world.projects["foreign"]
-        )  # noqa: S608
+        await world.db.execute(f"DELETE FROM {table} WHERE project_id = $1", world.projects["foreign"])  # noqa: S608
         await world.db.execute(
             f"DELETE FROM {table} WHERE id = ANY($1)",
             [ID.format(i) for i in range(800, 860)],
@@ -364,9 +348,7 @@ CASES = [
     Case(
         "the cash flow",
         of(FLOW),
-        check=lambda body: (
-            [row["inflow"] for row in body["periods"]] == [7, -0.38, 100.12]
-        ),
+        check=lambda body: [row["inflow"] for row in body["periods"]] == [7, -0.38, 100.12],
     ),
     Case(
         "the curve",
@@ -381,9 +363,7 @@ CASES = [
     Case(
         "accounts as a tree",
         of(ACCOUNTS),
-        check=codes(
-            "9", "2.9", "2.9.A2", "2.9.a10", "x", "01", "2.9.B", "2.10", "6", "7"
-        ),
+        check=codes("9", "2.9", "2.9.A2", "2.9.a10", "x", "01", "2.9.B", "2.10", "6", "7"),
     ),
     Case(
         "cost lines",
@@ -423,9 +403,7 @@ CASES = [
         for path in (FLOW, CURVE, ACCOUNTS, LINES)
         for who, project in (("ann", "foreign"), ("stranger", "shared"))
     ],
-    Case(
-        "the owner's own cost lines", of(LINES, "foreign"), who="ben", check=codes("F")
-    ),
+    Case("the owner's own cost lines", of(LINES, "foreign"), who="ben", check=codes("F")),
     Case(
         "snapshots of a range",
         f"{of(SNAPSHOTS, 'foreign')}?period_from=2027-01",
@@ -515,25 +493,15 @@ BODY |= {
 GERMAN = {"Accept-Language": "de"}
 
 
-def line(
-    name: str, body: dict[str, Any], expect: int = 200, path: str = ONE_LINE, **how: Any
-) -> Case:
-    how.setdefault(
-        "leaves", {"UPDATE oe_costmodel_cost_line": 1} if expect == 200 else {}
-    )
+def line(name: str, body: dict[str, Any], expect: int = 200, path: str = ONE_LINE, **how: Any) -> Case:
+    how.setdefault("leaves", {"UPDATE oe_costmodel_cost_line": 1} if expect == 200 else {})
     return Case(f"line: {name}", path, method="PATCH", body=body, expect=expect, **how)
 
 
-def account(
-    name: str, body: dict[str, Any], expect: int = 200, rows: int = 1, **how: Any
-) -> Case:
+def account(name: str, body: dict[str, Any], expect: int = 200, rows: int = 1, **how: Any) -> Case:
     path = how.pop("path", ONE_ACCOUNT)
-    how.setdefault(
-        "leaves", {"UPDATE oe_costmodel_control_account": rows} if expect == 200 else {}
-    )
-    return Case(
-        f"account: {name}", path, method="PATCH", body=body, expect=expect, **how
-    )
+    how.setdefault("leaves", {"UPDATE oe_costmodel_control_account": rows} if expect == 200 else {})
+    return Case(f"account: {name}", path, method="PATCH", body=body, expect=expect, **how)
 
 
 def drop(
@@ -544,9 +512,7 @@ def drop(
     kind: str = "DELETE",
     **how: Any,
 ) -> Case:
-    how.setdefault(
-        "leaves", {f"{kind} oe_costmodel_{table}": 1} if expect == 204 else {}
-    )
+    how.setdefault("leaves", {f"{kind} oe_costmodel_{table}": 1} if expect == 204 else {})
     return Case(f"remove: {name}", path, method="DELETE", expect=expect, **how)
 
 
@@ -576,9 +542,7 @@ CASES += [
     line("an account of another project", {"control_account_id": ID.format(199)}, 400),
     line("an unknown account", {"control_account_id": ID.format(555)}, 400),
     line("a code that is null", {"code": None}, 0, by="python", leaves={}),
-    line(
-        "an amount that is null", {"estimate_amount": None}, 0, by="python", leaves={}
-    ),
+    line("an amount that is null", {"estimate_amount": None}, 0, by="python", leaves={}),
     line("an amount too large", {"estimate_amount": "1" + "0" * 22}, 422, by="python"),
     line("no number", {"estimate_quantity": "n/a"}, 422, by="python"),
     line(
@@ -616,9 +580,7 @@ CASES += [
     ),
     account("nothing sent", {}, leaves={}),
     account("under another", {"parent_id": ID.format(101)}, rows=2),
-    account(
-        "to the top", {"parent_id": None}, path=f"{ACCOUNT}{ID.format(103)}", rows=2
-    ),
+    account("to the top", {"parent_id": None}, path=f"{ACCOUNT}{ID.format(103)}", rows=2),
     account(
         "the same parent",
         {"parent_id": ID.format(101)},
@@ -717,9 +679,7 @@ async def priced(world: World) -> None:
         ("priced_old", "archived"),
     )
     for name, status in bills:
-        world.objects[name] = await world.fill(
-            "oe_boq_boq", project_id=of, name=name, status=status
-        )
+        world.objects[name] = await world.fill("oe_boq_boq", project_id=of, name=name, status=status)
         rows = (
             ("m3", "3.3", "0.1", "0.33", "{}"),
             ("m", "1234567.89", "0.07", "86419.76", "{}"),
@@ -755,24 +715,16 @@ CASES += [
 
 def deliveries(events: int) -> dict[str, int]:
     """What the webhook of every event leaves. Rows the dashboard counts are followed by an event of its own."""
-    return (
-        {f"{kind} oe_integrations_delivery": events for kind in ("INSERT", "UPDATE")}
-        if events
-        else {}
-    )
+    return {f"{kind} oe_integrations_delivery": events for kind in ("INSERT", "UPDATE")} if events else {}
 
 
-def removal(
-    name: str, path: str, expect: int = 204, table: str = "", heard: int = 1, **how: Any
-) -> Case:
+def removal(name: str, path: str, expect: int = 204, table: str = "", heard: int = 1, **how: Any) -> Case:
     how.setdefault("by", "rust" if expect == 204 else "python")
     how.setdefault(
         "leaves",
         {f"DELETE oe_costmodel_{table}": 1} | deliveries(heard) if table else {},
     )
-    return Case(
-        name, f"/api/v1/costmodel/{path}", method="DELETE", expect=expect, **how
-    )
+    return Case(name, f"/api/v1/costmodel/{path}", method="DELETE", expect=expect, **how)
 
 
 CASES += [
@@ -795,9 +747,7 @@ CASES += [
             "INSERT oe_integrations_delivery": 2,
         },
     ),  # fmt: skip
-    removal(
-        "delete a foreign budget line", f"5d/budget-lines/{FAR_BUDGET}", 404, by="rust"
-    ),
+    removal("delete a foreign budget line", f"5d/budget-lines/{FAR_BUDGET}", 404, by="rust"),
     removal(
         "delete a budget line by a viewer",
         f"5d/budget-lines/{OWN_BUDGET}",
@@ -829,9 +779,7 @@ CASES += [
         table="control_account",
         again=404,
     ),
-    removal(
-        "delete an account with lines", f"spine/accounts/{BUSY_ACCOUNT}", 409, by="rust"
-    ),
+    removal("delete an account with lines", f"spine/accounts/{BUSY_ACCOUNT}", 409, by="rust"),
     removal(
         "delete an account with lines, German",
         f"spine/accounts/{BUSY_ACCOUNT}",
@@ -840,9 +788,7 @@ CASES += [
         by="rust",
         headers=GERMAN,
     ),
-    removal(
-        "delete a foreign account", f"spine/accounts/{ID.format(199)}", 404, by="rust"
-    ),
+    removal("delete a foreign account", f"spine/accounts/{ID.format(199)}", 404, by="rust"),
     removal(
         "delete a free cost line",
         f"spine/lines/{FREE_LINE}",
@@ -937,9 +883,7 @@ async def seed(world: World) -> None:  # noqa: F811
     await budget_rows(world)
 
 
-def budget(
-    name: str, method: str, path: str, body: Any, expect: int = 200, **how: Any
-) -> Case:
+def budget(name: str, method: str, path: str, body: Any, expect: int = 200, **how: Any) -> Case:
     rows = {"POST": "INSERT", "PATCH": "UPDATE"}[method]
     how.setdefault(
         "leaves",
@@ -1077,21 +1021,16 @@ CASES += [
         None,
         404,
     ),
-    budget(
-        "an alert by a viewer", "PATCH", _ARM + "?threshold=5", None, 403, who="viewer"
-    ),
+    budget("an alert by a viewer", "PATCH", _ARM + "?threshold=5", None, 403, who="viewer"),
 ]
 
 BODY |= {
-    "POST /api/v1/costmodel/projects/{project_id}/5d/budget-lines/": {
-        "category": "material"
-    },
+    "POST /api/v1/costmodel/projects/{project_id}/5d/budget-lines/": {"category": "material"},
     "PATCH /api/v1/costmodel/5d/budget-lines/{line_id}": {"description": "neu"},
 }
 BASE |= {
     "PATCH /api/v1/costmodel/5d/budget-lines/{line_id}": _HAND,
-    "PATCH /api/v1/costmodel/5d/budget-lines/{line_id}/overrun-alert-threshold": _ARM
-    + "?threshold=5",
+    "PATCH /api/v1/costmodel/5d/budget-lines/{line_id}/overrun-alert-threshold": _ARM + "?threshold=5",
 }
 
 
@@ -1102,16 +1041,12 @@ _SPINE_A, _SPINE_L = "spine/accounts/", "spine/lines/"
 _USE = _SPINE_A + "from-company/" + ID.format(1) + "/"
 
 
-def made(
-    name: str, path: str, body: Any, table: str = "", expect: int = 201, **how: Any
-) -> Case:
+def made(name: str, path: str, body: Any, table: str = "", expect: int = 201, **how: Any) -> Case:
     if table:
         heard = 2 if table == "snapshot" else 1
         how.setdefault(
             "leaves",
-            {f"INSERT oe_costmodel_{table}": 1} | deliveries(heard)
-            if expect < 300
-            else {},
+            {f"INSERT oe_costmodel_{table}": 1} | deliveries(heard) if expect < 300 else {},
         )
     return Case(name, _P + path, method="POST", body=body, expect=expect, **how)
 
@@ -1164,15 +1099,10 @@ BODY |= {
     "POST /api/v1/costmodel/projects/{project_id}/spine/accounts/": {"code": "Z-1"},
     "POST /api/v1/costmodel/projects/{project_id}/spine/lines/": {"code": "L-1"},
 }
-BASE |= {
-    "POST /api/v1/costmodel/projects/{project_id}/spine/accounts/from-company/{account_id}/": _P
-    + _USE
-}
+BASE |= {"POST /api/v1/costmodel/projects/{project_id}/spine/accounts/from-company/{account_id}/": _P + _USE}
 
 
-def company(
-    name: str, body: dict[str, Any], expect: int = 201, key: int = 0, **how: Any
-) -> Case:
+def company(name: str, body: dict[str, Any], expect: int = 201, key: int = 0, **how: Any) -> Case:
     path = f"{COMPANY}{ID.format(key)}" if key else COMPANY
     verb = "UPDATE" if key else "INSERT"
     how.setdefault(
@@ -1189,23 +1119,15 @@ def company(
     )
 
 
-def put(
-    name: str, path: str, body: dict[str, Any], expect: int = 200, **how: Any
-) -> Case:
+def put(name: str, path: str, body: dict[str, Any], expect: int = 200, **how: Any) -> Case:
     how.setdefault("leaves", {})
     return Case(name, path, method="PUT", body=body, expect=expect, **how)
 
 
-def figures(
-    name: str, body: dict[str, Any], expect: int = 200, key: str = OWN_SNAP, **how: Any
-) -> Case:
-    how.setdefault(
-        "leaves", {"UPDATE oe_costmodel_snapshot": 1} if expect == 200 else {}
-    )
+def figures(name: str, body: dict[str, Any], expect: int = 200, key: str = OWN_SNAP, **how: Any) -> Case:
+    how.setdefault("leaves", {"UPDATE oe_costmodel_snapshot": 1} if expect == 200 else {})
     path = f"{API}5d/snapshots/{key}"
-    return Case(
-        f"snapshot: {name}", path, method="PATCH", body=body, expect=expect, **how
-    )
+    return Case(f"snapshot: {name}", path, method="PATCH", body=body, expect=expect, **how)
 
 
 _SETTINGS, _FAR_SETTINGS = of(SETTINGS), of(SETTINGS, "foreign")
@@ -1455,34 +1377,48 @@ async def ledger_rows(world: World) -> None:
             entity_id=transfer, action="create", from_status="", to_status="draft", actor=world.people["ann"],
             note="", created_at=when,
         )  # fmt: skip
-    for name in ("own", "company", "foreign", "archived", "shared"):
-        if name == "company":
-            (
-                world.objects["transfer_entry_company"],
-                world.objects["modification_entry_company"],
-            ) = DRAFT_T, DRAFT_M
-            continue
-        if name == "foreign":
-            (
-                world.objects["transfer_entry_foreign"],
-                world.objects["modification_entry_foreign"],
-            ) = FOREIGN_T, FOREIGN_M
-            continue
-        line = (
-            ID.format(200)
-            if name == "shared"
-            else ID.format(820 + ("own", "archived").index(name) * 20)
-        )
-        for kind, prefix in (("transfer", "BT"), ("modification", "BM")):
-            values = (
-                {"cost_line_id": line, "amount": Decimal("5"), "approval_ref": ""}
-                if kind != "transfer"
-                else {}
-            )
-            world.objects[f"{kind}_entry_{name}"] = await world.add(
-                f"oe_costmodel_budget_{kind}", project_id=world.projects[name], code=f"{prefix}-009", status="draft",
-                reason="x", decision_note="", **values,
+    for at, name in enumerate(("own", "company", "foreign", "archived", "shared")):
+        await ledger_entries(world, at, name)
+    # An unknown project has nothing of its own: any id that names no row.
+    for name in ("ledger_a", "ledger_b", "transfer_entry", "transfer_sent", "modification_entry", "modification_sent"):
+        world.objects[f"{name}_unknown"] = ID.format(999)
+
+
+async def ledger_entries(world: World, at: int, name: str) -> None:
+    """A draft and a submitted entry of each kind in one project, on lines with budget to move."""
+    project = world.projects[name]
+    if name == "company":
+        lines = [LEG_A, LEG_B]
+    else:
+        lines = [ID.format(950 + at * 2 + side) for side in (0, 1)]
+        for side, line in enumerate(lines):
+            await world.fill("oe_costmodel_cost_line", id=line, project_id=project, code=f"LX{side}", description="Los")
+            await world.fill(
+                "oe_costmodel_budget_line", id=ID.format(960 + at * 2 + side), project_id=project,
+                cost_line_id=line, category="material", planned_amount="1000", committed_amount="0",
+                actual_amount="0", forecast_amount="0",
             )  # fmt: skip
+    world.objects[f"ledger_a_{name}"], world.objects[f"ledger_b_{name}"] = lines
+    for kind, prefix in (("transfer", "BT"), ("modification", "BM")):
+        for step, status, number in (("entry", "draft", "008"), ("sent", "submitted", "009")):
+            if name == "company":
+                sent = (DRAFT_T, DRAFT_M) if step == "entry" else (SENT_T, SENT_M)
+                world.objects[f"{kind}_{step}_{name}"] = sent[kind == "modification"]
+                continue
+            values = (
+                {"cost_line_id": lines[0], "amount": Decimal("5"), "approval_ref": ""} if kind != "transfer" else {}
+            )
+            row = await world.add(
+                f"oe_costmodel_budget_{kind}", project_id=project, code=f"{prefix}-{number}", status=status,
+                reason="x", decision_note="", requested_by=world.people["ann"], **values,
+            )  # fmt: skip
+            world.objects[f"{kind}_{step}_{name}"] = row
+            if kind == "transfer":
+                for line, amount in zip(lines, ("-10", "10"), strict=True):
+                    await world.add(
+                        "oe_costmodel_budget_transfer_leg", transfer_id=row, cost_line_id=line,
+                        amount=Decimal(amount),
+                    )  # fmt: skip
 
 
 _arrive_before_ledger = arrive
@@ -1514,10 +1450,7 @@ def rows(**counted: int) -> dict[str, int]:
     names = {"transfer": "budget_transfer", "leg": "budget_transfer_leg", "change": "budget_modification",
              "audit": "budget_ledger_audit"}  # fmt: skip
     verbs = {"new": "INSERT", "set": "UPDATE", "gone": "DELETE"}
-    return {
-        f"{verbs[key.split('_')[0]]} oe_costmodel_{names[key.split('_')[1]]}": n
-        for key, n in counted.items()
-    }
+    return {f"{verbs[key.split('_')[0]]} oe_costmodel_{names[key.split('_')[1]]}": n for key, n in counted.items()}
 
 
 def entry(
@@ -1595,12 +1528,17 @@ CASES += [
     entry("an approval by a viewer", f"modifications/{SENT_M}/approve/", {}, 403, who="viewer", by="python"),
 ]  # fmt: skip
 
+_LINES = {LEG_A: "{ledger_a_shared}", LEG_B: "{ledger_b_shared}"}
 for _kind, _draft, _sent, _body in (
     ("transfer", DRAFT_T, SENT_T, _MOVE),
     ("modification", DRAFT_M, SENT_M, _CHANGE),
 ):
     _tail = f"{_ROUTE}{_kind}s/"
-    BODY |= {f"POST {_tail}": _body, f"PUT {_tail}{{entry_id}}/": _body}
+    # The general cases name the lines and the entry of whichever project they ask about.
+    _text = json.dumps(_body)
+    for _line, _name in _LINES.items():
+        _text = _text.replace(_line, _name)
+    BODY |= {f"POST {_tail}": json.loads(_text), f"PUT {_tail}{{entry_id}}/": json.loads(_text)}
     BODY |= {f"POST {_tail}{{entry_id}}/{{decision}}/": {"note": "ok"}}
     BASE |= {
         f"PUT {_tail}{{entry_id}}/": f"{_LEDGER}{_kind}s/{_draft}/",
@@ -1609,8 +1547,9 @@ for _kind, _draft, _sent, _body in (
         f"POST {_tail}{{entry_id}}/{{decision}}/": f"{_LEDGER}{_kind}s/{_sent}/approve/",
     }
     RECORDS |= {
-        f"PUT {_tail}{{entry_id}}/": f"{_kind}_entry",
-        f"DELETE {_tail}{{entry_id}}/": f"{_kind}_entry",
-        f"POST {_tail}{{entry_id}}/submit/": f"{_kind}_entry",
-        f"POST {_tail}{{entry_id}}/{{decision}}/": f"{_kind}_entry",
+        f"POST {_tail}": _tail,
+        f"PUT {_tail}{{entry_id}}/": f"{_tail}{{{_kind}_entry}}/",
+        f"DELETE {_tail}{{entry_id}}/": f"{_tail}{{{_kind}_entry}}/",
+        f"POST {_tail}{{entry_id}}/submit/": f"{_tail}{{{_kind}_entry}}/submit/",
+        f"POST {_tail}{{entry_id}}/{{decision}}/": f"{_tail}{{{_kind}_sent}}/approve/",
     }
