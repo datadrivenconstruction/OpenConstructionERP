@@ -86,7 +86,7 @@ def test_an_own_pool_gives_the_runs_its_slots_in_turn(key):
     stem, name = key.split(":")
     text = (budget.WORKFLOWS / f"{stem}.yml").read_text(encoding="utf-8")
     job = yaml.safe_load(text)["jobs"][name]
-    assert job["concurrency"] == {"group": budget.own_group(budget.OWN_POOLS[key]), "queue": "max"}
+    assert job["concurrency"] == {"group": budget.own_group(key), "queue": "max"}
     assert len(budget.OWN_POOLS[key]) == budget.matrix_legs(job)
     turns = {}
     for digits, slots in re.findall(r"\(([^&]+)\) && (\d+|fromJSON\('[^']+'\))", job["concurrency"]["group"]):
