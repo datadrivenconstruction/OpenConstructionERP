@@ -24,6 +24,7 @@ SHARED = API + "{shared}/"
 MINE = API + "{mine}/"
 COMPANY = API + "{company}/"
 NOBODY = "00000000-0000-4000-8000-000000000000"
+HELD = "d2a7c1e4-6b3f-4a8d-9c15-7e40b2f8a651"
 LARGE = [MINE + "packages", MINE + "decision", MINE + "decisions"]
 
 
@@ -173,11 +174,6 @@ async def seed(world: World) -> None:
         world.objects[f"routed_{name}"] = await world.fill(
             "oe_delivery_model_ofi", project_id=project, code="O3", procurement_route="rfq", status="route_set"
         )
-        # The plant register holds this one, and the lists of its project are Python's then.
-        if name == "own":
-            world.objects["held_own"] = await world.fill(
-                "oe_delivery_model_ofi", project_id=project, code="O2", plant_item_id=NOBODY
-            )
         for kind, status in (("item", "draft"), ("signed", "signed")):
             world.objects[f"{kind}_{name}"] = await world.fill(
                 "oe_delivery_model_contract_item",
@@ -625,14 +621,6 @@ CASES += [
         "ofi/{ofi_shared}",
         expect=204,
         leaves=changed("DELETE", "oe_delivery_model_ofi"),
-    ),
-    Case(
-        "remove an item a plant item may hold",
-        API + "{own}/ofi/{held_own}",
-        who="admin",
-        method="DELETE",
-        expect=204,
-        by="python",
     ),
     write("remove an item of supply of another project", "DELETE", "ofi/{ofi_own}", expect=404),
     write(
@@ -1259,3 +1247,23 @@ async def pinned_again(world: World) -> None:
 
 
 CASES.append(Case("packages with the model back", MINE + "packages", before=pinned_again))
+
+
+# The plant register holds this one, and the lists of its project are Python's from here on.
+async def held_by_plant(world: World) -> None:
+    await world.fill(
+        "oe_delivery_model_ofi", id=HELD, project_id=world.projects["own"], code="O2", plant_item_id=NOBODY
+    )
+
+
+CASES.append(
+    Case(
+        "remove an item a plant item may hold",
+        API + "{own}/ofi/" + HELD,
+        who="admin",
+        method="DELETE",
+        expect=204,
+        by="python",
+        before=held_by_plant,
+    )
+)

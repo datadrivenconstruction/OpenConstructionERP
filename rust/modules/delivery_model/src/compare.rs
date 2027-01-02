@@ -137,12 +137,15 @@ async fn candidates(db: &mut PgConnection, project: &str) -> Result<Vec<Candidat
 }
 
 async fn criteria(db: &mut PgConnection, project: &str) -> Result<Vec<Criterion>, Stop> {
-    Ok(sqlx::query_as(
+    let mut rows: Vec<Criterion> = sqlx::query_as(
         "SELECT id, code, weight FROM oe_delivery_model_criterion WHERE project_id = $1 ORDER BY sort_order, code",
     )
     .bind(project)
     .fetch_all(db)
-    .await?)
+    .await?;
+    // The column has four places, and Python prints them all.
+    rows.iter_mut().for_each(|row| row.weight.rescale(4));
+    Ok(rows)
 }
 
 async fn scores(db: &mut PgConnection, project: &str) -> Result<Vec<Score>, Stop> {
@@ -178,17 +181,12 @@ fn total(criteria: &[Criterion], scores: &[Score], option: &str) -> Option<Strin
     Some(out.to_string())
 }
 
-/// `comparison`. `weights` are the weights a write has just taken, which keep the form they were sent in.
-async fn compared(ctx: &Ctx, db: &mut PgConnection, weights: &[(String, Decimal)]) -> Result<Comparison, Stop> {
+/// `comparison`.
+async fn compared(ctx: &Ctx, db: &mut PgConnection) -> Result<Comparison, Stop> {
     let project = ctx.project()?;
     let catalogue = catalogue_of(ctx).await?;
     let options = candidates(db, project).await?;
-    let mut criteria = criteria(db, project).await?;
-    for criterion in &mut criteria {
-        if let Some((_, weight)) = weights.iter().find(|(code, _)| *code == criterion.code) {
-            criterion.weight = *weight;
-        }
-    }
+    let criteria = criteria(db, project).await?;
     let scores = scores(db, project).await?;
     let code_of = |id: &str| criteria.iter().find(|c| c.id == id).map(|c| c.code.clone());
     let mut shown = Vec::with_capacity(options.len());
@@ -239,7 +237,7 @@ async fn compared(ctx: &Ctx, db: &mut PgConnection, weights: &[(String, Decimal)
 /// `_leading_form`: the form with the highest total, the first of them on a tie.
 pub(crate) async fn leading_form(ctx: &Ctx, db: &mut PgConnection) -> Result<Option<String>, Stop> {
     let mut best: Option<(Decimal, String)> = None;
-    for option in compared(ctx, db, &[]).await?.options {
+    for option in compared(ctx, db).await?.options {
         let Some(total) = option.weighted_total.and_then(|total| total.parse::<Decimal>().ok()) else { continue };
         if best.as_ref().is_none_or(|(high, _)| total > *high) {
             best = Some((total, option.form_code));
@@ -251,7 +249,7 @@ pub(crate) async fn leading_form(ctx: &Ctx, db: &mut PgConnection) -> Result<Opt
 /// The comparison of a project whose plan is there.
 async fn read(ctx: &Ctx) -> Result<Comparison, Stop> {
     let mut db = ctx.pool.acquire().await?;
-    compared(ctx, &mut db, &[]).await
+    compared(ctx, &mut db).await
 }
 
 async fn comparison(ctx: Ctx, _: Principal) -> Outcome {
@@ -452,7 +450,6 @@ async fn patch_weights(ctx: Ctx, user: Principal, Weights(sent): Weights, mut ch
     let project = ctx.project()?;
     let rows = criteria(change.db(), project).await?;
     let mut metadata = Map::new();
-    let mut taken = Vec::with_capacity(sent.len());
     for (code, text, parsed) in sent {
         let row = rows.iter().find(|row| row.code == code).ok_or_else(refused)?;
         if row.weight != parsed {
@@ -468,9 +465,8 @@ async fn patch_weights(ctx: Ctx, user: Principal, Weights(sent): Weights, mut ch
             .await?;
         }
         metadata.insert(code.clone(), Value::from(text));
-        taken.push((code, parsed));
     }
-    let reply = criteria_page(compared(&ctx, change.db(), &taken).await?)?;
+    let reply = criteria_page(compared(&ctx, change.db()).await?)?;
     let history = activity("delivery_model", project, "weights_updated", json!({"weights": metadata}));
     Ok(change.done(reply, history, quiet()))
 }
@@ -562,7 +558,7 @@ async fn put_scores(ctx: Ctx, user: Principal, Scores(sent): Scores, mut change:
             });
         }
     }
-    let reply = Reply::json(&compared(&ctx, change.db(), &[]).await?)?;
+    let reply = Reply::json(&compared(&ctx, change.db()).await?)?;
     let history = activity("delivery_model", project, "scores_updated", json!({"count": count}));
     Ok(change.done(reply, history, quiet()))
 }
@@ -592,7 +588,7 @@ async fn prefill(ctx: Ctx, user: Principal, mut change: Change) -> Result<Writte
             }
         }
     }
-    let reply = Reply::json(&compared(&ctx, change.db(), &[]).await?)?;
+    let reply = Reply::json(&compared(&ctx, change.db()).await?)?;
     let history = activity("delivery_model", project, "scores_prefilled", json!({"count": count}));
     Ok(change.done(reply, history, quiet()))
 }
