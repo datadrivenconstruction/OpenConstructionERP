@@ -21,6 +21,7 @@ TABLES = [
     "oe_cde_revision",
     "oe_cde_container",
     "oe_bim_model_diff",
+    "oe_clash_run",
     "oe_bim_federation_version",
     "oe_bim_federation_model",
     "oe_bim_federation",
@@ -77,6 +78,10 @@ BASE |= {
     # One element of the model carries asset details stored as null, which Python cannot answer.
     "GET " + ROOT + "models/{model_id}/elements/": MODEL
     + "elements/?element_type=Wall",
+    "GET " + FEDERATIONS + "{federation_id}/clash-runs": SHARED_FED + "clash-runs",
+    "POST " + FEDERATIONS + "{federation_id}/autolink-cde": SHARED_FED + "autolink-cde",
+    "PATCH " + ROOT + "assets/{element_id}/asset-info": ROOT
+    + "assets/{el_shared}/asset-info",
     "GET " + FEDERATIONS + "{federation_id}/versions/{version_number}": SHARED_FED
     + "versions/1",
     "GET " + ROOT + "elements/{element_id}": ROOT + "elements/{el_shared}",
@@ -781,6 +786,26 @@ async def seed_depth(
             ),
         ],
     )
+    for at in (0, 1):
+        await add(
+            "oe_clash_run",
+            project_id=own,
+            federation_id=world.objects["fed_own"],
+            name=f"run Ü {at}",
+            model_ids=[base, second],
+            clash_type="both",
+            ignore_same_model=False,
+            tolerance_m=0.01,
+            clearance_m=0.0,
+            mode="cross_discipline",
+            status="completed",
+            element_count=3,
+            total_clashes=at,
+            summary={},
+            rules=[],
+            spatial_grid_mm=500,
+            created_by=world.people["lead"],
+        )
     world.objects["fed_health"] = await federation(
         "Health Ü",
         [
@@ -791,6 +816,12 @@ async def seed_depth(
             (old, {}),
         ],
     )
+
+
+RUNS = FEDERATIONS + "{fed_own}/clash-runs"
+AUTOLINK = FEDERATIONS + "{fed_own}/autolink-cde"
+ASSET = ROOT + "assets/{el_full}/asset-info"
+DETAILS = {"asset_info": {"manufacturer": "Müller"}}
 
 
 def paged(rows: int, total: int) -> object:
@@ -1214,6 +1245,7 @@ MOMENTS = {
     FED + "/snapshot": "captured_at",
     HEALTH + "/snapshot": "captured_at",
 }
+MOMENTS[ASSET] = "updated_at"
 MOMENTS |= {
     FEDERATIONS + name + part: "captured_at"
     for name in ("{federation_shared_0}/", "{federation_shared_1}/")
@@ -1476,6 +1508,59 @@ DEPTH = [
     ),
     Case("no such version", FEDERATION + "/versions/9", expect=404, by="python"),
     Case("version in words", FEDERATION + "/versions/x", expect=400, by="python"),
+]
+WORKSPACE = [
+    *reads("clash runs", RUNS, check=paged(2, 2)),
+    mine("clash runs page", RUNS + "?offset=1&limit=1", check=paged(1, 2)),
+    mine("clash runs, no page", RUNS + "?limit=0", 422),
+    write(
+        "file members from the CDE",
+        "POST",
+        AUTOLINK,
+        who="lead",
+        leaves={"UPDATE oe_bim_federation_model": 1},
+        check=lambda body: body["linked"] == 1,
+    ),
+    write(
+        "file members, none in the CDE",
+        "POST",
+        FEDERATIONS + "{fed_health}/autolink-cde",
+        who="lead",
+        check=lambda body: body["linked"] == 0,
+    ),
+    write("file members from outside", "POST", AUTOLINK, expect=404, who="stranger"),
+    write("file members as viewer", "POST", AUTOLINK, expect=403, who="viewer"),
+    write(
+        "file members of no federation",
+        "POST",
+        FEDERATIONS + "{unknown}/autolink-cde",
+        expect=404,
+        who="lead",
+    ),
+    write(
+        "asset details",
+        "PATCH",
+        ASSET,
+        {
+            "asset_info": {"serial_number": "SN-9", "asset_tag": "", "site": "Ü"},
+            "is_tracked_asset": False,
+        },
+        who="lead",
+        leaves={"UPDATE oe_bim_element": 1},
+        check=lambda body: "manufacturer" not in body["asset_info"],
+    ),
+    write("asset details unchanged", "PATCH", ASSET, DETAILS, who="lead"),
+    write("asset details, none", "PATCH", ASSET, {}, 422, who="lead"),
+    write("asset details from outside", "PATCH", ASSET, DETAILS, 404, who="stranger"),
+    write("asset details as viewer", "PATCH", ASSET, DETAILS, 403, who="viewer"),
+    write(
+        "asset details of no element",
+        "PATCH",
+        ROOT + "assets/{unknown}/asset-info",
+        DETAILS,
+        404,
+        who="lead",
+    ),
 ]
 CASES = [
     Case("links of a line", LINKS + "?boq_position_id={wall}", check=listed(2)),
@@ -1770,4 +1855,5 @@ CASES = [
     *CLEANUPS,
     *WRITES,
     *DEPTH,
+    *WORKSPACE,
 ]

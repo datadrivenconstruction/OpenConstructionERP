@@ -3,7 +3,10 @@
 use std::collections::{HashMap, HashSet};
 
 use oe_core::{
-    Change, Ctx, Events, Fields, History, Input, Outcome, Principal, Reply, Stop, Written, ask, moment,
+    Change, Ctx, Events, Fields, History, Input, Outcome, Principal, Reply, Stop, Update, Written, ask,
+    body::flag,
+    json::dumps,
+    moment,
     num::float_of,
     stored::{Fraction, Id, Record, Stored, failed, plain},
     text::is_id,
@@ -685,6 +688,98 @@ pub(crate) async fn list(ctx: Ctx, user: Principal) -> Outcome {
         enrich(&ctx, &project, model, &mut items).await?;
     }
     Reply::json(&Page { items, total, offset, limit })
+}
+
+/// The fields of asset details that a request declares, with the longest text each takes.
+const ASSET_FIELDS: [(&str, usize); 9] = [
+    ("manufacturer", 255),
+    ("model", 255),
+    ("serial_number", 255),
+    ("warranty_until", 20),
+    ("commissioned_at", 20),
+    ("operational_status", 50),
+    ("parent_system", 255),
+    ("asset_tag", 100),
+    ("notes", 2000),
+];
+
+/// The asset details as Python dumps the request: every declared field, then the others.
+pub(crate) struct Asset {
+    info: Vec<(String, Value)>,
+    tracked: Option<bool>,
+}
+
+impl Input for Asset {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        const SHAPE: Stop = Stop::Forward("asset details in another shape");
+        let sent = fields.get("asset_info", |value| value.as_object().cloned())?.required()?;
+        let tracked = fields.get("is_tracked_asset", flag)?.optional();
+        let mut info = Vec::new();
+        for (name, longest) in ASSET_FIELDS {
+            let value = match sent.get(name) {
+                None | Some(Value::Null) => Value::Null,
+                Some(Value::String(text)) if text.chars().count() <= longest && text.trim() == text => {
+                    Value::String(text.clone())
+                }
+                Some(_) => return Err(SHAPE),
+            };
+            info.push((name.to_owned(), value));
+        }
+        for (name, value) in &sent {
+            if ASSET_FIELDS.iter().any(|(declared, _)| declared == name) {
+                continue;
+            }
+            if value.as_str().is_some_and(|text| text.trim() != text) || value.is_number() {
+                return Err(SHAPE);
+            }
+            info.push((name.clone(), value.clone()));
+        }
+        Ok(Self { info, tracked })
+    }
+}
+
+pub(crate) async fn asset_info(ctx: Ctx, user: Principal, new: Asset, mut change: Change) -> Result<Written, Stop> {
+    let id = ctx.id("element_id")?;
+    let model: Option<String> =
+        sqlx::query_scalar("SELECT model_id::text FROM oe_bim_element WHERE id = $1 FOR UPDATE")
+            .bind(id)
+            .fetch_optional(change.db())
+            .await?;
+    model_project(&ctx, &user, &model.ok_or(REFUSED)?).await?;
+    let (stored, tracked): (Option<String>, bool) =
+        sqlx::query_as("SELECT asset_info::text, is_tracked_asset FROM oe_bim_element WHERE id = $1")
+            .bind(id)
+            .fetch_one(change.db())
+            .await?;
+    let old = match serde_json::from_str::<Value>(stored.as_deref().unwrap_or("null")).map_err(|_| ODD)? {
+        Value::Null => Record::new(),
+        Value::Object(old) => old,
+        _ => return Err(ODD),
+    };
+    let mut merged = old.clone();
+    for (name, value) in new.info {
+        if empty_value(&value) {
+            merged.retain(|key, _| *key != name);
+        } else {
+            merged.insert(name, value);
+        }
+    }
+    let mut update = Update::new("oe_bim_element");
+    let flagged = new.tracked.unwrap_or(tracked || !merged.is_empty());
+    update.set("is_tracked_asset", &tracked, flagged);
+    if merged != old {
+        update.put("asset_info", dumps(&Value::Object(merged)), "::text::json");
+    }
+    update.run(id, change.db()).await?;
+    let row: Row =
+        sqlx::query_as(elements!("WHERE t.id = $1")).bind(id).fetch_one(change.db()).await.map_err(failed)?;
+    let mut items = with_links(&ctx, vec![row]).await?;
+    let reply = Reply::json(&items.pop().ok_or(REFUSED)?)?;
+    Ok(change.done(
+        reply,
+        History::Silent("Python logs no activity for this change"),
+        Events::Silent("and publishes no event"),
+    ))
 }
 
 /// The body of a lookup by ids: a list of texts, or nothing.

@@ -57,6 +57,27 @@ pub fn module() -> Module {
             list_federations,
         )
         .get(
+            "list_federation_clash_runs",
+            "/api/v1/bim-hub/federations/{federation_id}/clash-runs",
+            Access::NoProject {
+                permission: Some("clash.read"),
+                reason: "the handler checks the project of the federation",
+            },
+            State::On,
+            coordination::clash_runs,
+        )
+        .write_body(
+            "update_asset_info",
+            Method::PATCH,
+            "/api/v1/bim-hub/assets/{element_id}/asset-info",
+            Access::NoProject {
+                permission: Some("bim.update"),
+                reason: "the handler checks the project of the record",
+            },
+            State::On,
+            elements::asset_info,
+        )
+        .get(
             "get_federation",
             "/api/v1/bim-hub/federations/{federation_id}",
             Access::NoProject { permission, reason: "the handler checks the project of the federation" },
