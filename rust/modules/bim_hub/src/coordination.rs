@@ -165,6 +165,9 @@ struct Class {
     sample_properties: Vec<String>,
 }
 
+/// A class, how many elements it has and how many of them each model holds.
+type Counted = (String, i64, Vec<(String, i64)>);
+
 #[derive(Serialize)]
 struct Tree<'a> {
     federation_id: &'a str,
@@ -208,7 +211,7 @@ pub(crate) async fn type_tree(ctx: Ctx, user: Principal) -> Outcome {
     .bind(&ids)
     .fetch_all(&ctx.pool)
     .await?;
-    let mut classes: Vec<(String, i64, Vec<(String, i64)>)> = Vec::new();
+    let mut classes: Vec<Counted> = Vec::new();
     for (model, element_type, count) in counted {
         let class = element_type.filter(|kind| !kind.is_empty()).unwrap_or_else(|| "Unclassified".to_owned());
         let at = match classes.iter().position(|(name, ..)| *name == class) {
