@@ -1,8 +1,9 @@
 //! Teams: the teams of a project, their members, the records kept to a team and who can open them.
 //!
-//! The roster's writes and the validation run stay in Python, and so does every answer of a demo
-//! install that would mask a person.
+//! Every answer of a demo install that would mask a person stays in Python.
 
+mod check;
+mod line;
 mod roster;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -16,7 +17,7 @@ use serde_json::{Value, json};
 pub fn module() -> Module {
     let of_project = Access::Project { permission: None, rule: Rule::Shared };
     let by_team = Access::NoProject { permission: None, reason: "the handler checks the project the team belongs to" };
-    Module::new("teams")
+    let module = Module::new("teams")
         .shipped("get_roster_vocabulary", "/api/v1/teams/roster/vocabulary/", Access::SignedIn)
         .shipped("get_roster_vocabulary_bare", "/api/v1/teams/roster/vocabulary", Access::SignedIn)
         .shipped("list_entity_types", "/api/v1/teams/entity-types/", Access::SignedIn)
@@ -69,6 +70,9 @@ pub fn module() -> Module {
             State::On,
             roster::candidates,
         )
+        .get("validate", "/api/v1/teams/project/{project_id}/validate", of_project, State::On, check::report)
+        .get("validate_slash", "/api/v1/teams/project/{project_id}/validate/", of_project, State::On, check::report);
+    line::routes(module)
 }
 
 const STATE: &str = "/api/v1/teams/project/{project_id}/visibility/{entity_type}/{entity_id}";

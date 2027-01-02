@@ -48,6 +48,7 @@ SETS: dict[str, tuple[str, str] | list[tuple[str, str]]] = {
     "procurement": ("app.core.validation.rules", "PROCUREMENT_RULES"),
     "procurement_requisition": ("app.core.validation.rules", "PROCUREMENT_REQUISITION_RULES"),
     "tasks": ("app.modules.tasks.validators", "TASKS_RULES"),
+    "teams": ("app.modules.teams.validators", "TEAMS_RULE_CLASSES"),
     "temporary_works": ("app.modules.temporary_works.validators", "TEMPORARY_WORKS_RULES"),
     "transmittals": ("app.modules.transmittals.validators", "TRANSMITTALS_RULES"),
     "schedule_delay": ("app.modules.schedule_advanced.validators", "DELAY_RULES"),
