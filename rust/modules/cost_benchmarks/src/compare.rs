@@ -184,15 +184,17 @@ impl Basis {
                 .bind(&asked.series)
                 .fetch_optional(&ctx.pool)
                 .await?;
-        let points: Vec<(String, Num)> =
-            sqlx::query_as("SELECT period, factor FROM oe_price_index_point WHERE series_id = $1 AND period <> ''")
-                .bind(series.as_ref().map(|(id, _)| &id.0))
-                .fetch_all(&ctx.pool)
-                .await?;
-        let regions: Vec<(String, Num)> =
-            sqlx::query_as("SELECT region_code, factor FROM oe_price_index_location_factor WHERE region_code <> ''")
-                .fetch_all(&ctx.pool)
-                .await?;
+        let points: Vec<(String, Num)> = sqlx::query_as(
+            "SELECT period, factor::text FROM oe_price_index_point WHERE series_id = $1 AND period <> ''",
+        )
+        .bind(series.as_ref().map(|(id, _)| &id.0))
+        .fetch_all(&ctx.pool)
+        .await?;
+        let regions: Vec<(String, Num)> = sqlx::query_as(
+            "SELECT region_code, factor::text FROM oe_price_index_location_factor WHERE region_code <> ''",
+        )
+        .fetch_all(&ctx.pool)
+        .await?;
         let rates: Option<(Id, String)> = sqlx::query_as(
             "SELECT id, rate_date::text FROM oe_fx_rate_set WHERE base_currency = 'EUR' AND rate_date <= $1::text::date \
              ORDER BY rate_date DESC, fetched_at DESC LIMIT 1",
@@ -201,7 +203,7 @@ impl Basis {
         .fetch_optional(&ctx.pool)
         .await?;
         let quotes: Vec<(String, Num)> =
-            sqlx::query_as("SELECT currency, rate FROM oe_fx_rate_quote WHERE rate_set_id = $1")
+            sqlx::query_as("SELECT currency, rate::text FROM oe_fx_rate_quote WHERE rate_set_id = $1")
                 .bind(rates.as_ref().map(|(id, _)| &id.0))
                 .fetch_all(&ctx.pool)
                 .await?;
