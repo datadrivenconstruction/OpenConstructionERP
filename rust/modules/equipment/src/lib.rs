@@ -6,6 +6,7 @@
 mod catalogues;
 mod devices;
 mod inspections;
+mod items;
 mod logs;
 mod rates;
 mod work;
@@ -73,7 +74,7 @@ pub fn module() -> Module {
             devices::list,
         )
         .reading(|ctx| devices::Asked::read(ctx).map(drop));
-    work::routes(write::routes(rates::routes(reads)))
+    items::routes(work::routes(write::routes(rates::routes(reads))))
 }
 
 /// Python writes the offset before the limit in this module.

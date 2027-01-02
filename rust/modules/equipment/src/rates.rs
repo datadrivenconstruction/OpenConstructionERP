@@ -148,26 +148,26 @@ async fn delete_profile(ctx: Ctx, _: Principal, mut change: Change) -> Result<Wr
 
 /// One version of a rate table, as the API shows it.
 #[derive(Serialize, sqlx::FromRow)]
-struct Catalogue {
-    id: String,
-    family_id: String,
-    name: String,
-    source_label: String,
-    licence_note: String,
-    currency: String,
-    valid_from: String,
-    interest_convention: String,
-    is_synthetic: bool,
-    working_days_per_month: Option<String>,
-    standby_factor: Option<String>,
-    breakdown_factor: Option<String>,
-    tolerance_pct: Option<String>,
-    superseded: bool,
-    superseded_on: Option<String>,
-    machines: i64,
-    used_by_assets: i64,
-    created_at: String,
-    updated_at: String,
+pub(crate) struct Catalogue {
+    pub(crate) id: String,
+    pub(crate) family_id: String,
+    pub(crate) name: String,
+    pub(crate) source_label: String,
+    pub(crate) licence_note: String,
+    pub(crate) currency: String,
+    pub(crate) valid_from: String,
+    pub(crate) interest_convention: String,
+    pub(crate) is_synthetic: bool,
+    pub(crate) working_days_per_month: Option<String>,
+    pub(crate) standby_factor: Option<String>,
+    pub(crate) breakdown_factor: Option<String>,
+    pub(crate) tolerance_pct: Option<String>,
+    pub(crate) superseded: bool,
+    pub(crate) superseded_on: Option<String>,
+    pub(crate) machines: i64,
+    pub(crate) used_by_assets: i64,
+    pub(crate) created_at: String,
+    pub(crate) updated_at: String,
 }
 
 const CATALOGUE: &str = concat!(
@@ -201,7 +201,7 @@ pub struct NewCatalogue {
     synthetic: bool,
 }
 
-const CONVENTIONS: [&str; 2] = ["average_value", "average_annual_investment"];
+pub(crate) const CONVENTIONS: [&str; 2] = ["average_value", "average_annual_investment"];
 
 fn from_zero(value: &Value) -> Option<Num> {
     amount(value).filter(|amount| !amount.is_negative())
@@ -374,15 +374,15 @@ async fn demo(
     Ok(catalogue)
 }
 
-const NO_TABLE: &str = "Rate catalogue not found";
-const TABLE_LOCK: &str = "SELECT id FROM oe_equipment_rate_catalogue WHERE id = $1 FOR UPDATE";
+pub(crate) const NO_TABLE: &str = "Rate catalogue not found";
+pub(crate) const TABLE_LOCK: &str = "SELECT id FROM oe_equipment_rate_catalogue WHERE id = $1 FOR UPDATE";
 
 /// A version with a newer one in its family is read-only.
-fn superseded() -> Stop {
+pub(crate) fn superseded() -> Stop {
     Refusal::new(StatusCode::CONFLICT, "A superseded catalogue version is read-only").into()
 }
 
-async fn table(change: &mut Change, id: &str) -> Result<Catalogue, Stop> {
+pub(crate) async fn table(change: &mut Change, id: &str) -> Result<Catalogue, Stop> {
     sqlx::query_as(CATALOGUE).bind(id).fetch_one(change.db()).await.map_err(failed)
 }
 

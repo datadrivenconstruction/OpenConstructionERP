@@ -14,7 +14,7 @@ use sqlx::FromRow;
 
 const NOT_THERE: Stop = Stop::Forward("no such record, which Python says");
 
-fn number(text: Option<&str>) -> Result<Option<Num>, Stop> {
+pub(crate) fn number(text: Option<&str>) -> Result<Option<Num>, Stop> {
     match text {
         None => Ok(None),
         Some(text) => Ok(Some(Num::read(text)?.ok_or(Stop::Forward("a number that is not finite"))?)),
@@ -139,23 +139,23 @@ pub(crate) async fn profiles(ctx: Ctx, _: Principal) -> Outcome {
 
 /// The inputs of one machine, as stored.
 #[derive(FromRow)]
-struct Inputs {
-    id: Id,
-    catalogue_id: Id,
-    code: String,
-    name: String,
-    category: String,
-    size_key: String,
-    value: String,
-    residual: String,
-    life_years: String,
-    months_per_year: String,
-    interest: String,
-    repair: String,
-    hours_per_month: Option<String>,
-    override_monthly_rate: Option<String>,
-    operating_cost_per_hour: Option<String>,
-    assets: i64,
+pub(crate) struct Inputs {
+    pub(crate) id: Id,
+    pub(crate) catalogue_id: Id,
+    pub(crate) code: String,
+    pub(crate) name: String,
+    pub(crate) category: String,
+    pub(crate) size_key: String,
+    pub(crate) value: String,
+    pub(crate) residual: String,
+    pub(crate) life_years: String,
+    pub(crate) months_per_year: String,
+    pub(crate) interest: String,
+    pub(crate) repair: String,
+    pub(crate) hours_per_month: Option<String>,
+    pub(crate) override_monthly_rate: Option<String>,
+    pub(crate) operating_cost_per_hour: Option<String>,
+    pub(crate) assets: i64,
 }
 
 macro_rules! items {
@@ -174,15 +174,17 @@ macro_rules! items {
     };
 }
 
+pub(crate) use items;
+
 #[derive(Serialize, Default)]
-struct Rates {
-    depreciation: Option<Num>,
-    interest: Option<Num>,
-    repair: Option<Num>,
-    monthly: Option<Num>,
-    hourly: Option<Num>,
-    daily: Option<Num>,
-    manual: bool,
+pub(crate) struct Rates {
+    pub(crate) depreciation: Option<Num>,
+    pub(crate) interest: Option<Num>,
+    pub(crate) repair: Option<Num>,
+    pub(crate) monthly: Option<Num>,
+    pub(crate) hourly: Option<Num>,
+    pub(crate) daily: Option<Num>,
+    pub(crate) manual: bool,
 }
 
 /// `money(amount / by)` when there is something to divide by.
@@ -191,7 +193,7 @@ fn per(amount: Num, by: Option<Num>) -> Result<Option<Num>, Stop> {
 }
 
 /// Month, hour and day rate of one machine; empty when the inputs cannot be used.
-fn breakdown(item: &Inputs, convention: &str, working_days: Option<Num>) -> Result<Rates, Stop> {
+pub(crate) fn breakdown(item: &Inputs, convention: &str, working_days: Option<Num>) -> Result<Rates, Stop> {
     let hours = number(item.hours_per_month.as_deref())?;
     if let Some(manual) = number(item.override_monthly_rate.as_deref())? {
         return Ok(Rates {
@@ -231,7 +233,7 @@ fn breakdown(item: &Inputs, convention: &str, working_days: Option<Num>) -> Resu
 }
 
 #[derive(Serialize)]
-struct Item {
+pub(crate) struct Item {
     id: Id,
     catalogue_id: Id,
     code: String,
@@ -271,7 +273,14 @@ pub(crate) async fn detail(ctx: Ctx, _: Principal) -> Outcome {
     let mut items = Vec::with_capacity(rows.len());
     for row in rows {
         let rates = breakdown(&row, &head.interest_convention, working_days)?;
-        items.push(Item {
+        items.push(Item::of(row, head.is_synthetic, rates));
+    }
+    Reply::json(&Detail { head, items })
+}
+
+impl Item {
+    pub(crate) fn of(row: Inputs, is_synthetic: bool, rates: Rates) -> Self {
+        Self {
             id: row.id,
             catalogue_id: row.catalogue_id,
             code: row.code,
@@ -287,12 +296,11 @@ pub(crate) async fn detail(ctx: Ctx, _: Principal) -> Outcome {
             hours_per_month: row.hours_per_month,
             override_monthly_rate: row.override_monthly_rate,
             operating_cost_per_hour: row.operating_cost_per_hour,
-            is_synthetic: head.is_synthetic,
+            is_synthetic,
             assets: row.assets,
             rates,
-        });
+        }
     }
-    Reply::json(&Detail { head, items })
 }
 
 #[derive(Serialize)]

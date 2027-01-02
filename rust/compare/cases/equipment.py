@@ -2080,3 +2080,130 @@ CASES += [
         leaves={},
     ),
 ]
+
+PREVIEW, REPORT, ITEMS = (
+    CATALOGUES + "preview/",
+    CATALOGUES + "{}/validation/",
+    CATALOGUES + "{}/items/",
+)
+MACHINE_ROW = {
+    "value": "180000",
+    "residual": "18000",
+    "life_years": "7",
+    "months_per_year": 9,
+    "interest": 0.065,
+    "repair": "0.8",
+    "hours_per_month": "170",
+}
+PART_ROW = {**MACHINE_ROW, "code": " N-1 ", "name": "Neue Maschine"}
+BASE |= {
+    "GET " + REPORT.format("{catalogue_id}"): REPORT.format(EARLY),
+    "POST " + ITEMS.format("{catalogue_id}"): ITEMS.format(TABLE_ID),
+}
+BODY |= {
+    "POST " + PREVIEW: MACHINE_ROW,
+    "POST " + ITEMS.format("{catalogue_id}"): PART_ROW,
+    "PATCH " + ITEM_PATH: {"name": "Renamed"},
+}
+
+
+def sampled(name: str, body: dict[str, Any], expect: int = 200, **how: Any) -> Case:
+    return post(f"a preview, {name}", PREVIEW, body, expect, leaves={}, **how)
+
+
+def new_item(
+    name: str,
+    body: dict[str, Any],
+    expect: int = 201,
+    table_id: str = TABLE_ID,
+    **how: Any,
+) -> Case:
+    leaves = one("INSERT", "rate_item") if expect == 201 else {}
+    return post(
+        f"a new machine, {name}",
+        ITEMS.format(table_id),
+        body,
+        expect,
+        leaves=leaves,
+        **how,
+    )
+
+
+def changed(
+    name: str, body: dict[str, Any], expect: int = 200, item: str = ITEM, **how: Any
+) -> Case:
+    how = {"leaves": one("UPDATE", "rate_item") if expect == 200 else {}, **how}
+    return patch(f"a machine, {name}", f"{CATALOGUES}items/{item}", body, expect, **how)
+
+
+CASES += [
+    sampled("whole", MACHINE_ROW),
+    sampled("nothing yet", {}),
+    sampled("half filled", {"value": "1000", "life_years": 0}),
+    preview(
+        "every rule failed",
+        {
+            "value": 1,
+            "residual": 2,
+            "life_years": -1,
+            "months_per_year": 13,
+            "interest": 0.5,
+            "repair": 4,
+            "hours_per_month": 0,
+        },
+    ),
+    sampled("warnings only", MACHINE_ROW | {"interest": "-0.1", "repair": "3.5"}),
+    preview(
+        "set by hand",
+        {
+            "override_monthly_rate": "1234.567",
+            "hours_per_month": 170,
+            "working_days_per_month": "21.5",
+        },
+    ),
+    preview(
+        "average investment",
+        MACHINE_ROW | {"interest_convention": "average_annual_investment"},
+    ),
+    sampled("another convention", {"interest_convention": "other"}, 422, by="python"),
+    sampled("in German", {"life_years": 0}, headers={"Accept-Language": "de"}),
+    Case("a report", REPORT.format(EARLY), who="manager"),
+    Case("a report of a sound table", REPORT.format(TABLE_ID), who="manager"),
+    Case("a report of no table", REPORT.format(UNKNOWN), who="manager", expect=404),
+    Case(
+        "a report without the permission",
+        REPORT.format(EARLY),
+        who="nobody",
+        expect=403,
+    ),
+    new_item(
+        "whole",
+        PART_ROW | {"override_monthly_rate": "99.123456", "operating_cost_per_hour": 3},
+    ),
+    new_item(
+        "without hours",
+        {**PART_ROW, "hours_per_month": None, "category": " C ", "size_key": "9 t"},
+    ),
+    new_item("a code that is taken", PART_ROW | {"code": "X-1"}, 409, by="python"),
+    new_item("a rule failed", PART_ROW | {"life_years": 0}, 422, by="python"),
+    new_item("no value", {"code": "N", "name": "N"}, 422, by="python"),
+    new_item("into no table", PART_ROW, 404, UNKNOWN),
+    new_item("into an old edition", PART_ROW, 409, OLD_TABLE),
+    changed("renamed", {"name": " Renamed "}),
+    changed(
+        "numbers",
+        {
+            "value": "2000.123456",
+            "residual": 5,
+            "hours_per_month": "100",
+            "interest": "0.4",
+        },
+    ),
+    changed("the same again", {"name": "Item", "value": "1000.00"}, leaves={}),
+    changed("a month set by hand", {"override_monthly_rate": "12.5"}),
+    changed("the hours emptied", {"hours_per_month": None}, item=NEW_ITEM),
+    changed("a rule failed", {"months_per_year": 0}, 422, by="python"),
+    changed("no such machine", {"name": "X"}, 404, item=UNKNOWN),
+    changed("of an old edition", {"name": "X"}, 409, item=OLD_ITEM),
+    changed("by a viewer", {"name": "X"}, 403, who="viewer"),
+]
