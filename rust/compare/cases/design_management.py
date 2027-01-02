@@ -2252,7 +2252,18 @@ async def delivery(world: World) -> None:
         )
         world.objects[f"rel_{name}"] = await world.fill(
             "oe_design_release", project_id=project, code="R-1", status="draft", approval_status="none",
+            purpose="for_information",
             revision_ids=json.dumps([REV] if name == "mine" else []), transmittal_ids="[]", issue_plan="[]",
+        )  # fmt: skip
+    # Who gets the drawings of `mine`: a role all of them, a list only published ones.
+    for key, value, lowest in (
+        ("recipient_role_id", "{role}", None),
+        ("recipient_list_id", SHEETS, "A1"),
+    ):
+        await world.fill(
+            RULE, project_id=mine, discipline_codes=json.dumps(["QS"]), form_codes="[]", phase_codes="[]",
+            wbs_node_ids="[]", purpose="", format="pdf", active=True, min_suitability=lowest,
+            **{key: world.objects["role_id_mine"] if value == "{role}" else value},
         )  # fmt: skip
 
 
@@ -2558,3 +2569,181 @@ RECORDS["GET " + REGISTERS + "releases/{rid}/completeness"] = (
     REGISTERS + "releases/{rel}/completeness"
 )
 CASES += sheet_cases()
+
+
+# Releases.
+
+
+def release_cases() -> list[Case]:
+    base = ROOT + "{mine}/releases"
+    one = base + "/{rel_mine}"
+    new, edited = "INSERT oe_design_release", "UPDATE oe_design_release"
+    audit = "INSERT oe_activity_log"
+
+    def ask(
+        name: str,
+        method: str,
+        path: str,
+        body: Any = None,
+        expect: int = 200,
+        **how: Any,
+    ) -> Case:
+        how = {"leaves": {}, **how}
+        return Case(
+            f"releases {name}", path, method=method, body=body, expect=expect, **how
+        )
+
+    def refusal(
+        name: str, method: str, path: str, body: Any, expect: int, **how: Any
+    ) -> Case:
+        return ask(name, method, path, body, expect, by="python", **how)
+
+    def ready(reason: str | None) -> object:
+        return lambda body: (
+            body["items"][0]["can"]["transitions"]["ready"]["reason"] == reason
+        )
+
+    return [
+        ask("listed", "GET", base, check=ready(None)),
+        ask("listed for a viewer", "GET", base, who="viewer", expect=404, by="rust"),
+        ask(
+            "listed with four eyes and no route",
+            "GET",
+            base,
+            before=setting("four_eyes_release", True),
+            check=ready("no_approval_route"),
+        ),
+        ask(
+            "listed with a blocking gate",
+            "GET",
+            base,
+            before=setting("completeness_gate", "block"),
+            check=ready("package_incomplete"),
+        ),
+        ask(
+            "listed with the gate off",
+            "GET",
+            base,
+            before=setting("completeness_gate", "off"),
+            check=ready(None),
+        ),
+        refusal(
+            "listed with a verdict to write",
+            "GET",
+            base,
+            None,
+            200,
+            before=unjudged,
+            leaves=None,
+        ),
+        ask(
+            "previewed", "GET", one + "/preview", check=lambda body: body["total"] == 2
+        ),
+        ask("previewed unknown", "GET", base + f"/{UNKNOWN}/preview", expect=404),
+        refusal(
+            "previewed with a revision of yesterday",
+            "GET",
+            one + "/preview",
+            None,
+            422,
+            before=moved_on,
+        ),
+        ask(
+            "drafted",
+            "POST",
+            base,
+            {"revision_ids": [REV_LOW, REV, REV_LOW], "purpose": "for_review"},
+            201,
+            leaves={new: 1, audit: 1},
+            check=lambda body: (
+                body["code"] == "REL-002" and body["revision_ids"] == [REV, REV_LOW]
+            ),
+        ),
+        ask(
+            "drafted with nothing",
+            "POST",
+            base,
+            {},
+            201,
+            leaves={new: 1, audit: 1},
+            check=lambda body: body["title"] == body["code"],
+        ),
+        ask(
+            "drafted with its own code",
+            "POST",
+            base,
+            {"code": "IFC.01", "title": " Rohbau "},
+            201,
+            leaves={new: 1, audit: 1},
+            check=lambda body: body["title"] == "Rohbau",
+        ),
+        refusal("drafted with a taken code", "POST", base, {"code": "R-1"}, 409),
+        refusal(
+            "drafted with an unknown revision",
+            "POST",
+            base,
+            {"revision_ids": [UNKNOWN]},
+            404,
+        ),
+        refusal("drafted for nothing known", "POST", base, {"purpose": "for_fun"}, 422),
+        ask(
+            "renamed",
+            "PATCH",
+            one,
+            {"title": "Neu"},
+            leaves={edited: 1, audit: 1},
+            check=lambda body: body["title"] == "Neu",
+        ),
+        ask(
+            "filled again",
+            "PATCH",
+            one,
+            {"revision_ids": [REV], "purpose": "for_construction"},
+            leaves={edited: 1, audit: 1},
+            check=lambda body: (
+                body["can"]["transitions"]["ready"]["reason"]
+                == "release_needs_published"
+            ),
+        ),
+        ask("changed in nothing", "PATCH", one, {}, leaves={audit: 1}),
+        ask("unknown changed", "PATCH", base + f"/{UNKNOWN}", {"title": "x"}, 404),
+        refusal(
+            "changed when ready", "PATCH", one, {"title": "x"}, 409, before=made_ready
+        ),
+        refusal("changed to no purpose", "PATCH", one, {"purpose": None}, 422),
+    ]
+
+
+def setting(column: str, value: object) -> object:
+    async def change(world: World) -> None:
+        await world.db.execute(
+            f"UPDATE {SETUP} SET {column} = $2 WHERE project_id = $1",
+            world.projects["mine"],
+            value,
+        )
+
+    return change
+
+
+async def moved_on(world: World) -> None:
+    await world.db.execute(
+        "UPDATE oe_cde_container SET current_revision_id = NULL WHERE id = $1", SPARE
+    )
+
+
+async def made_ready(world: World) -> None:
+    await world.db.execute(
+        "UPDATE oe_design_release SET status = 'ready' WHERE project_id = $1",
+        world.projects["mine"],
+    )
+
+
+BODY |= {
+    "POST " + REGISTERS + "releases": {},
+    "PATCH " + REGISTERS + "releases/{rid}": {"title": "x"},
+}
+RECORDS |= {
+    "PATCH " + REGISTERS + "releases/{rid}": REGISTERS + "releases/{rel}",
+    "GET " + REGISTERS + "releases/{rid}/preview": REGISTERS + "releases/{rel}/preview",
+}
+CASES += release_cases()
