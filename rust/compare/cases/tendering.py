@@ -959,7 +959,7 @@ async def seed(world: World) -> None:
         ("Alpha", "250.10", "EUR", [line(SQUARE, "11.115", "38.90"), line(CUBE, 90, 180.5)], {"boq_revision_no": 1}),
         ("Beta", "0", "EUR", [line(SQUARE, "", "0"), line(PIECE, "8", "8")], {"recipient_id": "r9"}),
         ("Gamma", "300", "CHF", [line(SQUARE, "12", "42")], {}),
-        ("Delta", "not priced", "", [], {}),
+        ("Delta", "", "", [], {}),
     ):
         await world.add(
             "oe_tendering_bid",
