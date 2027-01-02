@@ -550,8 +550,9 @@ pub async fn merge(ctx: Ctx, user: Principal, sent: Merge, mut change: Change) -
     let gone: Vec<&str> = rows.iter().map(|row| row.id.0.as_str()).collect();
     sqlx::query("DELETE FROM oe_match_elements_group WHERE id = ANY($1)").bind(&gone).execute(change.db()).await?;
     let content = Content::of(new_key, &ids, &found(&ids, &by_id), &fields)?;
+    let quantities = content.quantities.clone();
     content.renew(&row, new_key, true, change.db()).await?;
-    let reply = detail(&session, new_key, change.db()).await?.ordered_as(&content.quantities)?;
+    let reply = detail(&session, new_key, change.db()).await?.ordered_as(&quantities)?;
     Ok(done(change, reply))
 }
 
