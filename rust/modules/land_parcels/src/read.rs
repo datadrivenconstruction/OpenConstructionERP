@@ -10,7 +10,7 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::{Map, Value};
-use sqlx::{FromRow, PgConnection};
+use sqlx::{AssertSqlSafe, FromRow, PgConnection};
 
 use crate::{
     Right,
@@ -98,11 +98,12 @@ pub(crate) async fn register(
             .map_err(failed)?;
     let (currency, country) = info.ok_or(MISSING)?;
     let profile = profile_for(&markets, country.as_deref())?;
-    let parcels: Vec<Parcel> = sqlx::query_as(&format!("{PARCEL} WHERE project_id = $1 ORDER BY parcel_ref, id"))
-        .bind(project)
-        .fetch_all(&mut *db)
-        .await
-        .map_err(failed)?;
+    let parcels: Vec<Parcel> =
+        sqlx::query_as(AssertSqlSafe(format!("{PARCEL} WHERE project_id = $1 ORDER BY parcel_ref, id")))
+            .bind(project)
+            .fetch_all(&mut *db)
+            .await
+            .map_err(failed)?;
     let ids: Vec<&str> = parcels.iter().map(|p| p.id.0.as_str()).collect();
     let rows: Vec<Point> = sqlx::query_as(
         "SELECT parcel_id, seq, label, e, n, mark, accuracy_m, corner_status, accuracy_class \
@@ -434,8 +435,11 @@ async fn rights(db: &mut PgConnection, project: &str, parcel: Option<&str>) -> R
 
 /// The parcel of an id, of a project the caller can reach.
 pub(crate) async fn reachable(ctx: &Ctx, db: &mut PgConnection, user: &Principal, id: &str) -> Result<Parcel, Stop> {
-    let found: Option<Parcel> =
-        sqlx::query_as(&format!("{PARCEL} WHERE id = $1")).bind(id).fetch_optional(db).await.map_err(failed)?;
+    let found: Option<Parcel> = sqlx::query_as(AssertSqlSafe(format!("{PARCEL} WHERE id = $1")))
+        .bind(id)
+        .fetch_optional(db)
+        .await
+        .map_err(failed)?;
     let found = found.ok_or(MISSING)?;
     projects::check(&ctx.pool, &found.project_id.0, user, Rule::Shared).await.map_err(|_| MISSING)?;
     Ok(found)

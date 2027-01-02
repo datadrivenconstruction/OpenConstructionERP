@@ -1,6 +1,6 @@
 //! The checks of the rule set `land_parcels`: `validators.py` and SRV-101 of `calc_validators.py`.
 
-use oe_core::{Fail, Found, RuleSet, Stop, num::Num};
+use oe_core::{Fail, Found, RuleSet, num::Num};
 
 use crate::geometry::{Pt, boundary_gap, boxes_apart, intersection_area, open_ring, self_intersects};
 
