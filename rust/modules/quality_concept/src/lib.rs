@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 
 use oe_core::{
-    Access, Ctx, Db, Module, Outcome, Principal, Reply, Rule, State, Stop,
+    Access, Ctx, Db, Module, Outcome, Principal, Reply, Rule, State, Stop, ask,
     catalogues::{self, Named, Pin},
     json::{self, record},
     stored::{Record, failed},
@@ -57,7 +57,8 @@ pub fn module() -> Module {
             of_project,
             State::On,
             list_catalogues,
-        );
+        )
+        .get("options", "/api/v1/quality-concept/projects/{project_id}/options", of_project, State::On, options);
     write::routes(reads)
 }
 
@@ -176,6 +177,94 @@ async fn list_catalogues(ctx: Ctx, user: Principal) -> Outcome {
     }
     let total = items.len();
     Reply::json(&json!({"items": items, "total": total, "offset": 0, "limit": total.max(1), "can": {"pin": can}}))
+}
+
+#[derive(Serialize)]
+struct Offer {
+    id: String,
+    label: String,
+}
+
+#[derive(Serialize)]
+struct Offered {
+    items: Vec<Offer>,
+    total: usize,
+    available: bool,
+    reason: Option<&'static str>,
+    offset: u8,
+    limit: usize,
+}
+
+const OPTION_KINDS: &[&str] = &[
+    "contact",
+    "plant_item",
+    "cx_system",
+    "schedule_activity",
+    "handover_package",
+    "certificate_document",
+    "retest_of",
+];
+const OWNER_KINDS: &[&str] = &["proof", "credit", "stage_progress", "preservation", "expert_report"];
+
+/// `str.casefold` for the letters a name is likely to hold.
+fn folded(text: &str) -> String {
+    text.to_lowercase().replace('ß', "ss").replace('ς', "σ")
+}
+
+/// `references.options` for the kinds that are a list of plain rows.
+async fn options(ctx: Ctx, user: Principal) -> Outcome {
+    let kind = ask::required(ask::one_of(&ctx, "kind", OPTION_KINDS)?)?;
+    let q = ask::text(&ctx, "q", 0, 120)?.unwrap_or_default();
+    let limit = ask::whole(&ctx, "limit", 1, 200)?.unwrap_or(50);
+    let limit = usize::try_from(limit).map_err(|_| Stop::Forward("a limit out of range"))?;
+    ask::one_of(&ctx, "owner_kind", OWNER_KINDS)?;
+    ask::id(&ctx, "owner_id")?;
+    let mut offered: Vec<Offer> = match kind {
+        "plant_item" => {
+            let reason = Some("plant_listing_unavailable");
+            return Reply::json(&Offered { items: Vec::new(), total: 0, available: false, reason, offset: 0, limit });
+        }
+        "contact" => {
+            let rows: Vec<Contact> = sqlx::query_as(
+                "SELECT id, first_name, last_name, company_name, primary_email FROM oe_contacts_contact \
+                  WHERE is_active AND ($1 OR tenant_id = $2 OR created_by = $2) LIMIT 2000",
+            )
+            .bind(user.is_admin())
+            .bind(&user.id)
+            .fetch_all(&ctx.pool)
+            .await?;
+            if rows.len() == 2000 {
+                return Err(Stop::Forward("more contacts than the list holds"));
+            }
+            let mut all: Vec<Offer> = rows.into_iter().map(|c| Offer { id: c.id.clone(), label: c.name() }).collect();
+            all.sort_by_cached_key(|offer| folded(&offer.label));
+            all
+        }
+        "schedule_activity" => {
+            let rows: Vec<(String, Option<String>, Option<String>)> = sqlx::query_as(
+                "SELECT a.id, a.wbs_code, a.name FROM oe_schedule_activity a \
+                   JOIN oe_schedule_schedule s ON s.id = a.schedule_id \
+                  WHERE s.project_id = $1 ORDER BY a.wbs_code, a.name LIMIT 5000",
+            )
+            .bind(ctx.project()?)
+            .fetch_all(&ctx.pool)
+            .await?;
+            rows.into_iter()
+                .map(|(id, wbs, name)| {
+                    let parts: Vec<String> = [wbs, name].into_iter().flatten().filter(|p| !p.is_empty()).collect();
+                    Offer { id, label: parts.join(" ") }
+                })
+                .collect()
+        }
+        _ => return Err(Stop::Forward("Python reads the records of other modules")),
+    };
+    let needle = folded(q.trim());
+    if !needle.is_empty() {
+        offered.retain(|offer| folded(&offer.label).contains(&needle));
+    }
+    let total = offered.len();
+    offered.truncate(limit);
+    Reply::json(&Offered { items: offered, total, available: true, reason: None, offset: 0, limit })
 }
 
 #[derive(Clone, Copy, Serialize)]

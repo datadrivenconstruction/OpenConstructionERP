@@ -3,7 +3,7 @@
 
 use http::Method;
 use oe_core::{
-    Access, Activity, Change, Ctx, Events, History, Module, Principal, Reply, Rule, State, Stop, Written,
+    Access, Activity, Change, Ctx, Event, Events, History, Module, Principal, Reply, Rule, State, Stop, Written,
     body::{self, Field, Fields, Input},
     catalogues::{self, Pin},
     json, new_id,
@@ -36,6 +36,30 @@ pub(crate) fn routes(m: Module) -> Module {
         manage,
         State::On,
         create_standard,
+    );
+    let m = m.write(
+        "delete_proof",
+        Method::DELETE,
+        "/api/v1/quality-concept/projects/{project_id}/proofs/{row_id}",
+        manage,
+        State::On,
+        delete_proof,
+    );
+    let m = m.write(
+        "apply_stages",
+        Method::POST,
+        "/api/v1/quality-concept/projects/{project_id}/stages/apply-catalogue",
+        manage,
+        State::On,
+        apply_stages,
+    );
+    let m = m.write_body(
+        "add_requirement",
+        Method::POST,
+        "/api/v1/quality-concept/projects/{project_id}/requirements",
+        manage,
+        State::On,
+        add_requirement,
     );
     let m = m.write_body(
         "patch_standard",
@@ -641,6 +665,179 @@ async fn delete_unit(ctx: Ctx, user: Principal, mut change: Change) -> Result<Wr
     held(change.db(), "oe_qconcept_acceptance_unit", ctx.project()?, id).await?;
     remove(change.db(), "oe_qconcept_acceptance_unit", id).await?;
     Ok(silent(change, Reply::empty()))
+}
+
+async fn delete_proof(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    plan(&ctx, &user, &mut change).await?;
+    let id = ctx.id("row_id")?;
+    held(change.db(), "oe_qconcept_proof", ctx.project()?, id).await?;
+    drop_links(change.db(), "proof", id).await?;
+    remove(change.db(), "oe_qconcept_proof", id).await?;
+    Ok(silent(change, Reply::empty()))
+}
+
+/// The commissioning levels of the pinned catalogue that the project does not have yet.
+async fn apply_stages(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    plan(&ctx, &user, &mut change).await?;
+    let project = ctx.project()?;
+    let pin = catalogues::pin(&ctx, "oe_qconcept_concept").await?.ok_or(UNSURE)?;
+    let body = catalogues::pinned(&ctx, KIND, &pin, NAMED)?;
+    let levels = body.get("commissioning_stages").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+    let have: Vec<String> = sqlx::query_scalar("SELECT code FROM oe_qconcept_stage_def WHERE project_id = $1")
+        .bind(project)
+        .fetch_all(change.db())
+        .await?;
+    for level in levels {
+        let code = level.get("code").and_then(Value::as_str).ok_or(UNSURE)?;
+        if have.iter().any(|had| had == code) {
+            continue;
+        }
+        let order = level.get("order").and_then(Value::as_i64).and_then(|n| i32::try_from(n).ok()).ok_or(UNSURE)?;
+        let role = level.get("default_release_party").and_then(Value::as_str).ok_or(UNSURE)?;
+        let list = |name: &str| level.get(name).cloned().unwrap_or_else(|| json!([]));
+        let now = change.now().await?;
+        sqlx::query(
+            "INSERT INTO oe_qconcept_stage_def (id, created_at, updated_at, project_id, code, sort_order, \
+             name_override, owner_user_id, release_party_role, release_user_ids, preconditions, evidence_types, \
+             applies_to, catalogue_code) VALUES ($1, $2::text::timestamptz, $2::text::timestamptz, $3, $4, $5, '', \
+             NULL, $6, '[]'::json, $7::text::json, $8::text::json, '{\"mode\": \"all\"}'::json, $4)",
+        )
+        .bind(new_id())
+        .bind(&now)
+        .bind(project)
+        .bind(code)
+        .bind(order)
+        .bind(role)
+        .bind(json::dumps(&list("default_preconditions")))
+        .bind(json::dumps(&list("evidence_types")))
+        .execute(change.db())
+        .await?;
+    }
+    let rows = read_stages(change.db(), project, None).await?;
+    let total = rows.len();
+    let reply = Reply::json(&json!({"items": rows, "total": total, "offset": 0, "limit": total.max(1)}))?;
+    Ok(silent(change, reply))
+}
+
+struct NewRequirement {
+    category: String,
+    entity: String,
+    attribute: String,
+    constraint_value: String,
+    unit: String,
+    source_ref: String,
+    verification_method: Option<String>,
+    rationale: String,
+}
+
+const METHODS_OF_PROOF: &[&str] =
+    &["inspection", "analysis", "demonstration", "test", "document_review", "model_check"];
+
+impl Input for NewRequirement {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        fields.only_known(&[
+            "category",
+            "entity",
+            "attribute",
+            "constraint_value",
+            "unit",
+            "source_ref",
+            "verification_method",
+            "rationale",
+        ])?;
+        let category = fields.get("category", body::stripped(0, 64))?.required()?;
+        let named = category.strip_prefix("quality.").is_some_and(|rest| {
+            !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+        });
+        if !named {
+            return Err(UNSURE);
+        }
+        Ok(Self {
+            category,
+            entity: fields.get("entity", body::stripped(1, 255))?.required()?,
+            attribute: fields.get("attribute", body::stripped(1, 255))?.required()?,
+            constraint_value: fields.get("constraint_value", body::stripped(0, 500))?.or(String::new())?,
+            unit: fields.get("unit", body::stripped(0, 50))?.or(String::new())?,
+            source_ref: fields.get("source_ref", body::stripped(0, 500))?.or(String::new())?,
+            verification_method: fields.get("verification_method", word(METHODS_OF_PROOF))?.optional(),
+            rationale: fields.get("rationale", body::stripped(0, 5000))?.or(String::new())?,
+        })
+    }
+}
+
+async fn add_requirement(ctx: Ctx, user: Principal, new: NewRequirement, mut change: Change) -> Result<Written, Stop> {
+    plan(&ctx, &user, &mut change).await?;
+    let set: Option<String> =
+        sqlx::query_scalar("SELECT requirement_set_id FROM oe_qconcept_concept WHERE project_id = $1 FOR UPDATE")
+            .bind(ctx.project()?)
+            .fetch_one(change.db())
+            .await?;
+    let set = set.ok_or(Stop::Forward("Python creates the requirement set first"))?;
+    let there: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM oe_requirements_set WHERE id = $1)")
+        .bind(&set)
+        .fetch_one(change.db())
+        .await?;
+    if !there {
+        return Err(UNSURE);
+    }
+    let method = match new.verification_method {
+        Some(method) => method,
+        None => {
+            let pin = catalogues::pin(&ctx, "oe_qconcept_concept").await?.ok_or(UNSURE)?;
+            let body = catalogues::pinned(&ctx, KIND, &pin, NAMED)?;
+            let all = body.get("requirement_categories").and_then(Value::as_array);
+            let category = all.and_then(|all| {
+                all.iter().find(|c| c.get("code").and_then(Value::as_str) == Some(new.category.as_str()))
+            });
+            category.and_then(|c| c.get("verification_method")?.as_str()).unwrap_or("").to_owned()
+        }
+    };
+    if !method.is_empty() && !METHODS_OF_PROOF.contains(&method.as_str()) {
+        return Err(UNSURE);
+    }
+    let id = new_id();
+    let now = change.now().await?;
+    sqlx::query(
+        "INSERT INTO oe_requirements_item (id, created_at, updated_at, requirement_set_id, entity, attribute, \
+         constraint_type, constraint_value, unit, category, priority, source_ref, status, rationale, originator, \
+         originator_role, phase, verification_method, notes, created_by, metadata) \
+         VALUES ($1, $2::text::timestamptz, $2::text::timestamptz, $3, $4, $5, 'equals', $6, $7, $8, 'must', $9, \
+         'open', $10, '', '', '', $11, '', $12, '{}'::json)",
+    )
+    .bind(&id)
+    .bind(&now)
+    .bind(&set)
+    .bind(&new.entity)
+    .bind(&new.attribute)
+    .bind(&new.constraint_value)
+    .bind(&new.unit)
+    .bind(&new.category)
+    .bind(&new.source_ref)
+    .bind(&new.rationale)
+    .bind(&method)
+    .bind(&user.id)
+    .execute(change.db())
+    .await?;
+    let reply = Reply::json(&json!({
+        "id": id,
+        "category": new.category,
+        "entity": new.entity,
+        "attribute": new.attribute,
+        "constraint_value": new.constraint_value,
+        "unit": new.unit,
+        "source_ref": new.source_ref,
+        "verification_method": method,
+        "status": "open",
+        "rationale": new.rationale,
+    }))?
+    .created();
+    let told = Event {
+        name: "requirements.requirement.created",
+        source_module: "oe_requirements",
+        object: format!("requirement:{id}"),
+        data: json!({"requirement_id": id, "requirement_set_id": set}),
+    };
+    Ok(change.done(reply, History::Silent("Python writes no history for a requirement"), Events::Send(vec![told])))
 }
 
 // ── expert reports and evidence links ──────────────────────────────────────

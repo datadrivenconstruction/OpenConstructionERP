@@ -11,6 +11,8 @@ reads = [
     "backend/app/core/partner_pack/**",
     "backend/app/modules/contacts/models.py",
     "backend/app/modules/projects/models.py",
+    "backend/app/modules/requirements/models.py",
+    "backend/app/modules/schedule/models.py",
     "backend/app/modules/project_governance/**",
 ]
 

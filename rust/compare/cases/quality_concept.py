@@ -1,6 +1,7 @@
 """Quality concept: the standards basis, the commissioning levels, expert reports, revisions and requirements."""
 
 import json
+import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -852,5 +853,89 @@ CASES += [
     Case("surveys on a day that is none", SURVEYS + "?today=soon", expect=422, by="python"),
     Case("surveys, stranger", SURVEYS, who="stranger", expect=404),
 ]
+PROOF, ACTIVITY = "5b0c8e21-7d4a-4f19-a3e6-92c4b1f05d87", "a8f3d6b0-2c51-49e7-8b1d-6f09e4c7a312"
+
+
+async def proven(world: World) -> None:
+    """One proof with evidence in the shared project, and a schedule to offer."""
+    project = world.projects["shared"]
+    await world.fill("oe_qconcept_proof", id=PROOF, project_id=project)
+    link = {"owner_kind": "proof", "owner_id": PROOF, "link_kind": "cc_inspection"}
+    await world.fill(
+        "oe_qconcept_evidence_link",
+        project_id=project,
+        link_id="d" * 36,
+        note="",
+        created_by=world.people["ann"],
+        **link,
+    )
+    schedule = await world.fill("oe_schedule_schedule", project_id=project, name="Rohbau")
+    for row, code, name in ((ACTIVITY, "1.2", "Bodenplatte"), (str(uuid.uuid4()), "1.1", "Gründung straße")):
+        await world.fill("oe_schedule_activity", id=row, schedule_id=schedule, wbs_code=code, name=name)
+
+
+def labels(body: Any) -> list[str]:
+    return [item["label"] for item in body["items"]]
+
+
+OPTIONS = SHARED + "options"
+PROOFS = SHARED + "proofs/" + PROOF
+APPLY = SHARED + "stages/apply-catalogue"
+REQUIREMENTS = SHARED + "requirements"
+NEW_REQUIREMENT = {"category": "quality.energy", "entity": " Gebäude ", "attribute": "Endenergie"}
+ITEM = "oe_requirements_item"
+
+CASES += [
+    Case(
+        "options, schedule",
+        OPTIONS + "?kind=schedule_activity",
+        check=lambda body: labels(body) == ["1.1 Gründung straße", "1.2 Bodenplatte"],
+        before=proven,
+    ),
+    Case("options, schedule searched", OPTIONS + "?kind=schedule_activity&q=STRASSE&limit=1"),
+    Case("options, contacts", OPTIONS + "?kind=contact", who="manager"),
+    Case("options, contacts of the editor", OPTIONS + "?kind=contact&q=of%20ann"),
+    Case("options, contacts of everyone", OPTIONS + "?kind=contact&owner_kind=proof&owner_id=" + PROOF, who="admin"),
+    Case("options, plant", OPTIONS + "?kind=plant_item", check=lambda body: body["available"] is False),
+    Case("options, records of another module", OPTIONS + "?kind=retest_of", by="python"),
+    Case("options without a kind", OPTIONS, expect=422, by="python"),
+    Case("options of an unknown kind", OPTIONS + "?kind=luck", expect=422, by="python"),
+    Case("options beyond the limit", OPTIONS + "?kind=contact&limit=201", expect=422, by="python"),
+    Case("options, stranger", OPTIONS + "?kind=contact", who="stranger", expect=404, by="python"),
+    write("remove a proof as editor", "DELETE", PROOFS, expect=403, who="ann"),
+    write(
+        "remove a proof",
+        "DELETE",
+        PROOFS,
+        expect=204,
+        leaves={**one("DELETE", "oe_qconcept_proof"), **one("DELETE", LINK)},
+    ),
+    write("remove a proof that is none", "DELETE", SHARED + "proofs/{standard_shared}", expect=404),
+    write(
+        "remove a proof of another project", "DELETE", SHARED.replace("shared", "own") + "proofs/" + PROOF, expect=404
+    ),
+    write("add the stages of the catalogue", "POST", APPLY, leaves=one("INSERT", STAGE, 7)),
+    write("add the stages of the catalogue as editor", "POST", APPLY, expect=403, who="ann"),
+    write("add a requirement", "POST", REQUIREMENTS, NEW_REQUIREMENT, 201, leaves=one("INSERT", ITEM)),
+    write(
+        "add a requirement, everything sent",
+        "POST",
+        REQUIREMENTS,
+        {
+            **NEW_REQUIREMENT,
+            "constraint_value": "≤ 55",
+            "unit": "kWh/(m²a)",
+            "source_ref": "GEG",
+            "verification_method": "test",
+            "rationale": "Förderung",
+        },
+        201,
+        leaves=one("INSERT", ITEM),
+    ),
+    write("add a requirement without an entity", "POST", REQUIREMENTS, {"category": "quality.energy"}, 422),
+    write("add a requirement of another kind", "POST", REQUIREMENTS, {**NEW_REQUIREMENT, "category": "general"}, 422),
+    write("add a requirement as editor", "POST", REQUIREMENTS, NEW_REQUIREMENT, 403, "ann"),
+]
+
 # Last: they take the concept of "mine" away.
 CASES += catalogues.pinned("oe_qconcept_concept", ROOT + "{}/concept/catalogue", 200)
