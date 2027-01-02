@@ -208,6 +208,21 @@ fn writes(module: Module) -> Module {
             write::put_codes,
         )
         .write_body(
+            "put_plan_settings",
+            Method::PUT,
+            "/api/v1/survey-core/projects/{project_id}/plan-settings",
+            of_project,
+            State::On,
+            reference::put_settings,
+        )
+        .get(
+            "view_transform",
+            "/api/v1/survey-core/projects/{project_id}/view-transform",
+            Access::Project { permission: Some("survey.read"), rule: Rule::Shared },
+            State::On,
+            reference::view_transform,
+        )
+        .write_body(
             "save_computed_points",
             Method::POST,
             "/api/v1/survey-core/projects/{project_id}/computed-points",

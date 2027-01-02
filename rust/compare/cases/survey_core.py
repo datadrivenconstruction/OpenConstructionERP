@@ -1096,6 +1096,85 @@ CASES += [
     own_profile("a ratio too small", {"traverse_min_ratio": 99}, 422, by="python"),
 ]
 
+PLAN_SETTINGS, VIEW = OF + "plan-settings", OF + "view-transform"
+CHOSEN = {
+    "conventions": {
+        "angleUnit": "gon",
+        "precision": "cm",
+        "angleDecimals": 1,
+        "axis": "no such",
+        "other": 1,
+    }
+}
+BODY |= {f"PUT {ROOT}projects/{{project_id}}/plan-settings": CHOSEN}
+
+
+async def own_conventions(world: World) -> None:
+    await world.add(
+        "oe_survey_plan_settings",
+        project_id=world.projects["shared"],
+        conventions='{"axis": "NE"}',
+    )
+
+
+async def no_system(world: World) -> None:
+    await world.db.execute(
+        "DELETE FROM oe_survey_project_crs WHERE project_id = $1",
+        world.projects["shared"],
+    )
+
+
+def both(*hooks: Any):  # noqa: ANN201
+    async def run(world: World) -> None:
+        for hook in hooks:
+            await hook(world)
+
+    return run
+
+
+def conventions(
+    name: str, body: dict[str, Any], expect: int = 200, kind: str = "", **how: Any
+) -> Case:
+    leaves = {f"{kind} oe_survey_plan_settings": 1} if kind else {}
+    return write(
+        "PUT",
+        f"plan settings, {name}",
+        PLAN_SETTINGS,
+        body,
+        expect,
+        **{"leaves": leaves, **how},
+    )
+
+
+CASES += [
+    conventions("the first", CHOSEN, kind="INSERT", before=no_system),
+    conventions(
+        "changed", CHOSEN, kind="UPDATE", before=both(no_system, own_conventions)
+    ),
+    conventions(
+        "dropped",
+        {"conventions": None},
+        kind="DELETE",
+        before=both(no_system, own_conventions),
+    ),
+    conventions("nothing to drop", {}, before=no_system),
+    conventions("not a record", {"conventions": [1]}, 422, by="python"),
+    conventions("by a viewer", CHOSEN, 403, who="viewer"),
+    write(
+        "PUT",
+        "plan settings, foreign",
+        ROOT + "projects/{foreign}/plan-settings",
+        CHOSEN,
+        404,
+    ),
+    Case("view of a local grid", VIEW, before=no_system),
+    Case(
+        "view of a foreign project",
+        ROOT + "projects/{foreign}/view-transform",
+        expect=404,
+    ),
+]
+
 # ── Points, codes, computed points ───────────────────────────
 
 rows_of_the_reads = seed
