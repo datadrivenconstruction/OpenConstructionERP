@@ -49,7 +49,7 @@ debug = false
 [profile.release]
 # The routes are many and wait for the database: a smaller program takes less memory and is as fast.
 opt-level = "s"
-lto = "thin"
+lto = "fat"
 codegen-units = 1
 strip = true
 
