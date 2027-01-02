@@ -1,4 +1,4 @@
-//! The series of a project and the actions of one series with their figures.
+//! The series of a project, the actions of one series with their figures and those of one meeting.
 
 use http::StatusCode;
 use oe_core::{
@@ -178,6 +178,52 @@ pub async fn register(ctx: Ctx, user: Principal) -> Outcome {
         "overdue": overdue,
         "actions": actions,
     }))
+}
+
+/// The strings that order a meeting's actions: soonest due, then earliest meeting.
+fn soonest(action: &Action) -> (String, String) {
+    let or_last = |text: &Option<String>| text.clone().filter(|t| !t.is_empty()).unwrap_or_else(|| FAR.to_owned());
+    (or_last(&action.due_date), or_last(&action.origin_meeting_date))
+}
+
+/// A meeting's own actions and the live ones of earlier meetings of its series. Minutes that still
+/// hold actions the register lacks are entered by Python first.
+pub async fn of_meeting(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ctx.id("meeting_id")?;
+    let meeting: Option<(String, Option<String>, String, bool)> = sqlx::query_as(
+        "SELECT m.project_id, m.series_id, m.meeting_date, \
+         COALESCE(m.action_items::text, '[]') NOT IN ('[]', 'null', '{}') \
+         AND NOT EXISTS (SELECT 1 FROM oe_meetings_action_item a WHERE a.origin_meeting_id = m.id) \
+         FROM oe_meetings_meeting m WHERE m.id = $1",
+    )
+    .bind(id)
+    .fetch_optional(&ctx.pool)
+    .await?;
+    let (project, series, held, unread) =
+        meeting.ok_or_else(|| Refusal::new(StatusCode::NOT_FOUND, "Meeting not found"))?;
+    projects::check(&ctx.pool, &project, &user, Rule::Shared).await?;
+    if unread || series.as_deref() == Some("") {
+        return Err(ODD);
+    }
+    let rows: Vec<Stored> = sqlx::query_as(ACTIONS).bind(id).bind(series.as_deref()).fetch_all(&ctx.pool).await?;
+    let (mut own, mut brought) = (Vec::new(), Vec::new());
+    for mut action in rows.into_iter().map(action).collect::<Result<Vec<_>, _>>()? {
+        if action.origin_meeting_id == id {
+            own.push(action);
+            continue;
+        }
+        let of = action.origin_meeting_date.as_deref().unwrap_or_default();
+        if !matches!(action.status, "open" | "in_progress") || of.is_empty() || held.is_empty() {
+            continue;
+        }
+        if day(of).ok_or(ODD)? < day(&held).ok_or(ODD)? {
+            action.brought_forward = true;
+            brought.push(action);
+        }
+    }
+    own.sort_by_key(soonest);
+    brought.sort_by_key(soonest);
+    Reply::json(&json!({"meeting_id": id, "own": own, "brought_forward": brought}))
 }
 
 /// `_segment` of `minutes_cde.py`.

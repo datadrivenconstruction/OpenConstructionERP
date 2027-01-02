@@ -1214,3 +1214,12 @@ CASES += [
         leaves={},
     ),
 ]
+
+OF_ONE = LIST + "{}/actions/"
+BASE |= {"GET " + LIST + "{meeting_id}/actions/": OF_ONE.format(DRAFT)}
+CASES += [
+    Case("the actions a meeting raised", OF_ONE.format(FULL), before=tracked),
+    Case("a meeting without actions", OF_ONE.format(DRAFT), before=tracked),
+    Case("the actions of an unknown meeting", OF_ONE.format(UNKNOWN), expect=404),
+    Case("the actions of a foreign meeting", OF_ONE.format(THEIR_DRAFT), expect=404),
+]

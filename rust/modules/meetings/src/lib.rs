@@ -48,6 +48,7 @@ pub fn module() -> Module {
         .download("calendar", "/api/v1/meetings/{meeting_id}/calendar.ics", by_id, State::On, calendar::calendar)
         .download("calendar_export", "/api/v1/meetings/{meeting_id}/export/ics/", by_id, State::On, calendar::calendar)
         .get("series_actions", "/api/v1/meetings/series/{master_id}/actions/", by_id, State::On, series::register)
+        .get("meeting_actions", "/api/v1/meetings/{meeting_id}/actions/", by_id, State::On, series::of_meeting)
         .get("series_list", "/api/v1/meetings/series/", of_project, State::On, series::list)
         .reading(|ctx| revision_page(ctx).map(drop))
         .write_body("update_meeting_minutes", Method::PATCH, minutes_of, by_meeting, State::On, minutes::update)
