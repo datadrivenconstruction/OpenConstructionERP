@@ -356,7 +356,7 @@ BODY = {
     "PATCH " + LINE_PATH: {"label": "Neu"},
 }
 LOG = {"INSERT oe_activity_log": 1}
-HEARD = "oe_core_event_outbox"
+HEARD = "oe_integrations_delivery"
 
 
 def brief_is(status: str):
