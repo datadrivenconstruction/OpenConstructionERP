@@ -1235,6 +1235,24 @@ async def load(run: Run, path: str) -> None:
             raise Setup(f"load {path}: {wrong[0].status_code}, answered by {wrong[0].headers.get(MARK)}")
 
 
+class Count:
+    """How many cases are compared, in a file beside the report, for a run that is cut off."""
+
+    def __init__(self, report: str | Path | None) -> None:
+        self.path = Path(report).with_name(Path(report).name.replace("part-", "asked-")) if report else None
+        if self.path and self.path.name == Path(report or "").name:
+            self.path = None
+        self.cases: Counter[str] = Counter()
+
+    def add(self, name: str) -> None:
+        self.cases[name] += 1
+        if self.path:
+            # Replaced in one step, so that it can be read at any time.
+            fresh = self.path.with_suffix(".new")
+            fresh.write_text(json.dumps(self.cases), encoding="utf-8")
+            fresh.replace(self.path)
+
+
 class Clock:
     """Says how long each step has taken."""
 
@@ -1467,6 +1485,7 @@ async def compare(args: argparse.Namespace) -> int:
             #: The cases a run in one piece would ask, and those this part has asked.
             plan: dict[str, Counter[str]] = {}
             asked: dict[str, Counter[str]] = {name: Counter() for name in files}
+            count = Count(args.report)
             for name, file in seeded.items() if args.cases else []:
                 try:
                     await run.enter(name)
@@ -1504,6 +1523,7 @@ async def compare(args: argparse.Namespace) -> int:
                         planned[label] += 1
                         asked[name][label] += 1
                         await run.case(name, case)
+                        count.add(name)
                     try:
                         await copies.leave()
                     except Exception as exc:
@@ -1515,6 +1535,7 @@ async def compare(args: argparse.Namespace) -> int:
                     if here:
                         asked[name][label] += 1
                         await run.case(name, as_held(case, mine))
+                        count.add(name)
                     elif not case.borrowed:
                         await prepare_only(case.before, world)
                 clock.lap(f"{name}: cases")

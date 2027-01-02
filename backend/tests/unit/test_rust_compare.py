@@ -415,6 +415,17 @@ def test_the_workers_of_a_quick_run_open_every_route_together() -> None:
     assert opened == names
 
 
+def test_the_number_of_cases_is_on_disk_after_each_case(tmp_path: Path) -> None:
+    count = compare.Count(tmp_path / "part-3.json")
+    for name in ("ncr", "ncr", "rfi"):
+        count.add(name)
+    assert json.loads((tmp_path / "asked-3.json").read_text(encoding="utf-8")) == {"ncr": 2, "rfi": 1}
+    assert [path.name for path in tmp_path.iterdir()] == ["asked-3.json"]
+    compare.Count(None).add("ncr")
+    compare.Count(tmp_path / "report.json").add("ncr")
+    assert not (tmp_path / "report.json").exists()
+
+
 def test_a_route_needs_every_piece_of_its_module() -> None:
     routes = [{"method": "GET", "path": "/a", "module": "m"}]
 
