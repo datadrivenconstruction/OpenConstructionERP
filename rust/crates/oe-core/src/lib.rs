@@ -23,6 +23,7 @@ pub mod finance;
 pub mod governance;
 pub mod json;
 pub mod language;
+pub mod markets;
 pub mod module;
 pub mod money;
 pub mod net;
