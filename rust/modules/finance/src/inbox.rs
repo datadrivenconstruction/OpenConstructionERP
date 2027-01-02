@@ -51,7 +51,7 @@ pub(crate) fn routes(module: Module) -> Module {
             "reject_capture",
             Method::POST,
             "/api/v1/finance/inbox/{capture_id}/reject",
-            open("finance.capture.approve"),
+            open("finance.approve"),
             State::On,
             reject,
         )
@@ -836,7 +836,7 @@ async fn manual(ctx: Ctx, user: Principal, new: Manual, mut change: Change) -> R
          due_date, currency_code, amount_net, amount_tax, amount_gross, line_items, po_reference, extraction_engine, \
          field_confidence, created_by, metadata, created_at, updated_at) \
          VALUES ($1, $2, $3, 'payable', 'captured', '', 0, $4, $5, $6, $7, $8, $9, $10, $11, $12::text::numeric, \
-         $13::text::numeric, $14::text::numeric, $15::text::json, $16, 'manual', '{}'::json, $17, $18::text::json, \
+         $13::text::numeric, $14::text::numeric, $15::text::json, $16, 'manual', '{}'::json, $17, '{}'::json, \
          clock_timestamp(), clock_timestamp())",
     )
     .bind(&id)
@@ -849,13 +849,22 @@ async fn manual(ctx: Ctx, user: Principal, new: Manual, mut change: Change) -> R
     .bind(&new.invoice_number)
     .bind(&new.invoice_date)
     .bind(new.due_date.as_deref())
-    .bind(&currency)
+    .bind(&new.currency_code)
     .bind(&net)
     .bind(&tax)
     .bind(&gross)
-    .bind(json::dumps(&Value::Array(items)))
+    .bind(json::dumps(&Value::Array(items.clone())))
     .bind(reference)
     .bind(&user.id)
+    .execute(change.db())
+    .await?;
+    // Python inserts what was typed, then names the currency's source in a second statement.
+    sqlx::query(
+        "UPDATE oe_finance_captured_invoice SET currency_code = $2, metadata = $3::text::json, \
+         updated_at = clock_timestamp() WHERE id = $1",
+    )
+    .bind(&id)
+    .bind(&currency)
     .bind(json::dumps(&metadata))
     .execute(change.db())
     .await?;
@@ -863,6 +872,8 @@ async fn manual(ctx: Ctx, user: Principal, new: Manual, mut change: Change) -> R
     row.fill()?;
     // Python answers the row it holds, so the amounts keep the places they were typed with.
     (row.amount_net, row.amount_tax, row.amount_gross) = (net, tax, gross);
+    // And the lines in the order they were sent, which the column does not keep.
+    row.line_items = items;
     let mut metadata = Map::new();
     metadata.insert("engine".into(), json!("manual"));
     let mut entry = logged(&row, "captured", metadata);

@@ -236,6 +236,7 @@ async def books(world: World) -> None:
 
 async def arrive(world: World) -> None:
     await world.project_apart(APART)
+    await documents(world)
     row = await world.db.fetchrow("SELECT * FROM oe_projects_project WHERE id = $1", APART)
     await world.add("oe_projects_project", **dict(row or {}) | {"id": UNTOUCHED, "name": "untouched"})
     foreign = world.projects["foreign"]
@@ -2269,6 +2270,11 @@ async def inboxed(world: World) -> None:
         code="IN-01",
         metadata="{}",
     )
+    await documents(world)
+
+
+async def documents(world: World) -> None:
+    """The documents alone: the general cases run without the chart."""
     lines = [
         {
             "description": "Concrete supply",
@@ -2383,9 +2389,8 @@ BASE |= {
     f"POST {INBOX}/{{capture_id}}/reopen": capture(REFUSED_ONE, "reopen"),
 }
 BODY |= {
-    f"POST {INBOX}/manual": HAND,
+    f"POST {INBOX}/manual": HAND | {"project_id": "{project_id}"},
     f"PATCH {INBOX}/{{capture_id}}": {"supplier_name": "Inbox Stahl AG"},
-    f"POST {INBOX}/{{capture_id}}/code": BOOKING,
     f"POST {INBOX}/{{capture_id}}/reject": {"reason": "not ours"},
     f"POST {INBOX}/{{capture_id}}/query": {"note": "which site?"},
 }
@@ -2581,4 +2586,19 @@ CASES += [
     boxed("a booking suggested", capture(TYPED, "propose-booking"), leaves={}, check=lambda b: b["confidence"] > 0),
     boxed("a booking suggested for little", capture(RETURNED, "propose-booking"), leaves={}),
     boxed("a suggestion for others", capture(THEIRS, "propose-booking"), leaves={}, who="stranger", expect=404),
+]
+
+CASES += [
+    boxed(f"{step} of a document of others", capture(THEIRS, step), body, {}, who="stranger", expect=404)
+    for step, body in (("code", BOOKING), ("reject", {"reason": "no"}), ("query", {"note": "no"}), ("reopen", None))
+] + [
+    boxed(
+        "edit of a document of others",
+        capture(THEIRS),
+        {"supplier_name": "X"},
+        {},
+        method="PATCH",
+        who="stranger",
+        expect=404,
+    )
 ]
