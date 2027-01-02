@@ -618,9 +618,19 @@ async fn reach(ctx: &Ctx, user: &Principal, db: &mut PgConnection, query: &'stat
     Ok(row)
 }
 
+/// The same for a read, which holds no connection while the project is checked: both come from one pool.
+async fn found(ctx: &Ctx, user: &Principal) -> Result<Capture, Stop> {
+    let id = ctx.id("capture_id")?;
+    let row: Option<Capture> = sqlx::query_as(BY_ID).bind(id).fetch_optional(&ctx.pool).await.map_err(failed)?;
+    let mut row = row.ok_or(MISSING)?;
+    projects::check(&ctx.pool, &row.project_id.0, user, Rule::Shared).await?;
+    row.fill()?;
+    Ok(row)
+}
+
 async fn one(ctx: Ctx, user: Principal) -> Outcome {
+    let row = found(&ctx, &user).await?;
     let mut db = ctx.pool.acquire().await.map_err(failed)?;
-    let row = reach(&ctx, &user, &mut db, BY_ID).await?;
     Reply::json(&detailed(&mut db, row).await?)
 }
 
@@ -633,8 +643,7 @@ async fn suggest(ctx: Ctx, user: Principal, mut change: Change) -> Result<Writte
 
 /// `verify_archive` for a row that was never sealed and keeps no file. The rest is Python's.
 async fn verify(ctx: Ctx, user: Principal) -> Outcome {
-    let mut db = ctx.pool.acquire().await.map_err(failed)?;
-    let row = reach(&ctx, &user, &mut db, BY_ID).await?;
+    let row = found(&ctx, &user).await?;
     if row.archive_hash.is_some() || row.has_document {
         return Err(Stop::Forward("the seal and the file are Python's to check"));
     }

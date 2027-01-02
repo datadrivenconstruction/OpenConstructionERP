@@ -264,14 +264,14 @@ async fn of_line(db: &mut PgConnection, project: &str, line_id: &str) -> Result<
 
 pub(crate) async fn line(ctx: Ctx, user: Principal) -> Outcome {
     let id = ctx.id("line_id")?;
-    let mut db = ctx.pool.acquire().await.map_err(failed)?;
     let project: Option<String> = sqlx::query_scalar("SELECT project_id FROM oe_costmodel_cost_line WHERE id = $1")
         .bind(id)
-        .fetch_optional(&mut *db)
+        .fetch_optional(&ctx.pool)
         .await
         .map_err(failed)?;
     let project = project.ok_or(Stop::Forward("Python words the missing line"))?;
     projects::check(&ctx.pool, &project, &user, Rule::Shared).await?;
+    let mut db = ctx.pool.acquire().await.map_err(failed)?;
     Reply::json(&of_line(&mut db, &project, id).await?)
 }
 
