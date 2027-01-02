@@ -1841,7 +1841,7 @@ BODY |= {
     "POST " + ROOT + "{solicitation_id}/offers/": {"proponent_name": "P"},
     "PATCH " + ROOT + "offers/{offer_id}/": {"notes": "n"},
     "POST " + ROOT + "offers/{offer_id}/lines/": [{}],
-    "PUT " + ROOT + "{solicitation_id}/awards/": {"awardee_name": "A"},
+    "PUT " + ROOT + "{solicitation_id}/awards/": {"notes": "n"},
     "POST " + ESTIMATES + "{estimate_id}/lines/": [{}],
     "PATCH " + PROGRAMS + "{program_id}/": {"notes": "n"},
     "PATCH " + BONDS + "{bond_id}/": {"notes": "n"},
