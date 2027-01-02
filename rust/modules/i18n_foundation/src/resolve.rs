@@ -96,7 +96,7 @@ pub struct Resolution {
     subdivision_name: Option<&'static str>,
     status: &'static str,
     resolved: bool,
-    combined_rate_pct: Option<String>,
+    pub combined_rate_pct: Option<String>,
     federal_rate_pct: Option<String>,
     as_of: String,
     components: Vec<Component>,

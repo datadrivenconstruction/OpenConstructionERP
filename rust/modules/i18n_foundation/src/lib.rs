@@ -261,6 +261,7 @@ mod confirm;
 mod figures;
 mod resolve;
 
+pub use figures::combined_rate;
 use figures::{convert, places, tax_rate, working_days};
 
 /// The filters of the rate list, the same for the page and for the count.
