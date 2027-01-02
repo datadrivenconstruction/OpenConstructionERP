@@ -23,7 +23,7 @@ pub(crate) fn refused(status: StatusCode, detail: &'static str) -> Stop {
     Refusal::new(status, detail).into()
 }
 
-fn done(change: Change, reply: Reply) -> Written {
+pub(crate) fn done(change: Change, reply: Reply) -> Written {
     change.done(reply, History::Silent("Python writes no history here"), Events::Silent("Python publishes none here"))
 }
 
@@ -53,7 +53,7 @@ pub(crate) async fn held(ctx: &Ctx, user: &Principal, change: &mut Change, id: &
 
 /// The one rule on sealed tenders for these writes: nothing of the award before the opening.
 /// After it Python writes down who read, so Python answers.
-async fn sealed_gate(db: &mut PgConnection, package: &str) -> Result<(), Stop> {
+pub(crate) async fn sealed_gate(db: &mut PgConnection, package: &str) -> Result<(), Stop> {
     let opened: Option<bool> =
         sqlx::query_scalar("SELECT opened_at IS NOT NULL FROM oe_tendering_sealing WHERE package_id = $1")
             .bind(package)

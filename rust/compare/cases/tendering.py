@@ -1074,6 +1074,84 @@ CASES += [
 ]
 
 
+# Negotiated offers on the bids of the open package.
+OFFER, OTHER_OFFER = ID.format(49), ID.format(58)
+rows_before_the_rounds = seed
+
+
+async def seed(world: World) -> None:
+    await rows_before_the_rounds(world)
+    for ident, company, lines in (
+        (OFFER, "Eta", [{"position_id": SQUARE, "quantity": "3.5", "unit_rate": "10", "total": "35"}]),
+        (OTHER_OFFER, "Theta", []),
+    ):
+        await world.add(
+            "oe_tendering_bid",
+            id=ident,
+            package_id=ENTERED,
+            company_name=company,
+            total_amount="1000.5",
+            currency="JPY" if not lines else "EUR",
+            contact_email="",
+            notes="",
+            status="submitted",
+            line_items=json.dumps(lines),
+            metadata=json.dumps({}),
+        )
+    for number, (bid_id, mode, lump, final) in enumerate(
+        ((OFFER, "unit_price", None, True), (OFFER, "lump_sum", "30", False), (OTHER_OFFER, "unit_price", None, False))
+    ):
+        await world.fill(
+            "oe_tendering_negotiation_round",
+            id=ID.format(60 + number),
+            package_id=ENTERED,
+            bid_id=bid_id,
+            round_no=number + 1,
+            pricing_mode=mode,
+            lines_total="35",
+            lump_sum=lump,
+            discount_percent="2.5",
+            note="",
+            is_final=final,
+            approval_verdict="{}",
+        )
+
+
+def offered(name: str, body: dict[str, Any], expect: int = 201, ident: str = OFFER, **how: Any) -> Case:
+    how.setdefault("who", "lead")
+    return Case(name, at(ENTERED, f"/bids/{ident}/rounds/"), method="POST", body=body, expect=expect, **how)
+
+
+def final(name: str, number: int, query: str = "", expect: int = 200, **how: Any) -> Case:
+    how.setdefault("who", "lead")
+    path = at(ENTERED, f"/rounds/{ID.format(60 + number)}/final/{query}")
+    return Case(name, path, method="POST", expect=expect, **how)
+
+
+CASES += [
+    *reads("the leveled bids", COMPARED, "/leveling-matrix/", lambda body: len(body["rows"]) == 2),
+    Case("leveled bids, one of them in yen", at(ENTERED, "/leveling-matrix/"), who="lead"),
+    Case("leveled bids without a bill", at(UNBILLED, "/leveling-matrix/"), who="lead", check=lambda b: b["rows"] == []),
+    Case("leveled bids of a resource scope", at(SCOPED, "/leveling-matrix/"), who="lead", by="python"),
+    Case("leveled bids, sealed", at(AHEAD, "/leveling-matrix/"), who="lead", expect=409, by="python"),
+    *reads("the negotiation rounds", ENTERED, "/rounds/", lambda body: body["total"] == 3),
+    Case("no rounds yet", at(COMPARED, "/rounds/"), who="lead", check=lambda body: body["limit"] == 1),
+    offered("a further offer", {"discount_percent": "1.25", "note": " n "}),
+    offered("a lump sum offer", {"pricing_mode": "lump_sum", "lump_sum": 990}),
+    offered("an offer of a bid without lines", {}, ident=OTHER_OFFER),
+    offered("a lump sum without its amount", {"pricing_mode": "lump_sum"}, 422, by="python"),
+    offered("an offer over 100 percent off", {"discount_percent": 101}, 422, by="python"),
+    offered("an offer, no such bid", {}, 404, ident=NONE, by="python"),
+    offered("an offer, somebody else's project", {}, 404, who="stranger"),
+    final("the second offer is final", 1),
+    final("the final offer stays final", 0),
+    final("the mark taken off", 0, "?final=false"),
+    final("no such mark", 0, "?final=maybe", 422, by="python"),
+    final("no such round", 9, expect=404),
+    final("a final offer, somebody else's project", 0, expect=404, who="stranger"),
+]
+
+
 # The record of the first case is in a project only the lead may open.
 READERS = dict.fromkeys(
     (
@@ -1094,6 +1172,10 @@ READERS = dict.fromkeys(
         "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/clarifications/{clarification_id}/promote/",
         "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/clarifications/{clarification_id}/publish/",
         "DELETE /api/v1/bid-management/tenders/main-contract/packages/{package_id}",
+        "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/leveling-matrix/",
+        "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/rounds/",
+        "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/bids/{bid_id}/rounds/",
+        "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/rounds/{round_id}/final/",
         "PATCH /api/v1/bid-management/tenders/main-contract/bids/{bid_id}",
         "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/price-mirror/",
         "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/scope",
