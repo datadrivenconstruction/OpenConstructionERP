@@ -124,11 +124,11 @@ class StandIns:
         asked = f"SELECT 1 FROM {PROJECTS} WHERE id::text = $1"
         return [id for id in UUID.findall(text) if id in known or await self.world.db.fetchval(asked, id)]
 
-    async def moved(self, text: str, target: str) -> str:
-        """The text with every row of a project exchanged for the one in `target`."""
+    async def moved(self, text: str, target: str, stays: frozenset[str] = frozenset()) -> str:
+        """The text with every row of a project exchanged for the one in `target`, but for those that stay."""
         projects = await self.projects_in(text)
         for id in dict.fromkeys(UUID.findall(text)):
-            if id in projects or id in self.world.people.values():
+            if id in projects or id in stays or id in self.world.people.values():
                 continue
             if (table := await self.find(id)) and (source := await self.home(table, id)):
                 text = text.replace(id, await self.copy(table, id, source, target))
@@ -214,9 +214,11 @@ class StandIns:
             return path, json.dumps(body, sort_keys=True)
 
         async def put(place: str, target: str) -> tuple[str, Any]:
-            at = self.held(route, path, place)
-            at = world.path(at) if at else (await self.moved(source, target)).replace(start, target)
-            body = await self.moved(self.told(route, place), target)
+            held = self.held(route, path, place)
+            at = world.path(held) if held else (await self.moved(source, target)).replace(start, target)
+            # What goes with that record is not copied either, whatever project it says it is in.
+            own = {id for name, id in world.objects.items() if held and name.endswith(f"_{place}")}
+            body = await self.moved(self.told(route, place), target, frozenset(own))
             body = body.replace(world.projects["shared"], target).replace(shared, target)
             return at, json.loads(body.replace(start, target))
 

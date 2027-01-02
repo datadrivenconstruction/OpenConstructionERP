@@ -638,7 +638,8 @@ jobs:
       group: erp-rust-second-${{ (endsWith(github.run_number, '0')) && 1 || (endsWith(github.run_number, '1')) && 2 || (endsWith(github.run_number, '2')) && 3 || (endsWith(github.run_number, '3')) && 4 || (endsWith(github.run_number, '4')) && 5 || (endsWith(github.run_number, '5')) && 6 || (endsWith(github.run_number, '6')) && 7 || (endsWith(github.run_number, '7')) && 8 || (endsWith(github.run_number, '8')) && 9 || (endsWith(github.run_number, '9')) && 10 }}
       queue: max
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # A large module takes long, and a join reaches many.
+    timeout-minutes: 90
     services: &services
       postgres:
         image: mirror.gcr.io/library/postgres:16
@@ -702,6 +703,16 @@ jobs:
         run: |
           nohup nice -n 10 sh -c 'cargo build --release --locked --keep-going -p oe-server; echo $? > "$RUNNER_TEMP/build.code"' \
             > "$RUNNER_TEMP/build.log" 2>&1 &
+      - &room
+        name: Room for six Python servers in PostgreSQL
+        env:
+          PGPASSWORD: oe
+        run: |
+          psql -q -h 127.0.0.1 -U oe -d postgres -c 'ALTER SYSTEM SET max_connections = 600' \
+            -c 'ALTER SYSTEM SET max_locks_per_transaction = 256'
+          docker restart ${{ job.services.postgres.id }}
+          for _ in $(seq 60); do pg_isready -q -h 127.0.0.1 -U oe -d oe_compare && exit 0; sleep 1; done
+          exit 1
       - &install
         name: Install the Python server
         id: install
@@ -734,10 +745,17 @@ jobs:
             printf 'only=%s\ntime=%s\npython=false\n' "$ONLY" "$ONLY" | tee -a "$GITHUB_OUTPUT"
             exit 0
           fi
-          base=$(git ls-remote --heads origin 'wip/rust-base-*' main | sort -k2 | tail -n 1)
+          gh api graphql -F owner="${GITHUB_REPOSITORY%/*}" -F name="${GITHUB_REPOSITORY#*/}" -f query='
+            query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) {
+              refs(refPrefix: "refs/heads/wip/", query: "rust-base-", first: 100) {
+                nodes { name target { oid ... on Commit { committedDate } } } } } }' --jq '.data.repository.refs.nodes[]
+              | select(.name | startswith("rust-base-"))
+              | "\(.target.committedDate) \(.target.oid) wip/\(.name)"' > "$RUNNER_TEMP/bases.txt"
+          base=$(python rust/compare/choose.py --base < "$RUNNER_TEMP/bases.txt")
+          [ -n "$base" ] || base=$(git ls-remote origin refs/heads/main)
           head=${base%%[[:space:]]*}
           from=$(gh api "repos/$GITHUB_REPOSITORY/compare/$head...$GITHUB_SHA?per_page=1" --jq .merge_base_commit.sha)
-          echo "compared with ${base##*refs/heads/}, branched off at $from"
+          echo "compared with ${base#*[[:space:]]}, branched off at $from"
           git fetch -q --depth=1 origin "$from" "$head"
           python rust/compare/choose.py "$from" "$head" | tee -a "$GITHUB_OUTPUT"
       - &format
@@ -758,17 +776,6 @@ jobs:
         if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
         working-directory: rust
         run: cargo test --workspace --locked --no-fail-fast
-      - &build
-        name: Build
-        id: build
-        if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
-        working-directory: rust
-        run: |
-          until [ -s "$RUNNER_TEMP/build.code" ]; do sleep 0.5; done
-          cat "$RUNNER_TEMP/build.log"
-          [ "$(cat "$RUNNER_TEMP/build.code")" = 0 ]
-          ls -l target/release/oe-server
-          target/release/oe-server routes
       - &ready
         name: Wait for the Python server
         id: ready
@@ -780,22 +787,60 @@ jobs:
           done
           echo "the Python server did not start"
           exit 1
-      - name: Compare with Python
-        id: compare
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.ready.outcome == 'success' && steps.choose.outcome == 'success' }}
-        shell: bash
+      # While the program is linked most of the machine is idle, so the servers the comparison needs start now.
+      - name: Start the comparison
+        id: workers
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && steps.choose.outcome == 'success' }}
         run: |
           mkdir -p "$RUNNER_TEMP/report"
-          python rust/compare/compare.py --server rust/target/release/oe-server --scale 100000 \
-            --only "${{ steps.choose.outputs.only }}" --time "${{ steps.choose.outputs.time }}" --rounds 12 \
-            --python-pid "${{ steps.python.outputs.pid }}" --report "$RUNNER_TEMP/report/compare.json" \
-            2>&1 | tee "$RUNNER_TEMP/report/compare.txt"
+          nohup sh -c 'python rust/compare/workers.py --server rust/target/release/oe-server --workers 6 \
+            --built "$RUNNER_TEMP/build.code" --only "${{ steps.choose.outputs.only }}" \
+            --time "${{ steps.choose.outputs.time }}" --python-pid "${{ steps.python.outputs.pid }}" \
+            --report "$RUNNER_TEMP/report"; echo $? > "$RUNNER_TEMP/compare.code"' \
+            > "$RUNNER_TEMP/report/compare.txt" 2>&1 &
+          echo "pid=$!" >> "$GITHUB_OUTPUT"
+      - &build
+        name: Build
+        id: build
+        if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
+        working-directory: rust
+        run: |
+          until [ -s "$RUNNER_TEMP/build.code" ]; do sleep 0.5; done
+          cat "$RUNNER_TEMP/build.log"
+          if [ "$(cat "$RUNNER_TEMP/build.code")" != 0 ]; then
+            { echo "**The build failed**"; echo; echo '```'
+              sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/build.log" \
+                | awk '/^error/ { told = 1 } told { print } /^$/ { told = 0 }' | head -n 300
+              echo '```'; echo; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          ls -l target/release/oe-server
+          target/release/oe-server routes
+      # Six workers, each with its share of the cases of every module. The job ends here if the build failed.
+      - name: Compare with Python
+        id: compare
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.workers.outcome == 'success' }}
+        # Less than the job has, so that a comparison that is cut off still gets its verdict.
+        timeout-minutes: 70
+        run: |
+          tail -n +1 -f --pid="${{ steps.workers.outputs.pid }}" "$RUNNER_TEMP/report/compare.txt"
+          exit "$(cat "$RUNNER_TEMP/compare.code")"
+      - name: Number of compared cases
+        if: ${{ always() && steps.workers.outcome == 'success' }}
+        run: |
+          pkill -TERM -f rust/compare/workers.py && sleep 5
+          cat "$RUNNER_TEMP"/report/asked-*.json | jq -rs '
+            [.[] | to_entries[]] | group_by(.key)[]
+            | "\(.[0].key): \(map(.value) | add) cases compared"' | tee "$RUNNER_TEMP/asked.txt" || true
+          [ -s "$RUNNER_TEMP/asked.txt" ] || echo "no case was compared" | tee "$RUNNER_TEMP/asked.txt"
+          { [ "${{ steps.compare.outcome }}" = success ] || echo "The comparison did not pass. It came this far:"
+            echo; sed 's/^/- /' "$RUNNER_TEMP/asked.txt"; echo; } >> "$GITHUB_STEP_SUMMARY"
       # The tests of the Python code this branch of work touched, on a database of their own.
       # Not while the server creates its schema: PostgreSQL has too few locks for both.
       - &pytests
         name: Python tests
         id: pytests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.choose.outputs.python != 'false' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.build.outcome != 'failure' && steps.choose.outputs.python != 'false' }}
         working-directory: backend
         env:
           DATABASE_URL: postgresql+asyncpg://oe:oe@127.0.0.1:5432/oe_tests
@@ -927,15 +972,7 @@ jobs:
     steps:
       - *checkout
       - *setup-python
-      - name: Room for four Python servers in PostgreSQL
-        env:
-          PGPASSWORD: oe
-        run: |
-          psql -q -h 127.0.0.1 -U oe -d postgres -c 'ALTER SYSTEM SET max_connections = 400' \
-            -c 'ALTER SYSTEM SET max_locks_per_transaction = 256'
-          docker restart ${{ job.services.postgres.id }}
-          for _ in $(seq 60); do pg_isready -q -h 127.0.0.1 -U oe -d oe_compare && exit 0; sleep 1; done
-          exit 1
+      - *room
       - *install
       - *python
       - &binary
@@ -966,16 +1003,16 @@ jobs:
           retention-days: 30
   # Alone on its runner and after the cases, so that nothing disturbs the numbers.
   timing:
-    name: Time the routes and look at the memory, part ${{ matrix.part }} of 3
+    name: Time the routes and look at the memory, part ${{ matrix.part }} of 5
     needs: [build, cases]
     # While cases still differ, a push on a base branch leaves these runners to other branches.
     if: ${{ !cancelled() && needs.build.outputs.built == 'success' && (needs.cases.result == 'success' || github.event_name != 'push' || !startsWith(github.ref_name, 'wip/rust-base-')) }}
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3]
+        part: [1, 2, 3, 4, 5]
     concurrency:
-      group: erp-rust-${{ startsWith(github.ref_name, 'wip/rust-base-13b-') && 'second-' || '' }}${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && fromJSON('[1, 5, 4]')[strategy.job-index] || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && fromJSON('[2, 1, 5]')[strategy.job-index] || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && fromJSON('[3, 2, 1]')[strategy.job-index] || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && fromJSON('[4, 3, 2]')[strategy.job-index] || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && fromJSON('[5, 4, 3]')[strategy.job-index] }}
+      group: erp-rust-${{ startsWith(github.ref_name, 'wip/rust-base-13b-') && 'second-' || '' }}${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && fromJSON('[1, 5, 4, 3, 2]')[strategy.job-index] || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && fromJSON('[2, 1, 5, 4, 3]')[strategy.job-index] || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && fromJSON('[3, 2, 1, 5, 4]')[strategy.job-index] || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && fromJSON('[4, 3, 2, 1, 5]')[strategy.job-index] || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && fromJSON('[5, 4, 3, 2, 1]')[strategy.job-index] }}
       queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -995,7 +1032,7 @@ jobs:
           chmod +x rust/target/release/oe-server
           mkdir -p "$RUNNER_TEMP/report"
           python rust/compare/compare.py --server rust/target/release/oe-server --scale 100000 --no-cases \
-            --part "${{ matrix.part }}/3" \
+            --part "${{ matrix.part }}/5" \
             --python-pid "${{ steps.python.outputs.pid }}" --report "$RUNNER_TEMP/report/timing-${{ matrix.part }}.json" \
             2>&1 | tee "$RUNNER_TEMP/report/timing-${{ matrix.part }}.txt"
       - *python-log
@@ -1030,7 +1067,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/reports"
           python3 "$GITHUB_WORKSPACE/rust/compare/complete.py" \
-            routes.json $(ls part-*.json) timing-1.json timing-2.json timing-3.json 2>&1 | tee "$RUNNER_TEMP/complete.txt"
+            routes.json $(ls part-*.json) timing-{1..5}.json 2>&1 | tee "$RUNNER_TEMP/complete.txt"
       - name: Verdict
         if: ${{ !cancelled() }}
         run: |

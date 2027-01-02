@@ -4,6 +4,7 @@ import asyncio
 import contextlib
 import json
 import os
+import re
 import sys
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
@@ -16,9 +17,12 @@ import pytest
 os.environ.setdefault("JWT_SECRET", "x" * 40)
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "rust" / "compare"))
 
+import choose
 import compare
+import complete
 import kit
 import standin
+import workers
 import writes
 
 PACKAGE, NOTE = "oe_tendering_package", "oe_tendering_clarification"
@@ -321,3 +325,150 @@ def test_what_a_borrowed_preparation_changes_is_taken_back(broken: bool) -> None
     assert table == {"a", "b"}
     assert not noting
     assert len(faults) == broken
+
+
+def test_the_base_is_the_branch_committed_to_last_whatever_its_name() -> None:
+    lines = [
+        "2026-12-30T05:25:39Z aaa wip/rust-base-20261229",
+        "2027-01-02T09:52:09+01:00 bbb wip/rust-base-9-current",
+        "2027-01-02T09:30:00Z ccc wip/rust-base-16-20270102",
+    ]
+    assert choose.newest(lines) == "ccc wip/rust-base-16-20270102"
+    assert choose.newest(["", lines[0]]) == "aaa wip/rust-base-20261229"
+    assert choose.newest([]) == ""
+
+
+def test_a_list_of_an_event_without_an_order_is_compared_by_what_is_in_it() -> None:
+    other_event = json.dumps({"event": "x", "data": {"lines": ["b", "a"]}})
+    assert writes.sets_in_order(other_event) == other_event
+    one, other = (
+        json.dumps({"data": {"affected_user_ids": ids, "kept": ["b", "a"]}}) for ids in (["b", "a"], ["a", "b"])
+    )
+    assert writes.sets_in_order(one) == writes.sets_in_order(other) == other
+
+
+def test_what_failed_says_where() -> None:
+    def broken() -> None:
+        raise TypeError("x")
+
+    try:
+        broken()
+    except TypeError as exc:
+        # This file is no part of the comparison.
+        assert compare.place_of(exc) == ""
+    try:
+        kit.for_project(None, "{own}")
+    except TypeError as exc:
+        assert re.fullmatch(r"kit.py:\d+ for_project", compare.place_of(exc))
+
+
+@pytest.mark.parametrize("heavy", [[], ["too much"]])
+def test_the_cases_count_without_the_reports_of_the_timing(
+    heavy: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    route = {"method": "GET", "path": "/x", "module": "x"}
+    report = {
+        "compared": {"GET /x": 1},
+        "timed": [],
+        "different": [],
+        "cases": 1,
+        "by_module": {"x": {"compared": 1, "different": 0, "off": 0}},
+        "heavy": heavy,
+    }
+    for name, content in (("routes.json", [route]), ("part-1.json", report)):
+        (tmp_path / name).write_text(json.dumps(content), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["complete.py", "routes.json", "part-1.json", "timing-1.json"])
+    assert complete.main() == 1
+    told = capsys.readouterr().out
+    assert "FAILED  timing-1.json: no such report" in told
+    assert f"1 failures, {len(heavy)} over the memory limit" in told
+
+
+def test_the_pieces_of_a_module_have_every_case_once() -> None:
+    heavy = [at % 3 == 0 for at in range(23)]
+    pieces = [compare.owned(f"{number}/4", heavy) for number in range(1, 5)]
+    assert all(sum(here) == 1 for here in zip(*pieces, strict=True))
+    for kind in (True, False):
+        sizes = [sum(here for here, is_heavy in zip(piece, heavy, strict=True) if is_heavy is kind) for piece in pieces]
+        assert max(sizes) - min(sizes) <= 1
+    assert all(compare.owned("all", heavy))
+
+
+def test_the_workers_of_a_quick_run_open_every_route_together() -> None:
+    every = [
+        {"module": module, "name": f"{method}_{state}".lower(), "method": method, "state": state}
+        for module in "abcde"
+        for method in ("GET", "POST")
+        for state in ("on", "off")
+    ]
+    names = {compare.name_of(route) for route in every}
+    opened: set[str] = set()
+    for number in range(6):
+        on, writes, off = compare.switches(every, lambda at, module, number=number: module == "b" or at % 6 == number)
+        named = set(on.split(",")) | set(writes.split(","))
+        by_default = {compare.name_of(r) for r in every if r["method"] == "GET" and r["state"] == "on"}
+        now = (named | by_default) - set(off.split(",")) - {""}
+        assert {name for name in names if name.startswith("b.")} <= now
+        assert now == {compare.name_of(r) for at, r in enumerate(every) if r["module"] == "b" or at % 6 == number}
+        opened |= now
+    assert opened == names
+
+
+def test_a_quick_run_opens_what_its_checks_ask() -> None:
+    every = [
+        {"method": "GET", "path": compare.SHORT, "module": "notifications"},
+        {"method": "GET", "path": "/api/v1/rfi/{rfi_id}", "module": "rfi"},
+        {"method": "GET", "path": "/api/v1/ncr/", "module": "ncr"},
+        {"method": "GET", "path": "/api/v1/risk/", "module": "risk"},
+    ]
+    cases = [compare.Case("own", "/api/v1/ncr/"), compare.Case("other", "/api/v1/rfi/{one}?a=1")]
+    files = {"ncr": SimpleNamespace(CASES=cases)}
+    assert compare.visits([every[2]], every, files) == {"notifications", "rfi"}
+
+
+def test_an_empty_body_has_no_order() -> None:
+    assert compare.as_sets(b"") == b""
+    assert compare.as_sets(b"[2, 1]") == compare.as_sets(b"[1, 2]")
+
+
+def test_the_number_of_cases_is_on_disk_after_each_case(tmp_path: Path) -> None:
+    count = compare.Count(tmp_path / "part-3.json")
+    for name in ("ncr", "ncr", "rfi"):
+        count.add(name)
+    assert json.loads((tmp_path / "asked-3.json").read_text(encoding="utf-8")) == {"ncr": 2, "rfi": 1}
+    assert [path.name for path in tmp_path.iterdir()] == ["asked-3.json"]
+    compare.Count(None).add("ncr")
+    compare.Count(tmp_path / "report.json").add("ncr")
+    assert not (tmp_path / "report.json").exists()
+
+
+def test_a_route_needs_every_piece_of_its_module() -> None:
+    routes = [{"method": "GET", "path": "/a", "module": "m"}]
+
+    def found(*pieces: str, successes: int = 1) -> list[str]:
+        report = {"compared": {"GET /a": successes}, "timed": [], "different": []}
+        return complete.missing(routes, [report | {"pieces": {"m": piece}} for piece in pieces], timed_too=False)
+
+    assert found("1/4", "3/4", "2/4", "4/4") == []
+    assert found("all") == []
+    assert found("1/4", "3/4", "4/4")
+    assert found("1/2", "1/2")
+    assert found()
+    assert found("1/2", "2/2", successes=0)
+    assert found("first", "second") == []
+    assert found("first", "first")
+
+
+def test_the_workers_of_a_quick_run_ask_what_one_piece_would() -> None:
+    plan = {"m": {"GET /a  [x]": 2, "GET /a  [y]": 1}}
+
+    def wrong(*asked: dict[str, int], followed: tuple[str, ...] = ("m.read",)) -> list[str]:
+        reports = [{"plan": plan, "asked": {"m": one}, "followed": []} for one in asked]
+        reports[0]["followed"] = list(followed)
+        return workers.whole(reports, {"m.read"})[0]
+
+    assert wrong({"GET /a  [x]": 1}, {"GET /a  [x]": 1, "GET /a  [y]": 1}) == []
+    assert wrong({"GET /a  [x]": 1}, {"GET /a  [x]": 1})
+    assert wrong({"GET /a  [x]": 1}, {"GET /a  [x]": 2, "GET /a  [y]": 1})
+    assert wrong({"GET /a  [x]": 2, "GET /a  [y]": 1}, {}, followed=())

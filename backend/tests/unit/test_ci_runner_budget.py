@@ -86,15 +86,16 @@ def test_an_own_pool_gives_the_runs_its_slots_in_turn(key):
     stem, name = key.split(":")
     text = (budget.WORKFLOWS / f"{stem}.yml").read_text(encoding="utf-8")
     job = yaml.safe_load(text)["jobs"][name]
-    assert job["concurrency"] == {"group": budget.own_group(budget.OWN_POOLS[key]), "queue": "max"}
+    assert job["concurrency"] == {"group": budget.own_group(key), "queue": "max"}
     assert len(budget.OWN_POOLS[key]) == budget.matrix_legs(job)
     turns = {}
     for digits, slots in re.findall(r"\(([^&]+)\) && (\d+|fromJSON\('[^']+'\))", job["concurrency"]["group"]):
         legs = [int(slot) for slot in re.findall(r"\d+", slots)]
         turns |= dict.fromkeys(map(int, re.findall(r"endsWith\(github\.run_number, '(\d)'\)", digits)), legs)
+    own = budget.QUICK_SLOTS if key in budget.ALWAYS_SECOND else budget.OWN_SLOTS
     for run_number in range(20):
         offsets = budget.OWN_POOLS[key]
-        assert turns[run_number % 10] == [(run_number + offset) % budget.OWN_SLOTS + 1 for offset in offsets]
+        assert turns[run_number % 10] == [(run_number + offset) % own + 1 for offset in offsets]
 
 
 def test_installers_wait_half_an_hour_for_the_release_page():

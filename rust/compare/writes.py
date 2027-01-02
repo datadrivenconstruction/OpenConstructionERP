@@ -26,6 +26,8 @@ WEBHOOK = "oe_integrations_webhook"
 TOOLS = {OUTBOX, WEBHOOK}
 #: Differs from one request to the next.
 MEASURED = {DELIVERY: {"duration_ms"}}
+#: Lists of an event that Python fills in no order.
+SETS = ("affected_user_ids",)
 #: Counted from a moment in the past, so a second apart. Shown as counted, which NULL is not.
 COUNTED = {"oe_crm_opportunity_stage_history": {"duration_in_previous_seconds"}}
 #: Columns beside the key of a new row that a server fills with a random id of its own.
@@ -228,7 +230,7 @@ class Watch:
                 list(self.restless),
             )
             if row["told"]:
-                quiet = EVENTS
+                quiet = max(quiet, EVENTS)
             if row["seen"] != last or (row["waiting"] and time.monotonic() < give_up):
                 last, since = row["seen"], time.monotonic()
         rows = await self.db.fetch("SELECT tab, op, old, new FROM oe_compare.change ORDER BY n")
@@ -400,6 +402,9 @@ class Watch:
             old = dict(zip(columns, fields(change.old), strict=True)) if change.old else {}
             new = dict(zip(columns, fields(change.new), strict=True)) if change.new else {}
             new |= {name: "(counted)" for name in COUNTED.get(change.table, ()) if new.get(name)}
+            for row in (old, new) if change.table == DELIVERY else ():
+                if row.get("payload"):
+                    row["payload"] = sets_in_order(row["payload"])
             shown = [
                 f"{name}={plain(old[name]) + ' -> ' if old else ''}{plain(new[name]) if new else 'gone'}"
                 for name in columns
@@ -408,6 +413,16 @@ class Watch:
             ]
             found[f"{change.kind} {change.table}: {', '.join(shown)}"] += 1
         return found
+
+
+def sets_in_order(payload: str) -> str:
+    """An event with the lists of `SETS` sorted. Any other event stays as it was written."""
+    if not any(f'"{name}"' in payload for name in SETS):
+        return payload
+    event = json.loads(payload)
+    data = event.get("data") or {}
+    data |= {name: sorted(data[name]) for name in SETS if isinstance(data.get(name), list)}
+    return json.dumps(event, ensure_ascii=False)
 
 
 def entry_ids(text: str | None, entries: str | None) -> list[str]:

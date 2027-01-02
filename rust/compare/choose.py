@@ -1,11 +1,14 @@
 """Which modules a change can reach, for the quick comparison of a branch.
 
     python rust/compare/choose.py <commit the branch started from> <head of the base>
+    python rust/compare/choose.py --base < lines of "commit date, commit, branch"
 
 Prints `only=` (modules whose cases run), `time=` (those that changed themselves, whose routes are
 timed) and `python=` (whether Python code changed), in the form GitHub Actions reads.
 A file that is by now the same as in the base is not a change of this branch.
 Cargo.lock does not count: every new module changes it, and the full comparison covers the rest.
+
+With `--base` it prints the commit and the name of the base branch that was committed to last.
 """
 
 from __future__ import annotations
@@ -13,6 +16,7 @@ from __future__ import annotations
 import re
 import subprocess
 import sys
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,11 +59,20 @@ def choose(changed: list[str], modules: list[str], workflow_changed: bool) -> tu
     return sorted(own | reached), sorted(own)
 
 
+def newest(lines: list[str]) -> str:
+    """The commit and name of the base with the latest commit: names do not sort by age."""
+    bases = [line.split() for line in lines if line.strip()]
+    return " ".join(max(bases, key=lambda base: datetime.fromisoformat(base[0]))[1:]) if bases else ""
+
+
 def git(*args: str) -> str:
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, check=True, encoding="utf-8").stdout
 
 
 def main() -> int:
+    if sys.argv[1:] == ["--base"]:
+        print(newest(sys.stdin.read().splitlines()))
+        return 0
     bases = sys.argv[1:]
     path = WORKFLOW.relative_to(ROOT.parent).as_posix()
     differ = [set(git("diff", "--name-only", "--no-renames", base, "HEAD").splitlines()) for base in bases]
