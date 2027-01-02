@@ -1288,10 +1288,11 @@ CASES += [
     write("POST", "an acknowledgement by nobody", acknowledge(0), expect=422, body={"bidder_id": " "}, by="python"),
     write("POST", "an acknowledgement, no addendum", API + f"addenda/{NONE}/acknowledge/", expect=404, body=BIDDER),
     *guarded("POST", "an acknowledgement", acknowledge(0), BIDDER),
+    # First of its route: the general cases borrow it, and it makes no new id.
+    recipient("a recipient already listed", {"email": "DA@bid.test"}, leaves={}),
     recipient("a recipient", {}),
     recipient("a recipient from the contacts", {"email": "known@bid.test"}),
     recipient("a recipient by contact", {"contact_id": KNOWN, "subcontractor_id": ""}),
-    recipient("a recipient already listed", {"email": "DA@bid.test"}, leaves={}),
     recipient("a recipient twice", {}, again=201, leaves=None),
     recipient("a recipient, no such contact", {"contact_id": NONE}, 404),
     recipient("a recipient of the directory", {"email": "firm@bid.test"}, by="python", leaves=None),

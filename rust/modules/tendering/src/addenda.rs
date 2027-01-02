@@ -96,9 +96,18 @@ fn sent_to(meta: &Meta) -> Vec<Meta> {
 pub(crate) fn shown(package: &str, entry: &Meta, meta: &Meta) -> Result<Value, Stop> {
     let text = |name: &str| entry.get(name).cloned().unwrap_or(Value::Null);
     let list = |name: &str| Value::Array(records(entry, name).into_iter().map(Value::Object).collect());
-    if records(entry, "acknowledged_by").iter().any(|one| !one.contains_key("user_id") || one.len() != 3) {
+    let acknowledged = records(entry, "acknowledged_by");
+    if acknowledged.iter().any(|one| !one.contains_key("user_id") || one.len() != 3) {
         return Err(Stop::Forward("an acknowledgement of another shape"));
     }
+    // The stored order of the keys is not the order Python answers in.
+    let acknowledged = acknowledged.iter().map(|one| {
+        json!({
+            "bidder_id": one.get("bidder_id"),
+            "acknowledged_at": one.get("acknowledged_at"),
+            "user_id": one.get("user_id"),
+        })
+    });
     Ok(json!({
         "id": text("id"),
         "package_id": package,
@@ -107,7 +116,7 @@ pub(crate) fn shown(package: &str, entry: &Meta, meta: &Meta) -> Result<Value, S
         "body": text("body"),
         "published_at": text("published_at"),
         "published_by_user_id": text("published_by_user_id"),
-        "acknowledged_by": list("acknowledged_by"),
+        "acknowledged_by": acknowledged.collect::<Vec<_>>(),
         "created_at": text("created_at"),
         "updated_at": text("updated_at"),
         "document_changes": list("document_changes"),
