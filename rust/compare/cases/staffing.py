@@ -9,6 +9,8 @@ import catalogues
 from kit import Case, Reader, World
 
 TABLES = [
+    # Of the teams module: named here so that a general case can copy the person it proposes.
+    "oe_teams_roster_member",
     "oe_staffing_travel",
     "oe_staffing_leave",
     "oe_staffing_file",
@@ -124,20 +126,10 @@ async def arrive(world: World) -> None:
         user_id=world.people["manager"],
         display_name="Kranführer",
     )
-    for project, project_id in world.projects.items():
-        if f"member_{project}" in world.objects:
-            await world.fill(
-                "oe_teams_roster_member",
-                id=world.objects[f"member_{project}"],
-                project_id=project_id,
-                display_name="Polier",
-            )
 
 
 async def leave(world: World) -> None:
-    members = [row for name, row in world.objects.items() if name.startswith("member_")]
-    for row in (ROSTERED, *members):
-        await world.db.execute("DELETE FROM oe_teams_roster_member WHERE id = $1", row)
+    await world.db.execute("DELETE FROM oe_teams_roster_member WHERE id = $1", ROSTERED)
     for table in ("oe_governance_gate", "oe_governance_area", MODEL):
         await world.db.execute(f"DELETE FROM {table} WHERE project_id = $1", world.projects["mine"])
 
@@ -155,6 +147,8 @@ async def seed_states(world: World) -> None:
     """Records the writes ask for: no case reads them back in a list it counts."""
     # Every plan starts as a draft, as the standard cases of each project need it. A case about another
     # state sets it itself, and only in "mine", which no standard case writes to.
+    # The person a general case proposes: `arrive` adds the row, and each other project gets a copy of it.
+    world.objects["member_shared"] = ROSTERED
     for project in ("shared", "own", "company", "foreign", "archived", "mine"):
         of = {"project_id": world.projects[project]}
         plan = await world.db.fetchval("SELECT id FROM oe_staffing_plan WHERE project_id = $1", of["project_id"])
@@ -171,8 +165,6 @@ async def seed_states(world: World) -> None:
                 version=1,
                 **of,
             )
-        # The row itself is there only while these cases run, see `arrive`.
-        world.objects[f"member_{project}"] = fixed(f"member {project}")
         for name in ("giver", "taker", "spare"):
             world.objects[f"{name}_{project}"] = await world.add(
                 "oe_staffing_position",
