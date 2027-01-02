@@ -3935,7 +3935,7 @@ async def release_ruled(world: World) -> None:
             prior_claims_total=Decimal("0"),
             net_due=Decimal("8999.67"),
         )
-    held = {"contract_id": LR_RULED, "amount": Decimal("10"), "withheld_for_open_items": Decimal("0")}
+    held = {"contract_id": LR_UNRULED, "amount": Decimal("10"), "withheld_for_open_items": Decimal("0")}
     needs = '{"required_documents": ["final_certificate"], "z": "\\u00fc"}'
     for id, event, status, metadata in (
         (LR_PLAIN, "rate_step_down", "proposed", '{"required_documents": []}'),
@@ -3953,7 +3953,7 @@ async def release_ruled(world: World) -> None:
             **when(1),
         )
     await world.add(
-        "oe_contracts_document", id=LR_PAPER, contract_id=LR_RULED, doc_role="final_certificate", title="Abnahme"
+        "oe_contracts_document", id=LR_PAPER, contract_id=LR_UNRULED, doc_role="final_certificate", title="Abnahme"
     )
 
 
