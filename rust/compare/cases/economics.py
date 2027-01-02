@@ -111,6 +111,7 @@ async def seed(world: World) -> None:
         record[f"security_id_{project}"] = await security(project, valid_from="2026-01-01", valid_until="2099-12-31")
         record[f"insurance_id_{project}"] = await insurance(project, policy_number="P-1", period_to="2099-12-31")
         record[f"area_{project}"] = "receivables"
+    record["area_unknown"] = "receivables"
 
     for project in ("shared", "mine"):
         await line(project, "revenue", "per_year", "150000", (2, 20), escalation_pct=Decimal("2.5"), sort_order=20)
@@ -217,8 +218,15 @@ BODY = {
 }
 
 
+#: The row is made with its defaults and then changed.
+IN_STEPS = {f"PUT {ROOT}/registers/tax"}
+
+
 def write(method: str, name: str, path: str, expect: int, body: object = None, **how: Any) -> Case:
     how.setdefault("leaves", {})
+    if expect < 300:
+        # Each change that is accepted is noted, also one that changes nothing.
+        how["leaves"] = how["leaves"] | {"INSERT oe_activity_log": 1 + (how.get("again", 404) < 300)}
     return Case(f"{method} {name}", path, method=method, expect=expect, body=body, **how)
 
 
@@ -494,7 +502,7 @@ REGISTER = [
     write("PUT", "process opened again", f"{AREA}/payables", 200, {"set_up_on": "2026-04-01"}, leaves={f"UPDATE {PROCESS}": 1}),
     write("PUT", "process, the same", f"{AREA}/payables", 200, {"description": "Prüfung", "owner": "Kaufmann", "status": "set_up", "set_up_on": "2026-01-15"}),
     write("PUT", "process, a viewer", f"{AREA}/payables", 403, {}, who="viewer"),
-    python("PUT", "process, unknown area", f"{AREA}/kitchen", {}),
+    python("PUT", "process, unknown area", f"{AREA}/kitchen", {}, 400),
     python("PUT", "process, unknown status", f"{AREA}/payables", {"status": "done"}),
 ]  # fmt: skip
 
