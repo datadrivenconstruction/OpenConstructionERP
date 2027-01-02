@@ -33,8 +33,8 @@ use oe_core::{
 };
 use records::{
     CLAIM_LINES, Claim, ClaimLine, Contract, DAMAGES, DOCUMENT, Damages, Directory, Document, EXTENSION, Extension,
-    FEE, FINAL_ACCOUNT, Fee, FinalAccount, GAINSHARE, Gainshare, LINES, Line, Milestone, Party, SCHEDULE, Schedule,
-    TYPES, TypeConfiguration, claim_columns, contract_columns, milestone_columns, parties, rows,
+    FEE, FINAL_ACCOUNT, Fee, FinalAccount, GAINSHARE, Gainshare, LINES, Line, Milestone, Party, SCHEDULE, SECURITY,
+    Schedule, Security, TYPES, TypeConfiguration, claim_columns, contract_columns, milestone_columns, parties, rows,
 };
 use serde::Serialize;
 use sqlx::{FromRow, Postgres, QueryBuilder, postgres::PgRow};
@@ -95,6 +95,10 @@ fn reads_of(of_project: Access, by_id: Access, catalogue: Access) -> Module {
             State::On,
             schedule::answer,
         )
+        .get("securities", "/api/v1/contracts/contracts/{contract_id}/securities", by_id, State::On, securities)
+        .get("security", "/api/v1/contracts/contracts/securities/{security_id}", by_id, State::On, |ctx, user| {
+            one::<Security>(ctx, user, "security_id", SECURITY, |row| &row.contract_id)
+        })
         .get("extensions", "/api/v1/contracts/contracts/{contract_id}/eot-claims", by_id, State::On, extensions)
         .get("extension", "/api/v1/contracts/contracts/eot-claims/{eot_id}", by_id, State::On, |ctx, user| {
             one::<Extension>(ctx, user, "eot_id", EXTENSION, |row| &row.contract_id)
@@ -741,6 +745,30 @@ async fn documents(ctx: Ctx, user: Principal) -> Outcome {
     let role = filter(&ctx, "doc_role")?;
     may_open(&ctx, &user, ctx.id("contract_id")?).await?;
     Reply::json(&narrowed::<Document>(&ctx, DOCUMENTS, " AND t.doc_role = ", role).await?)
+}
+
+const SECURITIES: &str = rows!(
+    "t.id, t.contract_id, t.security_type, t.reference, t.provider_name, t.amount, t.currency, \
+     t.percent_of_contract, t.valid_from, t.valid_to, t.status, t.document_id, t.notes, t.guarantee_id, \
+     t.metadata::text AS metadata",
+    "oe_contracts_security",
+    "t.contract_id = "
+);
+
+async fn securities(ctx: Ctx, user: Principal) -> Outcome {
+    let (status, kind) = (filter(&ctx, "status")?, filter(&ctx, "security_type")?);
+    let id = ctx.id("contract_id")?;
+    may_open(&ctx, &user, id).await?;
+    let mut query = QueryBuilder::<Postgres>::new(SECURITIES);
+    query.push_bind(id);
+    for (column, value) in [(" AND t.status = ", status), (" AND t.security_type = ", kind)] {
+        if let Some(value) = value {
+            query.push(column).push_bind(value);
+        }
+    }
+    query.push(" ORDER BY t.created_at DESC");
+    let rows: Vec<Security> = query.build_query_as().fetch_all(&ctx.pool).await.map_err(failed)?;
+    Reply::json(&rows)
 }
 
 const EXTENSIONS: &str = rows!(

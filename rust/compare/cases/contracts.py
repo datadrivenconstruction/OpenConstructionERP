@@ -66,6 +66,7 @@ BASE = {
     f"{CONTRACTS}/documents/{{document_id}}": f"{CONTRACTS}/documents/{DOCUMENT}",
     f"{CONTRACTS}/milestones/{{milestone_id}}": f"{CONTRACTS}/milestones/{MILESTONE}",
     f"{CONTRACTS}/eot-claims/{{eot_id}}": f"{CONTRACTS}/eot-claims/{EXTENSION}",
+    f"{CONTRACTS}/securities/{{security_id}}": f"{CONTRACTS}/securities/{ID.format(50)}",
     f"{ROOT}/progress-claims/": f"{ROOT}/progress-claims/?contract_id={FULL}",
     f"{ROOT}/progress-claims/{{claim_id}}": f"{ROOT}/progress-claims/{CLAIM}",
     f"{ROOT}/progress-claims/{{claim_id}}/lines": f"{ROOT}/progress-claims/{CLAIM}/lines",
@@ -1120,6 +1121,7 @@ _SINGLE = (
     ("milestone", f"{CONTRACTS}/milestones", MILESTONE),
     ("extension", f"{CONTRACTS}/eot-claims", EXTENSION),
     ("final account", f"{ROOT}/final-accounts", ACCOUNT),
+    ("security", f"{CONTRACTS}/securities", ID.format(50)),
     ("retention schedule", f"{ROOT}/retention-schedules", SCHEDULE),
     ("fee structure", f"{ROOT}/fee-structures", FEE),
     ("gainshare", f"{ROOT}/gainshare-configurations", GAINSHARE),
@@ -1870,6 +1872,20 @@ CASES += PLAN_WRITES
 
 _T = f"{ROOT}/contract-templates"
 _P = f"{ROOT}/progress-claims"
+_HELD_BY = f"{CONTRACTS}/{GMP}/securities"
+BASE[f"{CONTRACTS}/{{contract_id}}/securities"] = _HELD_BY
+CASES += [
+    Case("securities", _HELD_BY, check=size(4)),
+    Case("securities in force", f"{_HELD_BY}?status=active", check=size(3)),
+    Case("securities of a kind", f"{_HELD_BY}?security_type=performance_bond", check=size(2)),
+    Case(
+        "securities of a kind that ran out",
+        f"{_HELD_BY}?security_type=advance_payment_bond&status=active",
+        check=size(0),
+    ),
+    Case("securities of an empty status", f"{_HELD_BY}?status=", check=size(0)),
+    Case("securities, German", _HELD_BY, headers={"Accept-Language": "de"}, check=size(4)),
+]
 _SHARE = f"{CONTRACTS}/{GMP}/gainshare-preview?actual_cost="
 BASE |= {
     f"{_T}/{{template_code}}": f"{_T}/HAUS-1",
