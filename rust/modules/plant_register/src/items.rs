@@ -125,9 +125,9 @@ fn sent_fields(body: &Fields) -> Result<Record, Stop> {
     };
     keep("quantity", never_null(body.get("quantity", decimal)?.sent())?);
     let elements = list(0, 500, stripped(0, usize::MAX));
-    keep("bim_element_ids", never_null(body.get("bim_element_ids", elements)?.sent())?.map(Value::from));
-    keep("performance", never_null(body.get("performance", list(0, 100, performance))?.sent())?.map(Value::from));
-    keep("maintainability", never_null(body.get("maintainability", record)?.sent())?.map(Value::from));
+    keep("bim_element_ids", never_null(body.get("bim_element_ids", elements)?.sent())?);
+    keep("performance", never_null(body.get("performance", list(0, 100, performance))?.sent())?);
+    keep("maintainability", never_null(body.get("maintainability", record)?.sent())?);
     keep("order_buffers", never_null(body.get("order_buffers", buffers)?.sent())?);
     if out.get("vendor_policy").is_some_and(|policy| policy != "neutral" && policy != "bound") {
         return Err(Stop::Forward("a vendor policy the schema refuses"));

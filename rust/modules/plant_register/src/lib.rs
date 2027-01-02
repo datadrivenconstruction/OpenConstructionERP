@@ -6,7 +6,7 @@ use std::sync::Arc;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop,
     catalogues::{self, Named},
-    governance, moment,
+    governance,
     num::Num,
     stored::{Id, Record, Stored, failed},
 };
@@ -34,6 +34,7 @@ macro_rules! service_columns {
 mod checks;
 mod items;
 mod parts;
+mod positions;
 mod views;
 mod write;
 
@@ -147,7 +148,7 @@ pub fn module() -> Module {
             State::On,
             it_services,
         );
-    parts::declare(items::declare(checks::declare(write::declare(module))))
+    positions::declare(parts::declare(items::declare(checks::declare(write::declare(module)))))
 }
 
 /// A list that was not paged: the limit is the number of rows.

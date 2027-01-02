@@ -19,7 +19,7 @@ fn flag(ctx: &Ctx, name: &str) -> Result<Option<bool>, Stop> {
     }
 }
 
-fn count(ctx: &Ctx, name: &str, least: usize, most: usize, unset: usize) -> Result<usize, Stop> {
+pub(crate) fn count(ctx: &Ctx, name: &str, least: usize, most: usize, unset: usize) -> Result<usize, Stop> {
     let Some(text) = ctx.query(name) else { return Ok(unset) };
     let digits = !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit());
     let number = text.parse::<usize>().ok().filter(|number| digits && (least..=most).contains(number));

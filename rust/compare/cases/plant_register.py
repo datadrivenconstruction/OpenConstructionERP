@@ -17,6 +17,8 @@ QUOTE, SLOT, LIMIT, SPARE, SERVICE, ITEM = TABLES = [
 ]
 TABLES.append("oe_plant_settings")
 TABLES.append("oe_plant_decision_paper")
+POSITION, ZONE = "oe_site_logistics_plant_position", "oe_site_logistics_laydown_zone"
+TABLES += [POSITION, ZONE]
 ROOT = "/api/v1/plant-register/projects/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 #: The items the cases of who may open a project name have the ids of those of site_prep and temporary_works.
@@ -177,6 +179,7 @@ async def seed(world: World) -> None:
             SERVICE, 5, OPEN, "mine", **({"access_roles": '["Bauleitung"]'} | values)
         )
     await seed_register(world, item, add)
+    await seed_positions(world)
     for step in ("supply", "Install", "äbnahme"):
         await add(LIMIT, 1, step=step)
     await add(LIMIT, 1, FOREIGN, "foreign", step="supply")
@@ -348,6 +351,33 @@ async def seed_register(world: World, item: Any, add: Any) -> None:
                     item_id,
                 )
             )
+
+
+async def seed_positions(world: World) -> None:
+    """A crane and an office on the plan of "mine", and one position in every project for who may open it."""
+
+    async def position(project: str, at: int, **values: Any) -> str:
+        row = {"kind": "hoist", "name": "H", "x": Decimal("1.000"), "y": Decimal("2.000"), "note": ""}
+        return await world.fill(
+            POSITION, project_id=world.projects[project], created_at=START + timedelta(minutes=at), **row | values
+        )
+
+    for at, project in enumerate(("shared", "own", "company", "foreign", "archived")):
+        world.objects[f"position_id_{project}"] = await position(project, at)
+    world.objects["plant_crane"] = await position(
+        "mine",
+        10,
+        kind="tower_crane",
+        name="K1",
+        x=Decimal("10.500"),
+        y=Decimal("-3.250"),
+        reach_m=Decimal("45.00"),
+        plant_item_id=QUOTED,
+        from_date=date(2027, 1, 1),
+        to_date=date(2027, 6, 30),
+    )
+    world.objects["plant_office"] = await position("mine", 11, kind="site_office", name="B\u00fcro")
+    world.objects["plant_zone"] = await world.fill(ZONE, project_id=world.projects["mine"])
 
 
 def count(wanted: int):  # noqa: ANN201
@@ -2037,4 +2067,89 @@ RECORDS = {
     "POST " + ITEM_PATH + "/slot": ROOT + "{project_id}/items/{free_id}/slot",
     "POST " + ITEM_PATH + "/decision-paper": ROOT + "{project_id}/items/{free_id}/decision-paper",
     "POST " + ITEM_PATH + "/handover": ROOT + "{project_id}/items/{done_id}/handover",
+}
+
+# Where plant stands on the site plan.
+
+POSITIONS = ROOT + "{mine}/site-plant-positions"
+CRANE, OFFICE = POSITIONS + "/{plant_crane}", POSITIONS + "/{plant_office}"
+PLACED, MOVED_ONE, LIFTED = {MADE + POSITION: 1}, {CHANGED + POSITION: 1}, {GONE + POSITION: 1}
+_HOIST = {"kind": "hoist", "x": "12.5", "y": -4}
+
+
+def kinds(*wanted: str) -> Any:
+    return lambda body: [row["kind"] for row in body["items"]] == list(wanted)
+
+
+def put(name: str, path: str, method: str, body: Any, expect: int = 200, left: Any = None, **how: Any) -> Case:
+    return send(f"position {name}", method, path, body, expect, left, **how)
+
+
+CASES += [
+    read("positions of a project", POSITIONS, check=kinds("site_office", "tower_crane")),
+    read("positions, a page", POSITIONS + "?offset=1&limit=1", check=kinds("tower_crane")),
+    read("positions of one item", POSITIONS + f"?plant_item_id={QUOTED}", check=kinds("tower_crane")),
+    read("positions of a stage", POSITIONS + f"?stage_id={UNKNOWN}", check=kinds()),
+    read("positions, a viewer", ROOT + "{shared}/site-plant-positions", who="viewer", check=kinds("hoist")),
+    read("positions, stranger", POSITIONS, who="stranger", expect=404),
+    read("positions, a limit of zero", POSITIONS + "?limit=0", expect=422, by="python"),
+    read("position", CRANE, check=lambda body: body["x"] == "10.500" and body["plant_item_code"] == "V-1"),
+    read("position, unknown", POSITIONS + f"/{UNKNOWN}", expect=404),
+    read("position, unknown, German", POSITIONS + f"/{UNKNOWN}", expect=404, headers=GERMAN),
+    read("position of another project", ROOT + "{shared}/site-plant-positions/{plant_crane}", expect=404),
+    put("placed", POSITIONS, "POST", _HOIST, 201, PLACED, check=lambda body: body["x"] == "12.5"),
+    put(
+        "placed with every field",
+        POSITIONS,
+        "POST",
+        _HOIST
+        | {
+            "kind": " tower_crane ",
+            "name": " K2 ",
+            "reach_m": "40.5",
+            "max_load_t": 8,
+            "power_demand_kva": "63",
+            "from_date": "2027-02-01",
+            "to_date": "2027-02-01",
+            "plant_item_id": ENQUIRED,
+            "laydown_zone_id": "{plant_zone}",
+            "note": None,
+        },
+        201,
+        PLACED,
+    ),
+    put("an unknown kind", POSITIONS, "POST", _HOIST | {"kind": "spaceship"}, 422, by="rust"),
+    put(
+        "ends before it starts",
+        POSITIONS,
+        "POST",
+        _HOIST | {"from_date": "2027-02-02", "to_date": "2027-02-01"},
+        422,
+        by="rust",
+        check=says("position_range_invalid"),
+    ),
+    put("a cancelled item", POSITIONS, "POST", _HOIST | {"plant_item_id": CLOSED}, 409, check=says("item_closed")),
+    put("an unknown item", POSITIONS, "POST", _HOIST | {"plant_item_id": UNKNOWN}, 404),
+    put("a stage", POSITIONS, "POST", _HOIST | {"stage_id": UNKNOWN}, 422, by="rust", check=says("stage_unavailable")),
+    put("an unknown zone", POSITIONS, "POST", _HOIST | {"laydown_zone_id": UNKNOWN}, 404),
+    put("a float", POSITIONS, "POST", _HOIST | {"x": 1.5}, 422),
+    put("too many decimals", POSITIONS, "POST", _HOIST | {"x": "1.2345"}, 422),
+    put("without a point", POSITIONS, "POST", {"kind": "hoist"}, 422),
+    put("placed by a stranger", POSITIONS, "POST", _HOIST, 404, who="stranger"),
+    put("moved", CRANE, "PATCH", {"x": "11", "y": "-3.25", "name": "K1"}, 200, MOVED_ONE),
+    put("cleared", CRANE, "PATCH", {"plant_item_id": None, "to_date": None, "note": "x"}, 200, MOVED_ONE),
+    put("nothing changed", CRANE, "PATCH", {"x": "10.5", "kind": "tower_crane", "reach_m": "45"}),
+    put("nothing sent", OFFICE, "PATCH", {}),
+    put("moved before its start", CRANE, "PATCH", {"to_date": "2026-12-31"}, 422, by="rust"),
+    put("moved, an unknown kind", OFFICE, "PATCH", {"kind": "spaceship"}, 422, by="rust"),
+    put("a null point", CRANE, "PATCH", {"x": None}, 422),
+    put("moved, unknown", POSITIONS + f"/{UNKNOWN}", "PATCH", {"x": "1"}, 404),
+    put("moved by a stranger", CRANE, "PATCH", {"x": "1"}, 404, who="stranger"),
+    put("removed", OFFICE, "DELETE", None, 204, LIFTED),
+    put("removed, unknown", POSITIONS + f"/{UNKNOWN}", "DELETE", None, 404),
+    put("removed by a stranger", OFFICE, "DELETE", None, 404, who="stranger"),
+]
+BODY |= {
+    "POST " + ROOT + "{project_id}/site-plant-positions": _HOIST,
+    "PATCH " + ROOT + "{project_id}/site-plant-positions/{position_id}": {"name": "neu"},
 }

@@ -581,9 +581,8 @@ fn criterion(value: &Value) -> Option<Value> {
     row.only_known(&["code", "title", "weight"]).ok()?;
     let mut out = Record::new();
     out.insert("code".to_owned(), row.get("code", stripped(1, 64)).ok()?.required().ok()?.into());
-    match row.get("title", stripped(0, 255)).ok()?.sent() {
-        Some(title) => keep(&mut out, "title", Some(title?.into())),
-        None => {}
+    if let Some(title) = row.get("title", stripped(0, 255)).ok()?.sent() {
+        keep(&mut out, "title", Some(title?.into()));
     }
     if let Some(weight) = row.get("weight", plain).ok()?.sent() {
         out.insert("weight".to_owned(), weight?.into());

@@ -399,7 +399,7 @@ fn derive(item: ItemRow, cat: &Cat, steps: &[String], rows: &Rows, today: Date) 
         Some(left) if !ordered && left <= cat.warn_days => "due_soon",
         _ => "ok",
     };
-    let paper = rows.papers.iter().filter(|paper| own(&paper.plant_item_id)).next_back();
+    let paper = rows.papers.iter().rfind(|paper| own(&paper.plant_item_id));
     let mine: Vec<&Slot> = rows.slots.iter().filter(|slot| own(&slot.plant_item_id)).collect();
     let slot = mine
         .iter()
