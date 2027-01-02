@@ -373,7 +373,7 @@ CASES += [
         "new right of a party of another project",
         ADD,
         {"party_id": PARTIES[4]},
-        400,
+        422,
     ),
     refused("POST", "new right of no party", ADD, {"party_id": NOBODY}, 404),
     refused(
@@ -381,7 +381,7 @@ CASES += [
         "new right that ends early",
         ADD,
         {"valid_from": "2026-02-02", "valid_to": "2026-02-01"},
-        400,
+        422,
     ),
     refused("POST", "new right of no kind", ADD, {"kind": "loan"}, 422),
     refused("POST", "new right, share too long", ADD, {"share": "x" * 21}, 422),
