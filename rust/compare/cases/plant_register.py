@@ -2184,6 +2184,8 @@ READERS = (
 #: A member who may not change the register is refused, so the item of this one is in a project with members.
 BASE = {
     "PUT " + ITEM_PATH + "/delivery-limits": of(FULL, "delivery-limits"),
+    # Named, or the body of the first good case ("held") replaces the one in BODY.
+    "POST " + ITEM_PATH + "/slot/{slot_id}/transition": of(FULL, "slot/{slot_id_shared}/transition"),
     "POST " + ITEM_PATH + "/sync": of(FULL, "sync"),
     # Read by every role that may read, most of whom are no members of "mine".
     ITEM_PATH: ROOT + "{shared}/items/" + FULL,
