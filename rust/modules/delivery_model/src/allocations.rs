@@ -459,7 +459,8 @@ async fn put(ctx: Ctx, user: Principal, new: Put, mut change: Change) -> Result<
                 .bind(new.not_applicable)
                 .bind(source)
                 .bind(status)
-                .bind(now)
+                // A later moment than the blank row, as the second flush of Python.
+                .bind(change.now().await?)
                 .execute(change.db())
                 .await?;
             }

@@ -594,25 +594,17 @@ async fn patch_model(ctx: Ctx, user: Principal, patch: Patch, mut change: Change
     if !matches!(model.status.as_str(), "draft" | "under_evaluation" | "reopened") {
         return Err(refused());
     }
+    // One UPDATE, as the single flush of Python.
     let mut update = Update::new("oe_delivery_model_model");
-    let mut changed = false;
-    if let Some(flag) = patch.underground_risk_sharing
-        && flag != model.underground_risk_sharing
-    {
+    if let Some(flag) = patch.underground_risk_sharing {
         update.set("underground_risk_sharing", &model.underground_risk_sharing, flag);
-        changed = true;
     }
     if let Some(sent) = patch.owner_capability
         && sent != capability(model.owner_capability.as_deref())?
     {
-        sqlx::query("UPDATE oe_delivery_model_model SET owner_capability = $2::text::json WHERE id = $1")
-            .bind(&model.id)
-            .bind(sent.to_string())
-            .execute(change.db())
-            .await?;
-        changed = true;
+        update.put("owner_capability", sent.to_string(), "::text::json");
     }
-    if changed {
+    if update.changes() {
         update.set("version", &model.version, model.version + 1);
         update.run(&model.id, change.db()).await?;
     }
