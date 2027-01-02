@@ -39,6 +39,8 @@ OWN_SLOTS = 5
 SECOND_BASE = "wip/rust-base-13b-"
 # This job always takes them, so that a full comparison does not make it wait.
 ALWAYS_SECOND = {"rust:quick"}
+# Many branches are checked at once, so there are more of them than a full comparison needs.
+QUICK_SLOTS = 10
 OWN_POOLS: dict[str, tuple[int, ...]] = {
     "rust:quick": (0,),
     "rust:build": (0,),
@@ -206,8 +208,10 @@ def _pick(slots: list[int]) -> str:
     return f"fromJSON('{json.dumps(slots)}')[strategy.job-index]" if len(slots) > 1 else str(slots[0])
 
 
-def own_group(key: str, slots: int = OWN_SLOTS) -> str:
+def own_group(key: str, slots: int | None = None) -> str:
     """The concurrency group of a job in OWN_POOLS. Expressions cannot divide, but the last digit is enough."""
+    if slots is None:
+        slots = QUICK_SLOTS if key in ALWAYS_SECOND else OWN_SLOTS
     if 10 % slots:
         raise ValueError("the last digit spreads evenly over 1, 2, 5 or 10 slots only")
     options = []
