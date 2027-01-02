@@ -6,7 +6,7 @@
 
 use http::Method;
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask::Select, projects, stored::failed,
+    Access, Ctx, Module, Outcome, Principal, Refusal, Reply, Rule, State, Stop, ask::Select, projects, stored::failed,
 };
 
 mod alternatives;
@@ -14,7 +14,9 @@ mod analysis;
 mod company;
 mod generated;
 mod records;
+mod register;
 mod summaries;
+mod units;
 mod write;
 
 use generated::{
@@ -64,6 +66,14 @@ fn reads() -> Module {
         record("the handler checks the project of the inventory"),
         State::On,
         analysis::whole_life,
+    )
+    .get("checks", "/api/v1/carbon/projects/{project_id}/checks", project, State::On, register::checks)
+    .get(
+        "grid_factor",
+        "/api/v1/carbon/grid-factor",
+        Access::Permission("carbon.read"),
+        State::On,
+        register::grid_factor,
     )
 }
 
@@ -126,6 +136,22 @@ fn writes(module: Module) -> Module {
             Access::Permission("carbon.create"),
             State::On,
             write::fleet_fuel,
+        )
+        .write_body(
+            "confirm_activity",
+            Method::POST,
+            "/api/v1/carbon/company/activities/{activity_id}/confirm",
+            register("carbon.update"),
+            State::On,
+            write::confirm_activity,
+        )
+        .write_body(
+            "assign_boq_position",
+            Method::POST,
+            "/api/v1/carbon/inventories/{inventory_id}/assign-boq-position",
+            record("carbon.create"),
+            State::On,
+            write::assign_boq_position,
         )
         .write_body(
             "create_epd",
@@ -475,10 +501,8 @@ const REPORTS: &str = concat!(
 async fn inventory<'a>(ctx: &'a Ctx, user: &Principal) -> Result<&'a str, Stop> {
     let id = ctx.id("inventory_id")?;
     let project: Option<String> = sqlx::query_scalar(PROJECT_OF).bind(id).fetch_optional(&ctx.pool).await?;
-    let project = project.ok_or(Stop::Forward("no such inventory"))?;
-    projects::check(&ctx.pool, &project, user, Rule::Shared)
-        .await
-        .map_err(|_| Stop::Forward("Python words this refusal"))?;
+    let project = project.ok_or_else(|| Refusal::new(http::StatusCode::NOT_FOUND, "Inventory not found"))?;
+    projects::check(&ctx.pool, &project, user, Rule::Shared).await?;
     Ok(id)
 }
 

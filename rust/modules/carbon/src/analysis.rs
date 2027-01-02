@@ -27,7 +27,7 @@ const LATEST_INVENTORY: &str =
     "SELECT id FROM oe_carbon_inventory WHERE project_id = $1 ORDER BY created_at DESC, id LIMIT 1";
 
 #[derive(Serialize)]
-struct Budget {
+pub(crate) struct Budget {
     actual_kg: String,
     budget_kg: String,
     remaining_kg: String,
@@ -38,7 +38,7 @@ struct Budget {
     inventory_id: Option<String>,
 }
 
-async fn budget_of(ctx: &Ctx, project: &str) -> Result<Budget, Stop> {
+pub(crate) async fn budget_of(ctx: &Ctx, project: &str) -> Result<Budget, Stop> {
     let target: Option<(String, Option<String>)> =
         sqlx::query_as(BUDGET_TARGET).bind(project).fetch_optional(&ctx.pool).await?;
     let latest: Option<String> = sqlx::query_scalar(LATEST_INVENTORY).bind(project).fetch_optional(&ctx.pool).await?;
@@ -84,7 +84,7 @@ pub async fn budget(ctx: Ctx, _: Principal) -> Outcome {
 // Hotspots.
 
 /// The carbon of each entry and the code of its position in the asked system.
-const COSTED: &str = "SELECT coalesce(nullif(e.carbon_kg, 0), 0)::text AS carbon, \
+const COSTED: &str = "SELECT coalesce(e.carbon_kg, 0)::text AS carbon, \
      jsonb_typeof(p.classification::jsonb -> $2) AS kind, p.classification::jsonb ->> $2 AS code \
      FROM oe_carbon_embodied_entry e \
      LEFT JOIN oe_boq_position p ON p.id = e.metadata::jsonb ->> 'boq_position_id' \
@@ -248,13 +248,15 @@ pub async fn swap(ctx: Ctx, user: Principal) -> Outcome {
     let other_rate = rate(&ctx, "alternative_unit_rate")?;
     let entry: Option<(String, String, String, String)> =
         sqlx::query_as(ENTRY).bind(id).fetch_optional(&ctx.pool).await?;
-    let (project, used, carbon, quantity) = entry.ok_or(Stop::Forward("no such entry"))?;
-    projects::check(&ctx.pool, &project, &user, Rule::Shared)
-        .await
-        .map_err(|_| Stop::Forward("Python words this refusal"))?;
+    let (project, used, carbon, quantity) =
+        entry.ok_or_else(|| Refusal::new(http::StatusCode::NOT_FOUND, "Embodied entry not found"))?;
+    projects::check(&ctx.pool, &project, &user, Rule::Shared).await?;
     let value: Option<String> = sqlx::query_scalar(VALUE).bind(alternative).fetch_optional(&ctx.pool).await?;
     let value = value.ok_or_else(|| Refusal::new(http::StatusCode::NOT_FOUND, "Material factor not found"))?;
     let (current, other) = (number(&used)?, number(&value)?);
+    if !current.is_zero() && number(&carbon)?.is_zero() {
+        return Err(Stop::Forward("Python writes the products of a zero in its own way"));
+    }
     let amount = if current.is_zero() { number(&quantity)? } else { number(&carbon)?.over(current)? };
     let (co2_now, co2_other) = (amount.times(current)?, amount.times(other)?);
     let (cost_now, cost_other) = (amount.times(now_rate)?, amount.times(other_rate)?);

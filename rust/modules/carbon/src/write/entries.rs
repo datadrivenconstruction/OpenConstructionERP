@@ -10,6 +10,7 @@ use crate::{
         operational_carbon_entry_response, scope1_entry_response, scope2_entry_response, scope3_entry_response,
     },
     records::{ActivityOut, activity_out},
+    units::converted,
 };
 
 const EMBODIED_ROW: &str =
@@ -1109,10 +1110,8 @@ pub async fn add_equipment_fuel(
         "electricity_kg": "0",
         "grid_factor_source": "user",
         "fuel_factor_source": COMBUSTION_SOURCE,
-        "source": "equipment_fuel_log",
-        "fuel_log_ids": seen,
     });
-    let Value::Object(record) = &metadata else { return Err(Stop::Forward("metadata that is no record")) };
+    let Value::Object(record) = metadata else { return Err(Stop::Forward("metadata that is no record")) };
     let new = NewEmbodied {
         quality: "measured".to_owned(),
         element_ref: None,
@@ -1126,14 +1125,23 @@ pub async fn add_equipment_fuel(
         stage: "a5".to_owned(),
         source: "manual".to_owned(),
         confidence: None,
-        metadata: record.clone(),
+        metadata: record,
     };
     let id = add_embodied(&mut change, &inventory, &new, new.carbon).await?;
+    // Python books the line first and names its fills afterwards.
+    let mut named = new.metadata.clone();
+    named.insert("source".to_owned(), "equipment_fuel_log".into());
+    named.insert("fuel_log_ids".to_owned(), serde_json::json!(seen));
+    sqlx::query("UPDATE oe_carbon_embodied_entry SET metadata = $2::text::json WHERE id = $1")
+        .bind(&id)
+        .bind(dumped(&named))
+        .execute(change.db())
+        .await?;
     let mut row: EmbodiedCarbonEntryResponse = stored(&mut change, EMBODIED_ROW, &id).await?;
     row.quantity = amounted(new.quantity)?;
     row.factor_value_used = amounted(new.factor_value)?;
     row.carbon_kg = amounted(new.carbon)?;
-    let reply = Reply::json(&Imported { created: true, entry: Some(row) })?.ordered_as(&new.metadata)?;
+    let reply = Reply::json(&Imported { created: true, entry: Some(row) })?.ordered_as(&named)?;
     Ok(done(change, reply))
 }
 
@@ -1173,4 +1181,259 @@ pub async fn fleet_fuel(ctx: Ctx, user: Principal, mut change: Change) -> Result
     }
     let reply = Reply::json(&rows)?.created();
     Ok(done(change, reply))
+}
+
+// Confirming a suggested reading, and booking a position of a bill.
+
+/// The carriers with their scope, unit, kWh per unit and factor.
+const CARRIERS: [(&str, i32, &str, Num, Num); 5] = [
+    ("electricity", 2, "kWh", Num::new(1, 0), Num::new(380, 3)),
+    ("district_heat", 2, "kWh", Num::new(1, 0), Num::new(180, 3)),
+    ("natural_gas", 1, "kWh", Num::new(1, 0), Num::new(201, 3)),
+    ("diesel", 1, "L", Num::new(100, 1), Num::new(266, 2)),
+    ("heating_oil", 1, "L", Num::new(100, 1), Num::new(268, 2)),
+];
+const DEFAULTS_SOURCE: &str = "Generic combustion and grid defaults (2023), needs expert review per country";
+const SUGGESTION: &str = "SELECT status, coalesce(created_by::text, ''), coalesce(carrier, ''), \
+     activity_amount::text, coalesce(activity_unit, ''), coalesce(emission_factor, 0)::text \
+     FROM oe_carbon_company_activity WHERE id = $1 FOR UPDATE";
+
+pub struct Confirm {
+    project: Option<String>,
+    carrier: Option<String>,
+    amount: Option<Num>,
+    unit: Option<String>,
+    period: Option<String>,
+    factor: Option<Num>,
+    source: String,
+}
+
+impl Input for Confirm {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self {
+            project: fields.get("project_id", id)?.optional(),
+            carrier: fields.get("carrier", text(0, 24))?.optional(),
+            amount: fields.get("amount", unsigned)?.optional(),
+            unit: fields.get("unit", text(0, 20))?.optional(),
+            period: fields.get("period", period)?.optional(),
+            factor: fields.get("emission_factor", unsigned)?.optional(),
+            source: fields.get("factor_source", text(0, 255))?.or(String::new())?,
+        })
+    }
+}
+
+pub async fn confirm_activity(ctx: Ctx, user: Principal, sent: Confirm, mut change: Change) -> Result<Written, Stop> {
+    if let Some(project) = &sent.project {
+        projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
+    }
+    let id = ctx.id("activity_id")?.to_owned();
+    let row: Option<(String, String, String, String, String, String)> =
+        sqlx::query_as(SUGGESTION).bind(&id).fetch_optional(change.db()).await.map_err(failed)?;
+    let Some((status, owner, carried, amount, unit, factor)) = row else {
+        return Err(Stop::Forward("Python words the missing activity"));
+    };
+    if !user.is_admin() && owner != user.id {
+        return Err(Stop::Forward("Python words the missing activity"));
+    }
+    if status != "suggested" {
+        return Err(Stop::Forward("Python refuses what is not suggested"));
+    }
+    let number = |text: &str| Num::read(text)?.ok_or(Stop::Forward("a reading without a number"));
+    let filled = |value: Option<String>| value.filter(|value| !value.is_empty());
+    let mut factor = number(&factor)?;
+    let mut source = None;
+    if let Some(sent_factor) = sent.factor {
+        factor = sent_factor;
+        source = Some(if sent.source.is_empty() { "Confirmed by user".to_owned() } else { sent.source });
+    }
+    let carrier = filled(sent.carrier).unwrap_or_else(|| carried.clone());
+    let mut amount = match sent.amount {
+        Some(amount) => amount,
+        None => number(&amount)?,
+    };
+    let mut unit = filled(sent.unit).unwrap_or(unit);
+    // The factor of the old carrier does not carry over.
+    let reset = carrier != carried && sent.factor.is_none();
+    if reset {
+        factor = Num::ZERO;
+    }
+    let Some(&(_, scope, canon, per_unit, usual)) = CARRIERS.iter().find(|known| known.0 == carrier) else {
+        return Err(Stop::Forward("Python words the unknown carrier"));
+    };
+    if amount.is_negative() {
+        return Err(Stop::Forward("Python refuses a negative amount"));
+    }
+    if unit == "MWh" && canon == "kWh" {
+        amount = amount.times(Num::new(1000, 0))?;
+        "kWh".clone_into(&mut unit);
+    }
+    if carrier == "natural_gas" && unit == "m3" {
+        amount = amount.times(Num::new(103, 1))?;
+        "kWh".clone_into(&mut unit);
+    }
+    if unit != canon {
+        return Err(Stop::Forward("Python words the unit that does not fit"));
+    }
+    let energy = amount.times(per_unit)?;
+    let mut rated = sent.factor.is_some() || reset;
+    if factor.is_zero() {
+        factor = usual;
+        source = Some(DEFAULTS_SOURCE.to_owned());
+        rated = true;
+    }
+    let co2e = amount.times(factor)?;
+    sqlx::query(
+        "UPDATE oe_carbon_company_activity SET updated_at = clock_timestamp(), carrier = $2, scope = $3, \
+         category = $2, activity_amount = $4::text::numeric, activity_unit = $5, energy_kwh = $6::text::numeric, \
+         emission_factor = $7::text::numeric, factor_source = coalesce($8, factor_source), \
+         co2e_kg = $9::text::numeric, status = 'confirmed', confirmed_by = $10, data_quality = 'measured', \
+         project_id = coalesce($11, project_id), period = coalesce($12, period), \
+         reporting_year = coalesce($13, reporting_year) WHERE id = $1",
+    )
+    .bind(&id)
+    .bind(&carrier)
+    .bind(scope)
+    .bind(amount.to_string())
+    .bind(&unit)
+    .bind(energy.to_string())
+    .bind(factor.to_string())
+    .bind(source)
+    .bind(co2e.to_string())
+    .bind(&user.id)
+    .bind(&sent.project)
+    .bind(sent.period.as_deref().filter(|period| !period.is_empty()))
+    .bind(sent.period.as_deref().and_then(|period| period.get(..4)?.parse::<i32>().ok()))
+    .execute(change.db())
+    .await?;
+    let mut row: ActivityOut = stored(&mut change, ACTIVITY_ROW, &id).await?;
+    row.activity_amount = amounted(amount)?;
+    row.energy_kwh = amounted(energy)?;
+    row.co2e_kg = amounted(co2e)?;
+    if rated {
+        row.emission_factor = amounted(factor)?;
+    }
+    let reply = Reply::json(&row)?;
+    Ok(done(change, reply))
+}
+
+/// `str()` of a number as it came in the body.
+fn as_written(value: &Value) -> Option<(Num, String)> {
+    let number = amount(value)?;
+    let text = match value {
+        Value::String(text) => text.clone(),
+        other => other.to_string(),
+    };
+    Some((number, text))
+}
+
+pub struct Assignment {
+    position: String,
+    factor: String,
+    quantity: Num,
+    unit: String,
+    stage: Option<String>,
+    density: Option<(Num, String)>,
+}
+
+fn words(value: &Value) -> Option<String> {
+    value.as_str().map(str::to_owned)
+}
+
+impl Input for Assignment {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self {
+            position: fields.get("boq_position_id", id)?.required()?,
+            factor: fields.get("material_factor_id", id)?.required()?,
+            quantity: fields.get("quantity", amount)?.required()?,
+            unit: fields.get("quantity_unit", words)?.required()?,
+            stage: fields.get("stage", words)?.optional(),
+            density: fields.get("density_kg_per_m3", as_written)?.optional(),
+        })
+    }
+}
+
+const FACTOR_OF: &str = "SELECT f.unit_for_factor, f.manual_override_factor::text, f.epd_id IS NOT NULL, d.id IS NOT NULL, \
+     coalesce(nullif(d.gwp_a1a3, 0), 0)::text FROM oe_carbon_material_factor f \
+     LEFT JOIN oe_carbon_epd_record d ON d.id = f.epd_id WHERE f.id = $1";
+
+#[derive(serde::Serialize)]
+struct Assigned<'a> {
+    id: &'a str,
+    inventory_id: &'a str,
+    element_ref: &'a str,
+    stage: &'a str,
+    carbon_kg: &'a str,
+}
+
+pub async fn assign_boq_position(
+    ctx: Ctx,
+    user: Principal,
+    sent: Assignment,
+    mut change: Change,
+) -> Result<Written, Stop> {
+    if sent.unit.is_empty() {
+        return Err(Stop::Forward("Python asks for the quantity and its unit"));
+    }
+    let inventory = ctx.id("inventory_id")?.to_owned();
+    may_book(&ctx, &user, &mut change, &inventory).await?;
+    let found: Option<(String, Option<String>, bool, bool, String)> =
+        sqlx::query_as(FACTOR_OF).bind(&sent.factor).fetch_optional(change.db()).await.map_err(failed)?;
+    let refused = || Stop::Forward("Python words the refused assignment");
+    let (factor_unit, manual, linked, declared, weight) = found.ok_or_else(refused)?;
+    let value = match manual {
+        Some(value) => value,
+        None if linked && declared => weight,
+        None => return Err(refused()),
+    };
+    let value = Num::read(&value)?.ok_or_else(refused)?;
+    let stage = sent.stage.filter(|stage| !stage.is_empty()).unwrap_or_else(|| "a1a3".to_owned());
+    let stage = stage.trim().to_lowercase().replace(' ', "");
+    if !crate::register::STAGES.contains(&stage.as_str()) || sent.quantity.is_negative() || value.is_negative() {
+        return Err(refused());
+    }
+    let density = sent.density.as_ref().map(|(number, _)| *number);
+    let carbon = converted(sent.quantity, &sent.unit, &factor_unit, density)?.ok_or_else(refused)?.times(value)?;
+    let element_ref = format!("boq:{}", sent.position);
+    let metadata = serde_json::json!({
+        "boq_position_id": sent.position,
+        "density_kg_per_m3": sent.density.map(|(_, text)| text),
+    });
+    let Value::Object(metadata) = metadata else { return Err(refused()) };
+    let new = NewEmbodied {
+        quality: "calculated".to_owned(),
+        element_ref: Some(element_ref.clone()),
+        element: None,
+        description: format!("BOQ position {}", sent.position),
+        quantity: sent.quantity,
+        unit: sent.unit,
+        factor: Some(sent.factor),
+        factor_value: value,
+        carbon,
+        stage: stage.clone(),
+        source: "boq_derived".to_owned(),
+        confidence: None,
+        metadata,
+    };
+    let id = add_embodied(&mut change, &inventory, &new, carbon).await?;
+    let carbon = carbon.to_string();
+    let reply = Reply::json(&Assigned {
+        id: &id,
+        inventory_id: &inventory,
+        element_ref: &element_ref,
+        stage: &stage,
+        carbon_kg: &carbon,
+    })?;
+    let event = Event {
+        name: "carbon.boq_position.assigned",
+        source_module: "carbon",
+        object: format!("carbon_inventory:{inventory}"),
+        data: serde_json::json!({
+            "inventory_id": inventory,
+            "boq_position_id": sent.position,
+            "embodied_entry_id": id,
+            "stage": stage,
+            "carbon_kg": carbon,
+        }),
+    };
+    Ok(change.done(reply, History::Silent("carbon keeps no history"), Events::Send(vec![event])))
 }

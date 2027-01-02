@@ -658,7 +658,7 @@ pub async fn finalize_inventory(ctx: Ctx, user: Principal, mut change: Change) -
         }),
     }]);
     let row: CarbonInventoryResponse = stored(&mut change, INVENTORY, &row.id.0).await?;
-    Ok(change.done(Reply::json(&row)?, History::Silent("carbon keeps no history"), events))
+    Ok(change.done(Reply::json(&row)?.ordered_as(&totals)?, History::Silent("carbon keeps no history"), events))
 }
 
 pub async fn update_inventory(

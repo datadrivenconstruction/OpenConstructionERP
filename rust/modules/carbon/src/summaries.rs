@@ -41,6 +41,7 @@ pub(crate) fn declare(module: Module) -> Module {
         .get("templates", "/api/v1/carbon/company/templates", signed, State::On, templates)
         .get("list_activities", "/api/v1/carbon/company/activities", signed, State::On, list_activities)
         .get("energy_balance", "/api/v1/carbon/company/energy-balance", signed, State::On, company::energy_balance)
+        .get("branch_report", "/api/v1/carbon/company/branch-report", signed, State::On, company::branch_report)
 }
 
 /// A custom record is seen by the tenant that entered it. The tenant of a token is its user.

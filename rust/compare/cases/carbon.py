@@ -91,6 +91,10 @@ RECORD = {
     for number, project in enumerate(("own", "shared", "company", "foreign", "archived"), 1)
 }
 NAMES = ("inventory_id", "target_id", "report_id", "entry_id")
+#: An inventory and a line with ids no other table has, for the routes that copy their record to another project.
+BOOKABLE = {project: id[:-3] + "1" + id[-2:] for project, id in RECORD.items()}
+LINES = {project: id[:-3] + "2" + id[-2:] for project, id in RECORD.items()}
+APART = {"bookable_id": BOOKABLE, "line_id": LINES}
 FROZEN = "ca4b0000-0000-4000-8000-000000000010"
 FACTOR = "ca4b0000-0000-4000-8000-000000000020"
 MANAGERS_EPD = "ca4b0000-0000-4000-8000-000000000030"
@@ -202,10 +206,11 @@ _BEFORE: dict[str, str | None] = {}
 
 async def arrive(world: World) -> None:
     for project, id in RECORD.items():
-        for name in NAMES:
+        own = {name: ids[project] for name, ids in APART.items()}
+        for name, value in (dict.fromkeys(NAMES, id) | own).items():
             key = f"{name}_{project}"
             _BEFORE[key] = world.objects.get(key)
-            world.objects[key] = id
+            world.objects[key] = value
 
 
 async def leave(world: World) -> None:
@@ -399,6 +404,7 @@ async def seed(world: World) -> None:
     await analysed(world)
     await lived(world)
     await fills(world)
+    await booking(world)
     for i, (who, status) in enumerate((("ann", "confirmed"), ("ann", "suggested"), ("ben", "confirmed"))):
         await world.add(
             "oe_carbon_company_activity",
@@ -441,6 +447,8 @@ BASE = {
     "/api/v1/carbon/company/activities": ACTIVITIES + "?year=2030",
     "/api/v1/carbon/inventories/{inventory_id}/whole-life": OF + "whole-life",
     "/api/v1/carbon/company/energy-balance": ROOT + "company/energy-balance?year=2031",
+    "/api/v1/carbon/grid-factor": ROOT + "grid-factor?country_code=DE&year=2023",
+    "/api/v1/carbon/company/branch-report": ROOT + "company/branch-report?year=2031",
 }
 
 
@@ -512,7 +520,7 @@ BODY = {
     f"PATCH {ONE_TARGET}": {"name": "neu"},
     f"POST {ALL_REPORTS}": _NEW_REPORT,
     f"PATCH {ONE_REPORT}": {"narrative": "neu"},
-    f"POST {ONE_INVENTORY}/embodied": {"inventory_id": "{inventory_id}"},
+    f"POST {ONE_INVENTORY}/embodied": {"inventory_id": "{bookable_id}"},
     f"POST {ONE_INVENTORY}/embodied/bulk": {"entries": []},
     f"PATCH {ROOT}embodied/{{entry_id}}": {"description": "neu"},
     f"POST {ROOT}scope1": _PERIOD,
@@ -522,6 +530,13 @@ BODY = {
     f"PATCH {ROOT}scope2/{{entry_id}}": {"data_quality": "measured"},
     f"PATCH {ROOT}scope3/{{entry_id}}": {"data_quality": "measured"},
     f"POST {ACTIVITIES}": {"reporting_year": 2030, "scope": 1, "activity_amount": "1", "emission_factor": "2"},
+    f"POST {ONE_ACTIVITY}/confirm": {"period": "2032-02"},
+    f"POST {ONE_INVENTORY}/assign-boq-position": {
+        "boq_position_id": "ca4b0000-0000-4000-8000-000000000001",
+        "material_factor_id": "ca4b0000-0000-4000-8000-000000000071",
+        "quantity": "2",
+        "quantity_unit": "kg",
+    },
 }
 CONFIRMED = ("operational-carbon", "life-cycle-cost")
 RECORDS = {
@@ -530,16 +545,22 @@ RECORDS = {
     **{f"PATCH {ROOT}{root}/{{entry_id}}": True for root in ("embodied", "scope1", "scope2", "scope3")},
     **{f"POST {ROOT}{root}": True for root in ("scope1", "scope2", "scope3")},
     **{f"POST {ROOT}{root}/{{entry_id}}/confirm": True for root in CONFIRMED},
-    f"POST {ONE_INVENTORY}/embodied": True,
-    f"POST {ONE_INVENTORY}/embodied/bulk": True,
+    f"POST {ONE_INVENTORY}/embodied": "bookable_id",
+    f"POST {ONE_INVENTORY}/embodied/bulk": "bookable_id",
+    f"POST {ONE_INVENTORY}/assign-boq-position": "bookable_id",
+    f"PATCH {ROOT}embodied/{{entry_id}}": "line_id",
 }
 BASE |= {
     f"PATCH {ONE_FACTOR}": f"{FACTORS}/{FACTOR}",
     f"DELETE {ONE_FACTOR}": f"{FACTORS}/{FACTOR}",
     f"DELETE {ONE_ACTIVITY}": f"{ACTIVITIES}/{MANAGERS_ACTIVITY}",
 }
-READERS = {f"DELETE {ONE_ACTIVITY}": Reader(("manager",), refused=404, by="rust")}
+READERS = {
+    f"DELETE {ONE_ACTIVITY}": Reader(("manager",), refused=404, by="rust"),
+    f"POST {ONE_ACTIVITY}/confirm": Reader(("manager",), refused=404),
+}
 GERMAN = {"Accept-Language": "de"}
+BASE |= {f"POST {ONE_ACTIVITY}/confirm": f"{ACTIVITIES}/ca4b0000-0000-4000-8000-000000000073/confirm"}
 
 
 def post(name: str, path: str, body: dict[str, Any], table: str, expect: int = 201, **how: Any) -> Case:
@@ -1217,6 +1238,14 @@ WIDGET = PROJECTS + "{own}/widget"
 SWAP = ROOT + "embodied/{entry_id}/swap"
 
 
+async def spent(world: World) -> None:
+    """The budget of the lead's project is used up, until the case is over."""
+    await world.db.execute(
+        "UPDATE oe_carbon_target SET target_value = 1 WHERE project_id = $1 AND target_type = 'budget'",
+        world.projects["own"],
+    )
+
+
 async def analysed(world: World) -> None:
     """A bill with codes and a budget in the project of the lead, and a budget of one the company has spent."""
     start = datetime(2019, 6, 1, tzinfo=UTC)
@@ -1259,7 +1288,7 @@ async def analysed(world: World) -> None:
             "oe_carbon_embodied_entry", inventory_id=ANALYSED, carbon_kg=Decimal(carbon), stage=stage,
             source="manual", unit="kg", metadata=json.dumps({"boq_position_id": position} if position else {}),
         )  # fmt: skip
-    for project, value in (("own", "5000"), ("company", "1")):
+    for project, value in (("own", "5000"), ("company", "100000")):
         await world.fill(
             "oe_carbon_target", project_id=world.projects[project], name="Budget", target_type="budget",
             target_value=Decimal(value), status="active", metadata="{}", **of,
@@ -1277,18 +1306,18 @@ def _swap(entry: str, factor: str, extra: str = "") -> str:
 ANALYSIS = [
     Case("budget", BUDGET, who="lead", check=lambda body: body["actual_kg"].startswith("1950.75")),
     Case("budget of a project without one", PROJECTS + "{shared}/budget", check=lambda body: body["used_pct"] == 0),
-    Case("budget, spent", PROJECTS + "{company}/budget", who="admin", by="python"),
+    Case("budget, spent", BUDGET, who="lead", by="python", before=spent, borrowed=True),
     Case("budget, foreign", BUDGET, who="stranger", expect=404),
     Case("widget", WIDGET, who="lead", check=lambda body: body["top_hotspot"]["group"] == "331"),
     Case("widget of the shared project", PROJECTS + "{shared}/widget"),
-    Case("widget, spent", PROJECTS + "{company}/widget", who="admin", by="python"),
+    Case("widget, spent", WIDGET, who="lead", by="python", before=spent, borrowed=True),
     Case("widget, foreign", WIDGET, who="stranger", expect=404),
     Case("hotspots", HOTSPOTS, who="lead", check=lambda body: body["total"] == 4 and len(body["items"]) == 4),
     Case("hotspots by masterformat", HOTSPOTS + "?system=masterformat&limit=1", who="lead"),
     Case("hotspots by nrm, a later page", HOTSPOTS + "?system=nrm&offset=1", who="lead"),
     Case("hotspots of nothing", ROOT + f"inventories/{BARE}/hotspots", check=lambda body: body["items"] == []),
     Case("hotspots, a bad system", HOTSPOTS + "?system=x", who="lead", expect=422, by="python"),
-    Case("hotspots, foreign", HOTSPOTS, who="stranger", expect=404, by="python"),
+    Case("hotspots, foreign", HOTSPOTS, who="stranger", expect=404),
     Case(
         "swap",
         _swap("even", FACTOR, "&current_unit_rate=12.50&alternative_unit_rate=14"),
@@ -1300,7 +1329,7 @@ ANALYSIS = [
     Case("swap, an unknown factor", _swap("even", UNKNOWN), expect=404),
     Case("swap, a negative rate", _swap("even", FACTOR, "&current_unit_rate=-1"), expect=422, by="python"),
     Case("swap without a factor", ROOT + "embodied/{compare_even}/swap", expect=422, by="python"),
-    Case("swap, foreign", _swap("even", FACTOR), who="stranger", expect=404, by="python"),
+    Case("swap, foreign", _swap("even", FACTOR), who="stranger", expect=404),
 ]
 
 _FINALIZE = ONE_INVENTORY + "/finalize"
@@ -1312,6 +1341,15 @@ _LINE = "oe_carbon_embodied_entry"
 _MINE = ROOT + f"inventories/{RECORD['shared']}"
 
 
+#: The change, its line in the activity log and the delivery to the webhook.
+_TOLD = {
+    "UPDATE oe_carbon_inventory": 1,
+    "INSERT oe_activity_log": 1,
+    "INSERT oe_integrations_delivery": 1,
+    "UPDATE oe_integrations_delivery": 1,
+}
+
+
 def _finalize(name: str, path: str, expect: int = 200, **how: Any) -> Case:
     leaves = {"UPDATE oe_carbon_inventory": 1} if expect == 200 else {}
     how.setdefault("who", "manager")
@@ -1319,8 +1357,13 @@ def _finalize(name: str, path: str, expect: int = 200, **how: Any) -> Case:
 
 
 STAGES = [
-    _finalize("finalize", f"{INVENTORIES}/{INVENTORY}/finalize", check=lambda body: body["totals"]["total"] != "0"),
-    _finalize("finalize as current", f"{_MINE}/finalize?status_value=current"),
+    _finalize(
+        "finalize",
+        f"{INVENTORIES}/{INVENTORY}/finalize",
+        leaves=_TOLD,
+        check=lambda body: body["totals"]["total"] != "0",
+    ),
+    _finalize("finalize as current", f"{_MINE}/finalize?status_value=current", leaves=_TOLD),
     _finalize("finalize, a bad status", f"{_MINE}/finalize?status_value=draft", 422, by="python"),
     _finalize("finalize, archived", f"{INVENTORIES}/{FROZEN}/finalize", 409),
     _finalize("finalize, unknown", f"{INVENTORIES}/{UNKNOWN}/finalize", 404),
@@ -1378,7 +1421,7 @@ _ON_SITE = [
         f"{_MINE}/a5-site-energy",
         _ON_SITE_BODY | {"fuel_litres": {"diesel": -1}},
         _LINE,
-        422,
+        400,
         who="manager",
         by="python",
     ),
@@ -1391,7 +1434,7 @@ _ON_SITE = [
         _LINE,
         200,
         who="manager",
-        leaves={f"INSERT {_LINE}": 1},
+        leaves={f"INSERT {_LINE}": 1, f"UPDATE {_LINE}": 1},
         check=lambda body: body["created"] and body["entry"]["carbon_kg"] != "0",
     ),
     post(
@@ -1433,7 +1476,178 @@ RECORDS |= {
     f"GET {ONE_INVENTORY}/hotspots": True,
     f"GET {SWAP}": True,
 }
-QUERY = {f"GET {SWAP}": f"alternative_factor_id={FACTOR}", f"POST {_FLEET}": "year=2029"}
+# Open points, grid factors, branches, confirming a reading and booking a position.
+
+BOOKING = "ca4b0000-0000-4000-8000-000000000070"
+BOOKING_FACTOR = "ca4b0000-0000-4000-8000-000000000071"
+CHECKED = "ca4b0000-0000-4000-8000-000000000072"
+SUGGESTED = "ca4b0000-0000-4000-8000-000000000073"
+INVOICED = {
+    name: f"ca4b0000-0000-4000-8000-00000000008{at}"
+    for at, name in enumerate(("power", "megawatt", "gas", "oil", "unknown", "unfit"))
+}
+
+
+async def booking(world: World) -> None:
+    """Suggested readings of the manager, an inventory to book on and one with a line of every open point."""
+    start = datetime(2016, 1, 1, tzinfo=UTC)
+    of = {"created_at": start, "updated_at": start}
+    for project, id in BOOKABLE.items():
+        early = datetime(2018, 1, 1, tzinfo=UTC)
+        await world.add(
+            "oe_carbon_inventory", id=id, project_id=world.projects[project], name="Bookable",
+            scope="cradle_to_gate", status="draft", totals="{}", metadata="{}", created_at=early, updated_at=early,
+        )  # fmt: skip
+        await world.fill(
+            "oe_carbon_embodied_entry", id=LINES[project], inventory_id=RECORD[project], stage="a1a3",
+            source="manual", unit="kg", metadata="{}", **of,
+        )  # fmt: skip
+    for id, project, made in (
+        (BOOKING, "shared", datetime(2030, 1, 1, tzinfo=UTC)),
+        (CHECKED, "archived", datetime(2019, 7, 1, tzinfo=UTC)),
+    ):
+        await world.add(
+            "oe_carbon_inventory", id=id, project_id=world.projects[project], name="Book here",
+            scope="cradle_to_gate", status="draft", totals="{}", metadata="{}", created_at=made, updated_at=made,
+        )  # fmt: skip
+    await world.add(
+        "oe_carbon_material_factor", id=BOOKING_FACTOR, unit_for_factor="kg", region="", confidence="low",
+        manual_override_factor=Decimal("0.125000"), metadata="{}", **of,
+    )  # fmt: skip
+    epd = await world.add(
+        "oe_carbon_epd_record", epd_id="CHK-1", source="ice", material_class="checked", product_name="Expired",
+        region="", declared_unit="kg", gwp_a1a3=Decimal("0.5"), validity_until=date(2020, 1, 1), metadata="{}", **of,
+    )  # fmt: skip
+    factors = {}
+    for name, linked, year in (("old", None, 2001), ("expired", epd, None)):
+        factors[name] = await world.add(
+            "oe_carbon_material_factor", epd_id=linked, unit_for_factor="kg", factor_set_year=year, region="",
+            confidence="low", metadata="{}", **of,
+        )  # fmt: skip
+    for factor, unit, value in (
+        (None, "kg", "0"),
+        (None, "kg", "2"),
+        ("old", "t", "1"),
+        ("old", "m2", "1"),
+        ("expired", "kg", "1"),
+    ):
+        await world.fill(
+            "oe_carbon_embodied_entry", inventory_id=CHECKED, factor_id=factor and factors[factor], stage="a1a3",
+            source="manual", unit=unit, quantity=Decimal(3), factor_value_used=Decimal(value), metadata="{}",
+        )  # fmt: skip
+    readings = (
+        (SUGGESTED, "electricity", "100.5", "kWh", "0"),
+        (INVOICED["power"], "electricity", "1234.5", "kWh", "0.401"),
+        (INVOICED["megawatt"], "district_heat", "2.5", "MWh", "0"),
+        (INVOICED["gas"], "natural_gas", "100", "m3", "0"),
+        (INVOICED["oil"], "heating_oil", "40", "L", "2.5"),
+        (INVOICED["unknown"], "coal", "1", "kg", "0"),
+        (INVOICED["unfit"], "diesel", "1", "kWh", "0"),
+    )
+    for id, carrier, amount, unit, factor in readings:
+        await world.fill(
+            "oe_carbon_company_activity", id=id, reporting_year=2032, scope=1, category=carrier, carrier=carrier,
+            activity_amount=Decimal(amount), activity_unit=unit, emission_factor=Decimal(factor), period="2032-01",
+            factor_source="invoice" if factor != "0" else "", status="suggested", data_quality="calculated",
+            source_module="invoice", created_by=world.people["manager"],
+        )  # fmt: skip
+
+
+async def branched(world: World) -> None:
+    """The company project becomes a construction project of the shared one, until the case is over."""
+    await world.db.execute(
+        "UPDATE oe_projects_project SET parent_project_id = $1 WHERE id = $2",
+        world.projects["shared"],
+        world.projects["company"],
+    )
+
+
+GRID = ROOT + "grid-factor"
+CHECKS = PROJECTS + "{archived}/checks"
+BRANCHES = ROOT + "company/branch-report"
+_CONFIRM = ONE_ACTIVITY + "/confirm"
+_ASSIGN = ONE_INVENTORY + "/assign-boq-position"
+_BOOK_HERE = f"{INVENTORIES}/{BOOKING}/assign-boq-position"
+_POSITION = {
+    "boq_position_id": UNKNOWN,
+    "material_factor_id": BOOKING_FACTOR,
+    "quantity": "250.5",
+    "quantity_unit": "kg",
+}
+
+
+def confirmed(name: str, id: str, body: dict[str, Any], expect: int = 200, **how: Any) -> Case:
+    how.setdefault("who", "manager")
+    leaves = {f"UPDATE {_COMPANY_ROW}": 1} if expect == 200 else {}
+    path = f"{ACTIVITIES}/{id}/confirm"
+    return Case(f"confirm: {name}", path, method="POST", body=body, expect=expect, leaves=leaves, **how)
+
+
+def assigned(name: str, body: dict[str, Any], path: str = _BOOK_HERE, expect: int = 200, **how: Any) -> Case:
+    leaves = {f"INSERT {_EMBODIED}": 1} if expect == 200 else {}
+    return post(f"assign: {name}", path, body, _EMBODIED, expect, **{"who": "manager", "leaves": leaves, **how})
+
+
+def refused(name: str, body: dict[str, Any], expect: int = 400, **how: Any) -> Case:
+    return assigned(name, body, expect=expect, by="python", **how)
+
+
+OPEN_POINTS = [
+    Case("grid factor", GRID + "?country_code=DE&year=2022", check=lambda body: body["fallback"] is False),
+    Case(
+        "grid factor of an earlier year", GRID + "?country_code=de&year=2030", check=lambda body: body["year"] == 2023
+    ),
+    Case("grid factor of a later year", GRID + "?country_code=US&year=2000", check=lambda body: body["year"] == 2022),
+    Case("grid factor of no country", GRID + "?country_code=XX&year=2023", expect=404, by="python"),
+    Case("grid factor, no year", GRID + "?country_code=DE", expect=422, by="python"),
+    Case("grid factor, a short country", GRID + "?country_code=D&year=2023", expect=422, by="python"),
+    Case(
+        "open points",
+        CHECKS,
+        who="admin",
+        check=lambda body: all(
+            len(body[key]) == 1 for key in ("no_factor", "outdated_factor_set", "expired_epd", "unit_mismatch")
+        ),
+    ),
+    Case("open points of the company", PROJECTS + "{company}/checks", who="lead"),
+    Case("open points, foreign", PROJECTS + "{foreign}/checks", who="stranger", expect=404),
+    Case("open points of no project", PROJECTS + UNKNOWN + "/checks", expect=404),
+    Case("branches", BRANCHES + "?year=2031", before=branched, borrowed=True, check=lambda body: body["branches"]),
+    Case("branches for everybody", BRANCHES + "?year=2031", who="admin", before=branched, borrowed=True),
+    Case("branches of nothing", BRANCHES + "?year=1999", check=lambda body: body["total"]["co2e_kg"] == "0"),
+    Case("branches, no year", BRANCHES, expect=422, by="python"),
+    confirmed("as read", INVOICED["power"], {}, check=lambda body: body["status"] == "confirmed"),
+    confirmed("megawatt hours", INVOICED["megawatt"], {}, check=lambda body: body["activity_unit"] == "kWh"),
+    confirmed("gas by volume", INVOICED["gas"], {"period": "2033-05", "project_id": "{shared}"}),
+    confirmed("a factor of the invoice", INVOICED["oil"], {"amount": "41.5", "unit": "L", "period": ""}),
+    confirmed("a factor of the person", INVOICED["power"], {"emission_factor": "0.05", "factor_source": "Vertrag"}),
+    confirmed("a factor without a source", INVOICED["power"], {"emission_factor": 0.25}),
+    confirmed("another carrier", INVOICED["power"], {"carrier": "district_heat"}),
+    confirmed("an administrator", INVOICED["power"], {}, who="admin"),
+    confirmed("of someone else", INVOICED["power"], {}, 404, who="ann", by="python"),
+    confirmed("unknown", UNKNOWN, {}, 404, by="python"),
+    confirmed("already confirmed", MANAGERS_ACTIVITY, {}, 400, by="python"),
+    confirmed("unknown carrier", INVOICED["unknown"], {}, 400, by="python"),
+    confirmed("unit that does not fit", INVOICED["unfit"], {}, 400, by="python"),
+    confirmed("a bad period", INVOICED["power"], {"period": "2033-13"}, 422, by="python"),
+    confirmed("a foreign project", INVOICED["power"], {"project_id": "{foreign}"}, 404),
+    assigned("kilograms", _POSITION, check=lambda body: body["stage"] == "a1a3"),
+    assigned("tonnes of a stage", {**_POSITION, "quantity": 2, "quantity_unit": "Tonne", "stage": "A4"}),
+    assigned("volume", {**_POSITION, "quantity_unit": "m3", "density_kg_per_m3": 2400.5}),
+    refused("no density", {**_POSITION, "quantity_unit": "m3"}),
+    refused("units apart", {**_POSITION, "quantity_unit": "m2"}),
+    refused("below zero", {**_POSITION, "quantity": -1}),
+    refused("unknown stage", {**_POSITION, "stage": "z9"}),
+    refused("no unit", {**_POSITION, "quantity_unit": ""}),
+    refused("no quantity", {"boq_position_id": UNKNOWN, "material_factor_id": BOOKING_FACTOR}),
+    refused("no factor named", {"boq_position_id": UNKNOWN, "quantity": 1, "quantity_unit": "kg"}),
+    refused("unknown factor", {**_POSITION, "material_factor_id": UNKNOWN}, 404),
+    assigned("unknown inventory", _POSITION, f"{INVENTORIES}/{UNKNOWN}/assign-boq-position", 404),
+    assigned("a foreign inventory", _POSITION, who="stranger", expect=404),
+]
+
+
+QUERY = {f"GET {SWAP}": f"?alternative_factor_id={FACTOR}", f"POST {_FLEET}": "?year=2029"}
 
 
 LIFE = [
@@ -1454,7 +1668,7 @@ LIFE = [
         "whole life, a price below zero", WHOLE_LIFE + "?carbon_price_per_tonne=-1", who="lead", expect=422, by="python"
     ),
     Case("whole life, no price", WHOLE_LIFE + "?carbon_price_per_tonne=x", who="lead", expect=422, by="python"),
-    Case("whole life, foreign", WHOLE_LIFE, who="stranger", expect=404, by="python"),
+    Case("whole life, foreign", WHOLE_LIFE, who="stranger", expect=404),
     Case("energy balance", BALANCE + "?year=2031", check=lambda body: len(body["sites"]) == 3),
     Case(
         "energy balance of everybody",
@@ -1474,6 +1688,7 @@ CASES = [
     *LIFE,
     *STAGES,
     *_ON_SITE,
+    *OPEN_POINTS,
     *COMPARED,
     *WRITES,
     *ENTRY_WRITES,
