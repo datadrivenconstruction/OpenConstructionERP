@@ -2,6 +2,7 @@
 
 import json
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
 from kit import Case, Reader, World
@@ -1309,6 +1310,144 @@ CASES += [
 ]
 
 
+# The award terms of a package and the award they make.
+TALKS, SETTLED, SHUT_TALKS = (ID.format(i) for i in range(1600, 1603))
+PRICED, ALL_IN, HAGGLED, LISTED_FIRM, DINAR = (ID.format(i) for i in range(1610, 1615))
+OPEN_ROUND, FINAL_ROUND, OTHER_ROUND = (ID.format(i) for i in range(1620, 1623))
+FIRM_CONTACT, ITS_FIRM = ID.format(1630), ID.format(1631)
+rows_before_the_award = seed
+
+
+async def seed(world: World) -> None:
+    await rows_before_the_award(world)
+    own = world.projects["own"]
+    for ident, state in ((TALKS, "evaluating"), (SETTLED, "awarded"), (SHUT_TALKS, "issued")):
+        await world.add(
+            "oe_tendering_package",
+            id=ident,
+            project_id=own,
+            name="Vergabe",
+            description="",
+            status=state,
+            metadata=json.dumps({"recipients": []}),
+        )
+    await world.fill("oe_tendering_sealing", package_id=SHUT_TALKS, dual_opening=False)
+    await world.fill(
+        "oe_contacts_contact",
+        id=FIRM_CONTACT,
+        contact_type="subcontractor",
+        created_by=world.people["lead"],
+        is_active=True,
+    )
+    await world.fill("oe_subcontractors_subcontractor", id=ITS_FIRM, contact_id=FIRM_CONTACT, is_active=True)
+    lines = [
+        {"description": "Beton S\u00fcd", "unit": "m3", "quantity": "3.5", "unit_rate": 10.005},
+        {"quantity": 2, "unit_rate": "100.00"},
+        {"description": "Stahl", "quantity": 1, "unit_rate": 33.33},
+        7,
+    ]
+    for ident, package, currency, total, items, metadata, more in (
+        (PRICED, TALKS, "EUR", "268.35", lines, {"revisions": [{}]}, {}),
+        (ALL_IN, TALKS, "", "5000", [], {"pricing_mode": "lump_sum"}, {}),
+        (HAGGLED, TALKS, "jpy", "900", lines, {}, {}),
+        (LISTED_FIRM, TALKS, "EUR", "10", [], {}, {"contact_id": FIRM_CONTACT}),
+        (DINAR, SETTLED, "KWD", "0", lines, {}, {}),
+    ):
+        await world.add(
+            "oe_tendering_bid",
+            id=ident,
+            package_id=package,
+            company_name="Bau",
+            currency=currency,
+            total_amount=total,
+            contact_email="",
+            notes="",
+            status="submitted",
+            line_items=json.dumps(items),
+            metadata=json.dumps(metadata),
+            **more,
+        )
+    for ident, number, final, lump, mode in (
+        (OPEN_ROUND, 1, False, None, "unit_price"),
+        (FINAL_ROUND, 2, True, Decimal("850"), "lump_sum"),
+    ):
+        await world.fill(
+            "oe_tendering_negotiation_round",
+            id=ident,
+            package_id=TALKS,
+            bid_id=HAGGLED,
+            round_no=number,
+            pricing_mode=mode,
+            lump_sum=lump,
+            discount_percent=Decimal("2.5"),
+            is_final=final,
+            note="",
+            approval_verdict="{}",
+        )
+    await world.fill(
+        "oe_tendering_award_terms",
+        package_id=TALKS,
+        bid_id=PRICED,
+        discount_percent=Decimal("3"),
+        retention_percent=Decimal("5"),
+        retention_cap_percent=Decimal("10"),
+        payment_discount_days=14,
+        note="",
+    )
+    await world.fill("oe_tendering_award_terms", package_id=SETTLED, bid_id=DINAR, note="")
+
+
+def terms(name: str, body: dict[str, Any], expect: int = 200, package: str = TALKS, **how: Any) -> Case:
+    if expect == 200:
+        how.setdefault("leaves", {f"UPDATE {T}award_terms": 1})
+    return write("PUT", name, at(package, "/award-terms/"), expect=expect, body=body, **how)
+
+
+def trial(name: str, body: dict[str, Any], expect: int = 200, package: str = TALKS, **how: Any) -> Case:
+    how.setdefault("leaves", {})
+    return write("POST", name, at(package, "/award-terms/preview/"), expect=expect, body=body, **how)
+
+
+def bid_award(name: str, bid: str, package: str = TALKS, **how: Any) -> Case:
+    return Case(name, at(package, f"/award-preview/?bid_id={bid}"), **{"who": "lead", **how})
+
+
+DEAL = {"bid_id": PRICED, "discount_percent": "2.5", "lump_sum": 250, "payment_discount_percent": 2, "note": " ok "}
+
+
+CASES += [
+    *reads("award terms", TALKS, "/award-terms/", lambda body: body["preview"]["bid_id"] == PRICED),
+    Case("no award terms", at(UNBILLED, "/award-terms/"), who="lead", check=lambda body: body["terms"] is None),
+    Case("award terms of an awarded package", at(SETTLED, "/award-terms/"), who="lead", by="python"),
+    Case("award terms under seal", at(SHUT_TALKS, "/award-terms/"), who="lead", expect=409, by="python"),
+    bid_award("the award of priced lines", PRICED, check=lambda body: body["contract_type"] == "unit_price"),
+    bid_award("the award of a lump sum", ALL_IN, check=lambda body: body["contract_sum"] == "5000.00"),
+    bid_award("the award of a final offer", HAGGLED, check=lambda body: body["round_no"] == 2),
+    bid_award("the award in dinar", DINAR, package=SETTLED, check=lambda body: not body["can_award"]),
+    bid_award("the award of a directory firm", LISTED_FIRM, by="python"),
+    bid_award("the award of no bid", NONE, expect=404),
+    bid_award("the award of a bid elsewhere", DINAR, expect=404),
+    bid_award("the award, somebody else's project", PRICED, who="stranger", expect=404),
+    trial("an award tried out", DEAL, check=lambda body: body["contract_sum"] == "243.75"),
+    trial("a discount on priced lines", {"bid_id": PRICED, "discount_percent": 7.5, "retention_cap_percent": "5"}),
+    trial("an award on an earlier round", {"bid_id": HAGGLED, "round_id": OPEN_ROUND}),
+    trial("an award tried out, no bid", {"bid_id": NONE}, 404),
+    trial("an award over 100 percent off", {"bid_id": PRICED, "discount_percent": 101}, 422, by="python"),
+    trial("an award tried out by somebody else", {"bid_id": PRICED}, 404, who="stranger"),
+    terms("the terms saved", DEAL, check=lambda body: body["terms"]["discount_percent"] == "2.5"),
+    terms("the terms of another bid", {"bid_id": HAGGLED, "round_id": FINAL_ROUND}),
+    terms("the terms saved twice at once", DEAL, together=2, python_repeats=True),
+    terms("the terms of no bid", {"bid_id": NONE}, 404),
+    terms("the terms on no round", {"bid_id": PRICED, "round_id": NONE}, 404),
+    terms("the terms on another bid's round", {"bid_id": PRICED, "round_id": FINAL_ROUND}, 422),
+    terms("the terms of a decided package", {"bid_id": DINAR}, 409, package=SETTLED),
+    terms("the terms without a bid", {}, 422, by="python"),
+    terms("the terms, a negative sum", {"bid_id": PRICED, "lump_sum": -1}, 422, by="python"),
+    terms("the terms, no package", {"bid_id": PRICED}, 404, package=NONE, by="python"),
+    *guarded("PUT", "the terms", at(TALKS, "/award-terms/"), {"bid_id": PRICED}),
+]
+
+
 # The record of the first case is in a project only the lead may open.
 READERS = dict.fromkeys(
     (
@@ -1355,6 +1494,10 @@ READERS = dict.fromkeys(
         "POST /api/v1/bid-management/tenders/main-contract/addenda/{addendum_id}/acknowledge/",
         "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/recipients/",
         "PUT /api/v1/bid-management/tenders/main-contract/packages/{package_id}/excerpts/",
+        "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/award-terms/",
+        "PUT /api/v1/bid-management/tenders/main-contract/packages/{package_id}/award-terms/",
+        "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/award-terms/preview/",
+        "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/award-preview/",
     ),
     Reader(("lead",), refused=404, by="rust"),
 )

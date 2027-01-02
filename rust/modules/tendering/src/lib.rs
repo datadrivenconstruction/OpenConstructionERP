@@ -5,6 +5,7 @@
 
 mod addenda;
 mod analysis;
+mod award;
 mod bill_reads;
 mod extras;
 mod header;
@@ -358,6 +359,30 @@ pub fn module() -> Module {
             changing("tendering.update"),
             State::On,
             extras::set_excerpts,
+        )
+        .get("award_terms", main_contract!("/packages/{package_id}/award-terms/"), by_id, State::On, award::read)
+        .write_body(
+            "save_award_terms",
+            Method::PUT,
+            main_contract!("/packages/{package_id}/award-terms/"),
+            changing("tendering.award"),
+            State::On,
+            award::save,
+        )
+        .write_body(
+            "preview_award_terms",
+            Method::POST,
+            main_contract!("/packages/{package_id}/award-terms/preview/"),
+            changing("tendering.read"),
+            State::On,
+            award::try_out,
+        )
+        .get(
+            "bid_award_preview",
+            main_contract!("/packages/{package_id}/award-preview/"),
+            by_id,
+            State::On,
+            award::of_bid,
         )
 }
 

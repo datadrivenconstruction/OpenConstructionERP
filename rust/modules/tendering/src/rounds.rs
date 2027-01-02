@@ -80,7 +80,7 @@ fn number(text: &str) -> Result<Num, Stop> {
 }
 
 /// The priced lines of a bid added up, quantity by unit rate.
-fn lines_total(line_items: &str) -> Result<Num, Stop> {
+pub(crate) fn lines_total(line_items: &str) -> Result<Num, Stop> {
     let items = match serde_json::from_str::<Value>(line_items) {
         Ok(Value::Array(items)) => items,
         Ok(Value::Null) => Vec::new(),
@@ -92,7 +92,7 @@ fn lines_total(line_items: &str) -> Result<Num, Stop> {
 }
 
 /// The decimals a sum of this currency is rounded to.
-fn places(currency: &str) -> u32 {
+pub(crate) fn places(currency: &str) -> u32 {
     let code = currency.trim().to_uppercase();
     if code.is_empty() { 2 } else { minor_units(&code) }
 }
