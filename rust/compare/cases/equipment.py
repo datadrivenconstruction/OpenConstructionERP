@@ -2106,6 +2106,7 @@ CASES += [
         REVOKE.format(HAND_DEVICE),
         expect=204,
         before=hand_device,
+        borrowed=True,
         leaves=one("UPDATE", "telematics_device"),
     ),
     post("an unknown device revoked", REVOKE.format(UNKNOWN), expect=404, leaves={}),
@@ -2608,4 +2609,48 @@ CASES += [
         body=hire(equipment_id=CRANE),
         expect=409,
     )
+]
+
+
+TELEMETRY = ROOT + "/equipment/{}/telemetry"
+# Far enough ahead to be the newest reading of any machine.
+FRESH = {"recorded_at": "2031-01-02T03:04:05Z"}
+BODY["POST " + ROOT + "/equipment/{equipment_id}/telemetry"] = FRESH
+
+
+def reading(
+    name: str, machine_id: str, body: dict[str, Any], expect: int = 201, **how: Any
+) -> Case:
+    return post(f"a reading, {name}", TELEMETRY.format(machine_id), body, expect, **how)
+
+
+CASES += [
+    reading("the newest", BUSY, FRESH),
+    reading(
+        "with every figure",
+        CRANE,
+        {
+            "recorded_at": "2031-02-03T04:05:06.5+02:00",
+            "fuel_level": "55.5",
+            "hour_meter": "99999",
+            "odometer_km": 123456,
+            "lat": 49.25,
+            "lng": 8.5,
+            "engine_status": "running",
+            "idle_hours": "3.25",
+            "fuel_used_l": 120,
+            "fault_codes": ["E-1", "Ü"],
+            "source": "telematics",
+            "raw_payload": {"b": 1, "a": [1.5, None, "x"]},
+        },
+    ),
+    reading(
+        "older than the last",
+        BUSY,
+        {"recorded_at": "2001-01-01T00:00:00", "hour_meter": 1},
+    ),
+    reading("of no machine", UNKNOWN, FRESH, 404, leaves={}),
+    reading("with no moment", BUSY, {}, 422, by="python", leaves={}),
+    reading("off the globe", BUSY, FRESH | {"lat": 91}, 422, by="python", leaves={}),
+    reading("by a viewer", BUSY, FRESH, 403, who="viewer", leaves={}),
 ]

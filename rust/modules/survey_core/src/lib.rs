@@ -119,6 +119,15 @@ fn writes(module: Module) -> Module {
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let of_record = Access::NoProject { permission, reason: "the handler checks the project of the record" };
     module
+        .write(
+            "confirm_crs",
+            Method::POST,
+            "/api/v1/survey-core/projects/{project_id}/crs/confirm",
+            // Reading is enough to be asked; the handler asks for the right to confirm.
+            Access::Project { permission: Some("survey.read"), rule: Rule::Shared },
+            State::On,
+            write::confirm_crs,
+        )
         .write_body(
             "create_traverse",
             Method::POST,

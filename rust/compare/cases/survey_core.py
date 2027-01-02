@@ -2,6 +2,7 @@
 
 import json
 import uuid
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal as D
 from typing import Any
@@ -1508,3 +1509,42 @@ CASES += [
         leaves={},
     ),
 ]
+
+CONFIRM = OF + "crs/confirm"
+
+
+def confirm(name: str, expect: int = 200, path: str = CONFIRM, **how: Any) -> Case:
+    leaves = {"UPDATE oe_survey_project_crs": 1, **AUDITED} if expect == 200 else {}
+    return write(
+        "POST",
+        f"confirm the system, {name}",
+        path,
+        None,
+        expect,
+        **{"leaves": leaves, **how},
+    )
+
+
+CASES += [
+    confirm("by a manager", who="manager"),
+    confirm("twice", who="manager", again=200, leaves=None),
+    confirm("by an editor", 403, who="ann", by="python"),
+    confirm("by a viewer", 403, who="viewer", by="python"),
+    confirm(
+        "of a foreign project",
+        404,
+        ROOT + "projects/{foreign}/crs/confirm",
+        who="manager",
+    ),
+    confirm(
+        "with no system",
+        404,
+        who="manager",
+        by="python",
+        before=no_system,
+        borrowed=True,
+    ),
+]
+
+# What a hook changes is taken back after its case, so that the timings meet the rows as they were seeded.
+CASES[:] = [replace(case, borrowed=True) if case.before else case for case in CASES]

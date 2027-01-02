@@ -624,3 +624,49 @@ mod tests {
         assert!(rounded(0.125, 2).is_err() && rounded(0.12, 2).unwrap() == 0.12);
     }
 }
+
+const CONFIRM: &str = concat!(
+    "UPDATE oe_survey_project_crs SET confirmed_by = $2, confirmed_at = clock_timestamp(), \
+     updated_at = clock_timestamp() WHERE project_id = $1 RETURNING project_id, horizontal_epsg, horizontal_name, \
+     vertical_mode, vertical_epsg, is_local_grid, local_origin_e::float8 AS local_origin_e, \
+     local_origin_n::float8 AS local_origin_n, local_rotation_deg::float8 AS local_rotation_deg, \
+     local_scale_factor::float8 AS local_scale_factor, source, detected_confidence::float8 AS detected_confidence, \
+     confirmed_by, ",
+    moment!("confirmed_at"),
+    " AS confirmed_at"
+);
+
+#[derive(Serialize, sqlx::FromRow)]
+struct System {
+    project_id: String,
+    horizontal_epsg: Option<i32>,
+    horizontal_name: String,
+    vertical_mode: String,
+    vertical_epsg: Option<i32>,
+    is_local_grid: bool,
+    local_origin_e: Option<f64>,
+    local_origin_n: Option<f64>,
+    local_rotation_deg: Option<f64>,
+    local_scale_factor: Option<f64>,
+    source: String,
+    detected_confidence: Option<f64>,
+    confirmed_by: Option<String>,
+    confirmed_at: Option<String>,
+}
+
+/// Says that the caller has checked the coordinate system of the project. Nothing of it is changed.
+pub(crate) async fn confirm_crs(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let project = ctx.project()?.to_owned();
+    // The surveyor title may as well. Python knows it and words the refusal.
+    if !ctx.holds(&user, "survey.confirm")? {
+        return Err(MISSING);
+    }
+    let row: Option<System> =
+        sqlx::query_as(CONFIRM).bind(&project).bind(&user.id).fetch_optional(change.db()).await.map_err(failed)?;
+    let row = row.ok_or(Stop::Forward("Python words the refusal of a project with no system"))?;
+    let mut details = Map::new();
+    let new = serde_json::to_value(&row).map_err(|_| Stop::Forward("a figure that JSON cannot hold"))?;
+    details.insert("new".into(), new);
+    let history = audited(&mut change, &user, "approve", ("survey_project_crs", &project), details).await?;
+    Ok(change.done(Reply::json(&row)?, history, NO_EVENT))
+}

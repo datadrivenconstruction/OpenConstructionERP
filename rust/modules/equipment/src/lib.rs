@@ -12,6 +12,7 @@ mod logs;
 mod predictive;
 mod rates;
 mod rentals;
+mod telemetry;
 mod work;
 mod write;
 
@@ -77,9 +78,9 @@ pub fn module() -> Module {
             devices::list,
         )
         .reading(|ctx| devices::Asked::read(ctx).map(drop));
-    rentals::routes(predictive::routes(dashboards::routes(items::routes(work::routes(write::routes(rates::routes(
-        reads,
-    )))))))
+    telemetry::routes(rentals::routes(predictive::routes(dashboards::routes(items::routes(work::routes(
+        write::routes(rates::routes(reads)),
+    ))))))
 }
 
 /// Python writes the offset before the limit in this module.

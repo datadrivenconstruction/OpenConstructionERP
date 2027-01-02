@@ -352,12 +352,18 @@ async fn add_damage(_: Ctx, _: Principal, new: NewDamage, mut change: Change) ->
 
 // ── Services that are due ────────────────────────────────────────────────────
 
-struct Asked<'a> {
+pub(crate) struct Asked<'a> {
     hours: Num,
     machine: Option<&'a str>,
 }
 
 impl<'a> Asked<'a> {
+    /// The services of one machine within this many hours.
+    pub(crate) fn within(hours: u32, machine: &'a str) -> Result<Self, Stop> {
+        let hours = Num::read(&hours.to_string())?.ok_or(Stop::Forward("a number of hours"))?;
+        Ok(Self { hours, machine: Some(machine) })
+    }
+
     fn read(ctx: &'a Ctx) -> Result<Self, Stop> {
         const OTHER: Stop = Stop::Forward("a number of hours Python may read otherwise");
         let text = ctx.query("hours").unwrap_or("50.0");
@@ -450,9 +456,9 @@ async fn due_list(ctx: Ctx, _: Principal) -> Outcome {
     Reply::json(&json!({"items": items, "total": total, "offset": 0, "limit": total}))
 }
 
-async fn due_orders(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {
-    let asked = Asked::read(&ctx)?;
-    let found = due(change.db(), &asked).await?;
+/// Opens an order for every service within reach, and says what is to be told of each.
+pub(crate) async fn open_orders(db: &mut PgConnection, asked: &Asked<'_>) -> Result<(Vec<Value>, Vec<Event>), Stop> {
+    let found = due(&mut *db, asked).await?;
     let mut orders = Vec::new();
     let mut events = Vec::new();
     for item in found {
@@ -469,7 +475,7 @@ async fn due_orders(ctx: Ctx, _: Principal, mut change: Change) -> Result<Writte
         .bind(&item.schedule_id)
         .bind(&item.scheduled_for)
         .bind(&summary)
-        .fetch_one(change.db())
+        .fetch_one(&mut *db)
         .await?;
         events.push(event(
             "equipment.maintenance_due",
@@ -498,6 +504,12 @@ async fn due_orders(ctx: Ctx, _: Principal, mut change: Change) -> Result<Writte
             "updated_at": now,
         }));
     }
+    Ok((orders, events))
+}
+
+async fn due_orders(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {
+    let asked = Asked::read(&ctx)?;
+    let (orders, events) = open_orders(change.db(), &asked).await?;
     let reply = Reply::json(&orders)?;
     announce(change, reply, events)
 }
