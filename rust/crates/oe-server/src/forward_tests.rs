@@ -153,6 +153,16 @@ async fn streams_answers_as_they_come() {
 }
 
 #[tokio::test]
+async fn tells_the_length_of_a_head_only_when_python_does() {
+    let front = pair().await;
+    let answer = raw(front, "HEAD /drip HTTP/1.1\r\nHost: h\r\nConnection: close\r\n\r\n").await;
+    assert!(answer.starts_with("HTTP/1.1 200"), "{answer}");
+    assert!(!answer.contains("content-length") && !answer.contains("transfer-encoding"), "{answer}");
+    let answer = raw(front, "HEAD /a HTTP/1.1\r\nHost: h\r\nConnection: close\r\n\r\n").await;
+    assert!(answer.contains("content-length: ") && !answer.contains("content-length: 0\r\n"), "{answer}");
+}
+
+#[tokio::test]
 async fn passes_a_large_upload() {
     let size = 20 * 1024 * 1024;
     let mut stream = TcpStream::connect(pair().await).await.unwrap();

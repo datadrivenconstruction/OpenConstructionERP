@@ -1,11 +1,12 @@
 //! Forwards a request to the Python server as it came, and its answer back.
 
-use std::{net::IpAddr, sync::Arc};
+use std::{convert::Infallible, net::IpAddr, sync::Arc};
 
 use axum::{body::Body, response::Response};
+use futures_util::stream;
 use http::{
     HeaderMap, HeaderValue, Method, Request, StatusCode, Uri,
-    header::{CONNECTION, CONTENT_TYPE, EXPECT, TRANSFER_ENCODING, UPGRADE},
+    header::{CONNECTION, CONTENT_LENGTH, CONTENT_TYPE, EXPECT, TRANSFER_ENCODING, UPGRADE},
 };
 use hyper_util::rt::TokioIo;
 
@@ -49,6 +50,7 @@ pub async fn forward(app: &Arc<App>, peer: IpAddr, mut request: Request<Body>) -
     let Some(uri) = address(app, request.uri()) else {
         return failure(StatusCode::BAD_REQUEST, "This address cannot be forwarded");
     };
+    let head = *request.method() == Method::HEAD;
     let write = !matches!(*request.method(), Method::GET | Method::HEAD | Method::OPTIONS);
     let write = write.then(|| request.uri().path().to_owned());
     // The answer to a preflight speaks of the methods, not of the answers to come.
@@ -117,6 +119,10 @@ pub async fn forward(app: &Arc<App>, peer: IpAddr, mut request: Request<Body>) -
     }
     if app.settings.mark {
         answer.headers_mut().insert(serve::MARK, HeaderValue::from_static("python"));
+    }
+    if head && !answer.headers().contains_key(CONTENT_LENGTH) {
+        // An empty body has a length, which would be told as the length of the file.
+        return answer.map(|_| Body::from_stream(stream::empty::<Result<&'static str, Infallible>>()));
     }
     answer.map(Body::new)
 }
