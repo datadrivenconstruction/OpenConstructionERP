@@ -53,7 +53,6 @@ impl Book {
 #[derive(sqlx::FromRow)]
 struct Condition {
     id: Id,
-    status: String,
     due_date: String,
 }
 
@@ -119,7 +118,7 @@ pub async fn validate_project(ctx: Ctx, _: Principal) -> Outcome {
         book.add(("binding_document_unchanged", WARNING), same, &document.id.0, &values)?;
     }
     let waiting: Vec<Condition> = sqlx::query_as(
-        "SELECT id, status, due_date FROM oe_governance_condition \
+        "SELECT id, due_date FROM oe_governance_condition \
           WHERE project_id = $1 AND status IN ('open', 'overdue') ORDER BY due_date, created_at",
     )
     .bind(project)
