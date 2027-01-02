@@ -868,8 +868,12 @@ async def matrix_check(
     paths: dict[str, str],
     admin: dict[str, str],
     fault: Callable[[str, str, Exception], None],
+    asked_here: set[str],
 ) -> None:
-    """Edit the permission matrix through Python and see Rust follow, or step back when in doubt."""
+    """Edit the permission matrix through Python and see Rust follow, or step back when in doubt.
+
+    A permission belongs to the part that has the general cases of its first route.
+    """
 
     short = request_headers(Case("matrix", SHORT), run.world)
 
@@ -898,14 +902,15 @@ async def matrix_check(
     async def follow(permission: str) -> None:
         # A route everybody with the permission may read proves the most, so it goes first, and of those one
         # whose general cases have had a success: a refusal for another reason says nothing of the permission.
+        def rank(r: dict[str, Any], answered: bool) -> tuple[bool, ...]:
+            return r["upload"], not answered, r["method"] != "GET", r["reader"] is not None
+
+        candidates = [r for r in routes if r["permission"] == permission]
+        if key_of(min(candidates, key=lambda r: rank(r, True))) not in asked_here:
+            return
         route = min(
-            (r for r in routes if r["permission"] == permission),
-            key=lambda r: (
-                r["upload"],
-                not run.answered[r["method"], paths[key_of(r)].partition("?")[0]],
-                r["method"] != "GET",
-                r["reader"] is not None,
-            ),
+            candidates,
+            key=lambda r: rank(r, bool(run.answered[r["method"], paths[key_of(r)].partition("?")[0]])),
         )
         path = paths[key_of(route)]
         await run.enter(route["module"])
@@ -1011,21 +1016,27 @@ async def stop_timed_jobs(python: httpx.AsyncClient, admin: dict[str, str]) -> N
     print(f"timed jobs of Python stopped: {', '.join(sorted(free))}; left as they are: {', '.join(kept) or 'none'}")
 
 
-async def start(server: str, python: str, on: str, changes: str, off: str = "") -> tuple[subprocess.Popen[bytes], str]:
-    """Start oe-server and wait until it answers for itself, or until it forwards when switched off."""
+async def start(
+    server: str, python: str, on: str, changes: str, off: str = "", only: Callable[[int, str], bool] | None = None
+) -> tuple[subprocess.Popen[bytes], str]:
+    """Start oe-server and wait until it answers for itself, or until it forwards when switched off.
+
+    `only` takes the number of a route and its module, and says whether this part asks it. Another part asks the others.
+    """
     port = free_port()
     env = {**os.environ, "OE_RUST_LISTEN": f"127.0.0.1:{port}", "OE_RUST_UPSTREAM": python, "OE_RUST_MARK": "1"}
     process = subprocess.Popen([server], env={**env, "OE_RUST_ON": on, "OE_RUST_WRITES": changes, "OE_RUST_OFF": off})
     base = f"http://127.0.0.1:{port}"
     unknown = "00000000-0000-0000-0000-000000000000"
-    routes = every_route(server)
+    routes = [route for at, route in enumerate(every_route(server)) if only is None or only(at, route["module"])]
     requests = [(route["method"], re.sub(r"\{\w+\}", unknown, route["path"])) for route in routes]
     # This asks without a token, so a route that also answers without sign-in stays with Python. So does an
     # upload, which is refused only once its body is read.
     expected = ["python" if off or route["anonymous"] or route["upload"] else "rust" for route in routes]
     wrong: list[str] = []
     async with httpx.AsyncClient(base_url=base, timeout=60) as client:
-        for _ in range(60):
+        until = time.monotonic() + 180
+        while time.monotonic() < until:
             await asyncio.sleep(1)
             if process.poll() is not None:
                 raise Setup("oe-server stopped")
@@ -1034,19 +1045,23 @@ async def start(server: str, python: str, on: str, changes: str, off: str = "") 
                 if not json.loads(export_path().read_text(encoding="utf-8"))["registries"]:
                     continue
             try:
-                answers = [(await client.request(*request)).headers.get(MARK) for request in requests]
+                wrong = []
+                for at in range(0, len(requests), 8):
+                    several = await asyncio.gather(*(client.request(*request) for request in requests[at : at + 8]))
+                    wrong = [
+                        f"{key_of(route)}: {answer.headers.get(MARK)}, not {by}"
+                        for route, answer, by in zip(routes[at:], several, expected[at:], strict=False)
+                        if answer.headers.get(MARK) != by
+                    ]
+                    if wrong:
+                        # It is not ready. Until it is, Python would answer all the others.
+                        break
+                else:
+                    return process, base
             except httpx.TransportError:
                 continue
-            if answers == expected:
-                return process, base
-            wrong = [
-                f"{key_of(route)}: {answer}, not {by}"
-                for route, answer, by in zip(routes, answers, expected, strict=True)
-                if answer != by
-            ]
     process.kill()
-    named = "".join(f"\n  {text}" for text in wrong[:20])
-    raise Setup(f"oe-server did not take over its routes within a minute, {len(wrong)} of {len(routes)} differ{named}")
+    raise Setup("oe-server did not take over its routes within three minutes" + "".join(f"\n  {one}" for one in wrong))
 
 
 def every_route(server: str) -> list[dict[str, Any]]:
@@ -1056,7 +1071,8 @@ def every_route(server: str) -> list[dict[str, Any]]:
 
 #: The seconds each module took on GitHub, for an even split.
 SECONDS = HERE / "seconds.json"
-#: A module of more seconds is compared in two pieces, which two workers may take.
+#: A module of more seconds is compared in two pieces, which two workers may take. Each has its share of the
+#: cases every route gets and of those in the case file, in the order and on the rows of a run in one piece.
 HALVED = 1500
 #: What a case file may say per route.
 PER_ROUTE = (
@@ -1086,8 +1102,7 @@ def share(
 ) -> dict[str, str]:
     """The modules of one part. Every part works out the same split, by the time the modules take.
 
-    A module that takes longer than `HALVED` is done in two pieces. Each has the cases every route gets for
-    one half of the routes, and "second" those of the case file as well. Any other module is there with "all".
+    A module that takes longer than `HALVED` is done in two pieces, "1/2" and "2/2". Any other is there with "all".
     """
 
     measured = json.loads(SECONDS.read_text(encoding="utf-8"))
@@ -1101,8 +1116,7 @@ def share(
         seconds = float(measured.get(name, 0.02 * (own + general)))
         if seconds <= HALVED:
             return {"all": seconds}
-        half = seconds * general / (own + general) / 2
-        return {"first": half, "second": seconds - half}
+        return {"1/2": seconds / 2, "2/2": seconds / 2}
 
     work = [(seconds, name, piece) for name in files for piece, seconds in pieces(name).items()]
     loads: list[tuple[float, int, list[tuple[str, str]]]] = [(0, number, []) for number in range(1, parts + 1)]
@@ -1113,6 +1127,21 @@ def share(
     for name, piece in sorted(loads[part - 1][2]):
         mine[name] = "all" if name in mine else piece
     return mine
+
+
+def owned(piece: str, heavy: list[bool]) -> list[bool]:
+    """Which of these belong to a piece such as "1/4". The heavy ones are dealt out first, then the others."""
+    number, parts = part(piece) if piece != "all" else (1, 1)
+    place = {at: turn for turn, at in enumerate(sorted(range(len(heavy)), key=lambda at: not heavy[at]))}
+    return [place[at] % parts == number - 1 for at in range(len(heavy))]
+
+
+async def prepare_only(before: Callable[[World], Awaitable[None]] | None, world: World) -> None:
+    """What a case of another piece does to the rows before it asks: a later case may rest on it."""
+    if before:
+        # The piece that compares the case reports a fault.
+        with contextlib.suppress(Exception):
+            await before(world)
 
 
 def finished(run: Run, name: str, before: tuple[int, int, int], seconds: float) -> None:
@@ -1188,7 +1217,11 @@ async def compare(args: argparse.Namespace) -> int:
     #: What is wrong beside the cases.
     files, faults = case_files(chosen)
     if args.part:
-        pieces = share(files, every, *args.part, cases=args.cases)
+        if args.only:
+            number, parts = args.part
+            pieces = dict.fromkeys(files, "all" if parts == 1 else f"{number}/{parts}")
+        else:
+            pieces = share(files, every, *args.part, cases=args.cases)
         chosen = list(pieces)
         if args.cases:
             files = {name: files[name] for name in chosen}
@@ -1265,9 +1298,29 @@ async def compare(args: argparse.Namespace) -> int:
     await seed_people(world, sorted({*everything, *(route["segment"] for route in every if route["segment"])}))
     await seed_projects(world)
 
-    process, base = await start(args.server, args.python, on, changing)
+    number, parts = args.part or (1, 1)
+    process, base = await start(
+        args.server, args.python, on, changing, only=lambda at, module: module in files or at % parts == number - 1
+    )
     used = {"oe-server after start": memory(process.pid), "python after start": memory(args.python_pid)}
     clock.lap("start")
+
+    async def switched_off() -> None:
+        """Every route goes to Python. Each part asks its share of them."""
+        other, _ = await start(
+            args.server,
+            args.python,
+            on,
+            changing,
+            off=",".join(everything),
+            only=lambda at, module: at % parts == number - 1,
+        )
+        other.kill()
+        clock.lap("switched off")
+
+    def leads(name: str) -> bool:
+        """Whether what is asked once per module is asked here."""
+        return pieces.get(name, "all").startswith(("all", "1/"))
 
     def fault(name: str, step: str, exc: Exception) -> None:
         """A module that cannot go on. The others do."""
@@ -1318,7 +1371,7 @@ async def compare(args: argparse.Namespace) -> int:
                     run.watch.restless |= {table for file in files.values() for table in getattr(file, "RESTLESS", [])}
                     clock.lap("look around")
                 for name, file in files.items():
-                    for case in file.EMPTY:
+                    for case in file.EMPTY if leads(name) else []:
                         await run.case(name, case)
                 clock.lap("cases without rows")
             bare = await project_rows(world)
@@ -1344,6 +1397,8 @@ async def compare(args: argparse.Namespace) -> int:
             ready = [route for route in routes if route["module"] in seeded and key_of(route) in paths]
             await refresh()
             references: dict[str, dict[str, str]] = {}
+            #: The routes whose general cases this part has.
+            asked_here: set[str] = set()
             for name, file in seeded.items() if args.cases else []:
                 try:
                     await run.enter(name)
@@ -1354,8 +1409,12 @@ async def compare(args: argparse.Namespace) -> int:
                 permissions: set[str | None] = set()
                 mine = [route for route in ready if route["module"] == name]
                 piece = pieces.get(name, "all")
-                halves = {"first": mine[::2], "second": mine[1::2]}
-                for route in halves.get(piece, mine):
+                for route, here in zip(mine, owned(piece, [r["method"] != "GET" for r in mine]), strict=True):
+                    if not here:
+                        # Which cases a write gets depends on the writes before it.
+                        general_cases(route, paths[key_of(route)], permissions)
+                        continue
+                    asked_here.add(key_of(route))
                     copies = StandIns(world, tuple(file.TABLES), references)
                     path = await copies.settle(route, paths[key_of(route)], good_cases(route, file.CASES))
                     # The matrix cases send the body that goes with this path.
@@ -1372,8 +1431,11 @@ async def compare(args: argparse.Namespace) -> int:
                         await copies.leave()
                     except Exception as exc:
                         fault(name, f"stand-ins of {key_of(route)}", exc)
-                for case in file.CASES if piece != "first" else []:
-                    await run.case(name, as_held(case, mine))
+                for case, here in zip(file.CASES, owned(piece, [writes(c) for c in file.CASES]), strict=True):
+                    if here:
+                        await run.case(name, as_held(case, mine))
+                    elif not case.borrowed:
+                        await prepare_only(case.before, world)
                 clock.lap(f"{name}: cases")
                 finished(run, name, before, clock.steps[f"{name}: cases"])
                 if args.report:
@@ -1382,14 +1444,13 @@ async def compare(args: argparse.Namespace) -> int:
                     raise Setup(f"oe-server stopped in {name}")
             if args.cases:
                 try:
-                    once = [route for route in ready if pieces.get(route["module"]) != "second"]
-                    await matrix_check(run, once, paths, admin, fault)
+                    await matrix_check(run, ready, paths, admin, fault, asked_here)
                 except Exception as exc:
                     fault("permissions", "matrix", exc)
                 clock.lap("permission matrix")
                 if run.watch.tables:
                     await run.watch.remove()
-                if "notifications" in files:
+                if "notifications" in files and leads("notifications"):
                     extra += await socket_check(args.python, base, world)
                 # Of a module in two pieces only complete.py can tell.
                 whole = [route for route in ready if pieces.get(route["module"], "all") == "all"]
@@ -1397,6 +1458,13 @@ async def compare(args: argparse.Namespace) -> int:
                 await asyncio.sleep(REST)
                 used["oe-server after the cases"] = memory(process.pid)
                 clock.lap("socket and rest")
+            if args.cases:
+                await switched_off()
+            if args.after:
+                # The other parts are still comparing, which would disturb the numbers.
+                while not args.after.exists():
+                    await asyncio.sleep(0.5)
+                clock.lap("wait for the other parts")
             times: dict[str, dict[str, float]] = {}
             short: dict[str, dict[str, float]] = {}
             timed = []
@@ -1405,7 +1473,8 @@ async def compare(args: argparse.Namespace) -> int:
                 if args.time is not None and route["module"] not in args.time:
                     continue
                 # Timing an answer that was not compared says nothing.
-                if args.cases and not successes(run, route):
+                # Of a module in pieces only all parts together can tell.
+                if args.cases and not successes(run, route) and pieces.get(route["module"], "all") == "all":
                     continue
                 reset = getattr(files[route["module"]], "REFRESH", [])
                 # A route that asks for more than the usual person holds is timed as a manager, or as whoever the
@@ -1444,7 +1513,8 @@ async def compare(args: argparse.Namespace) -> int:
                     mine, theirs = (row.get(f"{name}_{kind}", 0) for name in ("rust", "python")) if row else (0, 0)
                     if route["state"] == "on" and mine > theirs:
                         extra.append(f"{route['path']} is on and slower than Python: {kind} {mine}, {theirs}")
-            await asyncio.sleep(REST)
+            if args.timing or not args.only:
+                await asyncio.sleep(REST)
             used |= {"oe-server at the end": memory(process.pid), "python at the end": memory(args.python_pid)}
             if not args.only:
                 # Shows whether the look came too early. The limit holds for the look above.
@@ -1457,10 +1527,9 @@ async def compare(args: argparse.Namespace) -> int:
     finally:
         process.kill()
 
-    process, _ = await start(args.server, args.python, on, changing, off=",".join(everything))
-    process.kill()
+    if not args.cases:
+        await switched_off()
     await db.close()
-    clock.lap("switched off")
 
     extra += run.stuck
     for text in extra:
@@ -1625,7 +1694,8 @@ def main() -> int:
     parser.add_argument("--server", required=True, help="path of the oe-server binary")
     parser.add_argument("--only", type=names, help="compare these modules, separated by commas: a quick run")
     parser.add_argument("--time", type=names, help="time the routes of these modules only")
-    parser.add_argument("--part", type=part, help="compare one part of the modules, such as 1/3")
+    parser.add_argument("--part", type=part, help="compare one part, such as 1/3; with --only that part of each module")
+    parser.add_argument("--after", type=Path, help="wait for this file before the timing")
     parser.add_argument("--no-cases", dest="cases", action="store_false", help="only time")
     parser.add_argument("--no-timing", dest="timing", action="store_false", help="only compare")
     parser.add_argument("--scale", type=int, default=1000, help="rows to seed where volume matters")

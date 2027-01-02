@@ -28,7 +28,8 @@ def missing(routes: list[dict[str, Any]], reports: list[dict[str, Any]], timed_t
     timed = Counter(name for report in reports for name in report["timed"])
     found = [] if known else ["the server owns no route"]
     for name, route in known.items():
-        if sorted(compared.get(name, [])) not in (["all"], ["first", "second"]):
+        pieces = sorted(compared.get(name, []), key=lambda piece: (len(piece), piece))
+        if pieces != ["all"] and (not pieces or pieces != [f"{n}/{len(pieces)}" for n in range(1, len(pieces) + 1)]):
             found.append(f"{name}: compared in {len(compared.get(name, []))} parts")
         elif not answered[name]:
             found.append(f"{name}: no compared success came from Rust")

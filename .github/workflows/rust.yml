@@ -699,6 +699,16 @@ jobs:
         run: |
           nohup nice -n 10 sh -c 'cargo build --release --locked --keep-going -p oe-server; echo $? > "$RUNNER_TEMP/build.code"' \
             > "$RUNNER_TEMP/build.log" 2>&1 &
+      - &room
+        name: Room for four Python servers in PostgreSQL
+        env:
+          PGPASSWORD: oe
+        run: |
+          psql -q -h 127.0.0.1 -U oe -d postgres -c 'ALTER SYSTEM SET max_connections = 400' \
+            -c 'ALTER SYSTEM SET max_locks_per_transaction = 256'
+          docker restart ${{ job.services.postgres.id }}
+          for _ in $(seq 60); do pg_isready -q -h 127.0.0.1 -U oe -d oe_compare && exit 0; sleep 1; done
+          exit 1
       - &install
         name: Install the Python server
         id: install
@@ -762,17 +772,6 @@ jobs:
         if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
         working-directory: rust
         run: cargo test --workspace --locked --no-fail-fast
-      - &build
-        name: Build
-        id: build
-        if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
-        working-directory: rust
-        run: |
-          until [ -s "$RUNNER_TEMP/build.code" ]; do sleep 0.5; done
-          cat "$RUNNER_TEMP/build.log"
-          [ "$(cat "$RUNNER_TEMP/build.code")" = 0 ]
-          ls -l target/release/oe-server
-          target/release/oe-server routes
       - &ready
         name: Wait for the Python server
         id: ready
@@ -784,22 +783,48 @@ jobs:
           done
           echo "the Python server did not start"
           exit 1
-      - name: Compare with Python
-        id: compare
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.ready.outcome == 'success' && steps.choose.outcome == 'success' }}
-        shell: bash
+      # While the program is linked most of the machine is idle, so the servers the comparison needs start now.
+      - name: Start the comparison
+        id: workers
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && steps.choose.outcome == 'success' }}
         run: |
           mkdir -p "$RUNNER_TEMP/report"
-          python rust/compare/compare.py --server rust/target/release/oe-server --scale 100000 \
-            --only "${{ steps.choose.outputs.only }}" --time "${{ steps.choose.outputs.time }}" --rounds 12 \
-            --python-pid "${{ steps.python.outputs.pid }}" --report "$RUNNER_TEMP/report/compare.json" \
-            2>&1 | tee "$RUNNER_TEMP/report/compare.txt"
+          nohup sh -c 'python rust/compare/workers.py --server rust/target/release/oe-server \
+            --built "$RUNNER_TEMP/build.code" --only "${{ steps.choose.outputs.only }}" \
+            --time "${{ steps.choose.outputs.time }}" --python-pid "${{ steps.python.outputs.pid }}" \
+            --report "$RUNNER_TEMP/report"; echo $? > "$RUNNER_TEMP/compare.code"' \
+            > "$RUNNER_TEMP/report/compare.txt" 2>&1 &
+          echo "pid=$!" >> "$GITHUB_OUTPUT"
+      - &build
+        name: Build
+        id: build
+        if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
+        working-directory: rust
+        run: |
+          until [ -s "$RUNNER_TEMP/build.code" ]; do sleep 0.5; done
+          cat "$RUNNER_TEMP/build.log"
+          if [ "$(cat "$RUNNER_TEMP/build.code")" != 0 ]; then
+            { echo "**The build failed**"; echo; echo '```'
+              sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/build.log" \
+                | awk '/^error/ { told = 1 } told { print } /^$/ { told = 0 }' | head -n 300
+              echo '```'; echo; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          ls -l target/release/oe-server
+          target/release/oe-server routes
+      # Four workers, each with its share of the cases of every module. The job ends here if the build failed.
+      - name: Compare with Python
+        id: compare
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.workers.outcome == 'success' }}
+        run: |
+          tail -n +1 -f --pid="${{ steps.workers.outputs.pid }}" "$RUNNER_TEMP/report/compare.txt"
+          exit "$(cat "$RUNNER_TEMP/compare.code")"
       # The tests of the Python code this branch of work touched, on a database of their own.
       # Not while the server creates its schema: PostgreSQL has too few locks for both.
       - &pytests
         name: Python tests
         id: pytests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.choose.outputs.python != 'false' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.build.outcome != 'failure' && steps.choose.outputs.python != 'false' }}
         working-directory: backend
         env:
           DATABASE_URL: postgresql+asyncpg://oe:oe@127.0.0.1:5432/oe_tests
@@ -931,15 +956,7 @@ jobs:
     steps:
       - *checkout
       - *setup-python
-      - name: Room for four Python servers in PostgreSQL
-        env:
-          PGPASSWORD: oe
-        run: |
-          psql -q -h 127.0.0.1 -U oe -d postgres -c 'ALTER SYSTEM SET max_connections = 400' \
-            -c 'ALTER SYSTEM SET max_locks_per_transaction = 256'
-          docker restart ${{ job.services.postgres.id }}
-          for _ in $(seq 60); do pg_isready -q -h 127.0.0.1 -U oe -d oe_compare && exit 0; sleep 1; done
-          exit 1
+      - *room
       - *install
       - *python
       - &binary

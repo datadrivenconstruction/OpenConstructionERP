@@ -382,3 +382,28 @@ def test_the_cases_count_without_the_reports_of_the_timing(
     told = capsys.readouterr().out
     assert "FAILED  timing-1.json: no such report" in told
     assert f"1 failures, {len(heavy)} over the memory limit" in told
+
+
+def test_the_pieces_of_a_module_have_every_case_once() -> None:
+    heavy = [at % 3 == 0 for at in range(23)]
+    pieces = [compare.owned(f"{number}/4", heavy) for number in range(1, 5)]
+    assert all(sum(here) == 1 for here in zip(*pieces, strict=True))
+    for kind in (True, False):
+        sizes = [sum(here for here, is_heavy in zip(piece, heavy, strict=True) if is_heavy is kind) for piece in pieces]
+        assert max(sizes) - min(sizes) <= 1
+    assert all(compare.owned("all", heavy))
+
+
+def test_a_route_needs_every_piece_of_its_module() -> None:
+    routes = [{"method": "GET", "path": "/a", "module": "m"}]
+
+    def found(*pieces: str, successes: int = 1) -> list[str]:
+        report = {"compared": {"GET /a": successes}, "timed": [], "different": []}
+        return complete.missing(routes, [report | {"pieces": {"m": piece}} for piece in pieces], timed_too=False)
+
+    assert found("1/4", "3/4", "2/4", "4/4") == []
+    assert found("all") == []
+    assert found("1/4", "3/4", "4/4")
+    assert found("1/2", "1/2")
+    assert found()
+    assert found("1/2", "2/2", successes=0)
