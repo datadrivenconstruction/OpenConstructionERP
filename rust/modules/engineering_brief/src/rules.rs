@@ -435,25 +435,6 @@ pub fn backplan(
     Ok((changes, unreached))
 }
 
-/// The state of the studies of a kind, from `(code, kind, concluded, documented)`.
-pub fn study_state(kind: &str, studies: &[(String, String, bool, bool)]) -> (&'static str, String) {
-    let rows: Vec<_> = studies.iter().filter(|study| study.1 == kind).collect();
-    if rows.is_empty() {
-        return ("not_met", "no_study".to_owned());
-    }
-    let mut open: Vec<&str> = rows.iter().filter(|study| !study.2).map(|study| study.0.as_str()).collect();
-    open.sort_unstable();
-    if !open.is_empty() {
-        return ("not_met", format!("study_open:{}", open.join(",")));
-    }
-    let mut bare: Vec<&str> = rows.iter().filter(|study| !study.3).map(|study| study.0.as_str()).collect();
-    bare.sort_unstable();
-    if !bare.is_empty() {
-        return ("not_met", format!("study_without_document:{}", bare.join(",")));
-    }
-    ("met", String::new())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -484,14 +465,5 @@ mod tests {
         assert_eq!(changes.iter().map(|one| one.to.as_str()).collect::<Vec<_>>(), ["2026-03-31", "2026-03-21"]);
         assert_eq!(unreached, ["d"]);
         assert_eq!(cycles(&rows), HashSet::from(["d"]));
-    }
-
-    #[test]
-    fn studies_of_a_kind() {
-        let study = |code: &str, concluded, documented| (code.to_owned(), "a".to_owned(), concluded, documented);
-        assert_eq!(study_state("b", &[]).1, "no_study");
-        assert_eq!(study_state("a", &[study("2", false, true), study("1", false, true)]).1, "study_open:1,2");
-        assert_eq!(study_state("a", &[study("1", true, false)]).1, "study_without_document:1");
-        assert_eq!(study_state("a", &[study("1", true, true)]).0, "met");
     }
 }

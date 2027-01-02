@@ -1,9 +1,9 @@
 //! What is read of a brief: the header, the milestones, the findings and what a gate asks.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::HashSet;
 
 use http::StatusCode;
-use oe_core::{Ctx, Outcome, Principal, Refusal, Reply, Stop, governance, stored::failed, text::py_strip};
+use oe_core::{Ctx, Outcome, Principal, Refusal, Reply, Stop, governance, stored::failed};
 use serde::Serialize;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
@@ -196,63 +196,6 @@ pub(crate) async fn frame_document(ctx: &Ctx, db: &mut PgConnection) -> Result<O
         Ok((id, gates))
     };
     found.map(read).transpose()
-}
-
-pub(crate) async fn readiness(ctx: Ctx, _: Principal) -> Outcome {
-    let code = ctx.query("gate_code").filter(|code| code.chars().count() <= 64);
-    let code = code.ok_or(Stop::Forward("a gate code that Python refuses"))?.to_owned();
-    let mut db = ctx.pool.acquire().await?;
-    let Some(brief) = load::brief(&ctx, &mut db, false).await? else {
-        return Reply::json(&json!({"in_use": false}));
-    };
-    if !load::gates(&ctx).await?.iter().any(|gate| gate.code == code) {
-        return Err(refuse(&ctx, StatusCode::NOT_FOUND, "gate_not_found", Vec::new()));
-    }
-    let loaded = load::inputs(&ctx, &mut db, &brief).await?;
-    let mut errors = rules::findings(&loaded.catalogue, &loaded.inputs)?;
-    errors.retain(|one| one.severity == "error");
-    let frame = frame_document(&ctx, &mut db).await?;
-    let sql = "SELECT code, kind, conclusion, result, document_id IS NOT NULL FROM oe_engbrief_study \
-                WHERE project_id = $1";
-    let rows: Vec<(String, String, String, String, bool)> =
-        sqlx::query_as(sql).bind(ctx.project()?).fetch_all(&mut *db).await.map_err(failed)?;
-    let studies: Vec<_> = rows
-        .into_iter()
-        .map(|(code, kind, conclusion, result, documented)| {
-            (code, kind, conclusion != "open" && !py_strip(&result).is_empty(), documented)
-        })
-        .collect();
-    let sql = "SELECT version_no, requirements_hash FROM oe_engbrief_issue WHERE project_id = $1";
-    let issues: BTreeMap<i32, String> = sqlx::query_as::<_, (i32, String)>(sql)
-        .bind(ctx.project()?)
-        .fetch_all(&mut *db)
-        .await
-        .map_err(failed)?
-        .into_iter()
-        .collect();
-    let current = specification::hash(&mut load::requirements(&mut db, &brief).await?)?;
-    let issued = match issues.last_key_value() {
-        None => ("not_met", "not_issued".to_owned()),
-        Some((version, hash)) if *hash != current => ("not_met", format!("stale_since_v{version}")),
-        Some((version, _)) => ("met", format!("v{version}")),
-    };
-    let mine = loaded.inputs.milestones.iter().zip(&loaded.rows).find(|(_, row)| row.gate_code.as_ref() == Some(&code));
-    let bound = brief.bound_snapshot != "null" && brief.bound_snapshot != "{}";
-    let submitted =
-        matches!(brief.status.as_str(), "in_review" | "approved" | "binding") || (brief.status == "revising" && bound);
-    Reply::json(&json!({
-        "in_use": true,
-        "status": brief.status,
-        "submitted": submitted,
-        "frame_document_missing": frame.is_none(),
-        "frame_required": frame.is_some_and(|(_, gates)| gates.contains(&code)),
-        "gate_milestone": mine.is_some(),
-        "gate_dated": mine.is_some_and(|(milestone, _)| milestone.planned.is_some()),
-        "site_analysis": rules::study_state("site_analysis", &studies),
-        "suitability": rules::study_state("suitability", &studies),
-        "specification": issued,
-        "errors": errors,
-    }))
 }
 
 #[derive(Serialize)]

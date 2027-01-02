@@ -26,6 +26,7 @@ pub struct Brief {
     pub catalogue_source: String,
     pub catalogue_id: String,
     pub catalogue_version: i32,
+    pub version: i32,
     pub title: String,
     pub summary: String,
     pub requirement_set_id: Option<String>,
@@ -44,7 +45,7 @@ pub struct Brief {
 macro_rules! brief_sql {
     ($lock:literal) => {
         concat!(
-            "SELECT id, status, catalogue_source, catalogue_id, catalogue_version, title, summary, requirement_set_id, \
+            "SELECT id, status, catalogue_source, catalogue_id, catalogue_version, version, title, summary, requirement_set_id, \
              schedule_id, operation_proof_date::text AS operation_proof_date, governance_document_id, submitted_by, \
              replace(to_char(submitted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"+00:00\"'), \
                      '.000000+', '+') AS submitted_at, approved_by, \

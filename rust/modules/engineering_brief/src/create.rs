@@ -46,7 +46,6 @@ pub fn declare(module: Module) -> Module {
         .get("get_brief", at!("/brief"), read, State::On, views::header)
         .get("brief_findings", at!("/brief/findings"), read, State::On, views::findings)
         .get("validation", at!("/validation"), read, State::On, views::validation)
-        .get("readiness", at!("/readiness"), read, State::On, views::readiness)
         .get("list_milestones", at!("/milestones"), read, State::On, views::milestones)
         .get("list_studies", at!("/studies"), read, State::On, studies)
         .write_body("create_study", Method::POST, at!("/studies"), edit, State::On, create_study)
@@ -500,13 +499,6 @@ async fn operation_proof(change: &mut Change, brief: &str, day: Option<&str>) ->
     Ok(())
 }
 
-/// The row is versioned: each flush of a change in Python moves the number by one.
-async fn bump(change: &mut Change, brief: &str, by: i32) -> Result<(), Stop> {
-    let sql = "UPDATE oe_engbrief_brief SET version = version + $2 WHERE id = $1";
-    sqlx::query(sql).bind(brief).bind(by).execute(change.db()).await.map_err(failed)?;
-    Ok(())
-}
-
 struct Inserted<'a> {
     brief: &'a str,
     code: &'a str,
@@ -857,8 +849,8 @@ async fn patch_brief(ctx: Ctx, user: Principal, new: Header, mut change: Change)
             told.insert("operation_proof_date".to_owned(), Value::from(proof.clone()));
             update.put("operation_proof_date", proof.clone(), "::date");
         }
+        update.put("version", brief.version + 1, "");
         update.run(&brief.id, change.db()).await?;
-        bump(&mut change, &brief.id, 1).await?;
         if let Some(proof) = proof {
             let catalogue = load::catalogue(&ctx, &brief)?;
             let sql = "UPDATE oe_engbrief_milestone SET planned_date = $3::date, updated_at = clock_timestamp() \
@@ -915,13 +907,16 @@ async fn submit(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written
     let history = moved(&ctx, &brief, "in_review", description, "brief_submitted")?;
     let mut update = Update::new("oe_engbrief_brief");
     update.put("status", "in_review", "");
+    update.put("version", brief.version + 1, "");
+    update.run(&brief.id, change.db()).await?;
+    // The move and the signature are two flushes.
+    let mut update = Update::new("oe_engbrief_brief");
     update.put("governance_document_id", document.map(|(id, _)| id), "");
     update.put("submitted_by", user.id.as_str(), "");
     let now = change.now().await?;
     update.put("submitted_at", now, "::text::timestamptz");
+    update.put("version", brief.version + 2, "");
     update.run(&brief.id, change.db()).await?;
-    // The move and the signature are two flushes.
-    bump(&mut change, &brief.id, 2).await?;
     let reply = Reply::json(&views::brief_view(&ctx, &user, change.db(), true).await?)?;
     let event = Event {
         name: "engineering_brief.brief.submitted",
@@ -940,8 +935,8 @@ async fn send_back(ctx: Ctx, user: Principal, mut change: Change) -> Result<Writ
     let history = moved(&ctx, &brief, "draft", "brief returned", "brief_returned")?;
     let mut update = Update::new("oe_engbrief_brief");
     update.put("status", "draft", "");
+    update.put("version", brief.version + 1, "");
     update.run(&brief.id, change.db()).await?;
-    bump(&mut change, &brief.id, 1).await?;
     let reply = Reply::json(&views::brief_view(&ctx, &user, change.db(), true).await?)?;
     quiet(change, reply, history)
 }

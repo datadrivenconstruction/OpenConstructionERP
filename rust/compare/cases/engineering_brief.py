@@ -549,9 +549,11 @@ def codes(*wanted: str) -> Any:
 
 BRIEF_OF = ROOT + "/{}/brief"
 BRIEF_AT, STUDIES, MILESTONES = AT + "brief", AT + "studies", AT + "milestones"
-FOUND, CHECKED, READY = AT + "brief/findings", AT + "validation", AT + "readiness?gate_code="
+FOUND, CHECKED = AT + "brief/findings", AT + "validation"
 WRITTEN = ROOT + "/{written}/"
 SEEN: dict[str, Any] = {"borrowed": True}
+# Earlier cases leave the written project pinned to a model that is gone.
+SHIPPED_PIN = pinned_to(catalogue_source="shipped", catalogue_version=1)
 CASES += [
     Case("brief", BRIEF_AT, check=lambda b: b["status"] == "draft" and b["can"]["submit"]["applies"] is True),
     Case("brief, German", BRIEF_AT, headers={"Accept-Language": "de"}),
@@ -566,15 +568,21 @@ CASES += [
         **SEEN,
     ),
     Case("brief, binding", BRIEF_AT, before=brief_is("binding"), **SEEN),
-    Case("brief of a project with gates", WRITTEN + "brief", by="python", check=lambda b: b["gates_in_use"] is True),
+    Case(
+        "brief of a project with gates",
+        WRITTEN + "brief",
+        before=SHIPPED_PIN,
+        **SEEN,
+        check=lambda b: b["gates_in_use"] is True,
+    ),
     Case("findings", FOUND, check=lambda b: b["total"] > 3),
     Case("findings of a planned schedule", FOUND, before=statements(*PLANNED), **SEEN),
-    Case("findings with gates", WRITTEN + "brief/findings", by="python"),
+    Case("findings with gates", WRITTEN + "brief/findings", before=SHIPPED_PIN, **SEEN),
     Case("findings of a complete brief", FOUND, before=complete, **SEEN),
     Case("findings, stranger", FOUND, who="stranger", expect=404),
     Case("validation", CHECKED, check=lambda b: b["total"] >= 12),
     Case("validation, German", CHECKED, headers={"Accept-Language": "de"}),
-    Case("validation with gates", WRITTEN + "validation", by="python"),
+    Case("validation with gates", WRITTEN + "validation", before=SHIPPED_PIN, **SEEN),
     Case("validation of a complete brief", CHECKED, before=complete, **SEEN),
     Case("validation, stranger", CHECKED, who="stranger", expect=404),
     Case("milestones", MILESTONES, check=listing(2)),
@@ -583,11 +591,6 @@ CASES += [
     Case("studies", STUDIES, check=listing(2)),
     Case("studies with a report", STUDIES, before=with_report, **SEEN),
     Case("studies, stranger", STUDIES, who="stranger", expect=404),
-    Case("readiness", WRITTEN + "readiness?gate_code=brief_to_concept", check=lambda b: b["in_use"] is True),
-    Case("readiness of a decided gate", WRITTEN + "readiness?gate_code=strategy_to_brief"),
-    Case("readiness of a gate it does not have", READY + "nothing", expect=404),
-    Case("readiness without a gate", AT + "readiness", expect=422, by="python"),
-    Case("readiness, stranger", READY + "x", who="stranger", expect=404),
 ]
 
 ADDED = {"INSERT oe_engbrief_study": 1, **LOG}
@@ -677,8 +680,18 @@ CASES += [
     ),
     write("POST", "backplan: without an anchor", BACK, 200, LOG, {"apply": True}),
     write("POST", "backplan: applied in review", BACK, 409, {}, {"apply": True}, before=IN_REVIEW),
-    write("POST", "milestones of the gates", GATED, 201, LOG, by="python"),
-    write("POST", "milestones of the gates, German", GATED, 201, LOG, by="python", headers={"Accept-Language": "de"}),
+    write(
+        "POST", "milestones of the gates", GATED, 201, {"INSERT oe_engbrief_milestone": 3, **LOG}, before=SHIPPED_PIN
+    ),
+    write(
+        "POST",
+        "milestones of the gates, German",
+        GATED,
+        201,
+        {"INSERT oe_engbrief_milestone": 3, **LOG},
+        before=SHIPPED_PIN,
+        headers={"Accept-Language": "de"},
+    ),
     write("POST", "milestones of no gates", AT + "milestones/from-gates", 201, LOG, check=listing(0)),
     write(
         "POST",
@@ -720,7 +733,7 @@ CASES += [
         "submitted",
         BRIEF_AT + "/submit",
         200,
-        {**PROOF_SET, "INSERT oe_activity_log": 2, f"INSERT {HEARD}": 1, f"UPDATE {HEARD}": 1},
+        {"UPDATE oe_engbrief_brief": 2, "INSERT oe_activity_log": 2, f"INSERT {HEARD}": 1, f"UPDATE {HEARD}": 1},
         before=complete,
         check=lambda body: body["status"] == "in_review",
         **SEEN,
@@ -761,11 +774,9 @@ BODY |= {
     "POST " + OF + "milestones/from-catalogue": {},
     "PATCH " + OF + "brief": {"title": "Neu"},
 }
-QUERY = {"GET " + OF + "readiness": "?gate_code=x"}
 # The general cases ask for one requirement in every project.
 RECORDS = {"DELETE " + OF + "requirements/{requirement_id}": OF + "requirements/" + REQUIREMENT.format(2)}
 ALWAYS = {
-    "GET " + OF + "readiness": 404,
     "POST " + OF + "milestones/from-catalogue": 422,
     "POST " + OF + "brief/submit": 422,
     "POST " + OF + "brief/return": 409,
