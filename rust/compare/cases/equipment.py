@@ -2366,7 +2366,8 @@ async def serviced(world: World) -> None:
         "oe_equipment_maintenance_schedule",
         equipment_id=BARE,
         trigger_type="hours",
-        interval_value=Decimal("250"),
+        trigger_threshold=Decimal("250"),
+        description="",
         next_due_meter=Decimal("455.5"),
         active=True,
     )
@@ -2454,6 +2455,7 @@ def hire(**changes: Any) -> dict[str, Any]:
         "internal_rate_per_day": "125.5",
         "internal_rate_per_hour": 20,
         "currency": "EUR",
+        "override_reason": "short notice",
     } | changes
 
 
@@ -2480,6 +2482,13 @@ async def back_to_front(world: World) -> None:
 
 ON_HIRE = BACK.format(MORE.format(30))
 CASES += [
+    Case(
+        "a hire of a blocked machine with no reason",
+        HIRE,
+        method="POST",
+        body=hire(override_reason=None),
+        expect=409,
+    ),
     Case(
         "a machine is hired", HIRE, method="POST", body=hire(), expect=201, leaves=HIRED
     ),
