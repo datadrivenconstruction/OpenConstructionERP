@@ -74,6 +74,14 @@ pub fn declare(module: Module) -> Module {
         .write_body("patch_brief", Method::PATCH, at!("/brief"), edit, State::On, patch_brief)
         .write("submit_brief", Method::POST, at!("/brief/submit"), edit, State::On, submit)
         .write("return_brief", Method::POST, at!("/brief/return"), edit, State::On, send_back)
+        .write(
+            "delete_requirement",
+            Method::DELETE,
+            at!("/requirements/{requirement_id}"),
+            edit,
+            State::On,
+            delete_requirement,
+        )
 }
 
 fn row(entity_type: &'static str, entity_id: &str, action: &'static str, metadata: Value) -> History {
@@ -919,6 +927,37 @@ async fn send_back(ctx: Ctx, user: Principal, mut change: Change) -> Result<Writ
     update.run(&brief.id, change.db()).await?;
     let reply = Reply::json(&views::brief_view(&ctx, &user, change.db(), true).await?)?;
     quiet(change, reply, history)
+}
+
+/// A concept item must not keep answering a requirement that is gone.
+async fn delete_requirement(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {
+    let set = open(&ctx, &mut change).await?.ok_or(Stop::Forward("a brief without a set of requirements"))?;
+    let requirement = ctx.id("requirement_id")?;
+    let sql = "DELETE FROM oe_requirements_item WHERE requirement_set_id = $1 AND id = $2";
+    let gone = sqlx::query(sql).bind(&set).bind(requirement).execute(change.db()).await.map_err(failed)?;
+    if gone.rows_affected() == 0 {
+        return Err(Stop::Forward("a requirement that is not of the brief"));
+    }
+    let sql = "SELECT id, COALESCE(NULLIF(requirement_ids::text, 'null'), '[]') \
+                 FROM oe_engbrief_concept WHERE project_id = $1 FOR UPDATE";
+    let items: Vec<(String, Stored<Vec<String>>)> =
+        sqlx::query_as(sql).bind(ctx.project()?).fetch_all(change.db()).await.map_err(failed)?;
+    for (item, Stored(mut answered)) in items {
+        if answered.iter().any(|one| one == requirement) {
+            answered.retain(|one| one != requirement);
+            let mut update = Update::new("oe_engbrief_concept");
+            update.put("requirement_ids", oe_core::json::dumps(&Value::from(answered)), "::text::json");
+            update.run(&item, change.db()).await?;
+        }
+    }
+    let history = row("engineering_brief_requirement", requirement, "requirement_deleted", Value::Null);
+    let event = Event {
+        name: "requirements.requirement.deleted",
+        source_module: "oe_requirements",
+        object: format!("requirement:{requirement}"),
+        data: json!({"requirement_id": requirement, "requirement_set_id": set}),
+    };
+    Ok(change.done(Reply::empty(), history, Events::Send(vec![event])))
 }
 
 #[cfg(test)]

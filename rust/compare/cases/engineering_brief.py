@@ -744,7 +744,18 @@ CASES += [
     write("POST", "returned from a draft", BRIEF_AT + "/return", 409, {}),
 ]
 
+ITEMS_AT = AT + "requirements/"
+REMOVED = {"DELETE oe_requirements_item": 1, "INSERT oe_activity_log": 1}
+REMOVED |= {f"INSERT {HEARD}": 1, f"UPDATE {HEARD}": 1}
+CASES += [
+    write("DELETE", "requirement: removed", ITEMS_AT + REQUIREMENT.format(1), 204, {**REMOVED, **ITEM_SET}),
+    write("DELETE", "requirement: unknown", ITEMS_AT + OPEN_ITEM, 404, {}),
+    write("DELETE", "requirement: in review", ITEMS_AT + REQUIREMENT.format(1), 409, {}, before=IN_REVIEW),
+    write("DELETE", "requirement: viewer", ITEMS_AT + REQUIREMENT.format(1), 403, {}, who="viewer", by="rust"),
+]
+
 BASE |= {"PATCH " + MILESTONE_PATH: EARLY_AT}
+BASE |= {"DELETE " + OF + "requirements/{requirement_id}": ITEMS_AT + REQUIREMENT.format(2)}
 BODY |= {
     "PATCH " + MILESTONE_PATH: {"name": "Neu"},
     "POST " + OF + "studies": {"kind": "suitability", "title": "Neu"},
