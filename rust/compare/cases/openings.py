@@ -292,7 +292,8 @@ CASES += [
     edit("an unknown one", {"title": "x"}, 404, id="0be40000-0000-4000-8000-000000000099", by="python"),
     edit("by a viewer", {"title": "x"}, 403, who="viewer"),
     edit("twice", {"title": "x"}, again=200, leaves={f"UPDATE {OPENINGS}": 1}),
-    edit("at once", {"title": "x"}, together=3, leaves={f"UPDATE {OPENINGS}": 1}),
+    # Who is first shows the history as it wrote it, the others as the column keeps it.
+    edit("at once", {"title": "x"}, together=3, unordered=True, leaves={f"UPDATE {OPENINGS}": 1}),
 ]
 
 

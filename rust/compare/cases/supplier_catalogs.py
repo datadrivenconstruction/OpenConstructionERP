@@ -58,6 +58,8 @@ FROM unnest($2::text[]) WITH ORDINALITY AS b(found, at)
 
 TIMED_AS = {ROOT + "tolerance-profiles": "manager"}
 
+#: Python tells of each document after its answer.
+LATE_EVENTS = {"POST " + ROOT + "kyc/check-expiry"}
 KYC_CHECK, PRS, BARE = ROOT + "kyc/check-expiry", ROOT + "prs/", ITEMS + "/{item_bare}"
 NO_DOCUMENT = "00000000-0000-4000-8000-999999999999"
 

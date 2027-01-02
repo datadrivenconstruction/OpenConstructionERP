@@ -159,10 +159,10 @@ async def arrive(world: World) -> None:
         await put("oe_bcf_topic", guid=ID.format(780 + at), title="" if at else "Thema", topic_status=state,
                   priority="Normal", topic_index=at or None, creation_author="a@example.com", assigned_to=" Büro ",
                   modified_date=START + timedelta(days=20), **day(7 + at))  # fmt: skip
-    failed = {"inspection_type": "x", "inspection_number": "QI-901", "inspector_id": people["clerk"], **day(8)}
-    followed = await put("oe_inspections_inspection", **failed, title="Beton", status="failed", location="Dach")
-    await put("oe_inspections_inspection", **failed, title="", status="completed", result="partial")
-    await put("oe_inspections_inspection", **failed, title="Gut", status="completed", result="pass")
+    failed = {"inspection_type": "x", "inspector_id": people["clerk"], **day(8)}
+    followed = await put("oe_inspections_inspection", **failed, inspection_number="QI-901", title="Beton", status="failed", location="Dach")
+    await put("oe_inspections_inspection", **failed, inspection_number="QI-902", title="", status="completed", result="partial")
+    await put("oe_inspections_inspection", **failed, inspection_number="QI-903", title="Gut", status="completed", result="pass")
     await put("oe_ncr_ncr", **ncr, ncr_number="NCR-902", title="", status="closed", linked_inspection_id=followed)
     visit = await put("oe_site_supervision_visit")
     remark = {"visit_id": visit, "ordinal": "7", **day(9)}

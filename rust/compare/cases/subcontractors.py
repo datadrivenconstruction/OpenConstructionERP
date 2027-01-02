@@ -2405,7 +2405,7 @@ BLOCK, UNBLOCK = SUBS + "{firm_writes}/block", SUBS + "{firm_writes}/unblock"
 TAKEN = PAYMENTS + "{taken_own}/exclude-from-claim"
 BODY |= {"POST " + BLOCK: {"reason": "unpaid levy"}}
 #: Python takes a submitted application through the review in a step of its own.
-IN_STEPS = {f"POST {PREQUALS}{{prequal_id}}/approve"}
+IN_STEPS = {f"POST {PREQUALS}{{prequal_id}}/approve", f"PATCH {CONTACTS}{{contact_id}}"}
 
 
 def heard(events: int) -> dict[str, int]:
