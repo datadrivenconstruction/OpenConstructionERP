@@ -2827,10 +2827,12 @@ dependencies = [
 name = "oe-mod-project_governance"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
  "sqlx",
+ "time",
 ]
 
 [[package]]
