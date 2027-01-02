@@ -116,16 +116,16 @@ async fn unsealed(ctx: &Ctx) -> Result<(), Stop> {
 
 /// `_scope_position_ids`
 fn declared(meta: &Meta) -> Result<HashSet<&str>, Stop> {
-    let odd = Stop::Forward("a scope of another shape");
+    let odd = || Stop::Forward("a scope of another shape");
     let mut scope = HashSet::new();
     for value in meta.get("scope_position_ids").and_then(Value::as_array).into_iter().flatten() {
         if truthy(value) {
-            scope.insert(value.as_str().ok_or(odd)?);
+            scope.insert(value.as_str().ok_or_else(odd)?);
         }
     }
     for item in meta.get("line_item_template").and_then(Value::as_array).into_iter().flatten() {
         if let Some(value) = item.get("position_id").filter(|value| truthy(value)) {
-            scope.insert(value.as_str().ok_or(Stop::Forward("a scope of another shape"))?);
+            scope.insert(value.as_str().ok_or_else(odd)?);
         }
     }
     Ok(scope)
