@@ -305,6 +305,7 @@ async fn relation(
     caller: &Caller<'_>,
     member: Option<&str>,
     db: &mut PgConnection,
+    model: Option<&governance::Catalogue>,
 ) -> Result<Option<&'static str>, Stop> {
     let project = ctx.project()?;
     if let Some(member) = member {
@@ -320,7 +321,7 @@ async fn relation(
             return Ok(Some("self"));
         }
     }
-    if let Some(model) = governance::catalogue(ctx).await?
+    if let Some(model) = model
         && let Some(host) = model.host("staffing")
     {
         let area: bool = sqlx::query_scalar(
@@ -711,7 +712,9 @@ async fn file_view(ctx: &Ctx, caller: &Caller<'_>, db: &mut PgConnection, file: 
         warnings.push(warning("no_accommodation", member, ""));
     }
 
-    let relation = relation(ctx, caller, member, db).await?;
+    // Inside a change the one connection of the transaction is held already.
+    let governed = governance::catalogue(ctx).await?;
+    let relation = relation(ctx, caller, member, db, governed.as_deref()).await?;
     let mut why_not = caller.refusal(relation, true);
     let anonymised = file.status == "anonymised";
     if why_not.is_none() && anonymised {
@@ -795,6 +798,8 @@ async fn file_view(ctx: &Ctx, caller: &Caller<'_>, db: &mut PgConnection, file: 
 
 async fn list_files(ctx: Ctx, user: Principal) -> Outcome {
     let caller = Caller::of(&ctx, &user)?;
+    // Read before a connection is held: a second one taken beside it can starve the pool.
+    let governed = governance::catalogue(&ctx).await?;
     let mut db = ctx.pool.acquire().await?;
     let (model, _) = require_plan(&ctx, &mut db).await?;
     let people = people(&ctx, &mut db, &model).await?;
@@ -809,7 +814,7 @@ async fn list_files(ctx: Ctx, user: Principal) -> Outcome {
     let mut items = Vec::with_capacity(files.len());
     for (file, member, status, name) in &files {
         let person = people.iter().find(|person| Some(&person.member) == member.as_ref());
-        let relation = relation(&ctx, &caller, member.as_deref(), &mut db).await?;
+        let relation = relation(&ctx, &caller, member.as_deref(), &mut db, governed.as_deref()).await?;
         let refused = caller.refusal(relation, false);
         items.push(json!({
             "id": file,
@@ -826,7 +831,7 @@ async fn list_files(ctx: Ctx, user: Principal) -> Outcome {
     }
     let mut candidates = Vec::new();
     for person in people.iter().filter(|person| person.file.is_none()) {
-        let relation = relation(&ctx, &caller, Some(&person.member), &mut db).await?;
+        let relation = relation(&ctx, &caller, Some(&person.member), &mut db, governed.as_deref()).await?;
         let refused = caller.refusal(relation, true);
         candidates.push(json!({
             "roster_member_id": person.member,
@@ -892,6 +897,8 @@ fn summary(people: &[&Person], kinds: &[&str], model: &Value, today: Date) -> Ve
 
 async fn compliance(ctx: Ctx, user: Principal) -> Outcome {
     let caller = Caller::of(&ctx, &user)?;
+    // Read before a connection is held: a second one taken beside it can starve the pool.
+    let governed = governance::catalogue(&ctx).await?;
     let mut db = ctx.pool.acquire().await?;
     let (model, _) = require_plan(&ctx, &mut db).await?;
     let people = people(&ctx, &mut db, &model).await?;
@@ -905,7 +912,7 @@ async fn compliance(ctx: Ctx, user: Principal) -> Outcome {
     let mut shown = false;
     let mut withheld = Vec::new();
     for person in &people {
-        let relation = relation(&ctx, &caller, Some(&person.member), &mut db).await?;
+        let relation = relation(&ctx, &caller, Some(&person.member), &mut db, governed.as_deref()).await?;
         let refused = caller.refusal(relation, false);
         let mut cells = Map::new();
         if refused.is_none() {
@@ -948,6 +955,7 @@ async fn compliance(ctx: Ctx, user: Principal) -> Outcome {
 async fn upcoming(ctx: Ctx, user: Principal) -> Outcome {
     let days = ask::whole(&ctx, "days", 1, 365)?.unwrap_or(90);
     let caller = Caller::of(&ctx, &user)?;
+    let governed = governance::catalogue(&ctx).await?;
     let mut db = ctx.pool.acquire().await?;
     let today = today(&mut db).await?;
     let files: Vec<(String, Option<String>, Option<String>)> = sqlx::query_as(
@@ -960,7 +968,7 @@ async fn upcoming(ctx: Ctx, user: Principal) -> Outcome {
     .await?;
     let mut names: HashMap<&str, Option<&str>> = HashMap::new();
     for (file, member, name) in &files {
-        let relation = relation(&ctx, &caller, member.as_deref(), &mut db).await?;
+        let relation = relation(&ctx, &caller, member.as_deref(), &mut db, governed.as_deref()).await?;
         if caller.refusal(relation, false).is_none() {
             names.insert(file, name.as_deref());
         }
@@ -1078,7 +1086,8 @@ async fn create_file(ctx: Ctx, user: Principal, new: NewFile, mut change: Change
     if member.is_none() {
         return refuse(&ctx, StatusCode::NOT_FOUND, "roster_member_not_found");
     }
-    let relation = relation(&ctx, &caller, Some(&new.member), change.db()).await?;
+    let governed = governance::catalogue(&ctx).await?;
+    let relation = relation(&ctx, &caller, Some(&new.member), change.db(), governed.as_deref()).await?;
     if let Some(reason) = caller.refusal(relation, true) {
         return Err(conflict_or_forbidden(&ctx, reason)?);
     }
@@ -1192,8 +1201,13 @@ async fn end_file(ctx: Ctx, user: Principal, mut change: Change) -> Result<Writt
     let today = today(change.db()).await?;
     let state = retention(&ctx, change.db(), &model, &id, member.as_deref(), Some(today), today).await?;
     let mut update = Update::new("oe_staffing_file");
+    // One statement a step, as Python writes them.
     update.set("status", &old.status, "ended".to_owned());
+    update.run(&id, change.db()).await?;
+    let mut update = Update::new("oe_staffing_file");
     update.set("ended_on", &old.ended_on, Some(today));
+    update.run(&id, change.db()).await?;
+    let mut update = Update::new("oe_staffing_file");
     update.set("retention_due_at", &old.retention_due_at, state.due);
     update.run(&id, change.db()).await?;
     let mut metadata = Map::new();
@@ -1224,6 +1238,8 @@ async fn hold_file(ctx: Ctx, user: Principal, sent: Rationale, mut change: Chang
     let Rationale(rationale) = sent;
     let mut update = Update::new("oe_staffing_file");
     update.set("status", &old.status, "retention_hold".to_owned());
+    update.run(&id, change.db()).await?;
+    let mut update = Update::new("oe_staffing_file");
     update.set("hold_rationale", &old.hold_rationale, rationale.clone());
     update.set("held_by", &old.held_by, Some(user.id.clone()));
     update.run(&id, change.db()).await?;
@@ -1241,6 +1257,8 @@ async fn release_file(ctx: Ctx, user: Principal, mut change: Change) -> Result<W
     }
     let mut update = Update::new("oe_staffing_file");
     update.set("status", &old.status, "ended".to_owned());
+    update.run(&id, change.db()).await?;
+    let mut update = Update::new("oe_staffing_file");
     update.set("hold_rationale", &old.hold_rationale, String::new());
     update.set("held_by", &old.held_by, None);
     update.run(&id, change.db()).await?;
@@ -1295,34 +1313,31 @@ async fn waive_document(ctx: Ctx, user: Principal, sent: Rationale, mut change: 
     .await?;
     let row = match existing {
         Some((_, true)) => return refuse(&ctx, StatusCode::CONFLICT, "already_in_state"),
-        Some((row, false)) => {
-            sqlx::query(
-                "UPDATE oe_staffing_document SET waived = TRUE, waiver_rationale = $2, \
-                    updated_at = clock_timestamp() WHERE id = $1",
-            )
-            .bind(&row)
-            .bind(&rationale)
-            .execute(change.db())
-            .await?;
-            row
-        }
+        Some((row, false)) => row,
         None => {
             let row = new_id();
             sqlx::query(
                 "INSERT INTO oe_staffing_document \
                  (id, created_at, updated_at, project_id, personnel_file_id, document_kind, waived, waiver_rationale) \
-                 SELECT $1, t, t, $2, $3, $4, TRUE, $5 FROM clock_timestamp() t",
+                 SELECT $1, t, t, $2, $3, $4, FALSE, '' FROM clock_timestamp() t",
             )
             .bind(&row)
             .bind(ctx.project()?)
             .bind(&id)
             .bind(&kind)
-            .bind(&rationale)
             .execute(change.db())
             .await?;
             row
         }
     };
+    sqlx::query(
+        "UPDATE oe_staffing_document SET waived = TRUE, waiver_rationale = $2, updated_at = clock_timestamp() \
+          WHERE id = $1",
+    )
+    .bind(&row)
+    .bind(&rationale)
+    .execute(change.db())
+    .await?;
     let history = History::Rows(vec![activity(DOCUMENT, &row, "document_waived", Map::new())]).because(rationale);
     document_answer(&ctx, &caller, change, &id, &kind, history).await
 }
