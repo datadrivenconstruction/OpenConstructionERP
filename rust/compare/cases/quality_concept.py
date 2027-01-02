@@ -3,6 +3,7 @@
 import json
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from typing import Any
 
 import catalogues
 from kit import Case, Reader, World
@@ -780,6 +781,76 @@ CASES += [
     ),
     write("remove a credit without the right", "DELETE", of("credit"), expect=403, who="ann"),
     write("remove a credit of another project", "DELETE", of("credit", "credit_own"), expect=404, who="manager"),
+]
+
+
+def found(body: Any) -> list[str]:
+    return [finding["code"] for finding in body["findings"]]
+
+
+async def dug(world: World) -> None:
+    """Surveys of the shared project that break each preservation rule."""
+    project = world.projects["shared"]
+    survey = {"subject_kind": "utility", "methods": "[]", "access_refusal_note": "", "address": ""}
+
+    async def add(subject: str, phase: str, state: str, **values: Any) -> None:
+        fields = {"influence_triggers": "[]", "trigger_activities": "{}", **survey, **values}
+        await world.fill(
+            "oe_qconcept_preservation", project_id=project, subject_ref=subject, phase=phase, state=state, **fields
+        )
+
+    await add(
+        "S-2",
+        "during",
+        "planned",
+        influence_triggers='["piling", "vibration", "excavation"]',
+        trigger_activities='{"piling": {"start": "2026-03-01"}, "excavation": {"start": "2026-02-01"}, "x": 1}',
+    )
+    await add(
+        "S-3",
+        "during",
+        "planned",
+        influence_triggers='["demolition"]',
+        trigger_activities='{"demolition": {"start": "2026-09-01"}}',
+    )
+    await add("S-4", "after", "surveyed", address="Hauptstraße 1", owner_acknowledged=False)
+
+
+CATALOGUES = SHARED + "catalogues"
+LISTS = SHARED + "certifications"
+SURVEYS = SHARED + "preservation"
+CASES += [
+    Case(
+        "catalogues",
+        CATALOGUES,
+        who="manager",
+        check=lambda body: (
+            body["can"] == {"pin": True} and [i["id"] for i in body["items"] if i["pinned"]] == ["neutral"]
+        ),
+    ),
+    Case("catalogues, editor", CATALOGUES, check=lambda body: body["can"] == {"pin": False}),
+    Case("catalogues, German", CATALOGUES, headers={"Accept-Language": "de"}),
+    Case("catalogues, stranger", CATALOGUES, who="stranger", expect=404),
+    Case("catalogues of a binding concept", ROOT + "{mine}/catalogues", who="admin"),
+    Case("certifications", LISTS, who="manager", check=lambda body: found(body) == ["certification_target_at_risk"]),
+    Case("certifications, editor", LISTS, check=lambda body: body["total"] == 2),
+    Case("certifications, viewer", LISTS, who="viewer"),
+    Case("certifications, stranger", LISTS, who="stranger", expect=404),
+    Case("certifications of nothing", ROOT + NOTHING + "/certifications", expect=404),
+    Case(
+        "surveys that break the rules",
+        SURVEYS + "?today=2026-04-01",
+        before=dug,
+        check=lambda body: (
+            found(body).count("preservation_missing_before_start") == 2
+            and "preservation_after_unpaired" in found(body)
+            and {f["severity"] for f in body["findings"][:2]} == {"error", "warning"}
+        ),
+    ),
+    Case("surveys today", SURVEYS),
+    Case("surveys, viewer", SURVEYS, who="viewer"),
+    Case("surveys on a day that is none", SURVEYS + "?today=soon", expect=422, by="python"),
+    Case("surveys, stranger", SURVEYS, who="stranger", expect=404),
 ]
 # Last: they take the concept of "mine" away.
 CASES += catalogues.pinned("oe_qconcept_concept", ROOT + "{}/concept/catalogue", 200)

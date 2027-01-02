@@ -11,10 +11,10 @@ use oe_core::{
     Access, Ctx, Db, Module, Outcome, Principal, Reply, Rule, State, Stop,
     catalogues::{self, Named, Pin},
     json::{self, record},
-    stored::failed,
+    stored::{Record, failed},
 };
 use serde::Serialize;
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 use sqlx::PgExecutor;
 
 #[must_use]
@@ -50,6 +50,13 @@ pub fn module() -> Module {
             of_project,
             State::On,
             catalogue,
+        )
+        .get(
+            "list_catalogues",
+            "/api/v1/quality-concept/projects/{project_id}/catalogues",
+            of_project,
+            State::On,
+            list_catalogues,
         );
     write::routes(reads)
 }
@@ -97,6 +104,78 @@ impl<T: Serialize> Paged<T> {
         let total = items.len();
         Reply::json(&Self { items, total, offset: 0, limit: total.max(1) })
     }
+}
+
+/// `_page` with what the rules found, each naming what it is about.
+#[derive(Serialize)]
+struct Found<T> {
+    items: Vec<T>,
+    total: usize,
+    offset: u8,
+    limit: usize,
+    findings: Vec<Finding>,
+}
+
+impl<T: Serialize> Found<T> {
+    fn answer(items: Vec<T>, findings: Vec<Finding>) -> Outcome {
+        let total = items.len();
+        Reply::json(&Self { items, total, offset: 0, limit: total.max(1), findings })
+    }
+}
+
+#[derive(Serialize)]
+struct Finding {
+    code: &'static str,
+    severity: &'static str,
+    #[serde(rename = "ref")]
+    on: String,
+    params: Value,
+    label: Option<String>,
+}
+
+/// `references.contact_names`.
+async fn contact_names(pool: &Db, ids: Vec<String>) -> Result<HashMap<String, String>, Stop> {
+    let contacts: Vec<Contact> = sqlx::query_as(
+        "SELECT id, first_name, last_name, company_name, primary_email FROM oe_contacts_contact WHERE id = ANY($1)",
+    )
+    .bind(ids)
+    .fetch_all(pool)
+    .await?;
+    Ok(contacts.into_iter().map(|c| (c.id.clone(), c.name())).collect())
+}
+
+/// `_may_manage` for a read: the permission, and where there is no phase model nobody else.
+async fn manages(ctx: &Ctx, user: &Principal) -> Result<bool, Stop> {
+    if ctx.holds(user, "quality_concept.manage")? {
+        return Ok(true);
+    }
+    let modelled: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM oe_governance_model WHERE project_id = $1)")
+        .bind(ctx.project()?)
+        .fetch_one(&ctx.pool)
+        .await?;
+    if modelled { Err(Stop::Forward("the areas of the phase model decide who manages")) } else { Ok(false) }
+}
+
+/// The catalogues the caller may pin, and which one is pinned.
+async fn list_catalogues(ctx: Ctx, user: Principal) -> Outcome {
+    let can = plan_row(&ctx, &user).await?.can.edit;
+    let mut items = catalogues::available(&ctx, &user, KIND, None).await?;
+    let pin = catalogues::pin(&ctx, "oe_qconcept_concept").await?;
+    let starts = |item: &Record| item.get("default") == Some(&Value::Bool(true));
+    let unclaimed = !items.iter().any(starts);
+    for item in &mut items {
+        let named = |key: &str| item.get(key).and_then(Value::as_str);
+        let pinned = pin.as_ref().is_some_and(|pin| {
+            named("source") == Some(&pin.catalogue_source) && named("id") == Some(&pin.catalogue_id)
+        });
+        let neutral = named("source") == Some("shipped") && named("id") == Some("neutral");
+        if unclaimed && neutral {
+            item.insert("default".to_owned(), true.into());
+        }
+        item.insert("pinned".to_owned(), pinned.into());
+    }
+    let total = items.len();
+    Reply::json(&json!({"items": items, "total": total, "offset": 0, "limit": total.max(1), "can": {"pin": can}}))
 }
 
 #[derive(Clone, Copy, Serialize)]
@@ -448,13 +527,7 @@ async fn expert_reports(ctx: Ctx, user: Principal) -> Outcome {
     let flags = Flags::new(edit, Some(edit));
     let rows = read_reports(&ctx.pool, ctx.project()?, None).await?;
     let wanted: Vec<String> = rows.iter().filter_map(|row| row.expert_contact_id.clone()).collect();
-    let contacts: Vec<Contact> = sqlx::query_as(
-        "SELECT id, first_name, last_name, company_name, primary_email FROM oe_contacts_contact WHERE id = ANY($1)",
-    )
-    .bind(wanted)
-    .fetch_all(&ctx.pool)
-    .await?;
-    let names: HashMap<String, String> = contacts.into_iter().map(|c| (c.id.clone(), c.name())).collect();
+    let names = contact_names(&ctx.pool, wanted).await?;
     let items = rows
         .into_iter()
         .map(|row| Report {

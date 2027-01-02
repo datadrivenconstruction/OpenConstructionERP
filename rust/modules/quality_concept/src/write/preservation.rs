@@ -1,6 +1,10 @@
 //! Evidence preservation surveys.
 
+use std::collections::{BTreeMap, BTreeSet};
+
+use oe_core::ask;
 use serde::Serializer;
+use time::OffsetDateTime;
 
 use super::*;
 
@@ -13,6 +17,8 @@ const ACTIONS: &[&str] = &["invite", "record_survey", "refuse_access", "issue_re
 const TABLE: &str = "oe_qconcept_preservation";
 
 pub(super) fn routes(m: Module, edit: Access) -> Module {
+    let read = Access::Project { permission: Some("quality_concept.read"), rule: Rule::Shared };
+    let m = m.get("list_surveys", "/api/v1/quality-concept/projects/{project_id}/preservation", read, State::On, list);
     let m = m.write_body(
         "create_survey",
         Method::POST,
@@ -104,19 +110,29 @@ struct Survey {
     updated_at: String,
 }
 
+macro_rules! surveys {
+    ($filter:literal) => {
+        concat!(
+            "SELECT project_id, subject_kind, subject_ref, address, parcel, owner_contact_id, \
+             influence_triggers::text AS influence_triggers, trigger_activities::text AS trigger_activities, phase, \
+             methods::text AS methods, surveyor_contact_id, planned_date, survey_date, invitation_sent_on, \
+             owner_acknowledged, acknowledgment_cde_id, access_refused_on, access_refusal_note, state, \
+             paired_with_id, lat::text AS lat, lng::text AS lng, id, ",
+            iso!("created_at"),
+            " AS created_at, ",
+            iso!("updated_at"),
+            " AS updated_at FROM oe_qconcept_preservation WHERE ",
+            $filter
+        )
+    };
+}
+
 async fn read(ctx: &Ctx, db: &mut PgConnection, id: &str) -> Result<Survey, Stop> {
-    let sql = concat!(
-        "SELECT project_id, subject_kind, subject_ref, address, parcel, owner_contact_id, \
-         influence_triggers::text AS influence_triggers, trigger_activities::text AS trigger_activities, phase, \
-         methods::text AS methods, surveyor_contact_id, planned_date, survey_date, invitation_sent_on, \
-         owner_acknowledged, acknowledgment_cde_id, access_refused_on, access_refusal_note, state, paired_with_id, \
-         lat::text AS lat, lng::text AS lng, id, ",
-        iso!("created_at"),
-        " AS created_at, ",
-        iso!("updated_at"),
-        " AS updated_at FROM oe_qconcept_preservation WHERE id = $1 AND project_id = $2 FOR UPDATE"
-    );
-    let row: Option<Survey> = sqlx::query_as(sql).bind(id).bind(ctx.project()?).fetch_optional(db).await?;
+    let row: Option<Survey> = sqlx::query_as(surveys!("id = $1 AND project_id = $2 FOR UPDATE"))
+        .bind(id)
+        .bind(ctx.project()?)
+        .fetch_optional(db)
+        .await?;
     row.ok_or(Stop::Forward("Python translates this refusal"))
 }
 
@@ -131,20 +147,172 @@ async fn reply(ctx: &Ctx, change: &mut Change, id: &str, sent: [Option<Option<Nu
             None => {}
         }
     }
+    Reply::json(&flagged(row, true))
+}
+
+/// `caps.survey`.
+fn flagged(row: Survey, edit: bool) -> Flagged<Survey> {
+    let needs_edit = (!edit).then_some("edit_required");
     let refused = row.access_refused_on.as_deref().is_some_and(|on| !on.is_empty());
-    let mut checks = vec![("edit", None), ("link_evidence", None)];
+    let mut checks = vec![("edit", needs_edit), ("link_evidence", needs_edit)];
     for action in ACTIONS {
         let code = if *action == "refuse_access" && refused {
             Some("refusal_is_final")
         } else {
             next(&row.state, action).is_none().then_some("invalid_transition")
         };
-        checks.push((*action, code));
+        checks.push((*action, needs_edit.or(code)));
     }
-    checks.push(("pair", (row.phase != "after").then_some("only_after_surveys_pair")));
-    checks.push(("delete", (row.state != "planned").then_some("survey_recorded")));
+    checks.push(("pair", needs_edit.or((row.phase != "after").then_some("only_after_surveys_pair"))));
+    checks.push(("delete", needs_edit.or((row.state != "planned").then_some("survey_recorded"))));
     let flags = flags(&checks);
-    Reply::json(&Flagged { row, flags })
+    Flagged { row, flags }
+}
+
+#[derive(Serialize)]
+struct Listed {
+    #[serde(flatten)]
+    row: Flagged<Survey>,
+    owner_contact_label: Option<String>,
+    surveyor_contact_label: Option<String>,
+}
+
+/// What a subject is under: the triggers of all its surveys and when each activity starts.
+#[derive(Default)]
+struct Subject {
+    triggers: BTreeSet<String>,
+    starts: BTreeMap<String, Option<String>>,
+}
+
+const TRIGGERING: &[&str] = &["demolition", "dewatering", "excavation", "piling"];
+
+/// `uuid.UUID` takes the text, so `references.labels` would look for a record of this id.
+fn names_a_record(text: &str) -> bool {
+    let hex: String = text.replace("urn:", "").replace("uuid:", "").chars().filter(|c| !"{}-".contains(*c)).collect();
+    hex.len() == 32 && hex.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+fn subjects(rows: &[Survey]) -> Result<Vec<(&str, Subject)>, Stop> {
+    let read = |text: &str| -> Result<Value, Stop> {
+        serde_json::from_str(text).map_err(|_| Stop::Forward("activities of another form"))
+    };
+    let mut all: Vec<(&str, Subject)> = Vec::new();
+    for row in rows {
+        let at = all.iter().position(|(on, _)| *on == row.subject_ref).unwrap_or_else(|| {
+            all.push((&row.subject_ref, Subject::default()));
+            all.len() - 1
+        });
+        let subject = &mut all[at].1;
+        match read(&row.influence_triggers)? {
+            Value::Null => {}
+            Value::Array(items) => {
+                subject.triggers.extend(items.iter().filter_map(Value::as_str).map(str::to_owned));
+            }
+            _ => return Err(Stop::Forward("triggers of another form")),
+        }
+        let activities = match read(&row.trigger_activities)? {
+            Value::Null => Map::new(),
+            Value::Object(fields) => fields,
+            _ => return Err(Stop::Forward("activities of another form")),
+        };
+        for (trigger, activity) in activities {
+            let Some(activity) = activity.as_object() else { continue };
+            let start = match activity.get("start") {
+                None | Some(Value::Null) => None,
+                Some(Value::String(day)) if day.is_empty() => None,
+                Some(value) if body::day(value).is_some() && dashed(value) => value.as_str().map(str::to_owned),
+                Some(_) => return Err(Stop::Forward("a date of another form")),
+            };
+            subject.starts.insert(trigger, start);
+        }
+    }
+    Ok(all)
+}
+
+fn dashed(value: &Value) -> bool {
+    value.as_str().is_some_and(|day| day.len() == 10 && day.as_bytes()[4] == b'-' && day.as_bytes()[7] == b'-')
+}
+
+/// `evaluator.preservation_findings`, each with the name of the survey it is about.
+fn unmet(rows: &[Survey], today: &str) -> Result<Vec<Finding>, Stop> {
+    let done = |state: &str| matches!(state, "surveyed" | "report_issued" | "closed");
+    let mut out = Vec::new();
+    for (on, subject) in subjects(rows)? {
+        let hits: Vec<&str> = TRIGGERING.iter().copied().filter(|t| subject.triggers.contains(*t)).collect();
+        let before = rows.iter().any(|s| s.subject_ref == on && s.phase == "before" && done(&s.state));
+        if hits.is_empty() || before {
+            continue;
+        }
+        if names_a_record(on) {
+            return Err(Stop::Forward("Python names the record a subject refers to"));
+        }
+        let mut starts: Vec<&str> = hits.iter().filter_map(|t| subject.starts.get(*t)?.as_deref()).collect();
+        starts.sort_unstable();
+        let severity = if starts.iter().any(|day| *day <= today) { "error" } else { "warning" };
+        out.push(Finding {
+            code: "preservation_missing_before_start",
+            severity,
+            on: on.to_owned(),
+            params: json!({"triggers": hits, "starts": starts}),
+            label: None,
+        });
+    }
+    for s in rows {
+        let named: Vec<&str> =
+            [s.subject_ref.as_str(), &s.address].into_iter().filter(|part| !part.is_empty()).collect();
+        let label = if named.is_empty() { s.id.clone() } else { named.join(" ") };
+        let about = |code| Finding {
+            code,
+            severity: "warning",
+            on: s.id.clone(),
+            params: json!({}),
+            label: Some(label.clone()),
+        };
+        if !s.subject_ref.is_empty()
+            && done(&s.state)
+            && s.owner_acknowledged != Some(true)
+            && s.access_refused_on.is_none()
+        {
+            out.push(about("preservation_acknowledged"));
+        }
+        if s.phase == "after" {
+            let partner = rows.iter().find(|p| Some(&p.id) == s.paired_with_id.as_ref());
+            if !partner.is_some_and(|p| p.phase == "before" && p.subject_ref == s.subject_ref) {
+                out.push(about("preservation_after_unpaired"));
+            }
+        }
+    }
+    Ok(out)
+}
+
+async fn list(ctx: Ctx, user: Principal) -> Outcome {
+    // Python reads who manages before anything else, and a phase model may decide that.
+    manages(&ctx, &user).await?;
+    let edit = ctx.holds(&user, "quality_concept.edit")?;
+    let today = match ask::day(&ctx, "today")? {
+        Some(day) => day.to_string(),
+        None => OffsetDateTime::now_utc().date().to_string(),
+    };
+    let rows: Vec<Survey> = sqlx::query_as(surveys!("project_id = $1 ORDER BY oe_qconcept_preservation.created_at"))
+        .bind(ctx.project()?)
+        .fetch_all(&ctx.pool)
+        .await?;
+    if rows.iter().any(|s| [&s.lat, &s.lng].iter().any(|c| c.as_deref() == Some("0.0000000"))) {
+        return Err(Stop::Forward("a zero coordinate"));
+    }
+    let findings = unmet(&rows, &today)?;
+    let wanted = rows.iter().flat_map(|s| s.owner_contact_id.iter().chain(&s.surveyor_contact_id)).cloned().collect();
+    let names = contact_names(&ctx.pool, wanted).await?;
+    let label = |id: &Option<String>| id.as_ref().and_then(|id| names.get(id)).cloned();
+    let items = rows
+        .into_iter()
+        .map(|row| Listed {
+            owner_contact_label: label(&row.owner_contact_id),
+            surveyor_contact_label: label(&row.surveyor_contact_id),
+            row: flagged(row, edit),
+        })
+        .collect();
+    Found::answer(items, findings)
 }
 
 fn coordinate(limit: u128) -> impl Fn(&Value) -> Option<Num> {

@@ -10,6 +10,14 @@ const STEPS: &[&str] = &["abandon", "assess_design", "assess_post_construction",
 const CREDIT_STEPS: &[&str] = &["achieve", "drop", "not_achieve", "reinstate", "return", "submit_evidence"];
 
 pub(super) fn routes(m: Module, manage: Access, edit: Access) -> Module {
+    let read = Access::Project { permission: Some("quality_concept.read"), rule: Rule::Shared };
+    let m = m.get(
+        "list_certifications",
+        "/api/v1/quality-concept/projects/{project_id}/certifications",
+        read,
+        State::On,
+        list,
+    );
     let m = m.write_body(
         "create_certification",
         Method::POST,
@@ -129,17 +137,24 @@ struct Credit {
     updated_at: String,
 }
 
+macro_rules! targets {
+    ($filter:literal) => {
+        concat!(
+            "SELECT project_id, scheme_code, scheme_version, scope, target_level, achieved_level, \
+             assessor_contact_id, registration_no, points_available::text AS points_available, certificate_cde_id, \
+             state, rationale, registered_on, certified_on, id, ",
+            iso!("created_at"),
+            " AS created_at, ",
+            iso!("updated_at"),
+            " AS updated_at FROM oe_qconcept_cert_target WHERE project_id = $1 ",
+            $filter
+        )
+    };
+}
+
 async fn target(ctx: &Ctx, db: &mut PgConnection, id: &str) -> Result<Target, Stop> {
-    let sql = concat!(
-        "SELECT project_id, scheme_code, scheme_version, scope, target_level, achieved_level, assessor_contact_id, \
-         registration_no, points_available::text AS points_available, certificate_cde_id, state, rationale, \
-         registered_on, certified_on, id, ",
-        iso!("created_at"),
-        " AS created_at, ",
-        iso!("updated_at"),
-        " AS updated_at FROM oe_qconcept_cert_target WHERE id = $1 AND project_id = $2 FOR UPDATE"
-    );
-    let row: Option<Target> = sqlx::query_as(sql).bind(id).bind(ctx.project()?).fetch_optional(db).await?;
+    let row: Option<Target> =
+        sqlx::query_as(targets!("AND id = $2 FOR UPDATE")).bind(ctx.project()?).bind(id).fetch_optional(db).await?;
     row.ok_or(Stop::Forward("Python translates this refusal"))
 }
 
@@ -164,15 +179,15 @@ async fn one_credit(ctx: &Ctx, db: &mut PgConnection, id: &str) -> Result<Credit
     row.ok_or(Stop::Forward("Python translates this refusal"))
 }
 
-/// `caps.credit` of a caller who holds the edit permission.
-fn shown(row: Credit, manage: bool) -> Flagged<Credit> {
+/// `caps.credit`.
+fn shown(row: Credit, edit: bool, manage: bool) -> Flagged<Credit> {
+    let needs_edit = (!edit).then_some("edit_required");
     let needs_manage = (!manage).then_some("manage_required");
-    let mut checks = vec![("edit", None), ("delete", needs_manage), ("link_evidence", None)];
+    let mut checks = vec![("edit", needs_edit), ("delete", needs_manage), ("link_evidence", needs_edit)];
     for action in CREDIT_STEPS {
         let decision = *action == "achieve" || *action == "not_achieve";
-        let code = needs_manage
-            .filter(|_| decision)
-            .or_else(|| next_credit(&row.state, action).is_none().then_some("invalid_transition"));
+        let needed = if decision { needs_manage } else { needs_edit };
+        let code = needed.or_else(|| next_credit(&row.state, action).is_none().then_some("invalid_transition"));
         checks.push((*action, code));
     }
     let flags = flags(&checks);
@@ -209,17 +224,134 @@ async fn certification(
     .bind(id)
     .fetch_one(change.db())
     .await?;
-    let mut checks = vec![("edit", None), ("delete", None), ("add_credits", None)];
+    let credits = credits.into_iter().map(|credit| shown(credit, true, true)).collect();
+    Reply::json(&with_credits(row, true, credits, (targeted, achieved)))
+}
+
+/// `caps.certification` around a target and its credits.
+fn with_credits(row: Target, manage: bool, credits: Vec<Flagged<Credit>>, points: (String, String)) -> WithCredits {
+    let needs_manage = (!manage).then_some("manage_required");
+    let mut checks = vec![("edit", needs_manage), ("delete", needs_manage), ("add_credits", needs_manage)];
     for action in STEPS {
-        checks.push((*action, next(&row.state, action).is_none().then_some("invalid_transition")));
+        let code = needs_manage.or_else(|| next(&row.state, action).is_none().then_some("invalid_transition"));
+        checks.push((*action, code));
     }
     let flags = flags(&checks);
-    Reply::json(&WithCredits {
-        target: Flagged { row, flags },
-        credits: credits.into_iter().map(|credit| shown(credit, true)).collect(),
-        points_targeted: targeted,
-        points_achieved: achieved,
-    })
+    WithCredits { target: Flagged { row, flags }, credits, points_targeted: points.0, points_achieved: points.1 }
+}
+
+#[derive(Serialize)]
+struct Certified {
+    #[serde(flatten)]
+    row: WithCredits,
+    assessor_contact_label: Option<String>,
+}
+
+/// `$1` points against the floor `$2`, as a share of the points `$3` when the floor is one. The share
+/// is written as Python's `Decimal` would, and `odd` says where that is more than this query knows.
+const SHARE: &str = "SELECT q < $2::text::numeric, round(q, GREATEST(scale(trim_scale(q)), scale(t) - scale(a)))::text, \
+     trim_scale(q) * a <> t * 100 OR (scale(a) > scale(t) AND mod(q, 10) = 0) \
+     FROM (SELECT $1::text::numeric AS t, $3::text::numeric AS a) AS x, LATERAL (SELECT t * 100 / a AS q) AS y";
+
+/// The points to show when they fall short of the floor.
+async fn below(ctx: &Ctx, target: &Target, targeted: &str, floor: &str, percent: bool) -> Result<Option<String>, Stop> {
+    if !percent {
+        let short: bool = sqlx::query_scalar("SELECT $1::text::numeric < $2::text::numeric")
+            .bind(targeted)
+            .bind(floor)
+            .fetch_one(&ctx.pool)
+            .await?;
+        return Ok(short.then(|| targeted.to_owned()));
+    }
+    // Without a total a share has no meaning.
+    let Some(available) = target.points_available.as_deref() else { return Ok(None) };
+    if available.starts_with('-') || available.bytes().all(|b| b == b'0' || b == b'.') {
+        return Ok(None);
+    }
+    let (short, share, odd): (bool, String, bool) =
+        sqlx::query_as(SHARE).bind(targeted).bind(floor).bind(available).fetch_one(&ctx.pool).await?;
+    if odd && short {
+        return Err(Stop::Forward("a share Python writes with its own digits"));
+    }
+    Ok(short.then_some(share))
+}
+
+/// Rule 18: a target whose tracked credits stay below the floor of its level.
+async fn at_risk(ctx: &Ctx, rows: &[Certified]) -> Result<Vec<Finding>, Stop> {
+    let pin = catalogues::pin(ctx, "oe_qconcept_concept").await?;
+    let pin = pin.ok_or(Stop::Forward("Python refuses without a concept"))?;
+    let body = catalogues::pinned(ctx, KIND, &pin, NAMED)?;
+    let schemes = body.get("certification_schemes").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+    let mut found = Vec::new();
+    for Certified { row, .. } in rows {
+        let target = &row.target.row;
+        if matches!(target.state.as_str(), "abandoned" | "certified" | "level_missed") {
+            continue;
+        }
+        let of_scheme = |item: &&Value| item.get("code").and_then(Value::as_str) == Some(&target.scheme_code);
+        let levels = schemes.iter().find(of_scheme).and_then(|scheme| scheme.get("levels")?.as_array());
+        let of_level = |item: &&Value| item.get("code").and_then(Value::as_str) == Some(&target.target_level);
+        let Some(level) = levels.and_then(|levels| levels.iter().find(of_level)) else { continue };
+        let Some(floor) = level.get("min_score").and_then(Value::as_str) else { continue };
+        if row.credits.iter().all(|credit| credit.row.state == "dropped") {
+            continue;
+        }
+        if floor.is_empty() || !floor.bytes().all(|b| b.is_ascii_digit()) {
+            return Err(Stop::Forward("a floor Python reads in its own way"));
+        }
+        let percent = level.get("score_unit").and_then(Value::as_str) != Some("points");
+        let Some(targeted) = below(ctx, target, &row.points_targeted, floor, percent).await? else { continue };
+        let status = level.get("review_status").and_then(Value::as_str).unwrap_or("unconfirmed");
+        let named: Vec<&str> =
+            [target.scheme_code.as_str(), &target.target_level].into_iter().filter(|part| !part.is_empty()).collect();
+        found.push(Finding {
+            code: "certification_target_at_risk",
+            severity: "warning",
+            on: target.id.clone(),
+            params: json!({"targeted": targeted, "min_score": floor, "review_status": status}),
+            label: Some(if named.is_empty() { target.id.clone() } else { named.join(" ") }),
+        });
+    }
+    Ok(found)
+}
+
+async fn list(ctx: Ctx, user: Principal) -> Outcome {
+    let manage = manages(&ctx, &user).await?;
+    let edit = ctx.holds(&user, "quality_concept.edit")?;
+    let project = ctx.project()?;
+    let targets: Vec<Target> = sqlx::query_as(targets!("ORDER BY oe_qconcept_cert_target.created_at"))
+        .bind(project)
+        .fetch_all(&ctx.pool)
+        .await?;
+    let credits: Vec<Credit> = sqlx::query_as(credits!("TRUE")).bind(project).fetch_all(&ctx.pool).await?;
+    let sums: Vec<(String, String, String)> = sqlx::query_as(
+        "SELECT target_id, COALESCE(sum(points_targeted)::text, '0'), COALESCE(sum(points_achieved)::text, '0') \
+           FROM oe_qconcept_credit WHERE project_id = $1 AND state <> 'dropped' GROUP BY target_id",
+    )
+    .bind(project)
+    .fetch_all(&ctx.pool)
+    .await?;
+    let wanted = targets.iter().filter_map(|target| target.assessor_contact_id.clone()).collect();
+    let names = contact_names(&ctx.pool, wanted).await?;
+    let mut credits: Vec<Option<Credit>> = credits.into_iter().map(Some).collect();
+    let rows: Vec<Certified> = targets
+        .into_iter()
+        .map(|target| {
+            let own = credits
+                .iter_mut()
+                .filter_map(|credit| credit.take_if(|credit| credit.target_id == target.id))
+                .map(|credit| shown(credit, edit, manage))
+                .collect();
+            let points = sums
+                .iter()
+                .find(|(id, ..)| *id == target.id)
+                .map_or_else(|| ("0".to_owned(), "0".to_owned()), |(_, a, b)| (a.clone(), b.clone()));
+            let label = target.assessor_contact_id.as_ref().and_then(|id| names.get(id)).cloned();
+            Certified { row: with_credits(target, manage, own, points), assessor_contact_label: label }
+        })
+        .collect();
+    let findings = if rows.is_empty() { Vec::new() } else { at_risk(&ctx, &rows).await? };
+    Found::answer(rows, findings)
 }
 
 /// The level codes of a scheme in the pinned catalogue. No concept and an unknown scheme are refusals.
@@ -509,7 +641,7 @@ async fn add_credits(ctx: Ctx, user: Principal, bulk: Bulk, mut change: Change) 
         }
         let mut credit = one_credit(&ctx, change.db(), &row).await?;
         credit.points_targeted = item.targeted.to_string();
-        added.push(shown(credit, true));
+        added.push(shown(credit, true, true));
     }
     let total = added.len();
     let reply = Reply::json(&Paged { items: added, total, offset: 0, limit: total.max(1) })?.created();
@@ -573,7 +705,7 @@ async fn patch_credit(ctx: Ctx, user: Principal, mut patch: CreditPatch, mut cha
     if let Some(number) = patch.achieved {
         row.points_achieved = number.map(|n| n.to_string());
     }
-    let reply = Reply::json(&shown(row, manage))?;
+    let reply = Reply::json(&shown(row, true, manage))?;
     Ok(silent(change, reply))
 }
 
