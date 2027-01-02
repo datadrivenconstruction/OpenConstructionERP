@@ -1,10 +1,12 @@
 //! Plant and long-lead register: the catalogue, the settings and the information-technology services
 //! of a project, and what hangs on one item.
 
+use std::sync::Arc;
+
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop,
     catalogues::{self, Named},
-    moment,
+    governance, moment,
     num::Num,
     stored::{Id, Record, Stored, failed},
 };
@@ -12,16 +14,47 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 use sqlx::{FromRow, postgres::PgRow};
 
+/// The columns of [`Spare`], from `oe_plant_spare_part s`.
+macro_rules! spare_columns {
+    () => {
+        "s.id, s.plant_item_id, s.category, s.description, s.quantity::text AS quantity, s.unit, s.supply_by, \
+         s.supply_package_id, s.handover_target, s.waiver_reason, s.status"
+    };
+}
+
+/// The columns of [`ItService`], from `oe_plant_it_service s`.
+macro_rules! service_columns {
+    () => {
+        "s.id, s.kind, s.description, s.responsible_party, s.needed_from::text AS needed_from, \
+         s.needed_until::text AS needed_until, s.needed_from_activity_id, s.access_roles::text AS access_roles, \
+         s.cde_container_id, s.status"
+    };
+}
+
+mod write;
+
 const KIND: &str = "plant_register";
 const NAMED: Named = Named { module: "plant_register", prefix: "plant.errors" };
 
 /// The pinned catalogue; the neutral one when the project pinned nothing yet.
+async fn catalogue_of(ctx: &Ctx) -> Result<Arc<Record>, Stop> {
+    match catalogues::pin(ctx, "oe_plant_settings").await? {
+        Some(pin) => catalogues::pinned(ctx, KIND, &pin, NAMED),
+        None => catalogues::body(ctx, KIND, "neutral", None)?.ok_or(Stop::Forward("no neutral catalogue")),
+    }
+}
+
 async fn catalogue(ctx: Ctx, _: Principal) -> Outcome {
-    let body = match catalogues::pin(&ctx, "oe_plant_settings").await? {
-        Some(pin) => catalogues::pinned(&ctx, KIND, &pin, NAMED)?,
-        None => catalogues::body(&ctx, KIND, "neutral", None)?.ok_or(Stop::Forward("no neutral catalogue"))?,
-    };
-    catalogues::answer(&body)
+    catalogues::answer(&catalogue_of(&ctx).await?)
+}
+
+/// Whether the user owns the area that hosts the plant in the phase model of the project, or stands in.
+async fn owns_area(ctx: &Ctx, user: &Principal) -> Result<bool, Stop> {
+    let Some(model) = governance::catalogue(ctx).await? else { return Ok(false) };
+    let Some(host) = model.host("plant") else { return Ok(false) };
+    let sql = "SELECT EXISTS (SELECT 1 FROM oe_governance_area WHERE project_id = $1 AND code = $2 AND NOT retired \
+                AND $3 IN (owner_user_id, deputy_user_id))";
+    Ok(sqlx::query_scalar(sql).bind(ctx.project()?).bind(&host.area).bind(&user.id).fetch_one(&ctx.pool).await?)
 }
 
 /// An action every project has, and why the caller may not take it.
@@ -29,23 +62,14 @@ fn action(reason: Option<&str>) -> Value {
     json!({"applies": true, "allowed": reason.is_none(), "reason": reason, "violations": []})
 }
 
-/// What the project has pinned and what the caller may do. Who owns the area that hosts the plant is
-/// read by Python.
+/// What the project has pinned and what the caller may do.
 async fn settings(ctx: Ctx, user: Principal) -> Outcome {
     let manages = ctx.holds(&user, "plant.manage")?;
     let edit = if !ctx.holds(&user, "plant.edit")? {
         Some("edit_permission_required")
-    } else if manages {
+    } else if manages || owns_area(&ctx, &user).await? {
         None
     } else {
-        let governed: bool =
-            sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM oe_governance_model WHERE project_id = $1)")
-                .bind(ctx.project()?)
-                .fetch_one(&ctx.pool)
-                .await?;
-        if governed {
-            return Err(Stop::Forward("the owner of the area may edit"));
-        }
         Some("not_equipment_owner")
     };
     let pin = catalogues::pin(&ctx, "oe_plant_settings").await?;
@@ -61,7 +85,14 @@ async fn settings(ctx: Ctx, user: Principal) -> Outcome {
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("plant.read"), rule: Rule::Shared };
-    Module::new("plant_register")
+    let module = Module::new("plant_register")
+        .get(
+            "limit_matrix",
+            "/api/v1/plant-register/projects/{project_id}/delivery-limits",
+            of_project,
+            State::On,
+            matrix,
+        )
         .get(
             "get_catalogue",
             "/api/v1/plant-register/projects/{project_id}/catalogue",
@@ -111,7 +142,8 @@ pub fn module() -> Module {
             of_project,
             State::On,
             it_services,
-        )
+        );
+    write::declare(module)
 }
 
 /// A list that was not paged: the limit is the number of rows.
@@ -249,6 +281,42 @@ async fn limits(ctx: Ctx, _: Principal) -> Outcome {
     all(of_item::<Limit>(&ctx, LIMITS).await?)
 }
 
+#[derive(FromRow)]
+struct Cell {
+    plant_item_id: String,
+    step: String,
+    party: String,
+    contract_package_id: Option<Id>,
+}
+
+/// The party of every step for every item of the project.
+async fn matrix(ctx: Ctx, _: Principal) -> Outcome {
+    let steps = write::steps(&catalogue_of(&ctx).await?);
+    let project = ctx.project()?;
+    let items: Vec<(String, String, String, String)> =
+        sqlx::query_as("SELECT id, code, title, item_class FROM oe_plant_item WHERE project_id = $1 ORDER BY code")
+            .bind(project)
+            .fetch_all(&ctx.pool)
+            .await?;
+    let cells: Vec<Cell> = sqlx::query_as(
+        "SELECT plant_item_id, step, party, contract_package_id FROM oe_plant_delivery_limit WHERE project_id = $1 \
+          ORDER BY step",
+    )
+    .bind(project)
+    .fetch_all(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    let row = |(id, code, title, item_class): (String, String, String, String)| {
+        let of_item = cells.iter().filter(|cell| cell.plant_item_id == id).map(|cell| {
+            (cell.step.clone(), json!({"party": cell.party, "contract_package_id": cell.contract_package_id}))
+        });
+        let of_item: Map<String, Value> = of_item.collect();
+        json!({"item_id": id, "code": code, "title": title, "item_class": item_class, "cells": of_item})
+    };
+    let rows: Vec<Value> = items.into_iter().map(row).collect();
+    Reply::json(&json!({"steps": steps, "rows": rows}))
+}
+
 #[derive(Serialize, FromRow)]
 struct Spare {
     id: Id,
@@ -264,12 +332,7 @@ struct Spare {
     status: String,
 }
 
-const SPARES: &str = of_item!(
-    "s.id, s.plant_item_id, s.category, s.description, s.quantity::text AS quantity, s.unit, s.supply_by, \
-     s.supply_package_id, s.handover_target, s.waiver_reason, s.status",
-    "oe_plant_spare_part",
-    "s.created_at"
-);
+const SPARES: &str = of_item!(spare_columns!(), "oe_plant_spare_part", "s.created_at");
 
 async fn spares(ctx: Ctx, _: Principal) -> Outcome {
     all(of_item::<Spare>(&ctx, SPARES).await?)
@@ -384,11 +447,8 @@ struct ItService {
     status: String,
 }
 
-const IT_SERVICES: &str = concat!(
-    "SELECT s.id, s.kind, s.description, s.responsible_party, s.needed_from::text AS needed_from, ",
-    "s.needed_until::text AS needed_until, s.needed_from_activity_id, s.access_roles::text AS access_roles, ",
-    "s.cde_container_id, s.status FROM oe_plant_it_service s WHERE s.project_id = $1 ORDER BY s.created_at"
-);
+const IT_SERVICES: &str =
+    concat!("SELECT ", service_columns!(), " FROM oe_plant_it_service s WHERE s.project_id = $1 ORDER BY s.created_at");
 
 async fn it_services(ctx: Ctx, _: Principal) -> Outcome {
     let rows: Vec<ItService> =

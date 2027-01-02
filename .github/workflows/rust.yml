@@ -424,6 +424,7 @@ on:
       - "backend/app/modules/plan_room/schemas.py"
       - "backend/app/modules/plan_room/service.py"
       - "backend/app/modules/plant_register/**"
+      - "backend/app/modules/plant_register/messages/**"
       - "backend/app/modules/pointcloud/**"
       - "backend/app/modules/pointcloud/models.py"
       - "backend/app/modules/portal/models.py"

@@ -2691,6 +2691,7 @@ dependencies = [
 name = "oe-mod-plant_register"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
