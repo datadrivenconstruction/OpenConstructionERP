@@ -991,6 +991,16 @@ CASES += [
     Case("the comparison with an entered budget", at(ENTERED, "/comparison/"), who="lead"),
     Case("the comparison without a bill", at(UNBILLED, "/comparison/"), who="lead", check=lambda b: b["rows"] == []),
     Case("the comparison of a resource scope", at(SCOPED, "/comparison/"), who="lead", by="python"),
+    *reads("the price mirror", COMPARED, "/price-mirror/", lambda body: body["totals"]["line_count"] == 3),
+    Case("the price mirror with an entered budget", at(ENTERED, "/price-mirror/"), who="lead"),
+    Case(
+        "the price mirror without a bill", at(UNBILLED, "/price-mirror/"), who="lead", check=lambda b: b["rows"] == []
+    ),
+    Case("the price mirror with its rules", at(COMPARED, "/price-mirror/?validate=true"), who="lead", by="python"),
+    Case(
+        "the price mirror, no flag", at(COMPARED, "/price-mirror/?validate=maybe"), who="lead", expect=422, by="python"
+    ),
+    Case("the price mirror, sealed", at(AHEAD, "/price-mirror/"), who="lead", expect=409, by="python"),
     Case("the comparison, sealed", at(AHEAD, "/comparison/"), who="lead", expect=409, by="python"),
 ]
 
@@ -1015,6 +1025,7 @@ READERS = dict.fromkeys(
         "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/clarifications/{clarification_id}/promote/",
         "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/clarifications/{clarification_id}/publish/",
         "DELETE /api/v1/bid-management/tenders/main-contract/packages/{package_id}",
+        "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/price-mirror/",
         "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/scope",
         "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/section-awards/",
         "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/comparison/",

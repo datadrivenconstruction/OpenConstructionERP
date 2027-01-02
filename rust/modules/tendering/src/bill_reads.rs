@@ -1,13 +1,16 @@
 //! What a package covers of its bill, who holds each section and how the bids compare.
 //! A resource scope splits lines by their cost rows, which Python computes.
 
-use std::collections::{HashMap, HashSet};
+use std::{
+    cmp::Ordering,
+    collections::{HashMap, HashSet},
+};
 
 use oe_core::{
-    Ctx, Outcome, Principal, Reply, Stop,
+    Ctx, Outcome, Principal, Reply, Stop, ask,
     bill::{Line, amount_of, text_of},
     json::truthy,
-    num::Num,
+    num::{Num, Plain},
     text::{py_strip, unit_label},
 };
 use serde::Serialize;
@@ -426,9 +429,14 @@ fn headings(rows: &[Row]) -> Result<HashMap<&str, [String; 3]>, Stop> {
 }
 
 pub(crate) async fn comparison(ctx: Ctx, user: Principal) -> Outcome {
-    opened(&ctx, &user).await?;
-    unsealed(&ctx).await?;
-    let (held, meta, bill) = package_and_bill(&ctx, &user).await?;
+    Reply::json(&compared(&ctx, &user).await?)
+}
+
+/// The bids of an open package against its bill.
+async fn compared(ctx: &Ctx, user: &Principal) -> Result<Comparison, Stop> {
+    opened(ctx, user).await?;
+    unsealed(ctx).await?;
+    let (held, meta, bill) = package_and_bill(ctx, user).await?;
     if meta.get("resource_scope").is_some_and(Value::is_object) {
         return Err(Stop::Forward("a resource scope, which Python prices"));
     }
@@ -606,7 +614,7 @@ pub(crate) async fn comparison(ctx: Ctx, user: Principal) -> Outcome {
         });
     }
     let override_text = budget_override.map(money).transpose()?;
-    Reply::json(&Comparison {
+    Ok(Comparison {
         package_id: ctx.id("package_id")?.to_string(),
         package_name: held.name,
         bid_count: bids.len(),
@@ -619,5 +627,213 @@ pub(crate) async fn comparison(ctx: Ctx, user: Principal) -> Outcome {
         bid_totals,
         current_boq_revision: current,
         published_addenda: published.len(),
+    })
+}
+
+// ── Price mirror ──
+
+#[derive(Serialize)]
+struct Bidder {
+    bid_id: String,
+    company_name: String,
+    currency: String,
+    comparable: bool,
+    total: String,
+    lines: usize,
+    priced: usize,
+    missing: usize,
+    high: usize,
+    low: usize,
+}
+
+#[derive(Serialize)]
+struct Cell {
+    bid_id: String,
+    priced: bool,
+    rate: Option<String>,
+    total: Option<String>,
+    flag: Option<&'static str>,
+    lowest: bool,
+}
+
+#[derive(Serialize)]
+struct Ranked {
+    position_id: String,
+    ordinal: String,
+    description: String,
+    unit: String,
+    quantity: Value,
+    budget_rate: String,
+    min_rate: Option<String>,
+    median_rate: Option<String>,
+    missing: usize,
+    bids: Vec<Cell>,
+}
+
+#[derive(Serialize)]
+struct Totals {
+    line_count: usize,
+    missing_prices: usize,
+    outliers: usize,
+}
+
+#[derive(Serialize)]
+struct Mirror {
+    package_id: String,
+    currency: String,
+    outlier_threshold_pct: u8,
+    bidders: Vec<Bidder>,
+    rows: Vec<Ranked>,
+    totals: Totals,
+}
+
+/// The decimal of a figure the comparison writes as a float.
+fn figure(value: f64) -> Result<Num, Stop> {
+    Num::of_float(value)
+}
+
+/// The middle of prices that are sorted and not empty.
+fn median(sorted: &[Num]) -> Result<Num, Stop> {
+    let mid = sorted.len() / 2;
+    if sorted.len() % 2 == 1 { Ok(sorted[mid]) } else { sorted[mid - 1].plus(sorted[mid])?.over(Num::new(2, 0)) }
+}
+
+/// `classify_rate`: 15 percent and more away from the median.
+fn outlier(rate: Num, priced: &[Num]) -> Result<Option<&'static str>, Stop> {
+    if priced.len() < 2 || !rate.is_positive() {
+        return Ok(None);
+    }
+    let median = median(priced)?;
+    if rate.compare(median.times(Num::new(115, 2))?)? != Ordering::Less {
+        return Ok(Some("high"));
+    }
+    let low = rate.compare(median.times(Num::new(85, 2))?)? != Ordering::Greater;
+    Ok(low.then_some("low"))
+}
+
+pub(crate) async fn price_mirror(ctx: Ctx, user: Principal) -> Outcome {
+    if ask::flag(&ctx, "validate")? == Some(true) {
+        return Err(Stop::Forward("the rules of the price mirror, which Python runs"));
+    }
+    let comparison = compared(&ctx, &user).await?;
+    // The currency most bids quote, the first of equally many.
+    let mut counts: Vec<(String, usize)> = Vec::new();
+    for bid in comparison.bid_totals.iter().filter(|bid| !bid.currency.is_empty()) {
+        let code = bid.currency.to_uppercase();
+        match counts.iter_mut().find(|entry| entry.0 == code) {
+            Some(entry) => entry.1 += 1,
+            None => counts.push((code, 1)),
+        }
+    }
+    let mut base = (String::new(), 0);
+    for (code, count) in counts {
+        if count > base.1 {
+            base = (code, count);
+        }
+    }
+    let base = base.0;
+    let mut bidders: Vec<Bidder> = comparison
+        .bid_totals
+        .iter()
+        .map(|bid| Bidder {
+            bid_id: bid.bid_id.clone(),
+            company_name: bid.company_name.clone(),
+            currency: bid.currency.clone(),
+            comparable: base.is_empty() || bid.currency.to_uppercase() == base,
+            total: format!("{:?}", bid.total),
+            lines: 0,
+            priced: 0,
+            missing: 0,
+            high: 0,
+            low: 0,
+        })
+        .collect();
+
+    let mut rows = Vec::new();
+    for row in comparison.rows {
+        // The entries of a row are the bids in their order, as the totals are.
+        if row.bids.is_empty() {
+            continue;
+        }
+        let budget = Num::read(&row.budget_total)?.unwrap_or(Num::ZERO);
+        if !row.bids.iter().any(|entry| entry.priced) && budget.is_zero() {
+            continue;
+        }
+        let mut positive = Vec::new();
+        for (entry, bidder) in row.bids.iter().zip(&bidders) {
+            if let (true, Some(rate)) = (bidder.comparable, entry.unit_rate) {
+                let rate = figure(rate)?;
+                if rate.is_positive() {
+                    positive.push(rate);
+                }
+            }
+        }
+        // A stable order, so that the first of equal prices is the lowest, as `min` takes it.
+        let mut failed = None;
+        positive.sort_by(|a, b| {
+            a.compare(*b).unwrap_or_else(|stop| {
+                failed = Some(stop);
+                Ordering::Equal
+            })
+        });
+        if let Some(stop) = failed {
+            return Err(stop);
+        }
+        let mut cells = Vec::new();
+        for (entry, bidder) in row.bids.iter().zip(&mut bidders) {
+            bidder.lines += 1;
+            let rate = entry.unit_rate.map(figure).transpose()?;
+            let mut flag = None;
+            if entry.priced {
+                bidder.priced += 1;
+                if let (true, Some(rate)) = (bidder.comparable, rate) {
+                    flag = outlier(rate, &positive)?;
+                    bidder.high += usize::from(flag == Some("high"));
+                    bidder.low += usize::from(flag == Some("low"));
+                }
+            } else {
+                bidder.missing += 1;
+            }
+            let mut lowest = false;
+            if let (true, Some(rate), true, Some(least)) =
+                (bidder.comparable, rate, positive.len() >= 2, positive.first())
+            {
+                lowest = rate.compare(*least)? == Ordering::Equal;
+            }
+            cells.push(Cell {
+                bid_id: entry.bid_id.clone(),
+                priced: entry.priced,
+                rate: entry.unit_rate.map(|rate| format!("{rate:?}")),
+                total: entry.total.map(|total| format!("{total:?}")),
+                flag,
+                lowest,
+            });
+        }
+        rows.push(Ranked {
+            position_id: row.position_id,
+            ordinal: row.ordinal,
+            description: row.description,
+            unit: row.unit,
+            // `value or 0`: nothing of it is the whole number.
+            quantity: if row.budget_quantity == 0.0 { 0.into() } else { row.budget_quantity.into() },
+            budget_rate: row.budget_rate,
+            min_rate: positive.first().map(|rate| Plain(*rate).to_string()),
+            median_rate: if positive.is_empty() { None } else { Some(Plain(median(&positive)?).to_string()) },
+            missing: cells.iter().filter(|cell| !cell.priced).count(),
+            bids: cells,
+        });
+    }
+    let totals = Totals {
+        line_count: rows.len(),
+        missing_prices: bidders.iter().map(|bidder| bidder.missing).sum(),
+        outliers: bidders.iter().map(|bidder| bidder.high + bidder.low).sum(),
+    };
+    Reply::json(&Mirror {
+        package_id: comparison.package_id,
+        currency: base,
+        outlier_threshold_pct: 15,
+        bidders,
+        rows,
+        totals,
     })
 }
