@@ -3991,7 +3991,11 @@ def tax(name: str, body: Any, expect: int = 200, document: str = "next", **how: 
 
 
 ENTRY = {"INSERT oe_contracts_certificate_line": 1}
-COMPUTED = {"INSERT oe_tax_withholding_statutory_calc": 1, "INSERT oe_tax_withholding_statutory_line": 5}
+COMPUTED = {
+    "INSERT oe_tax_withholding_statutory_calc": 1,
+    "UPDATE oe_tax_withholding_statutory_calc": 1,
+    "INSERT oe_tax_withholding_statutory_line": 5,
+}
 RECOMPUTED = {"UPDATE oe_tax_withholding_statutory_calc": 1, "UPDATE oe_tax_withholding_statutory_line": 4}
 CASES += [
     *(

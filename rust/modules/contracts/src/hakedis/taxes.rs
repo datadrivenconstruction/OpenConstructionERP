@@ -795,13 +795,12 @@ const CHANGE_CALC: &str = "\
             $8::text::numeric, $9::boolean, $10::text::numeric, $11::text, $12::text::numeric, $13::boolean, \
             $14::text)";
 
+/// Python adds the row with what it must hold and then sets the rest, which is a change of its own.
 const NEW_CALC: &str = "\
     INSERT INTO oe_tax_withholding_statutory_calc (id, created_at, updated_at, project_id, source_kind, source_id, \
-           source_reference, direction, country_code, currency_code, document_date, net_amount, vat_rate_pct, \
-           buyer_is_designated, work_value_incl_vat, work_value_note, stamp_duty_base, \
+           direction, country_code, currency_code, document_date, net_amount, source_reference, work_value_note, \
            stamp_duty_base_same_as_net, payee_exemption_code, status, reopen_reason, void_reason) \
-    SELECT $1, t, t, $15, $16, $17, $2, $3, $4, $5, $6, $7::text::numeric, $8::text::numeric, $9, \
-           $10::text::numeric, $11, $12::text::numeric, $13, $14, 'draft', '', '' \
+    SELECT $1, t, t, $2, $3, $4, $5, $6, $7, $8, $9::text::numeric, '', '', false, '', 'draft', '', '' \
       FROM clock_timestamp() AS t";
 
 const CHANGE_LINE: &str = "\
@@ -911,7 +910,22 @@ pub async fn save(db: &mut PgConnection, decimals: &Decimals, draft: &Draft<'_>,
     }
 
     let calc = kept.as_ref().map_or_else(new_id, |kept| kept.id.0.clone());
-    let query = sqlx::query(if kept.is_some() { CHANGE_CALC } else { NEW_CALC })
+    if kept.is_none() {
+        sqlx::query(NEW_CALC)
+            .bind(&calc)
+            .bind(draft.project)
+            .bind(draft.kind)
+            .bind(draft.id)
+            .bind(draft.direction)
+            .bind(draft.country)
+            .bind(&currency)
+            .bind(input.on)
+            .bind(input.net.to_string())
+            .execute(&mut *db)
+            .await
+            .map_err(failed)?;
+    }
+    sqlx::query(CHANGE_CALC)
         .bind(&calc)
         .bind(draft.reference)
         .bind(draft.direction)
@@ -925,9 +939,10 @@ pub async fn save(db: &mut PgConnection, decimals: &Decimals, draft: &Draft<'_>,
         .bind(py_strip(draft.work_note))
         .bind(said(stamp_base))
         .bind(same)
-        .bind(py_strip(&input.exemption));
-    let query = if kept.is_some() { query } else { query.bind(draft.project).bind(draft.kind).bind(draft.id) };
-    query.execute(&mut *db).await.map_err(failed)?;
+        .bind(py_strip(&input.exemption))
+        .execute(&mut *db)
+        .await
+        .map_err(failed)?;
 
     for figure in &figures.0 {
         let row = row_behind(figure, input.on, rows);

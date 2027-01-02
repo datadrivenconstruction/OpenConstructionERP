@@ -2912,7 +2912,11 @@ def entered(name: str, tail: str, body: Any, expect: int = 200, claim: str = "op
 _ADVANCE, _BEFORE = "/lines/advance_recovery", "/lines/previous_certificates"
 _TWELVE = {"state": "value", "amount": "12.5"}
 _ENTRY = {"INSERT oe_contracts_certificate_line": 1}
-_TAXED = {"INSERT oe_tax_withholding_statutory_calc": 1, "INSERT oe_tax_withholding_statutory_line": 5}
+_TAXED = {
+    "INSERT oe_tax_withholding_statutory_calc": 1,
+    "UPDATE oe_tax_withholding_statutory_calc": 1,
+    "INSERT oe_tax_withholding_statutory_line": 5,
+}
 _CHOSEN = {
     "vat_withholding": {"state": "selected", "code": "601"},
     "income_withholding": {"state": "selected", "code": "construction_multi_year"},
@@ -3325,7 +3329,13 @@ BASE |= {
 }
 CASES += [
     *(
-        Case(f"retention of {name}{tail}{where}", held_back(f"rtc_{name}", tail), before=before)
+        # A VAT rate that is no number is read by Python, and only Germany asks for it.
+        Case(
+            f"retention of {name}{tail}{where}",
+            held_back(f"rtc_{name}", tail),
+            before=before,
+            by="python" if (name, tail, bool(where)) == ("flat", "", True) else "rust",
+        )
         for where, before in (("", None), (" in Germany", stands("DE", "{}")))
         for tail in ("", "/policy")
         for name in _HELD
