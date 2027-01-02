@@ -1286,7 +1286,7 @@ async def arrive(world: World) -> None:  # noqa: F811
                 960 + 2 * at + more,
                 world.projects[name],
                 client_op_id=key,
-                occurred_at=datetime(2026, 1, 1, tzinfo=UTC),
+                occurred_at=datetime(2026, 1, 1, 0, 0, 0, 2 * at + more, tzinfo=UTC),
             )
         waiting = {"inside": False, "approval_status": "pending", "distance_m": Decimal("41.5")}
         name_it(world, f"event_id_{name}", await clock(970 + at, COPIES[name], **waiting, kind="out"))

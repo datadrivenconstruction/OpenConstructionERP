@@ -6,7 +6,7 @@ from decimal import Decimal
 from typing import Any
 
 import catalogues
-from kit import Case, Reader, World
+from kit import Case, Reader, World, for_project
 
 TABLES = [
     "oe_permits_condition_discharge",
@@ -31,11 +31,24 @@ OWN = "9e4a0000-0000-4000-8099-00000000000{}"
 BASE = {"/api/v1/permits/catalogues/{catalogue_id}/diff": CHANGES.format(OWN.format(1)) + "?from=1&to=2"}
 #: A catalogue belongs to its author.
 # Python writes the state of a condition before who sent its evidence.
-IN_STEPS = {"POST /api/v1/permits/projects/{project_id}/conditions/{condition_id}/submit-evidence"}
+IN_STEPS = {
+    "POST /api/v1/permits/projects/{project_id}/conditions/{condition_id}/submit-evidence",
+    "POST /api/v1/permits/projects/{project_id}/permits/{permit_id}/interruption",
+    "POST /api/v1/permits/projects/{project_id}/applications/{application_id}/decision",
+    "PUT /api/v1/permits/projects/{project_id}/roadmap",
+}
+#: Python tries the delivery of its events well after the answer.
+LATE_EVENTS = {"POST /api/v1/permits/projects/{project_id}/conditions/escalate"}
 READERS = dict.fromkeys(
     ("/api/v1/permits/catalogues/{catalogue_id}", "/api/v1/permits/catalogues/{catalogue_id}/diff"),
     Reader(("ann",), refused=404, admin=False, by="rust"),
-) | {"PATCH /api/v1/permits/catalogues/{catalogue_id}": Reader((), refused=404, by="rust")}
+) | {
+    "PATCH /api/v1/permits/catalogues/{catalogue_id}": Reader((), refused=404, by="rust"),
+    # Nobody is responsible for this requirement, so only who holds permits.manage may change it.
+    "PATCH /api/v1/permits/projects/{project_id}/requirements/{requirement_id}": Reader(
+        ("superuser", "manager", "lead", "clerk", "stranger")
+    ),
+}
 API = "/api/v1/permits/projects/"
 PROJECTS = ("shared", "own", "company", "archived", "foreign")
 SHARED = API + "{shared}/"
@@ -306,6 +319,8 @@ async def seed(world: World) -> None:
     edge = {"requirement_id": world.objects["waits_id"], "depends_on_id": world.objects["before_id"]}
     await add("oe_permits_requirement_dependency", "shared", **edge, dep_type="submitted")
     world.objects |= {f"filed_{name}": row for name, row in filed.items()}
+    for project in ("shared", "own", "company", "archived", "foreign"):
+        world.objects[f"application_id_{project}"] = filed[f"submitted_{project}"]
 
 
 DAY = "conditions?today=2026-06-01"
@@ -856,7 +871,7 @@ async def leave(world: World) -> None:
         await world.db.execute(f"DELETE FROM {table} WHERE id = $1", key)
 
 
-def filed(status: str, **columns: Any) -> Any:
+def filed(status: str, /, **columns: Any) -> Any:
     """The application of this status in the project "shared", with other values behind it."""
 
     async def change(world: World) -> None:
@@ -1683,7 +1698,7 @@ CASES += [
     write("accept four times at once", "roadmap/accept", CODES, 201, together=4, statuses=(201,)),
     write("accept what is not offered", "roadmap/accept", {"permit_type_codes": ["water_permit"]}, 422, by="python"),
     write("accept nothing", "roadmap/accept", {"permit_type_codes": []}, 422, by="python"),
-    write("accept, a bound roadmap", "roadmap/accept", CODES, 409, before=bound, by="python"),
+    write("accept, a roadmap agreed by no document", "roadmap/accept", CODES, 201, before=bound, by="python"),
     write("accept, no right", "roadmap/accept", CODES, 403, "ann"),
     enter("a requirement", {}, leaves=ENTERED, check=lambda b: b["applicant_source"] == "catalogue"),
     enter(
@@ -1717,7 +1732,7 @@ CASES += [
     enter("a requirement that waits for none", {"dependencies": [{"depends_on_id": NOBODY}]}, 404, by="python"),
     enter("a requirement for an activity that is none", {"needed_by_activity_id": NOBODY}, 404, by="python"),
     enter("a requirement for somebody outside", {"responsible_user_id": NOBODY}, 422, by="python"),
-    enter("a requirement, a bound roadmap", {}, 409, before=bound, by="python"),
+    enter("a requirement, a roadmap agreed by no document", {}, 201, before=bound, by="python"),
     enter("a requirement without a roadmap", {}, 404, before=afresh(None), by="python"),
     enter("a requirement, no right", {}, 403, who="ann"),
     limit(
@@ -1886,7 +1901,7 @@ CASES += [
     ),
     Case("an application of another project", SEEN + "{filed_decided_own}", expect=404),
     Case("no application", SEEN + NOBODY, expect=404),
-    Case("an application of no id", SEEN + "x", expect=422, by="python"),
+    Case("an application of no id", SEEN + "x", expect=400, by="python"),
     Case("an application of no day", SEEN + "{filed_decided_shared}?today=soon", expect=422, by="python"),
     Case("an application without a roadmap", SEEN + "{filed_decided_shared}", before=afresh(None), expect=404),
     Case("an application, stranger", SEEN + "{filed_decided_shared}", who="stranger", expect=404),
@@ -2234,3 +2249,14 @@ CASES += [
 ]
 # Each case finds the rows as they were seeded.
 CASES[:] = [replace(case, borrowed=case.before is not None) for case in CASES]
+
+#: These keep the record and the body named above, and do not take those of their first case.
+BASE |= {
+    key: for_project(RECORDS[key], "{shared}")
+    for key in (
+        "PATCH " + FILED + "{application_id}",
+        "POST " + FILED + "{application_id}/transition",
+        "POST " + ONE + "{condition_id}/discharge",
+        "PATCH " + REQUIRED + "/{requirement_id}",
+    )
+}

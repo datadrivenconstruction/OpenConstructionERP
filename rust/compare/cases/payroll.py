@@ -189,7 +189,7 @@ async def arrive(world: World) -> None:
         await world.fill(
             "oe_fieldreports_report", id=ID.format(330 + at), project_id=project, report_date=DAY - timedelta(days=9)
         )
-        for of, trade, worked, extra, metadata in (
+        for of, trade, spent, extra, metadata in (
             (report, "carpenter", "7.5", "1", {}),
             (report, "carpenter", "2", "-3", {"cost_rate": 12.5, "currency": "eur"}),
             (report, "", "1.5", "x", None),
@@ -199,14 +199,14 @@ async def arrive(world: World) -> None:
             (ID.format(330 + at), "carpenter", "5", "0", {}),
         ):
             await world.fill(
-                "oe_fieldreports_workforce", field_report_id=of, worker_type=trade, headcount=2, hours_worked=worked,
+                "oe_fieldreports_workforce", field_report_id=of, worker_type=trade, headcount=2, hours_worked=spent,
                 overtime_hours=extra, metadata=json.dumps(metadata),
             )  # fmt: skip
         await world.fill(
             "oe_field_diary_entry", id=diary, project_id=project, author_id=ann, entry_date="2026-03-03", status="draft"
         )
-        for kind, worked in (("work", Decimal("2.5")), ("delay", Decimal(4)), ("inspection", None)):
-            await world.fill("oe_field_diary_activity", entry_id=diary, activity_type=kind, hours=worked)
+        for kind, spent in (("work", Decimal("2.5")), ("delay", Decimal(4)), ("inspection", None)):
+            await world.fill("oe_field_diary_activity", entry_id=diary, activity_type=kind, hours=spent)
         for number, state in ((0, "approved"), (4, "draft")):
             key = ID.format(320 + at + number)
             await world.fill(

@@ -235,6 +235,8 @@ BASE = {
 QUERY = {"/api/v1/progress/zones/entries": ZONES}
 
 UPSERT = "/api/v1/progress/zones/plan"
+#: The body below goes with it, and not that of the first case.
+BASE["POST " + UPSERT] = UPSERT
 ZONE_PLAN = {"project_id": "{company}", "location_id": PLACE.format(1), "period_label": " 2027-W09 ", "planned_pct": 40}
 
 BODY = {"POST " + UPSERT: ZONE_PLAN | {"project_id": "{project_id}", "location_id": "{planned_zone}"}}

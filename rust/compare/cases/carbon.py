@@ -241,9 +241,9 @@ async def comparisons(world: World) -> None:
     factors = {
         name: await world.add(
             "oe_carbon_material_factor", epd_id=epd, unit_for_factor="kg", region="", confidence="low",
-            created_at=start,
+            created_at=start + timedelta(microseconds=at),
         )
-        for name, epd in (("declared", used), ("undeclared", None))
+        for at, (name, epd) in enumerate((("declared", used), ("undeclared", None)))
     }  # fmt: skip
     for name, factor, value, carbon in (
         ("even", "declared", "0.300000", "4500"),

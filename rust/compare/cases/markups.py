@@ -14,6 +14,8 @@ ROOT = "/api/v1/markups/stamps/templates/"
 OF_SHARED = ROOT + "?project_id={shared}"
 
 TABLES = ["oe_markups_stamp_template", "oe_markups_comment", "oe_markups_markup"]
+#: Python counts the rows as they come, so the names of its counts are in no order.
+UNORDERED = {"GET /api/v1/markups/summary/"}
 
 
 async def seed(world: World) -> None:
