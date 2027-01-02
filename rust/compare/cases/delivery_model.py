@@ -1249,6 +1249,65 @@ async def pinned_again(world: World) -> None:
 CASES.append(Case("packages with the model back", MINE + "packages", before=pinned_again))
 
 
+def formed(code: str) -> Callable[[World], Awaitable[None]]:
+    async def hook(world: World) -> None:
+        await world.db.execute(
+            f"UPDATE {MODEL} SET selected_form_code = $2 WHERE project_id = $1", world.projects["shared"], code
+        )
+
+    return hook
+
+
+async def shaped(world: World) -> None:
+    """Packages that break the shape of most forms: a trade outside the price cap, a lost parent, a cycle."""
+    project = world.projects["shared"]
+
+    async def add(code: str, kind: str, **values: Any) -> str:
+        fields = {"title": code, "party": "contractor", "contracting_party": "owner", "status": "planned", **values}
+        return await world.fill(PACKAGE, project_id=project, code=code, kind=kind, **fields)
+
+    head = await add("G1", "design_and_construction", designs=True, builds=True, price_basis="gmp", sort_order=7)
+    await add("T1", "construction", parent_id=head, price_basis="lump_sum", builds=True, sort_order=8)
+    await add("T2", "supply_and_install", contracting_party="manager", price_basis="cost_plus", sort_order=9)
+    first = await add("C1", "design", sort_order=10)
+    second = await add("C2", "design", parent_id=first, sort_order=11)
+    await world.db.execute(f"UPDATE {PACKAGE} SET parent_id = $2 WHERE id = $1", first, second)
+    await add("T3", "construction", parent_id=NOBODY, sort_order=12)
+
+
+CONSISTENCY, DERIVE = SHARED + "packages/consistency", "packages/derive"
+
+
+def derived(count: int) -> dict[str, int]:
+    return {f"INSERT {PACKAGE}": count, f"INSERT {LOG}": 1}
+
+
+CASES += [
+    Case("consistency", CONSISTENCY),
+    write("derive the packages of the leading form", "POST", DERIVE, leaves=derived(2)),
+    write("derive the packages as editor", "POST", DERIVE, expect=403, who="ann"),
+    Case("consistency, owner designs", CONSISTENCY, before=formed("design_bid_build_single")),
+    Case("consistency, design and build", CONSISTENCY, before=formed("design_build")),
+    Case("consistency, construction manager at risk", CONSISTENCY, before=shaped),
+    Case("consistency, manager at risk chosen", CONSISTENCY, before=formed("cm_at_risk")),
+    write("derive the packages under a price cap", "POST", DERIVE, leaves=derived(5)),
+    write(
+        "derive the packages, German",
+        "POST",
+        DERIVE,
+        leaves=derived(5),
+        headers={"Accept-Language": "de"},
+    ),
+    Case("consistency, agency manager", CONSISTENCY, before=formed("cm_agency")),
+    Case("consistency, management contracting", CONSISTENCY, before=formed("management_contracting")),
+    Case("consistency, alliance", CONSISTENCY, before=formed("alliance_ipd")),
+    Case("consistency, partnership", CONSISTENCY, before=formed("ppp_dbfom")),
+    Case("consistency, viewer", CONSISTENCY, who="viewer"),
+    Case("consistency, stranger", CONSISTENCY, who="stranger", expect=404),
+    Case("consistency of the large plan", MINE + "packages/consistency", who="admin"),
+]
+
+
 # The plant register holds this one, and the lists of its project are Python's from here on.
 async def held_by_plant(world: World) -> None:
     await world.fill(

@@ -267,7 +267,7 @@ fn findings(
 }
 
 /// `_form_in_use`: the chosen form, or before a proposal the one that leads the comparison.
-async fn form_in_use(ctx: &Ctx, db: &mut PgConnection) -> Result<Option<String>, Stop> {
+pub(crate) async fn form_in_use(ctx: &Ctx, db: &mut PgConnection) -> Result<Option<String>, Stop> {
     let chosen: Option<String> =
         sqlx::query_scalar("SELECT selected_form_code FROM oe_delivery_model_model WHERE project_id = $1")
             .bind(ctx.project()?)
@@ -278,6 +278,26 @@ async fn form_in_use(ctx: &Ctx, db: &mut PgConnection) -> Result<Option<String>,
         Some(code) => Ok(Some(code)),
         None => leading_form(ctx, db).await,
     }
+}
+
+/// `rules.allocation_findings` over every category of the catalogue.
+pub(crate) async fn risk_findings(
+    ctx: &Ctx,
+    db: &mut PgConnection,
+    catalogue: &Record,
+    form_code: Option<&str>,
+    form: Option<&Map<String, Value>>,
+) -> Result<Vec<Value>, Stop> {
+    let rows = allocations(ctx, db, false).await?;
+    let mut out = Vec::new();
+    for category in list_of(catalogue, "risk_categories") {
+        let code = text_of(category, "code").ok_or(ODD)?;
+        let allocation = rows.iter().find(|row| row.category_code == code);
+        for finding in findings(catalogue, form_code, form, category, code, allocation)? {
+            out.push(serde_json::to_value(finding).map_err(|_| ODD)?);
+        }
+    }
+    Ok(out)
 }
 
 fn keys(value: &Value, names: &[&str]) -> Map<String, Value> {

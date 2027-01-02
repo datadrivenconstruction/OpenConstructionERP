@@ -24,6 +24,7 @@ macro_rules! iso {
 
 mod allocations;
 mod compare;
+mod consistency;
 mod items;
 mod model;
 mod write;
@@ -52,7 +53,8 @@ pub fn module() -> Module {
             State::On,
             decisions,
         );
-    model::routes(allocations::routes(compare::routes(items::routes(write::routes(reads)))))
+    let writes = compare::routes(items::routes(write::routes(reads)));
+    consistency::routes(model::routes(allocations::routes(writes)))
 }
 
 /// `with_label_texts`: whatever has a key of a text but no text of its own gets the one of the reader.

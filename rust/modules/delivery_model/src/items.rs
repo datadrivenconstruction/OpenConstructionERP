@@ -273,6 +273,12 @@ async fn items(ctx: &Ctx, db: &mut PgConnection) -> Result<Vec<Item>, Stop> {
     Ok(out)
 }
 
+/// The findings of the supplies, in the order of the items.
+pub(crate) async fn item_findings(ctx: &Ctx, db: &mut PgConnection) -> Result<Vec<Value>, Stop> {
+    let found = items(ctx, db).await?.into_iter().flat_map(|item| item.findings);
+    found.map(|finding| serde_json::to_value(finding).map_err(|_| refused())).collect()
+}
+
 async fn list_ofi(ctx: Ctx, _: Principal) -> Outcome {
     let mut db = ctx.pool.acquire().await?;
     crate::page(items(&ctx, &mut db).await?)
