@@ -17,6 +17,7 @@ use sqlx::{FromRow, PgConnection, Row, postgres::PgRow};
 
 use crate::{
     NAMED, READ,
+    compare::effective,
     write::{activity, dashed, editing, given, model, package_code, quiet, refused, word},
 };
 
@@ -645,33 +646,43 @@ pub(crate) fn text_of<'a>(value: &'a Value, key: &str) -> Option<&'a str> {
     value.get(key).and_then(Value::as_str)
 }
 
+/// The form of the catalogue with the overrides of the option of the project over it.
+pub(crate) async fn effective_form(
+    ctx: &Ctx,
+    db: &mut PgConnection,
+    catalogue: &Map<String, Value>,
+    code: &str,
+) -> Result<Option<Map<String, Value>>, Stop> {
+    let Some(form) = list_of(catalogue, "forms").iter().find(|form| text_of(form, "code") == Some(code)) else {
+        return Ok(None);
+    };
+    let overrides: Option<String> = sqlx::query_scalar(
+        "SELECT overrides::text FROM oe_delivery_model_option WHERE project_id = $1 AND form_code = $2",
+    )
+    .bind(ctx.project()?)
+    .bind(code)
+    .fetch_optional(db)
+    .await?;
+    let overrides: Option<Map<String, Value>> = serde_json::from_str(overrides.as_deref().unwrap_or("null"))
+        .map_err(|_| Stop::Forward("overrides of another form"))?;
+    effective(form, &overrides.unwrap_or_default()).map(Some)
+}
+
 /// The price bases of the chosen form, as an option of the project may have changed them.
 async fn price_bases(
     ctx: &Ctx,
     db: &mut PgConnection,
     catalogue: &Map<String, Value>,
 ) -> Result<Option<Vec<String>>, Stop> {
-    let project = ctx.project()?;
     let code: Option<String> =
         sqlx::query_scalar("SELECT selected_form_code FROM oe_delivery_model_model WHERE project_id = $1")
-            .bind(project)
+            .bind(ctx.project()?)
             .fetch_one(&mut *db)
             .await?;
     let Some(code) = code else { return Ok(None) };
-    let Some(form) = list_of(catalogue, "forms").iter().find(|form| text_of(form, "code") == Some(&code)) else {
-        return Ok(None);
-    };
-    let overrides: Option<String> = sqlx::query_scalar(
-        "SELECT overrides::text FROM oe_delivery_model_option WHERE project_id = $1 AND form_code = $2",
-    )
-    .bind(project)
-    .bind(&code)
-    .fetch_optional(&mut *db)
-    .await?;
-    let overrides: Value = serde_json::from_str(overrides.as_deref().unwrap_or("null"))
-        .map_err(|_| Stop::Forward("overrides of another form"))?;
-    let read = |key: &str| overrides.get(key).or_else(|| form.get(key));
-    let bases: Vec<String> = read("allowed_price_bases")
+    let Some(form) = effective_form(ctx, db, catalogue, &code).await? else { return Ok(None) };
+    let bases: Vec<String> = form
+        .get("allowed_price_bases")
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
@@ -680,7 +691,7 @@ async fn price_bases(
     if !bases.is_empty() {
         return Ok(Some(bases));
     }
-    Ok(Some(read("price_basis_at_award").and_then(Value::as_str).map(str::to_owned).into_iter().collect()))
+    Ok(Some(form.get("price_basis_at_award").and_then(Value::as_str).map(str::to_owned).into_iter().collect()))
 }
 
 pub(crate) async fn catalogue_of(ctx: &Ctx) -> Result<std::sync::Arc<oe_core::stored::Record>, Stop> {

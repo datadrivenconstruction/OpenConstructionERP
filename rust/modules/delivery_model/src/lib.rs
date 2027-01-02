@@ -11,6 +11,22 @@ use serde::{Serialize, Serializer};
 use serde_json::Value;
 use sqlx::{FromRow, PgExecutor};
 
+/// A timestamp as `datetime.isoformat` writes it.
+macro_rules! iso {
+    ($column:literal) => {
+        concat!(
+            "replace(to_char(",
+            $column,
+            " AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"+00:00\"'), '.000000+', '+')"
+        )
+    };
+}
+
+mod allocations;
+mod compare;
+mod items;
+mod write;
+
 const READ: &str = "delivery_model.read";
 const NAMED: Named = Named { module: "delivery_model", prefix: "delivery_model.errors" };
 
@@ -35,7 +51,7 @@ pub fn module() -> Module {
             State::On,
             decisions,
         );
-    compare::routes(items::routes(write::routes(reads)))
+    allocations::routes(compare::routes(items::routes(write::routes(reads))))
 }
 
 /// `with_label_texts`: whatever has a key of a text but no text of its own gets the one of the reader.
@@ -310,17 +326,6 @@ struct Decision {
     is_current: bool,
 }
 
-/// A timestamp as `datetime.isoformat` writes it.
-macro_rules! iso {
-    ($column:literal) => {
-        concat!(
-            "replace(to_char(",
-            $column,
-            " AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"+00:00\"'), '.000000+', '+')"
-        )
-    };
-}
-
 /// The decisions, the newest first. While a decision is out for approval the read may have to
 /// record the outcome, and that is Python's to do.
 async fn views(ctx: &Ctx) -> Result<Vec<Decision>, Stop> {
@@ -364,10 +369,6 @@ async fn decision(ctx: Ctx, _: Principal) -> Outcome {
     let current = views(&ctx).await?.into_iter().find(|decision| decision.is_current);
     Reply::json(&current.ok_or(Stop::Forward("no current decision"))?)
 }
-
-mod compare;
-mod items;
-mod write;
 
 #[cfg(test)]
 mod tests {

@@ -156,7 +156,7 @@ async fn scores(db: &mut PgConnection, project: &str) -> Result<Vec<Score>, Stop
 }
 
 /// The catalogue form with the overrides of the option over it.
-fn effective(form: &Value, overrides: &Map<String, Value>) -> Result<Map<String, Value>, Stop> {
+pub(crate) fn effective(form: &Value, overrides: &Map<String, Value>) -> Result<Map<String, Value>, Stop> {
     const ODD: Stop = Stop::Forward("overrides of another form");
     let mut out = form.as_object().ok_or(ODD)?.clone();
     for (name, value) in overrides {
@@ -234,6 +234,18 @@ async fn compared(ctx: &Ctx, db: &mut PgConnection, weights: &[(String, Decimal)
         })
         .collect();
     Ok(Comparison { options: shown, criteria: weighed, scores: given, weights_total: weights_total.to_string() })
+}
+
+/// `_leading_form`: the form with the highest total, the first of them on a tie.
+pub(crate) async fn leading_form(ctx: &Ctx, db: &mut PgConnection) -> Result<Option<String>, Stop> {
+    let mut best: Option<(Decimal, String)> = None;
+    for option in compared(ctx, db, &[]).await?.options {
+        let Some(total) = option.weighted_total.and_then(|total| total.parse::<Decimal>().ok()) else { continue };
+        if best.as_ref().is_none_or(|(high, _)| total > *high) {
+            best = Some((total, option.form_code));
+        }
+    }
+    Ok(best.map(|(_, code)| code))
 }
 
 /// The comparison of a project whose plan is there.

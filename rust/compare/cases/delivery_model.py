@@ -17,6 +17,7 @@ TABLES = [
     "oe_delivery_model_score",
     "oe_delivery_model_ofi",
     "oe_delivery_model_contract_item",
+    "oe_delivery_model_allocation",
 ]
 API = "/api/v1/delivery-model/projects/"
 SHARED = API + "{shared}/"
@@ -190,6 +191,7 @@ async def seed(world: World) -> None:
     await supplied(world, head)
     await agreed(world, head)
     await weighed(world)
+    await allocated(world)
 
 
 async def supplied(world: World, head: str) -> None:
@@ -319,6 +321,30 @@ async def weighed(world: World) -> None:
     world.objects["built"], world.objects["managed"] = built, managed
 
 
+async def allocated(world: World) -> None:
+    """Allocations of the shared project that break each rule of the matrix, and one of no category."""
+
+    async def allocation(category: str, **values: Any) -> None:
+        fields = {"party": "owner", "basis": "contract", "shares": "{}", "rationale": "", "risk_item_ids": "[]"}
+        await world.fill(
+            "oe_delivery_model_allocation",
+            project_id=world.projects["shared"],
+            category_code=category,
+            **fields | values,
+        )
+
+    await allocation("design_errors")
+    await allocation(
+        "ground_conditions", party="shared", shares='{"owner": "60", "contractor": "40"}', rationale="Baugrund"
+    )
+    await allocation("price_escalation", party=None, not_applicable=True)
+    await allocation(
+        "schedule_delay", party="contractor", status="confirmed", confirmed_by=world.people["ann"], confirmed_at=at(1)
+    )
+    await allocation("permits_approval", party="nobody")
+    await allocation("old_category", risk_item_ids=f'["{NOBODY}"]', status="link_missing")
+
+
 def state(status: str, change_request: str | None = None) -> Callable[[World], Awaitable[None]]:
     async def change(world: World) -> None:
         await world.db.execute(
@@ -428,11 +454,11 @@ def filled(write: str, prefix: str, suffix: str) -> str:
 
 
 _OPTIONS = ["POST options", "PATCH criteria", "PUT scores", "POST scores/prefill"]
+_ALLOCATIONS = ["PUT allocations/{category_code}", "POST allocations/confirm"]
 RECORDS = {declared(write): filled(write, P, "_shared") for write in ROWS}
 BASE = {declared(write): filled(write, SHARED, "_shared") for write in ROWS}
-READERS = {
-    declared(write): _MANAGERS for write in [*ROWS, "POST packages", "POST ofi", "POST contract-items", *_OPTIONS]
-}
+_ADDED = ["POST packages", "POST ofi", "POST contract-items"]
+READERS = {declared(write): _MANAGERS for write in [*ROWS, *_ADDED, *_OPTIONS, *_ALLOCATIONS]}
 BODY = {
     "POST " + P + "packages": {"code": "N1", "title": "Neu", "kind": "design"},
     "PATCH " + P + "packages/{package_id}": {"title": "Umbenannt"},
@@ -448,7 +474,11 @@ BODY = {
     "PATCH " + P + "options/{option_id}": {"notes": "Neu"},
     "PATCH " + P + "criteria": {"weights": {"speed": "10"}},
     "PUT " + P + "scores": {"scores": []},
+    "PUT " + P + "allocations/{category_code}": {"party": "contractor"},
+    "POST " + P + "allocations/confirm": {},
 }
+RECORDS["PUT " + P + "allocations/{category_code}"] = P + "allocations/design_errors"
+BASE["PUT " + P + "allocations/{category_code}"] = SHARED + "allocations/design_errors"
 
 
 def write(name: str, method: str, tail: str, body=None, expect: int = 200, who: str = "manager", **how) -> Case:
@@ -924,6 +954,98 @@ CASES += [
         "scores/prefill",
         leaves={f"INSERT {SCORE}": 1, f"INSERT {LOG}": 1},
         check=lambda body: totals(body)["cm_at_risk"] is not None,
+    ),
+]
+
+
+ALLOCATION = "oe_delivery_model_allocation"
+
+
+def cells(body: Any) -> dict[str, list[str]]:
+    return {row["category_code"]: [finding["code"] for finding in row["findings"]] for row in body["items"]}
+
+
+def held(body: Any, category: str) -> Any:
+    return next(row["allocation"] for row in body["items"] if row["category_code"] == category)
+
+
+async def no_chosen_form(world: World) -> None:
+    await world.db.execute(
+        "UPDATE oe_delivery_model_model SET selected_form_code = NULL WHERE project_id = $1", world.projects["shared"]
+    )
+
+
+CASES += [
+    Case(
+        "allocations",
+        SHARED + "allocations",
+        check=lambda body: (
+            body["form_code"] == "design_build"
+            and cells(body)["design_errors"] == ["deviation_needs_rationale", "allocation_inconsistent_with_form"]
+            and cells(body)["ground_conditions"] == ["shared_needs_basis", "allocation_deviates_from_default"]
+            and cells(body)["price_escalation"] == ["not_applicable_needs_rationale"]
+            and cells(body)["permits_approval"] == ["party_unknown"]
+            and cells(body)["insurance"] == ["risk_unallocated"]
+            and [row["category_code"] for row in body["orphans"]] == ["old_category"]
+        ),
+    ),
+    Case("allocations, viewer", SHARED + "allocations", who="viewer"),
+    Case("allocations, stranger", SHARED + "allocations", who="stranger", expect=404),
+    write(
+        "allocate a risk",
+        "PUT",
+        "allocations/insurance",
+        {"party": "insurer", "basis": "insurance"},
+        leaves=changed("INSERT", ALLOCATION),
+        check=lambda body: held(body, "insurance")["source"] == "catalogue_default",
+    ),
+    write(
+        "share a risk",
+        "PUT",
+        "allocations/schedule_delay",
+        {
+            "party": "shared",
+            "basis": "shared_pain_gain",
+            "shares": {"owner": " 50 ", "contractor": "50"},
+            "rationale": " Gemeinsam ",
+        },
+        leaves=changed("UPDATE", ALLOCATION),
+        check=lambda body: held(body, "schedule_delay")["confirmed_by"] is None,
+    ),
+    write("allocate a category the catalogue lacks", "PUT", "allocations/old_category", {"party": "owner"}, 404),
+    write("allocate to an unknown party", "PUT", "allocations/insurance", {"party": "nobody"}, 422),
+    write("shares without a shared holder", "PUT", "allocations/insurance", {"shares": {"owner": "1"}}, 422),
+    write(
+        "shares that miss a hundred",
+        "PUT",
+        "allocations/insurance",
+        {"party": "shared", "shares": {"owner": "50", "contractor": "49"}},
+        422,
+    ),
+    write("not applicable without a reason", "PUT", "allocations/insurance", {"not_applicable": True}, 422),
+    write("unknown basis", "PUT", "allocations/insurance", {"party": "owner", "basis": "luck"}, 422),
+    write("allocate as editor", "PUT", "allocations/insurance", {"party": "owner"}, 403, "ann"),
+    write(
+        "confirm two",
+        "POST",
+        "allocations/confirm",
+        {"categories": ["change_in_law", "design_errors"]},
+        leaves={f"INSERT {ALLOCATION}": 1, f"UPDATE {ALLOCATION}": 1, f"INSERT {LOG}": 1},
+        check=lambda body: held(body, "change_in_law")["status"] == "confirmed",
+    ),
+    write(
+        "confirm all",
+        "POST",
+        "allocations/confirm",
+        {},
+        leaves={f"INSERT {ALLOCATION}": 19, f"UPDATE {ALLOCATION}": 5, f"INSERT {LOG}": 1},
+    ),
+    write("confirm an unknown category", "POST", "allocations/confirm", {"categories": ["luck"]}, 404),
+    Case(
+        "allocations before a form is chosen",
+        SHARED + "allocations",
+        before=no_chosen_form,
+        check=lambda body: body["form_code"] == "design_build",
     ),
 ]
 
