@@ -135,7 +135,7 @@ pub(crate) async fn register(
             .await
             .map_err(failed)?;
     let zones = stored.iter().map(|text| ring(text)).collect::<Result<_, _>>()?;
-    Ok(Register { parcels, points, profile, markets, area_pct, gap_m, zones, currency })
+    Ok(Register { parcels, points, profile, markets: markets.to_vec(), area_pct, gap_m, zones, currency })
 }
 
 /// `format(value.normalize(), "f")`.
