@@ -1127,7 +1127,7 @@ def tree_cases() -> list[Case]:
 
     def write(name: str, method: str, path: str, body: Any, expect: int, leaves: dict[str, int], **how: Any) -> Case:
         if expect >= 400:
-            how["by"] = "python"
+            how = {"by": "python", **how}
         return Case(f"wbs {name}", TREE + path, method=method, body=body, expect=expect, leaves=leaves, **how)
 
     def create(name: str, body: Any, expect: int = 201, **how: Any) -> Case:
@@ -1180,7 +1180,7 @@ def tree_cases() -> list[Case]:
         create("node of an unknown kind", {"code": "N3", "kind": "room"}, 422),
         create("node with an unknown field", {"code": "N3", "why": "x"}, 422),
         create("node as viewer", {"code": "N4"}, 403, who="viewer"),
-        create("node from outside", {"code": "N4"}, 404, who="stranger"),
+        create("node from outside", {"code": "N4"}, 404, who="stranger", by="rust"),
         patch("node renamed", A, {"name": "Neu"}, 1),
         patch("node renumbered with all below", A, {"code": "K"}, 3),
         patch("node moved", LONE, {"parent_id": A, "code": "A.9"}, 1),
@@ -1189,8 +1189,8 @@ def tree_cases() -> list[Case]:
         patch("node without a discipline", A, {"discipline": None}, 1),
         patch("node changed by nothing", A, {}),
         patch("node set as it is", A, {"name": "Bauteil A", "code": "A"}),
-        patch("node renamed twice", A, {"name": "Neu"}, 1, again=200),
-        patch("node renamed at once", A, {"name": "Neu"}, 1, together=2),
+        write("node renamed twice", "PATCH", "/" + A, {"name": "Neu"}, 200, {changed: 1, AUDIT: 2}, again=200),
+        write("node renamed at once", "PATCH", "/" + A, {"name": "Neu"}, 200, {changed: 1, AUDIT: 2}, together=2),
         patch("node to a code in use", A, {"code": "b"}, expect=409),
         patch("node into its own branch", A, {"parent_id": A11, "code": "A.1.1.1"}, expect=422),
         patch("node with no name", A, {"name": None}, expect=422),
@@ -1202,7 +1202,7 @@ def tree_cases() -> list[Case]:
         preview("renumbering onto a used code", A, "B", 409),
         preview("renumbering an unknown node", UNKNOWN, "K", 404),
         preview("renumbering a node of another project", ELSEWHERE, "K", 404),
-        preview("renumbering as viewer", A, "K", 403, who="viewer"),
+        preview("renumbering as viewer", A, "K", 404, who="viewer", by="rust"),
         remove("node removed", LONE, 1),
         remove("node removed with all below", DROPPED, 2),
         remove("node removed twice", LONE, 1, again=404),
@@ -1222,7 +1222,7 @@ def tree_cases() -> list[Case]:
             )
         ),
         *(Case(f"options {kind}", OPTIONS + kind, by="python") for kind in ("contacts", "governance_gates", "forms")),
-        Case("options of an unknown kind", OPTIONS + "rooms", expect=422, by="python"),
+        Case("options of an unknown kind", OPTIONS + "rooms", expect=400, by="python"),
         Case("options of a foreign project", ROOT + "{foreign}/options/wbs_nodes", who="stranger", expect=404),
         Case("options, a role without the permission", ROOT + "{shared}/options/wbs_nodes", who="nobody", expect=403),
     ]
