@@ -2,7 +2,7 @@
 
 import json
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -15,6 +15,8 @@ TABLES = [
     "oe_qconcept_stage_def",
     "oe_qconcept_expert_report",
     "oe_qconcept_concept",
+    "oe_permits_condition",
+    "oe_permits_permit",
     "oe_requirements_item",
     "oe_requirements_set",
     "oe_contacts_contact",
@@ -916,6 +918,56 @@ CASES += [
     write("add a requirement without an entity", "POST", REQUIREMENTS, {"category": "quality.energy"}, 422),
     write("add a requirement of another kind", "POST", REQUIREMENTS, {**NEW_REQUIREMENT, "category": "general"}, 422),
     write("add a requirement as editor", "POST", REQUIREMENTS, NEW_REQUIREMENT, 403, "ann"),
+]
+
+CONDITIONS = SHARED + "permit-conditions"
+
+
+async def permitted(world: World) -> None:
+    """Two permits of the shared project and one condition in every state a check is derived from."""
+    project = world.projects["shared"]
+    states = ("open", "evidence_submitted", "discharge_applied", "breach", "discharged", "in_compliance", "waived")
+    permits = []
+    for n, reference in enumerate(("b-2", "B-1"), 1):
+        permits.append(
+            await world.fill(
+                "oe_permits_permit",
+                project_id=project,
+                application_id=str(uuid.uuid4()),
+                decision_id=str(uuid.uuid4()),
+                permit_type_code="building_permit",
+                reference=reference,
+                scope="full",
+                status="in_force",
+                security_currency="",
+                revocable=False,
+            )
+        )
+    for n, state in enumerate((*states, "not_triggered", "superseded"), 1):
+        await world.fill(
+            "oe_permits_condition",
+            project_id=project,
+            permit_id=permits[n % 2],
+            number=str(n),
+            text=f"Auflage {n}",
+            trigger="before_start" if n % 3 else "during",
+            due_date=date(2026, 5, n),
+            status=state,
+            confirmed=n != 2,
+            source="manual",
+        )
+
+
+CASES += [
+    Case(
+        "permit conditions",
+        CONDITIONS,
+        before=permitted,
+        check=lambda body: body["summary"]["total"] == 7 and body["available"],
+    ),
+    Case("permit conditions, viewer", CONDITIONS, who="viewer"),
+    Case("permit conditions, stranger", CONDITIONS, who="stranger", expect=404),
+    Case("permit conditions of nothing", ROOT + NOTHING + "/permit-conditions", expect=404),
 ]
 
 # Last: they take the concept of "mine" away.

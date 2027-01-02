@@ -58,6 +58,13 @@ pub fn module() -> Module {
             State::On,
             list_catalogues,
         )
+        .get(
+            "permit_conditions",
+            "/api/v1/quality-concept/projects/{project_id}/permit-conditions",
+            of_project,
+            State::On,
+            permit_conditions::list,
+        )
         .get("options", "/api/v1/quality-concept/projects/{project_id}/options", of_project, State::On, options)
         .reading(|ctx| ask::required(ask::one_of(ctx, "kind", OPTION_KINDS)?).map(drop));
     write::routes(reads)
@@ -722,4 +729,5 @@ async fn requirements(ctx: Ctx, _: Principal) -> Outcome {
 }
 
 // Last, so that the macros above are known in it.
+mod permit_conditions;
 mod write;

@@ -10,7 +10,11 @@ publish.workspace = true
 reads = [
     "backend/app/core/partner_pack/**",
     "backend/app/modules/contacts/models.py",
+    "backend/app/modules/permits/models.py",
+    "backend/app/modules/permits/public.py",
+    "backend/app/modules/permits/service.py",
     "backend/app/modules/projects/models.py",
+    "backend/app/modules/quality_concept/permit_conditions.py",
     "backend/app/modules/requirements/models.py",
     "backend/app/modules/schedule/models.py",
     "backend/app/modules/project_governance/**",
