@@ -300,7 +300,8 @@ async def removal_rows(world: World) -> None:
 
 
 async def leave(world: World) -> None:
-    tables = TABLES[1:]
+    # The tables of other modules are cleared row by row, not by project.
+    tables = [table for table in TABLES[1:] if table.startswith("oe_costmodel_")]
     for table in reversed(tables):
         await world.db.execute(f"DELETE FROM {table} WHERE project_id = $1", world.projects["foreign"])  # noqa: S608
         await world.db.execute(
@@ -1553,3 +1554,149 @@ for _kind, _draft, _sent, _body in (
         f"POST {_tail}{{entry_id}}/submit/": f"{_tail}{{{_kind}_entry}}/submit/",
         f"POST {_tail}{{entry_id}}/{{decision}}/": f"{_tail}{{{_kind}_sent}}/approve/",
     }
+
+
+# ── The spine rolled up ──────────────────────────────────────────────────────
+
+ROLLED, BILL, SPOT, ORDER, DRAFT_ORDER, ITEM, DRAFT_ITEM = (ID.format(i) for i in range(960, 967))
+AGREED, SCHEDULED, CLAIM_1, CLAIM_2, ASKED, PLANNED_1, PLANNED_2 = (ID.format(i) for i in range(967, 974))
+CLAIMED_1, CLAIMED_2, FAR_ORDER, FAR_ITEM, SPLIT_SHARE = (ID.format(i) for i in range(974, 979))
+#: In the order they can be removed.
+_ROLLUP_ROWS = (
+    ("oe_costmodel_line_allocation", (SPLIT_SHARE,)),
+    ("oe_contracts_progress_claim_line", (CLAIMED_1, CLAIMED_2)),
+    ("oe_contracts_progress_claim", (CLAIM_1, CLAIM_2)),
+    ("oe_contracts_contract_line", (SCHEDULED,)),
+    ("oe_contracts_contract", (AGREED,)),
+    ("oe_procurement_po_item", (ITEM, DRAFT_ITEM, FAR_ITEM)),
+    ("oe_procurement_po", (ORDER, DRAFT_ORDER, FAR_ORDER)),
+    ("oe_rfq_rfq", (ASKED,)),
+    ("oe_boq_position", (SPOT,)),
+    ("oe_boq_boq", (BILL,)),
+    ("oe_costmodel_budget_line", (PLANNED_1, PLANNED_2)),
+    ("oe_costmodel_cost_line", (ROLLED,)),
+)
+
+
+async def unrolled(world: World) -> None:
+    for table, ids in _ROLLUP_ROWS:
+        await world.db.execute(f"DELETE FROM {table} WHERE id = ANY($1)", list(ids))  # noqa: S608
+
+
+async def rolled(world: World, linked: bool = True) -> None:
+    """A cost line with something of every kind that can point at it, or the same rows pointing nowhere."""
+    await unrolled(world)
+    to = ROLLED if linked else None
+    await world.fill(
+        "oe_costmodel_cost_line", id=ROLLED, project_id=APART, code="R-1", description="Rollup",
+        estimate_amount="1000.50", currency="EUR",
+    )  # fmt: skip
+    for row, planned, currency in ((PLANNED_1, "400.10", "EUR"), (PLANNED_2, "99.9", "gbp ")):
+        await world.fill(
+            "oe_costmodel_budget_line", id=row, project_id=APART, cost_line_id=to, category="material",
+            planned_amount=planned, committed_amount="12.345", actual_amount="", forecast_amount="0", currency=currency,
+        )  # fmt: skip
+    await world.fill("oe_boq_boq", id=BILL, project_id=APART, name="LV Rollup")
+    await world.fill("oe_boq_position", id=SPOT, boq_id=BILL, ordinal="01", description="Beton", cost_line_id=to)
+    foreign = world.projects["foreign"]
+    for order, item, project, status, amount in (
+        (ORDER, ITEM, APART, "issued", "250.25"),
+        (DRAFT_ORDER, DRAFT_ITEM, APART, "draft", "77"),
+        (FAR_ORDER, FAR_ITEM, foreign, "issued", "5"),
+    ):
+        await world.fill(
+            "oe_procurement_po", id=order, project_id=project, po_number=f"R-{order[-3:]}", status=status,
+            currency_code="EUR",
+        )  # fmt: skip
+        await world.fill("oe_procurement_po_item", id=item, po_id=order, cost_line_id=to, amount=amount)
+    await world.fill("oe_contracts_contract", id=AGREED, project_id=APART, code="R-C", currency="EUR")
+    await world.fill(
+        "oe_contracts_contract_line", id=SCHEDULED, contract_id=AGREED, cost_line_id=to, total_value=Decimal("900")
+    )
+    for claim, row, total in ((CLAIM_1, CLAIMED_1, "100"), (CLAIM_2, CLAIMED_2, "300.5")):
+        await world.fill(
+            "oe_contracts_progress_claim", id=claim, contract_id=AGREED, claim_number=f"R-{claim[-3:]}", currency="EUR"
+        )
+        await world.fill(
+            "oe_contracts_progress_claim_line", id=row, progress_claim_id=claim, contract_line_id=SCHEDULED,
+            cumulative_completed_value=Decimal(total),
+        )  # fmt: skip
+    await world.fill("oe_rfq_rfq", id=ASKED, project_id=APART, cost_line_ids=json.dumps([ROLLED] if linked else []))
+
+
+async def unlinked(world: World) -> None:
+    await rolled(world, linked=False)
+
+
+async def divided(world: World) -> None:
+    await rolled(world)
+    await world.fill(
+        "oe_costmodel_line_allocation", id=SPLIT_SHARE, project_id=APART, source_type="po_item", source_id=ITEM,
+        cost_line_id=ROLLED, share=Decimal("50"),
+    )  # fmt: skip
+
+
+_arrive_before_rollup = arrive
+_leave_before_rollup = leave
+
+
+async def arrive(world: World) -> None:  # noqa: F811
+    await _arrive_before_rollup(world)
+    # Something to link that shows nowhere else, one in every project of the general cases.
+    for at, name in enumerate(("own", "company", "foreign", "archived", "shared")):
+        target = ID.format(980 + at)
+        await world.fill("oe_rfq_rfq", id=target, project_id=world.projects[name], cost_line_ids="[]")
+        world.objects[f"link_target_{name}"] = target
+    world.objects["link_target_unknown"] = ID.format(999)
+
+
+async def leave(world: World) -> None:  # noqa: F811
+    await unrolled(world)
+    await world.db.execute("DELETE FROM oe_rfq_rfq WHERE id = ANY($1)", [ID.format(980 + at) for at in range(5)])
+    await _leave_before_rollup(world)
+
+
+SPINE = of(f"{PROJECT}spine/rollup/")
+_ROLLUP, _LINK = f"{LINE}{ROLLED}/rollup/", f"{LINE}{ROLLED}/link/"
+RECORDS |= {f"GET {LINE}{{line_id}}/rollup/": True, f"POST {LINE}{{line_id}}/link/": True}
+BASE |= {f"GET {LINE}{{line_id}}/rollup/": f"{ONE_LINE}/rollup/", f"POST {LINE}{{line_id}}/link/": f"{ONE_LINE}/link/"}
+BODY |= {f"POST {LINE}{{line_id}}/link/": {"target_type": "rfq", "target_id": "{link_target}"}}
+
+
+def spine(name: str, path: str, **how: Any) -> Case:
+    how.setdefault("before", rolled)
+    return Case(f"rollup: {name}", path, **how)
+
+
+def link(name: str, kind: str, target: str, table: str = "", expect: int = 200, **how: Any) -> Case:
+    how.setdefault("before", unlinked)
+    how.setdefault("leaves", {f"UPDATE {table}": 1} if table else {})
+    return spine(
+        f"link {name}", _LINK, method="POST", body={"target_type": kind, "target_id": target}, expect=expect, **how
+    )
+
+
+CASES += [
+    spine(
+        "of a project",
+        SPINE,
+        check=lambda b: any(len(row["links"]["po_item_ids"]) == 2 and row["po_committed"] for row in b["lines"]),
+    ),
+    spine("of a project with nothing", "/api/v1/costmodel/projects/{mine}/spine/rollup/", before=unrolled),
+    spine("of a project of someone else", SPINE, who="stranger", expect=404),
+    spine("of a line", _ROLLUP, check=lambda b: b["links"]["rfq_ids"] == [ASKED] and b["claimed_to_date"] == "300.5"),
+    spine("of a line of someone else", _ROLLUP, who="stranger", expect=404),
+    spine("of a line that is not there", f"{LINE}{ID.format(555)}/rollup/", expect=404, by="python"),
+    spine("of a line with a divided order", _ROLLUP, before=divided, by="python"),
+    link("a budget line", " Budget_Line ", PLANNED_1, "oe_costmodel_budget_line"),
+    link("a position", "boq_position", SPOT, "oe_boq_position"),
+    link("an ordered item", "po_item", ITEM, "oe_procurement_po_item"),
+    link("a schedule line", "contract_line", SCHEDULED, "oe_contracts_contract_line"),
+    link("a request for quotes", "rfq", ASKED, "oe_rfq_rfq"),
+    link("an item of another project", "po_item", FAR_ITEM, expect=404),
+    link("a target that is not there", "rfq", ID.format(555), expect=404),
+    link("an unknown kind", "invoice", ASKED, expect=422, by="python"),
+    link("as someone else", "rfq", ASKED, who="stranger", expect=404),
+]
+
+TABLES += [table for table, _ in _ROLLUP_ROWS if table not in TABLES]

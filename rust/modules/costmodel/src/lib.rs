@@ -7,6 +7,7 @@ mod ledger;
 mod making;
 mod order;
 mod reads;
+mod rollup;
 mod signals;
 mod variance;
 mod write;
@@ -21,7 +22,7 @@ use oe_core::{
     text::search,
 };
 use serde::Serialize;
-use sqlx::FromRow;
+use sqlx::{FromRow, PgConnection};
 
 const READ: &str = "costmodel.read";
 
@@ -35,6 +36,20 @@ pub fn module() -> Module {
             project,
             State::On,
             ledger::read,
+        )
+        .get(
+            "get_spine_rollup",
+            "/api/v1/costmodel/projects/{project_id}/spine/rollup/",
+            project,
+            State::On,
+            rollup::project,
+        )
+        .get(
+            "get_cost_line_rollup",
+            "/api/v1/costmodel/spine/lines/{line_id}/rollup/",
+            Access::NoProject { permission: Some(READ), reason: "the handler checks the project of the row" },
+            State::On,
+            rollup::line,
         )
         .get("get_variance", "/api/v1/costmodel/variance/", project, State::On, variance::read)
         .get(
@@ -89,6 +104,14 @@ fn writes(module: Module) -> Module {
         Access::NoProject { permission: Some("costmodel.manage"), reason: "the handler checks the project of the row" };
     let manage = Access::Project { permission: Some("costmodel.manage"), rule: Rule::Shared };
     module
+        .write_body(
+            "link_cost_line_target",
+            Method::POST,
+            "/api/v1/costmodel/spine/lines/{line_id}/link/",
+            of_row,
+            State::On,
+            rollup::link,
+        )
         .write_body(
             "create_transfer",
             Method::POST,
@@ -582,8 +605,8 @@ fn tree(rows: &[AccountRow]) -> Result<Vec<usize>, Stop> {
     Ok(walked)
 }
 
-async fn control_accounts(ctx: Ctx, _: Principal) -> Outcome {
-    let rows: Vec<AccountRow> = sqlx::query_as(concat!(
+async fn accounts(db: &mut PgConnection, project: &str) -> Result<Vec<AccountRow>, Stop> {
+    sqlx::query_as(concat!(
         "SELECT a.id, a.project_id, a.parent_id, a.company_account_id, a.code, a.name, a.title, a.level, ",
         "a.own_amount::text AS own, a.is_leaf_postable, a.classification_standard, a.status, a.sort_order, ",
         "a.metadata::text AS metadata_, ",
@@ -592,10 +615,15 @@ async fn control_accounts(ctx: Ctx, _: Principal) -> Outcome {
         moment!("a.updated_at"),
         " AS updated_at FROM oe_costmodel_control_account a WHERE a.project_id = $1"
     ))
-    .bind(ctx.project()?)
-    .fetch_all(&ctx.pool)
+    .bind(project)
+    .fetch_all(db)
     .await
-    .map_err(failed)?;
+    .map_err(failed)
+}
+
+async fn control_accounts(ctx: Ctx, _: Principal) -> Outcome {
+    let mut db = ctx.pool.acquire().await.map_err(failed)?;
+    let rows = accounts(&mut db, ctx.project()?).await?;
     let accounts = tree(&rows)?
         .into_iter()
         .map(|at| Ok(Account { head: &rows[at].head, own_amount: written(&rows[at].own)?, tail: &rows[at].tail }))
