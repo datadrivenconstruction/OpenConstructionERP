@@ -1,6 +1,7 @@
-"""Commitment release: who fills each project role, and the stored record of an item."""
+"""Commitment release: who fills each project role, the stored record of an item and what comes off it."""
 
 import json
+import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
@@ -12,6 +13,7 @@ TABLES = [
     "oe_commitment_release",
     "oe_commitment_abort_terms",
     "oe_commitment_scenario",
+    "oe_commitment_precondition",
     "oe_commitment_link",
     "oe_commitment_item",
     "oe_commitment_matrix",
@@ -141,14 +143,109 @@ async def seed_places(world: World) -> None:
         PLACES[f"item_id_{place}"] = await item(world, place, "C-1")
 
 
+#: An item of each project with a link and a precondition that can be taken off it.
+HELD: dict[str, str] = {}
+#: What `arrive` has added for the forms, and the models of other modules it has set aside.
+ADDED: list[tuple[str, str]] = []
+ASIDE: list = []
+
+
+async def held(world: World, project: str, code: str, status: str = "planned") -> tuple[str, str, str]:
+    """An item of ann with one link and one precondition: the ids of the three."""
+    made = await item(world, project, code, owner_user_id=world.people["ann"])
+    if status != "planned":
+        await world.db.execute("UPDATE oe_commitment_item SET status = $2 WHERE id = $1", made, status)
+    of = {"project_id": world.projects[project], "item_id": made}
+    link = await world.add("oe_commitment_link", kind="contract", target_id=str(uuid.uuid4()), **of)
+    precondition = await world.add(
+        "oe_commitment_precondition",
+        kind="manual",
+        ref_id=None,
+        text="Bürgschaft liegt vor",
+        state="open",
+        evidence_ref="",
+        **of,
+    )
+    return made, link, precondition
+
+
+async def seed_held(world: World) -> None:
+    for place in ("shared", "own", "company", "foreign", "archived"):
+        names = (f"held_id_{place}", f"link_id_{place}", f"precondition_id_{place}")
+        HELD.update(zip(names, await held(world, place, "R-1"), strict=True))
+    for status, name in (("aborted", "ended"), ("release_requested", "asked"), ("committed", "bound")):
+        names = (f"{name}_item", f"{name}_link", f"{name}_precondition")
+        HELD.update(zip(names, await held(world, "shared", f"R-{name}", status), strict=True))
+
+
+async def add(world: World, table: str, **values: object) -> str:
+    made = await world.add(table, **values)
+    ADDED.append((table, made))
+    return made
+
+
 async def arrive(world: World) -> None:
-    """Another module has records under the same names, so these are named while its cases run."""
-    world.objects.update(PLACES)
+    """Another module has records under the same names, so these are named while its cases run.
+
+    The gates, areas, documents and money a form may pick from are there only for these cases.
+    """
+    world.objects.update(PLACES | HELD)
+    project = world.projects["shared"]
+    ASIDE.extend(await world.db.fetch("SELECT * FROM oe_governance_model WHERE project_id = $1", project))
+    await world.db.execute("DELETE FROM oe_governance_model WHERE project_id = $1", project)
+    of = {"project_id": project}
+    await add(
+        world,
+        "oe_governance_model",
+        catalogue_source="shipped",
+        catalogue_id="elf_module_framework",
+        catalogue_version=1,
+        current_phase="development",
+        four_eyes=False,
+        stopped=False,
+        **of,
+    )
+    for order, code, status, outcome, historic in (
+        (902, "development_to_execution", "go", "go", False),
+        (901, "not_of_the_model", "on_hold", "", False),
+        (900, "left_behind", "go", "go", True),
+    ):
+        row = {"code": code, "sort_order": order, "status": status, "last_outcome": outcome, "historic": historic}
+        made = await world.fill(
+            "oe_governance_gate", catalogue_id="elf_module_framework", from_phase="a", to_phase="b", **row, **of
+        )
+        ADDED.append(("oe_governance_gate", made))
+    areas = []
+    for order, code, override, retired in ((902, "m02", "Bau", False), (901, "m01", "", False), (900, "m03", "", True)):
+        row = {"code": code, "sort_order": order, "name_override": override, "retired": retired}
+        made = await world.fill("oe_governance_area", applicable=True, **row, **of)
+        ADDED.append(("oe_governance_area", made))
+        areas.append(made)
+    for area, code in ((areas[0], "zz_unknown"), (areas[1], "aa_unknown"), (areas[2], "of_a_retired_area")):
+        row = {"doc_type": code, "status": "draft", "required_at_gates": "[]"}
+        made = await world.fill("oe_governance_document", area_id=area, **row, **of)
+        ADDED.append(("oe_governance_document", made))
+    programme = await world.fill("oe_funding_programme")
+    ADDED.append(("oe_funding_programme", programme))
+    money = await world.fill("oe_funding_application", programme_id=programme, code="F-1", title="Förderung", **of)
+    ADDED.append(("oe_funding_application", money))
+
+
+async def leave(world: World) -> None:
+    while ADDED:
+        table, made = ADDED.pop()
+        await world.db.execute(f"DELETE FROM {table} WHERE id = $1", made)
+    while ASIDE:
+        row = ASIDE.pop()
+        columns = ", ".join(f'"{name}"' for name in row.keys())
+        marks = ", ".join(f"${number}" for number in range(1, len(row) + 1))
+        await world.db.execute(f"INSERT INTO oe_governance_model ({columns}) VALUES ({marks})", *row.values())
 
 
 async def seed(world: World) -> None:
     await seed_items(world)
     await seed_places(world)
+    await seed_held(world)
     await catalogues.seed(world, "authority_schedule", OWN)
     await catalogues.add(world, OWN.format(6), "manager", "abort_basis", "b_own", name="Übung")
     await catalogues.add(world, OWN.format(7), "manager", "abort_basis", "a_own")
@@ -233,4 +330,94 @@ CASES += [
          by="python"),
     Case("targets, someone else's project", f"{ROOT}/{{foreign}}/items/{FOREIGN_ITEM}/transfer-targets",
          who="lead", expect=404),
+]  # fmt: skip
+
+MATRIX = f"{ROOT}/{{shared}}/matrix"
+REFERENCES = f"{ROOT}/{{shared}}/references"
+LINK = f"{ITEMS}/{{held_id_shared}}/links/{{link_id_shared}}"
+PRECONDITION = f"{ITEMS}/{{held_id_shared}}/preconditions/{{precondition_id_shared}}"
+BY_ID = f"{ROOT}/{{project_id}}/items/{{item_id}}"
+RECORDS = {
+    f"DELETE {BY_ID}/links/{{link_id}}": f"{ITEMS}/{{held_id}}/links/{{link_id}}",
+    f"DELETE {BY_ID}/preconditions/{{precondition_id}}": f"{ITEMS}/{{held_id}}/preconditions/{{precondition_id}}",
+}
+QUERY = {f"DELETE {BY_ID}/preconditions/{{precondition_id}}": "?reason=entered+twice"}
+LOG = "INSERT oe_activity_log"
+UNLINKED = {"DELETE oe_commitment_link": 1, LOG: 1}
+REMOVED = {"DELETE oe_commitment_precondition": 1, LOG: 1}
+GERMAN = {"Accept-Language": "de"}
+
+
+def off(name: str, path: str, expect: int, who: str = "ann", **how: object) -> Case:
+    how.setdefault("leaves", {})
+    return Case(name, path, method="DELETE", who=who, expect=expect, **how)
+
+
+def bound(item_name: str, kind: str, name: str) -> str:
+    return f"{ITEMS}/{{{item_name}}}/{kind}/{{{name}}}"
+
+
+CASES += [
+    Case("matrix", MATRIX, check=lambda body: body["tiers"][0]["route_state"] == "none" and body["commitment_types"]),
+    Case("matrix, German", MATRIX, headers=GERMAN, check=lambda body: body["tiers"][0]["name"]["text"]["de"]),
+    Case("matrix of a viewer", MATRIX, who="viewer"),
+    Case("matrix that was not started", f"{ROOT}/{{own}}/matrix", who="lead", expect=404),
+    Case("matrix that was not started, German", f"{ROOT}/{{own}}/matrix", who="lead", expect=404, headers=GERMAN),
+    Case("matrix of another company", f"{ROOT}/{{foreign}}/matrix", who="lead", expect=404),
+    Case("matrix with a pinned phase model", MATRIX, who="manager"),
+    Case(
+        "what a form picks from",
+        REFERENCES,
+        check=lambda body: (
+            body["has_model"]
+            and [area["code"] for area in body["areas"][-2:]] == ["m01", "m02"]
+            and [doc["doc_type"] for doc in body["frame_documents"][-2:]] == ["aa_unknown", "zz_unknown"]
+            and "left_behind" not in [gate["code"] for gate in body["gates"]]
+            and body["funding_applications"]
+        ),
+    ),
+    Case("what a form picks from, German", REFERENCES, who="viewer", headers=GERMAN),
+    Case(
+        "what a form picks from without a model",
+        f"{ROOT}/{{own}}/references",
+        who="lead",
+        check=lambda body: not body["has_model"] and body["gates"] == [] and body["areas"] == [],
+    ),
+    Case("references of another company", f"{ROOT}/{{foreign}}/references", who="lead", expect=404),
+    off("link taken off by its owner", LINK, 204, leaves=UNLINKED),
+    off("link taken off by a manager", LINK, 204, who="manager", leaves=UNLINKED),
+    off("link, another editor", LINK, 403, who="ben"),
+    off("link, another editor, German", LINK, 403, who="ben", headers=GERMAN),
+    off("link, viewer", LINK, 403, who="viewer"),
+    off("link of an ended item", bound("ended_item", "links", "ended_link"), 409),
+    off("link of another item", bound("held_id_shared", "links", "ended_link"), 404),
+    off("link that is not there", f"{ITEMS}/{{held_id_shared}}/links/{{nowhere}}", 404),
+    off("link of no item", f"{ITEMS}/{{nowhere}}/links/{{link_id_shared}}", 404),
+    off("link of another project's item", f"{ITEMS}/{{held_id_foreign}}/links/{{link_id_foreign}}", 404),
+    off("link of a bound item", bound("bound_item", "links", "bound_link"), 0, by="python", leaves=None),
+    off("precondition removed", PRECONDITION + "?reason=+twice+", 204, who="manager", leaves=REMOVED),
+    off("precondition, no reason", PRECONDITION, 422, who="manager"),
+    off("precondition, blank reason", PRECONDITION + "?reason=+++", 422, who="manager", headers=GERMAN),
+    off("precondition, editor", PRECONDITION + "?reason=x", 403),
+    off(
+        "precondition of an ended item",
+        bound("ended_item", "preconditions", "ended_precondition") + "?reason=x",
+        409,
+        who="manager",
+    ),
+    off(
+        "precondition while a release is asked",
+        bound("asked_item", "preconditions", "asked_precondition") + "?reason=x",
+        409,
+        who="manager",
+        headers=GERMAN,
+    ),
+    off(
+        "precondition of another item",
+        bound("held_id_shared", "preconditions", "ended_precondition") + "?reason=x",
+        404,
+        who="manager",
+    ),
+    off("precondition that is not there", f"{ITEMS}/{{held_id_shared}}/preconditions/{{nowhere}}?reason=x", 404,
+        who="manager"),
 ]  # fmt: skip
