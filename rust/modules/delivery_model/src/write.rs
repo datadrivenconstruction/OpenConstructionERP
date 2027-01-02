@@ -15,7 +15,7 @@ use sqlx::FromRow;
 use crate::{NAMED, Package, READ, rows};
 
 const MODULE: &str = "delivery_model";
-const EDITABLE: &[&str] = &["draft", "under_evaluation", "reopened"];
+pub(crate) const EDITABLE: &[&str] = &["draft", "under_evaluation", "reopened"];
 const KINDS: &[&str] = &[
     "design",
     "construction",

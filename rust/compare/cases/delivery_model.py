@@ -2,6 +2,7 @@
 
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
 import catalogues
@@ -188,6 +189,7 @@ async def seed(world: World) -> None:
 
     await supplied(world, head)
     await agreed(world, head)
+    await weighed(world)
 
 
 async def supplied(world: World, head: str) -> None:
@@ -274,6 +276,47 @@ async def agreed(world: World, head: str) -> None:
     await agreement("partner_structure", "partner_structure", "joint_venture", share_percent="55.50")
     await agreement("J2", "partner_structure", "consortium", share_percent="30", status="signed")
     await agreement("J3", "partner_structure", "consortium", share_percent="40", status="terminated")
+
+
+async def weighed(world: World) -> None:
+    """Two forms of the catalogue in the shared project, one scored on every criterion and one not."""
+    project = world.projects["shared"]
+
+    async def criterion(code: str, weight: str, order: int) -> str:
+        return await world.fill(
+            "oe_delivery_model_criterion", project_id=project, code=code, weight=Decimal(weight), sort_order=order
+        )
+
+    async def option(form: str, order: int, **values: Any) -> str:
+        fields = {"overrides": "{}", "notes": "", "sort_order": order, **values}
+        return await world.fill("oe_delivery_model_option", project_id=project, form_code=form, **fields)
+
+    async def score(option_id: str, criterion_id: str, value: int, minute: int) -> None:
+        await world.fill(
+            "oe_delivery_model_score",
+            project_id=project,
+            option_id=option_id,
+            criterion_id=criterion_id,
+            score=value,
+            rationale="Weil „so“" if value == 4 else "",
+            created_at=at(minute),
+        )
+
+    cost = await criterion("cost_certainty_at_award", "60", 1)
+    time = await criterion("time_to_start", "39.5", 2)
+    built = await option(
+        "design_build", 1, notes="Erste Wahl", overrides='{"self_performs": true, "allowed_price_bases": ["gmp"]}'
+    )
+    managed = await option("cm_at_risk", 2)
+    speed = await world.db.fetchval(
+        "SELECT id FROM oe_delivery_model_criterion WHERE project_id = $1 AND code = 'speed'", project
+    )
+    await world.db.execute("UPDATE oe_delivery_model_criterion SET weight = 0.5 WHERE id = $1", speed)
+    for minute, (chosen, criterion_id, value) in enumerate(
+        [(built, cost, 4), (built, time, 3), (built, speed, 3), (managed, cost, 2), (managed, speed, 5)]
+    ):
+        await score(chosen, criterion_id, value, minute)
+    world.objects["built"], world.objects["managed"] = built, managed
 
 
 def state(status: str, change_request: str | None = None) -> Callable[[World], Awaitable[None]]:
@@ -367,6 +410,7 @@ ROWS = {
     "PUT ofi/{ofi_id}/route": "ofi",
     "POST ofi/{ofi_id}/status": "routed",
     "PATCH contract-items/{item_id}": "item",
+    "PATCH options/{option_id}": "option",
 }
 _MANAGERS = Reader(("manager", "lead", "clerk", "stranger", "superuser"), refused=403)
 
@@ -383,9 +427,12 @@ def filled(write: str, prefix: str, suffix: str) -> str:
     return prefix + start + "{" + ROWS[write] + suffix + "}" + rest.split("}", 1)[1]
 
 
+_OPTIONS = ["POST options", "PATCH criteria", "PUT scores", "POST scores/prefill"]
 RECORDS = {declared(write): filled(write, P, "_shared") for write in ROWS}
 BASE = {declared(write): filled(write, SHARED, "_shared") for write in ROWS}
-READERS = {declared(write): _MANAGERS for write in [*ROWS, "POST packages", "POST ofi", "POST contract-items"]}
+READERS = {
+    declared(write): _MANAGERS for write in [*ROWS, "POST packages", "POST ofi", "POST contract-items", *_OPTIONS]
+}
 BODY = {
     "POST " + P + "packages": {"code": "N1", "title": "Neu", "kind": "design"},
     "PATCH " + P + "packages/{package_id}": {"title": "Umbenannt"},
@@ -397,6 +444,10 @@ BODY = {
     "POST " + P + "ofi/{ofi_id}/status": {"status": "ordered"},
     "POST " + P + "contract-items": {"code": "N1", "group_code": "land_tenure", "kind_code": "purchase"},
     "PATCH " + P + "contract-items/{item_id}": {"title": "Umbenannt"},
+    "POST " + P + "options": {"form_code": "turnkey_epc"},
+    "PATCH " + P + "options/{option_id}": {"notes": "Neu"},
+    "PATCH " + P + "criteria": {"weights": {"speed": "10"}},
+    "PUT " + P + "scores": {"scores": []},
 }
 
 
@@ -760,6 +811,120 @@ CASES += [
     write("give a price basis to another group", "PATCH", "contract-items/{item_shared}", {"price_basis": "gmp"}, 422),
     write("change an agreement, null title", "PATCH", "contract-items/{item_shared}", {"title": None}, 422),
     write("change an agreement of another project", "PATCH", "contract-items/{item_own}", {"title": "x"}, 404),
+]
+
+
+OPTION, SCORE = "oe_delivery_model_option", "oe_delivery_model_score"
+CRITERION, MODEL = "oe_delivery_model_criterion", "oe_delivery_model_model"
+
+
+def totals(body: Any) -> dict[str, str | None]:
+    return {row["form_code"]: row["weighted_total"] for row in body["options"]}
+
+
+def cell(option: str, criterion: str, score: Any, **more: Any) -> dict[str, Any]:
+    return {"option_id": option, "criterion_code": criterion, "score": score, **more}
+
+
+CASES += [
+    Case(
+        "comparison",
+        SHARED + "comparison",
+        check=lambda body: (
+            totals(body) == {"traditional": None, "design_build": "3.60", "cm_at_risk": None}
+            and body["weights_total"] == "100.0000"
+            and body["options"][1]["form"]["self_performs"] is True
+            and body["options"][1]["customised"] == ["allowed_price_bases", "self_performs"]
+        ),
+    ),
+    Case("comparison, German", SHARED + "comparison", headers={"Accept-Language": "de"}),
+    Case("comparison, stranger", SHARED + "comparison", who="stranger", expect=404),
+    Case("options", SHARED + "options", check=lambda body: body["total"] == 3 and body["items"][0]["form"] is None),
+    Case("options, viewer", SHARED + "options", who="viewer"),
+    Case("criteria", SHARED + "criteria", check=lambda body: body["weights_total"] == "100.0000"),
+    Case("criteria, stranger", SHARED + "criteria", who="stranger", expect=404),
+    write(
+        "add an option",
+        "POST",
+        "options",
+        {"form_code": "alliance_ipd", "notes": " Gemeinsam ", "overrides": {}},
+        201,
+        leaves={f"INSERT {OPTION}": 1, f"UPDATE {MODEL}": 1, f"INSERT {LOG}": 2},
+        check=lambda body: body["notes"] == "Gemeinsam",
+    ),
+    write("add an option twice", "POST", "options", {"form_code": "design_build"}, 409),
+    write("add an option of no known form", "POST", "options", {"form_code": "magic"}, 422),
+    write(
+        "add an option with a change of the form",
+        "POST",
+        "options",
+        {"form_code": "alliance_ipd", "overrides": {"self_performs": False}},
+        201,
+        by="python",
+    ),
+    write("add an option as editor", "POST", "options", {"form_code": "alliance_ipd"}, 403, "ann"),
+    write(
+        "change an option",
+        "PATCH",
+        "options/{built}",
+        {"notes": "Neu", "sort_order": 7},
+        leaves=changed("UPDATE", OPTION),
+        check=lambda body: body["overrides"]["self_performs"] is True,
+    ),
+    write(
+        "change an option to what it is",
+        "PATCH",
+        "options/{built}",
+        {"notes": "Erste Wahl"},
+        leaves={f"INSERT {LOG}": 1},
+    ),
+    write("change an option, null notes", "PATCH", "options/{built}", {"notes": None}, 422),
+    write("change an option of another project", "PATCH", "options/{option_own}", {"notes": "x"}, 404),
+    write(
+        "change weights",
+        "PATCH",
+        "criteria",
+        {"weights": {"time_to_start": "39", "speed": "1.00"}},
+        leaves={f"UPDATE {CRITERION}": 2, f"INSERT {LOG}": 1},
+        check=lambda body: (
+            [row["weight"] for row in body["items"]] == ["1.00", "60.0000", "39"]
+            and body["weights_total"] == "100.0000"
+        ),
+    ),
+    write(
+        "change weights to what they are",
+        "PATCH",
+        "criteria",
+        {"weights": {"cost_certainty_at_award": "60"}},
+        leaves={f"INSERT {LOG}": 1},
+    ),
+    write("weigh an unknown criterion", "PATCH", "criteria", {"weights": {"luck": "1"}}, 422),
+    write("weight above a hundred", "PATCH", "criteria", {"weights": {"speed": "101"}}, 422),
+    write("weight with five places", "PATCH", "criteria", {"weights": {"speed": "1.00001"}}, 422),
+    write("weight as a number", "PATCH", "criteria", {"weights": {"speed": 1.5}}, 422),
+    write(
+        "score the options",
+        "PUT",
+        "scores",
+        {
+            "scores": [
+                cell("{managed}", "time_to_start", 4, rationale=" Schnell "),
+                cell("{built}", "cost_certainty_at_award", 5),
+            ]
+        },
+        leaves={f"INSERT {SCORE}": 1, f"UPDATE {SCORE}": 1, f"INSERT {LOG}": 1},
+        check=lambda body: totals(body)["cm_at_risk"] is not None,
+    ),
+    write("score of six", "PUT", "scores", {"scores": [cell("{built}", "speed", 6)]}, 422),
+    write("score an unknown criterion", "PUT", "scores", {"scores": [cell("{built}", "luck", 1)]}, 422),
+    write("score an option of another project", "PUT", "scores", {"scores": [cell("{option_own}", "speed", 1)]}, 404),
+    write(
+        "fill the empty scores",
+        "POST",
+        "scores/prefill",
+        leaves={f"INSERT {SCORE}": 1, f"INSERT {LOG}": 1},
+        check=lambda body: totals(body)["cm_at_risk"] is not None,
+    ),
 ]
 
 

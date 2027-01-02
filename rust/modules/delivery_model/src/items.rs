@@ -637,11 +637,11 @@ struct Agreement {
     findings: Vec<Finding>,
 }
 
-fn list_of<'a>(record: &'a Map<String, Value>, key: &str) -> &'a [Value] {
+pub(crate) fn list_of<'a>(record: &'a Map<String, Value>, key: &str) -> &'a [Value] {
     record.get(key).and_then(Value::as_array).map_or(&[], Vec::as_slice)
 }
 
-fn text_of<'a>(value: &'a Value, key: &str) -> Option<&'a str> {
+pub(crate) fn text_of<'a>(value: &'a Value, key: &str) -> Option<&'a str> {
     value.get(key).and_then(Value::as_str)
 }
 
@@ -683,7 +683,7 @@ async fn price_bases(
     Ok(Some(read("price_basis_at_award").and_then(Value::as_str).map(str::to_owned).into_iter().collect()))
 }
 
-async fn catalogue_of(ctx: &Ctx) -> Result<std::sync::Arc<oe_core::stored::Record>, Stop> {
+pub(crate) async fn catalogue_of(ctx: &Ctx) -> Result<std::sync::Arc<oe_core::stored::Record>, Stop> {
     let pin = catalogues::pin(ctx, "oe_delivery_model_model").await?.ok_or_else(refused)?;
     catalogues::pinned(ctx, "delivery_forms", &pin, NAMED)
 }
