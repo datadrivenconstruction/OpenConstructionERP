@@ -549,10 +549,8 @@ async fn findings(ctx: &Ctx, model: &str, places: &HashMap<&str, usize>, items: 
         let Some(at) = entry.get("element_id").and_then(Value::as_str).and_then(|id| places.get(id)) else {
             continue;
         };
-        let severity = match entry.get("severity").and_then(Value::as_str) {
-            Some(known @ ("error" | "warning" | "info")) => known,
-            _ => "info",
-        };
+        let known = |severity: &&str| matches!(*severity, "error" | "warning" | "info");
+        let severity = entry.get("severity").and_then(Value::as_str).filter(known).unwrap_or("info");
         items[*at].validation_results.push(Finding {
             rule_id: text(entry.get("rule_id"))?,
             severity: severity.to_owned(),
