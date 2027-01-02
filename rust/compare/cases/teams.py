@@ -144,13 +144,18 @@ async def arrive(world: World) -> None:
     ]
     for at, line in enumerate(lines):
         await world.fill("oe_teams_roster_member", id=ID.format(960 + at), project_id=APART, **line)
+    await world.spread("oe_teams_roster_member", "member_id", NAMED)
 
 
 async def leave(world: World) -> None:
     # The team of somebody else stays, and so would its row.
     await world.db.execute("DELETE FROM oe_teams_visibility WHERE team_id = $1", THEIRS)
+    places = ("own", "company", "foreign", "archived")
+    copies = [world.objects.pop(f"member_id_{place}", UNKNOWN) for place in places]
+    await world.db.execute("DELETE FROM oe_teams_roster_member WHERE id = ANY($1)", copies)
     await world.clear_apart(OTHER)
     await world.clear_apart(APART)
+    await world.db.execute("DELETE FROM oe_contacts_contact WHERE id = $1", ID.format(950))
 
 
 def of(tail: str) -> str:
