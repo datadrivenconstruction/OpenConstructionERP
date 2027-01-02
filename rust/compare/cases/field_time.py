@@ -592,7 +592,7 @@ async def work_done(world: World) -> None:
         "draft",
         {"cost_code": "W-CONC", "hours": Decimal("16.125")},
         {"cost_code": " nowhere ", "hours": Decimal("8")},
-        {"resource_id": None, "hours": Decimal(0)},
+        {"hours": Decimal(0)},
         {"resource_id": rated, "wbs": "W.1", "cost_code": "x", "is_daywork": True},
         {"resource_id": rated, "wbs": "W.9", "hours": Decimal("-2"), "is_daywork": True},
     )
