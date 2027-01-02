@@ -4,6 +4,7 @@
 mod write;
 
 mod left;
+mod numbering;
 mod options;
 mod wbs;
 
