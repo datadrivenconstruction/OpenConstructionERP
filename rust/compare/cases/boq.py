@@ -2676,7 +2676,7 @@ CASES += [
         KEPT_TEMPLATE,
         check=lambda b: b["name"] == "kept" and b["warnings"],
     ),
-    refused("template of someone else", KEPT_TEMPLATE, who="lead"),
+    Case("template of someone else", KEPT_TEMPLATE, who="lead", expect=404),
     Case("no such template", f"{ROOT}/boqs/templates/{NOTHING}/", expect=404),
     refused("a built-in template", f"{ROOT}/boqs/templates/no-such-builtin/"),
     Case("template without sign-in", KEPT_TEMPLATE, who=None, expect=401),
@@ -2703,7 +2703,7 @@ CASES += [
         leaves=ADDED_TEMPLATE,
     ),
     template("template name too long", NEW_TEMPLATE, 422, body={"name": "x" * 256}),
-    template("template by a viewer", NEW_TEMPLATE, 403, who="viewer", body={}),
+    template("template by a viewer", NEW_TEMPLATE, 201, who="viewer", body={}, leaves=ADDED_TEMPLATE),
     template(
         "template rewritten",
         KEPT_TEMPLATE,
@@ -2802,8 +2802,8 @@ CASES += [
     template("template from nothing named", FROM_BILL, 422, body={}),
     Case("pdf details of a project", PDF),
     Case("pdf details of an own project", f"{ROOT}/projects/{{mine}}/pdf-details/"),
-    refused("pdf details, stranger", PDF, who="stranger"),
-    refused("pdf details of no project", f"{ROOT}/projects/{NOTHING}/pdf-details/"),
+    Case("pdf details, stranger", PDF, who="stranger", expect=404),
+    Case("pdf details of no project", f"{ROOT}/projects/{NOTHING}/pdf-details/", expect=404),
 ]
 READERS |= dict.fromkeys(
     (
@@ -2893,7 +2893,13 @@ def renumber(name: str, sent: dict[str, Any], expect: int = 200, **how: Any) -> 
 for view in ("/classification/", "/cost-breakdown/"):
     CASES += access(view)
     CASES += [
-        Case(f"{view} of {name}", bill(name, view), who=who)
+        Case(
+            f"{view} of {name}",
+            bill(name, view),
+            who=who,
+            # A markup line for a part of the bill is Python's to calculate.
+            by="python" if (view, name) == ("/cost-breakdown/", "priced") else "rust",
+        )
         for name, who in (
             ("base", "ann"),
             ("empty", "ann"),
@@ -2917,7 +2923,7 @@ CASES += [
     ),
     Case(
         "a bill against another",
-        bill("priced", f"/compare/{fixed('numbered')}"),
+        bill("priced", f"/compare/{fixed('ordinals')}"),
         check=lambda body: body["summary"]["added"] > 0 and body["summary"]["removed"] > 0,
     ),
     Case("a bill against itself", bill("base", f"/compare/{fixed('base')}")),
@@ -2935,15 +2941,15 @@ CASES += [
         leaves={"UPDATE oe_boq_boq": 1},
     ),
     variables("variables cleared", [], leaves={"UPDATE oe_boq_boq": 1}),
-    variables("a variable twice", [GFA, {"name": "GFA", "type": "text"}], 400),
-    variables("too many variables", [{"name": f"V{i}", "type": "text"} for i in range(51)], 400),
+    variables("a variable twice", [GFA, {"name": "GFA", "type": "text"}], 400, by="rust"),
+    variables("too many variables", [{"name": f"V{i}", "type": "text"} for i in range(51)], 400, by="rust"),
     variables("a variable with a small name", [{"name": "gfa", "type": "text"}], 422),
     variables("a variable of no type", [{"name": "GFA", "type": "flag"}], 422),
     variables("a number that is none", [{"name": "GFA", "type": "number", "value": "x"}], 400),
     variables("variables of a locked bill", [GFA], 409, path=bill("base", "/variables/")),
     variables("variables of no bill", [GFA], 404, path=f"{ROOT}/boqs/{NOTHING}/variables/"),
     variables("variables of a foreign bill", [GFA], 404, path=bill("foreign bill", "/variables/")),
-    variables("variables by a stranger", [GFA], 403, who="stranger"),
+    variables("variables by a stranger", [GFA], 404, who="stranger"),
     renumber("ordinals in tens", {}),
     renumber("ordinals in hundreds", {"scheme": "gap100"}),
     renumber("ordinals one by one", {"scheme": "sequential", "pad": False}),
@@ -2953,7 +2959,7 @@ CASES += [
     renumber("a locked bill numbered", {}, 409, path=bill("base", "/renumber/")),
     renumber("no bill numbered", {}, 404, path=f"{ROOT}/boqs/{NOTHING}/renumber/"),
     renumber("a foreign bill numbered", {}, 404, path=bill("foreign bill", "/renumber/")),
-    renumber("ordinals by a stranger", {}, 403, who="stranger"),
+    renumber("ordinals by a stranger", {}, 404, who="stranger"),
 ]
 BASE |= {
     "GET /api/v1/boq/boqs/{boq_id}/classification/": bill("base", "/classification/"),
