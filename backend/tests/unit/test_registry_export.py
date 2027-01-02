@@ -59,12 +59,15 @@ def test_every_file_is_json_and_listed(export: Path) -> None:
 
 def test_tables_say_what_python_says(export: Path) -> None:
     from app.core.classification_registry import normalise_region
+    from app.core.payment_taxes.tables import rows_for
+    from app.core.regional_format import number_style
     from app.core.regional_packs import resolve_progress_billing
     from app.core.tax import get_vat_rate
     from app.core.vat_regimes import regimes_for
     from app.modules.bi_dashboards.kpis import KPI_FORMULAS
     from app.modules.bi_dashboards.templates import TEMPLATES
     from app.modules.condition.scales import builtin_scales
+    from app.modules.contracts.hakedis_layout import DEFAULT_LAYOUTS
     from app.modules.guarantees.defaults import defaults_for
     from app.modules.hse_frame.catalogue import shipped_catalogues
     from app.modules.project_governance.catalogue_kinds import phase_capabilities
@@ -89,6 +92,20 @@ def test_tables_say_what_python_says(export: Path) -> None:
     assert {regime["tax_code"] for regime in egypt} == {"VAT_CONSTR"}
     assert table("hse_frame_catalogues").keys() == shipped_catalogues().keys()
     assert {body["body"]["id"] for body in table("site_logistics_catalogues").values()} >= {"neutral"}
+    rows = table("payment_tax_rows")["TR"]
+    assert [row["code"] for row in rows] == [row.code for row in rows_for("TR")]
+    assert {row["rate_pct"] for row in rows} == {
+        None if row.rate_pct is None else str(row.rate_pct) for row in rows_for("TR")
+    }
+    formats = table("country_formats")
+    for country, currency in (("TR", "TRY"), ("IN", "INR"), ("CH", "CHF"), ("ZZ", "PLN"), ("ZZ", "USD")):
+        style = formats["countries"].get(country, {}).get("style")
+        style = style or formats["currencies"].get(currency, formats["default"])
+        known = number_style(country, currency)
+        assert (style["group"], style["decimal"], style["pairs"]) == (known.group, known.decimal, known.indian_grouping)
+    certificate = table("progress_certificate")
+    assert [line["key"] for line in certificate["layouts"]["TR"]] == [line.key for line in DEFAULT_LAYOUTS["TR"]]
+    assert certificate["labels"]["tr"].keys() == certificate["labels"]["en"].keys()
     rules = table("validation_rules")["temporary_works"]
     assert [rule["rule_id"] for rule in rules][:2] == [
         "temporary_works.independent_check",

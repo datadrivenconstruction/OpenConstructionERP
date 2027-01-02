@@ -39,6 +39,36 @@ APP = Path(__file__).resolve().parents[1]
 HOLIDAY_YEARS = range(2015, 2047)
 
 
+def _country_formats() -> dict[str, Any]:
+    """How a printed document writes numbers and dates: by country, else by currency, else ``default``."""
+    from app.core import regional_format as regional
+    from app.core.currency_registry import CURRENCIES
+    from app.core.i18n_data import COUNTRY_DEFAULTS
+
+    def style(found: regional.NumberStyle | None) -> dict[str, Any] | None:
+        return found and {"group": found.group, "decimal": found.decimal, "pairs": found.indian_grouping}
+
+    special = {"CHF", "INR"} | regional._SPACED_CURRENCIES | regional._COMMA_DECIMAL_CURRENCIES
+    default = regional.style_for_currency("")
+    return {
+        "countries": {
+            country: {
+                "style": style(regional.style_for_country(country)),
+                "date": regional.date_format_for_country(country),
+                "digits": regional.digit_system_for_country(country),
+            }
+            for country in sorted(COUNTRY_DEFAULTS)
+        },
+        "currencies": {
+            code: style(regional.style_for_currency(code))
+            for code in sorted(special.union(CURRENCIES))
+            if regional.style_for_currency(code) != default
+        },
+        "default": style(default),
+        "date": regional.DEFAULT_DATE_FORMAT,
+    }
+
+
 def _currencies() -> dict[str, Any]:
     from app.core.currency_registry import CURRENCIES
 
@@ -377,6 +407,61 @@ def _working_days() -> dict[str, Any]:
     }
 
 
+def _payment_tax_rows() -> dict[str, list[dict[str, Any]]]:
+    """The rate rows of every country that ships them, in the order of the table."""
+    from app.core.payment_taxes.tables import RateRow, countries_with_rows, rows_for
+
+    def entry(row: RateRow) -> dict[str, Any]:
+        days = {name: getattr(row, name) for name in ("effective_from", "effective_to")}
+        amounts = ("rate_pct", "threshold_amount", "cap_amount", "work_value_threshold")
+        return {
+            "country_code": row.country_code.strip().upper(),
+            **{
+                name: getattr(row, name)
+                for name in (
+                    "kind",
+                    "code",
+                    "base",
+                    "numerator",
+                    "denominator",
+                    "threshold_currency",
+                    "threshold_scope",
+                    "threshold_measure",
+                    "threshold_applies",
+                    "legal_reference",
+                    "source_url",
+                    "read_date",
+                    "review_status",
+                    "buyer_scope",
+                )
+            },
+            "labels": dict(row.labels),
+            "conditions": dict(row.conditions),
+            "payee_exemption_codes": list(row.payee_exemption_codes),
+            **{name: None if (amount := getattr(row, name)) is None else str(amount) for name in amounts},
+            **{name: day and day.isoformat() for name, day in days.items()},
+        }
+
+    return {country: [entry(row) for row in rows_for(country)] for country in countries_with_rows()}
+
+
+def _progress_certificate() -> dict[str, Any]:
+    """The lines, columns and printed words of a progress payment certificate."""
+    from app.modules.contracts import hakedis_layout as layout
+
+    return {
+        "layouts": {country: [asdict(line) for line in lines] for country, lines in layout.DEFAULT_LAYOUTS.items()},
+        "presets": {name: [asdict(line) for line in lines] for name, lines in layout.LAYOUT_PRESETS.items()},
+        "signature_roles": layout.DEFAULT_SIGNATURE_ROLES,
+        "columns": {
+            flavour: [asdict(column) for column in columns] for flavour, columns in layout.WORKS_COLUMNS.items()
+        },
+        "default_columns": layout.WORKS_DEFAULT_COLUMNS,
+        "labels": layout.HAKEDIS_LABELS,
+        "locales": layout.LOCALES,
+    }
+
+
 def _validation_rules() -> dict[str, Any]:
     from app.core.validation.front_rules import exported
 
@@ -390,6 +475,7 @@ TABLES: dict[str, Callable[[], Any]] = {
     "certificate_types": _certificate_types,
     "condition_scales": _condition_scales,
     "contract_templates": _contract_templates,
+    "country_formats": _country_formats,
     "crm_sample_words": _crm_sample_words,
     "currencies": _currencies,
     "dashboard_templates": _dashboard_templates,
@@ -402,8 +488,10 @@ TABLES: dict[str, Callable[[], Any]] = {
     "number_styles": _number_styles,
     "payment_forms": _payment_forms,
     "payment_regimes": _payment_regimes,
+    "payment_tax_rows": _payment_tax_rows,
     "phase_capabilities": _phase_capabilities,
     "procurement_profiles": _procurement_profiles,
+    "progress_certificate": _progress_certificate,
     "project_weeks": _project_weeks,
     "site_logistics_catalogues": _site_logistics_catalogues,
     "subcontract_documents": _subcontract_documents,
