@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "rust" / "compare")
 
 import compare
 import kit
+import standin
 import writes
 
 PACKAGE, NOTE = "oe_tendering_package", "oe_tendering_clarification"
@@ -54,6 +55,24 @@ def promoted(new: str, link: str | None = None, title: str = "a") -> list[writes
 def told(watch: writes.Watch, changes: list[writes.Change]) -> tuple[dict[str, int], str]:
     plain = watch.without_new(changes, datetime.now(UTC))
     return watch.told(changes, plain), plain(json.dumps({"id": changes[1].new}))
+
+
+def test_a_delivery_and_its_result_are_one_row_where_only_the_end_counts() -> None:
+    named = {"INSERT oe_integrations_delivery": 1, "UPDATE oe_integrations_delivery": 1, "UPDATE oe_crm_lead": 1}
+    assert writes.as_counted(named, False) == named
+    assert writes.as_counted(named, True) == {"INSERT oe_integrations_delivery": 1, "UPDATE oe_crm_lead": 1}
+
+
+@pytest.mark.parametrize("named", [True, False])
+def test_a_body_that_names_rows_of_a_project_goes_with_its_own_record(named: bool) -> None:
+    """A copy of the record would not have them, so both servers would refuse the good case."""
+    world = SimpleNamespace(people={}, projects={"own": "p"}, objects={"plan_id_own": "a"})
+    if named:
+        world.objects["line_id_own"] = "b"
+    path = "/plans/{plan_id}/lines"
+    route = {"method": "POST", "path": path, "project": "member", "record": True, "example": {"of": "{line_id}"}}
+    held = standin.StandIns(world, (), {}).held(route, kit.project_path(route), "own")
+    assert held == ("/plans/{plan_id_own}/lines" if named else None)
 
 
 @pytest.mark.parametrize("heard", [True, False])

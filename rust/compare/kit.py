@@ -121,6 +121,15 @@ class World:
         }
         return await self.add(table, **needed | values)
 
+    async def one_by_one(self, *tables: str) -> None:
+        """Move the rows that share their moment of creation apart, where a list is in that order alone."""
+        for table in tables:
+            await self.db.execute(
+                f"UPDATE {table} t SET created_at = t.created_at + n.at * interval '1 microsecond' "
+                f"FROM (SELECT id, row_number() OVER (PARTITION BY created_at ORDER BY id) - 1 AS at FROM {table}) n "
+                "WHERE n.id = t.id AND n.at > 0"
+            )
+
     async def spread(self, table: str, name: str, source: str, **parents: str) -> None:
         """Copy the row `source` into every other project, under the name the project cases use: "{name}_own".
 
@@ -456,7 +465,17 @@ def at_once(of: str, record: str, leaves: dict[str, int] | None = None, who: str
     """Four removals of one record. Python answers some of them after the record has gone."""
     name = f"{of.split('/')[3]} removed four times at once"
     path = of.format(record)
-    return Case(name, path, method="DELETE", who=who, expect=0, together=4, statuses=(204, 404), leaves=leaves)
+    return Case(
+        name,
+        path,
+        method="DELETE",
+        who=who,
+        expect=0,
+        together=4,
+        statuses=(204, 404),
+        leaves=leaves,
+        python_repeats=True,
+    )
 
 
 def example(route: dict[str, Any], project: str) -> Any:

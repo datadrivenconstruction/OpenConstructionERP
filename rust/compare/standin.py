@@ -177,6 +177,18 @@ class StandIns:
 
         return re.sub(r"{(\w+)}", id, json.dumps(example(route, f"{{{place}}}"), ensure_ascii=False))
 
+    def held(self, route: dict[str, Any], path: str, place: str) -> str | None:
+        """The path for one project by its names, where the body names rows of that project that are there.
+
+        A copy of the record would be one those rows do not belong to.
+        """
+        known = self.world.people | self.world.projects | self.world.objects
+        there = project_path(route, f"{{{place}}}")
+        sent = re.findall(r"{(\w+)}", json.dumps(example(route, f"{{{place}}}")))
+        if path != project_path(route) or any(name not in known for name in re.findall(r"{(\w+)}", there)):
+            return None
+        return there if any(name in self.world.objects and name.endswith(f"_{place}") for name in sent) else None
+
     def placed(self, route: dict[str, Any]) -> None:
         """The body of the cases that ask nothing about projects, with the ids of this moment."""
         if route.get("example") is not None:
@@ -202,7 +214,8 @@ class StandIns:
             return path, json.dumps(body, sort_keys=True)
 
         async def put(place: str, target: str) -> tuple[str, Any]:
-            at = (await self.moved(source, target)).replace(start, target)
+            at = self.held(route, path, place)
+            at = world.path(at) if at else (await self.moved(source, target)).replace(start, target)
             body = await self.moved(self.told(route, place), target)
             body = body.replace(world.projects["shared"], target).replace(shared, target)
             return at, json.loads(body.replace(start, target))

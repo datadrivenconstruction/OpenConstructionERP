@@ -26,6 +26,8 @@ WEBHOOK = "oe_integrations_webhook"
 TOOLS = {OUTBOX, WEBHOOK}
 #: Differs from one request to the next.
 MEASURED = {DELIVERY: {"duration_ms"}}
+#: Counted from a moment in the past, so a second apart. Shown as counted, which NULL is not.
+COUNTED = {"oe_crm_opportunity_stage_history": {"duration_in_previous_seconds"}}
 #: Columns beside the key of a new row that a server fills with a random id of its own.
 MADE = {
     "oe_bcf_comment": ("guid",),
@@ -397,6 +399,7 @@ class Watch:
             columns = self.tables[change.table].columns
             old = dict(zip(columns, fields(change.old), strict=True)) if change.old else {}
             new = dict(zip(columns, fields(change.new), strict=True)) if change.new else {}
+            new |= {name: "(counted)" for name in COUNTED.get(change.table, ()) if new.get(name)}
             shown = [
                 f"{name}={plain(old[name]) + ' -> ' if old else ''}{plain(new[name]) if new else 'gone'}"
                 for name in columns
@@ -427,6 +430,11 @@ def not_delivered(changes: list[Change], succeeded: bool) -> list[str]:
 def left(changes: list[Change]) -> dict[str, int]:
     """How many changes of each kind there are, for `Case.leaves`."""
     return dict(Counter(f"{change.kind} {change.table}" for change in changes if change.table not in TOOLS))
+
+
+def as_counted(named: dict[str, int], only_the_end: bool) -> dict[str, int]:
+    """What a case names. Where only the end counts, a delivery and its result are one new row."""
+    return {what: count for what, count in named.items() if not only_the_end or what != f"UPDATE {DELIVERY}"}
 
 
 def as_named(found: dict[str, int], named: dict[str, int] | None, accepted_again: bool = False) -> dict[str, int]:

@@ -69,7 +69,7 @@ from kit import (  # noqa: E402
 )
 from shared import Shared  # noqa: E402
 from standin import StandIns  # noqa: E402
-from writes import QUIET, SOON, TOOLS, WEBHOOK, Watch, as_named, left, not_delivered  # noqa: E402
+from writes import QUIET, SOON, TOOLS, WEBHOOK, Watch, as_counted, as_named, left, not_delivered  # noqa: E402
 
 from app.core.jwt_keys import key_id_for_secret  # noqa: E402
 from app.core.permission_export import export_path  # noqa: E402
@@ -588,8 +588,9 @@ class Run:
             wrong += [f"{name}: {text}" for text in not_delivered(changes, told_of)]
             wrong += [f"{name}: {text}" for text in self.watch.not_heard(changes)]
             twice = case.again == SUCCESS or 200 <= case.again < 300
-            if case.leaves is not None and as_named(left(changes), case.leaves, twice) != case.leaves and not repeated:
-                wrong.append(f"{name} left {left(changes)}, expected {case.leaves}")
+            leaves = None if case.leaves is None else as_counted(case.leaves, only_the_end)
+            if leaves is not None and as_named(left(changes), leaves, twice) != leaves and not repeated:
+                wrong.append(f"{name} left {left(changes)}, expected {leaves}")
         # Who comes first decides, so only the rows tell.
         pairs = [] if case.statuses else list(zip(*answers, strict=True))
         found = [pair for one, other in pairs for pair in differences(case, one, other, without_new=plain)]
@@ -1253,7 +1254,7 @@ async def compare(args: argparse.Namespace) -> int:
 
     try:
         async with (
-            httpx.AsyncClient(base_url=args.python, timeout=60) as python,
+            httpx.AsyncClient(base_url=args.python, timeout=240) as python,
             httpx.AsyncClient(base_url=base, timeout=60) as rust,
         ):
             run = Run(world, python, rust, routes)
