@@ -1290,7 +1290,14 @@ def delete(name: str, path: str, table: str, expect: int = 204, **how: Any) -> C
 
 
 def shows(**values: Any):  # noqa: ANN201
-    return lambda body: all(body[name] == value for name, value in values.items())
+    def check(body: Any) -> bool:
+        wrong = {name: body[name] for name, value in values.items() if body[name] != value}
+        if wrong:
+            # The harness cuts a long body short.
+            print("      shows", wrong)
+        return not wrong
+
+    return check
 
 
 def created(root: str, table: str, full: dict[str, Any], bad: dict[str, Any], **how: Any) -> list[Case]:

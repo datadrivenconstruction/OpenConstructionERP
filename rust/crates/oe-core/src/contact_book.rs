@@ -76,9 +76,9 @@ pub async fn contact_for(
         sqlx::query(
             "INSERT INTO oe_contacts_contact (id, created_at, updated_at, contact_type, is_platform_user, \
              first_name, last_name, primary_email, primary_phone, certifications, insurance, is_active, \
-             module_tags, custom_properties, tenant_id, created_by, party_kind, metadata) \
+             module_tags, custom_properties, tenant_id, created_by, metadata) \
              SELECT $1, t, t, $8, FALSE, $2, $3, $4, $5, '[]'::json, '[]'::json, TRUE, $6::text::json, \
-             '{}'::json, $7, $7, $9, '{}'::json FROM clock_timestamp() t",
+             '{}'::json, $7, $7, '{}'::json FROM clock_timestamp() t",
         )
         .bind(&id)
         .bind(first)
@@ -88,9 +88,14 @@ pub async fn contact_for(
         .bind(tags)
         .bind(caller)
         .bind(kind)
-        .bind(party)
         .execute(change.db())
         .await?;
+        // Python writes the kind after the row itself.
+        if let Some(party) = party {
+            let mut update = Update::new("oe_contacts_contact");
+            update.put("party_kind", party.to_owned(), "");
+            update.run(&id, change.db()).await?;
+        }
         return Ok(id);
     };
     let contact = contact_at(change, &found.0).await?.ok_or(Stop::Forward("a contact that was just removed"))?;

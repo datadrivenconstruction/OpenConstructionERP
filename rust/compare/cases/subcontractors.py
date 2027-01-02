@@ -2016,7 +2016,9 @@ SUBS = ROOT + "subcontractors/"
 LOCATION = SUBS + "{firm_writes}/location"
 PERSON = CONTACTS + "{contact_plain}"
 PERSON_CHANGED = one("UPDATE", "subcontractor_contact")
-BOOKED, FOUND = {"INSERT oe_contacts_contact": 1}, {"UPDATE oe_contacts_contact": 1}
+BOOKED = {"INSERT oe_contacts_contact": 1, "UPDATE oe_contacts_contact": 1}
+FOUND = {"UPDATE oe_contacts_contact": 1}
+RELINKED = {"UPDATE oe_subcontractors_subcontractor_contact": 2}
 
 NEW_CERT = {"subcontractor_id": "{firm_writes}", "cert_type": "insurance"}
 FULL_NEW_CERT = FULL_CERTIFICATE | {"subcontractor_id": "{firm_writes}", "coverage_amount": "1000"}
@@ -2115,13 +2117,11 @@ MORE_WRITES = [
     patch("change all of a contact", PERSON, {"name": " N ", "role": "r", "phone": "1", "primary": True}),
     patch("change nothing of a contact", PERSON, {}, leaves={}),
     patch("clear the role of a contact", PERSON, {"role": None}),
-    patch("a new address of a contact", PERSON, {"email": " X@y.example "}, leaves=PERSON_CHANGED | BOOKED),
-    patch(
-        "the address of somebody in the book", PERSON, {"email": "Known@Book.example"}, leaves=PERSON_CHANGED | FOUND
-    ),
+    patch("a new address of a contact", PERSON, {"email": " X@y.example "}, leaves=RELINKED | BOOKED),
+    patch("the address of somebody in the book", PERSON, {"email": "Known@Book.example"}, leaves=RELINKED | FOUND),
     patch("an address of blanks", PERSON, {"email": " "}, leaves=PERSON_CHANGED),
     patch("an address beyond ASCII", PERSON, {"email": "ü@y.example"}, by="python"),
-    patch("a contact not yet in the book", CONTACTS + "{contact_mail}", {"role": "r"}, leaves=PERSON_CHANGED | BOOKED),
+    patch("a contact not yet in the book", CONTACTS + "{contact_mail}", {"role": "r"}, leaves=RELINKED | BOOKED),
     patch("change an unknown contact", CONTACTS + UNKNOWN, {}, 404, leaves={}),
     patch("change an unknown contact, German", CONTACTS + UNKNOWN, {}, 404, headers=GERMAN, leaves={}),
     patch("a contact without a name", PERSON, {"name": None}, 0, by="python"),
@@ -3621,7 +3621,7 @@ SIGNED = AGREEMENTS + "{ag_s@}"
 DRAWN = {"subcontractor_id": "{firm_signs}", "project_id": "{own}", "title": " Fassade ", "retention_percent": "7.5"}
 AGREEMENT_MADE, AGREEMENT_CHANGED = one("INSERT", "agreement"), one("UPDATE", "agreement")
 SOMEBODY = {"subcontractor_id": "{firm_signs}", "name": " Ada Maria Muster "}
-PERSON_MADE = one("INSERT", "subcontractor_contact")
+PERSON_MADE = one("INSERT", "subcontractor_contact") | one("UPDATE", "subcontractor_contact")
 
 
 def draw(name: str, body: Any, expect: int = 201, **how: Any) -> Case:
@@ -3758,6 +3758,8 @@ LINES = ROOT + "progress-claims/{claim_@}/rollup/suggested-lines"
 BASE["GET " + ROOT + "progress-claims/{claim_id}/rollup/suggested-lines"] = of(LINES, "up")
 # The other rows of these reads are in a project of a company the roles do not belong to.
 BASE["GET " + PAYMENTS + "{payment_id}/insurance-check"] = of(CHECK, "shared")
+BASE["GET " + AGREEMENTS + "{agreement_id}/validate/"] = of(REPORT, "chain")
+READERS["GET " + AGREEMENTS + "{agreement_id}/validate/"] = Reader(("lead",), refused=404, by="rust")
 BASE["GET " + AGREEMENTS + "{agreement_id}/deductions"] = of(DEDUCTIONS, "shared")
 READERS["GET " + ROOT + "progress-claims/{claim_id}/rollup/suggested-lines"] = Reader(("lead",), refused=404, by="rust")
 RULE = {"tiers": [{"from_percent_complete": 0, "rate": "5"}]}

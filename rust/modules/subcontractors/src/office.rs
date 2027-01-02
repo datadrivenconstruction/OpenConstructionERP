@@ -293,7 +293,8 @@ async fn create_contact(_: Ctx, user: Principal, new: NewContact, mut change: Ch
     .await?;
     // Python saves the person first and links the book entry in a write of its own.
     let mut link = Update::new("oe_subcontractors_subcontractor_contact");
-    link.set("contact_id", &None, linked);
+    // The second write happens for a person without an address as well.
+    link.put("contact_id", linked, "");
     link.run(&id, change.db()).await?;
     let reply = Reply::json(&contact(&mut change, &id).await?)?.created();
     done(change, reply)
