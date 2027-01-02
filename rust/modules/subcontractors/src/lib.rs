@@ -27,6 +27,7 @@ mod eligibility;
 mod events;
 mod generated;
 mod grid;
+mod hakedis;
 mod insurance;
 mod judge;
 mod office;
@@ -221,7 +222,7 @@ pub fn module() -> Module {
             terms::get_sov_summary,
         );
     let read = signing::routes(statement::routes(suggested::routes(checks::routes(read))));
-    let read = deductions::routes(bidders::routes(insurance::routes(read)));
+    let read = hakedis::routes(deductions::routes(bidders::routes(insurance::routes(read))));
     paid::routes(ratings::routes(payables::routes(claims::routes(chain::routes(write::routes(read))))))
 }
 

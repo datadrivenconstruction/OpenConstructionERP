@@ -28,6 +28,12 @@ reads = [
     "backend/app/modules/contracts/service.py",
     "backend/app/modules/guarantees/models.py",
     "backend/app/core/country_data/cost_type_synonyms.json",
+    "backend/app/modules/contracts/certificate_taxes.py",
+    "backend/app/modules/contracts/hakedis.py",
+    "backend/app/modules/contracts/hakedis_document.py",
+    "backend/app/modules/contracts/hakedis_layout.py",
+    "backend/app/modules/contracts/hakedis_rules.py",
+    "backend/app/modules/contracts/schemas.py",
 ]
 
 [lints]
@@ -36,6 +42,7 @@ workspace = true
 [dependencies]
 http.workspace = true
 oe-core.workspace = true
+oe-mod-contracts = { path = "../contracts" }
 oe-mod-finance = { path = "../finance" }
 serde.workspace = true
 serde_json.workspace = true
