@@ -440,7 +440,7 @@ async fn delete(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written
     .await?;
     sqlx::query("DELETE FROM oe_qconcept_credit WHERE target_id = $1").bind(id).execute(change.db()).await?;
     remove(change.db(), TARGET, id).await?;
-    Ok(silent(change, Reply::nothing()))
+    Ok(silent(change, Reply::empty()))
 }
 
 /// `Decimal12_4` of a field that takes no float and nothing below zero.
@@ -583,5 +583,5 @@ async fn delete_credit(ctx: Ctx, user: Principal, mut change: Change) -> Result<
     held(change.db(), CREDIT, ctx.project()?, id).await?;
     drop_links(change.db(), "credit", id).await?;
     remove(change.db(), CREDIT, id).await?;
-    Ok(silent(change, Reply::nothing()))
+    Ok(silent(change, Reply::empty()))
 }
