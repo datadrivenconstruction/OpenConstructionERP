@@ -898,7 +898,7 @@ CASES = [
     Case("programmes, by name", PROGRAMS, check=total(3)),
     Case("programmes, German", PROGRAMS, headers={"Accept-Language": "de"}),
     Case("programmes, no permission", PROGRAMS, who="nobody", expect=403),
-    *pages("programmes", PROGRAMS, 2, 1000),
+    *pages("programmes", PROGRAMS, 3, 1000),
     *program_writes(),
     *bond_writes(),
     *new_bond_writes(),
@@ -1635,13 +1635,6 @@ def awards() -> list[Case]:
     }
     return [
         award(
-            ": of a lot not yet awarded",
-            f"{ROOT}{FOREIGN}/awards/",
-            new | {"lot_code": " lot  9 "},
-            leaves=made,
-            who="admin",
-        ),
-        award(
             ": of the whole, changed",
             AWARDS_OF,
             {"amount": "3.50", "notes": "x"},
@@ -1653,6 +1646,13 @@ def awards() -> list[Case]:
             {"lot_code": "LOT 7"},
             422,
             by="python",
+            who="admin",
+        ),
+        award(
+            ": of a lot not yet awarded",
+            f"{ROOT}{FOREIGN}/awards/",
+            new | {"lot_code": " lot  9 "},
+            leaves=made,
             who="admin",
         ),
         award(
