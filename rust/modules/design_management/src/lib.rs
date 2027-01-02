@@ -9,8 +9,6 @@ mod numbering;
 mod numbers;
 mod options;
 mod release_rules;
-mod releases;
-mod sheets;
 mod wbs;
 
 use http::Method;
@@ -67,6 +65,8 @@ macro_rules! isoformat {
 }
 
 mod registers;
+mod releases;
+mod sheets;
 
 #[derive(Serialize, FromRow)]
 struct Distribution {
