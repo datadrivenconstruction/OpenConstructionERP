@@ -66,7 +66,7 @@ BASE = {
     f"{CONTRACTS}/documents/{{document_id}}": f"{CONTRACTS}/documents/{DOCUMENT}",
     f"{CONTRACTS}/milestones/{{milestone_id}}": f"{CONTRACTS}/milestones/{MILESTONE}",
     f"{CONTRACTS}/eot-claims/{{eot_id}}": f"{CONTRACTS}/eot-claims/{EXTENSION}",
-    f"{CONTRACTS}/securities/{{security_id}}": f"{CONTRACTS}/securities/{ID.format(50)}",
+    f"GET {CONTRACTS}/securities/{{security_id}}": f"{CONTRACTS}/securities/{ID.format(50)}",
     f"{ROOT}/progress-claims/": f"{ROOT}/progress-claims/?contract_id={FULL}",
     f"{ROOT}/progress-claims/{{claim_id}}": f"{ROOT}/progress-claims/{CLAIM}",
     f"{ROOT}/progress-claims/{{claim_id}}/lines": f"{ROOT}/progress-claims/{CLAIM}/lines",
