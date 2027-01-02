@@ -11,7 +11,8 @@ PARCEL, PARTY = "oe_land_parcel", "oe_land_party"
 RIGHT, SETTINGS = "oe_land_right", "oe_land_parcel_settings"
 ZONE, POINT = "oe_land_work_zone", "oe_land_parcel_point"
 EDIT = "oe_survey_edit"
-TABLES = [POINT, RIGHT, PARTY, PARCEL, SETTINGS, ZONE, EDIT]
+BILL, LINE = "oe_boq_boq", "oe_boq_position"
+TABLES = [POINT, RIGHT, PARTY, PARCEL, SETTINGS, ZONE, EDIT, LINE]
 MADE = "7c5e0000-0000-4000-800c-0000000000{:02d}"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 PARTIES = [MADE.format(at) for at in range(5)]
@@ -171,7 +172,48 @@ CRS_PROJECTS = ("shared", "own", "company", "foreign", "archived")
 NO_CRS = "7c5e0000-0000-4000-800c-0000000000ff"
 
 
+async def bills(world: World) -> None:
+    """Two bills of the shared project, one of them locked, and one of another project."""
+    for name, place, locked in (
+        ("bill", "shared", False),
+        ("locked", "shared", True),
+        ("far", "foreign", False),
+    ):
+        world.objects[f"lp_{name}"] = await world.add(
+            BILL,
+            project_id=world.projects[place],
+            name=f"Land {name}",
+            description="",
+            status="draft",
+            is_locked=locked,
+            metadata="{}",
+        )
+    for at, (quantity, source, metadata) in enumerate(
+        (
+            ("4", "manual", '{"note": "Ü"}'),
+            ("0", "land_parcels", "{}"),
+            ("", "manual", "{}"),
+        )
+    ):
+        world.objects[f"lp_line{at}"] = await world.add(
+            LINE,
+            boq_id=world.objects["lp_bill"],
+            ordinal=f"01.{at}",
+            description=f"Land {at}",
+            unit="m2",
+            quantity=quantity,
+            unit_rate="0",
+            total="0",
+            source=source,
+            validation_status="pending",
+            sort_order=3 + at,
+            classification="{}",
+            metadata=metadata,
+        )
+
+
 async def arrive(world: World) -> None:
+    await bills(world)
     for project in CRS_PROJECTS:
         await world.fill(CRS, project_id=world.projects[project], horizontal_epsg=25832)
     row = await world.db.fetchrow(
@@ -193,6 +235,9 @@ async def arrive(world: World) -> None:
 
 
 async def leave(world: World) -> None:
+    made = [world.objects[f"lp_{name}"] for name in ("bill", "locked", "far")]
+    await world.db.execute(f"DELETE FROM {LINE} WHERE boq_id = ANY($1)", made)
+    await world.db.execute(f"DELETE FROM {BILL} WHERE id = ANY($1)", made)
     ids = [world.projects[project] for project in CRS_PROJECTS]
     await world.db.execute(f"DELETE FROM {CRS} WHERE project_id = ANY($1)", ids)
     await world.db.execute("DELETE FROM oe_projects_project WHERE id = $1", NO_CRS)
@@ -980,4 +1025,53 @@ CASES += [
         404,
         who="stranger",
     ),
+]
+
+SENT_NEW = logged(f"INSERT {LINE}") | {f"UPDATE {PARCEL}": 1}
+SENT_ONTO = logged(f"UPDATE {LINE}") | {f"UPDATE {PARCEL}": 1}
+SEND = plot(23, "/send-to-boq")
+TO_BILL = {"boq_id": "{lp_bill}"}
+
+
+def into(line: int) -> dict:
+    return TO_BILL | {"position_id": f"{{lp_line{line}}}"}
+
+
+CASES += [
+    write("POST", "send the cost as a new line", SEND, TO_BILL, leaves=SENT_NEW),
+    write(
+        "POST",
+        "send with a text",
+        plot(22, "/send-to-boq"),
+        TO_BILL | {"description": "Grunderwerb Ü"},
+        leaves=SENT_NEW,
+    ),
+    write("POST", "send onto a line", SEND, into(0), leaves=SENT_ONTO),
+    write("POST", "send onto a line without quantity", SEND, into(1), leaves=SENT_ONTO),
+    write(
+        "POST",
+        "send onto a line with an empty quantity",
+        SEND,
+        into(2),
+        leaves=SENT_ONTO,
+    ),
+    refused(
+        "POST", "send a parcel without a cost", plot(20, "/send-to-boq"), TO_BILL, 400
+    ),
+    refused("POST", "send into a locked bill", SEND, {"boq_id": "{lp_locked}"}, 409),
+    refused(
+        "POST", "send into a bill of another project", SEND, {"boq_id": "{lp_far}"}, 400
+    ),
+    refused("POST", "send into no bill", SEND, {"boq_id": MADE.format(99)}, 400),
+    refused(
+        "POST",
+        "send onto no line",
+        SEND,
+        TO_BILL | {"position_id": MADE.format(99)},
+        400,
+    ),
+    refused("POST", "send without a bill", SEND, {}, 422),
+    refused("POST", "send no parcel", PARCELS + NOBODY + "/send-to-boq", TO_BILL, 404),
+    refused("POST", "send as viewer", SEND, TO_BILL, 403, who="viewer"),
+    refused("POST", "send from outside", SEND, TO_BILL, 404, who="stranger"),
 ]

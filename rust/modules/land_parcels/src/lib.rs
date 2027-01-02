@@ -7,6 +7,7 @@ mod points_register;
 mod profiles;
 mod read;
 mod rules;
+mod send;
 mod write;
 mod zones;
 
@@ -159,6 +160,14 @@ pub fn module() -> Module {
             by_record,
             State::On,
             calc::patch,
+        )
+        .write_body(
+            "send_to_boq",
+            Method::POST,
+            "/api/v1/land-parcels/parcels/{parcel_id}/send-to-boq",
+            by_record,
+            State::On,
+            send::send,
         )
         .write_body(
             "check_setback",
