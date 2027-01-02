@@ -2,7 +2,7 @@
 
 use http::Method;
 use oe_core::{
-    Access, Change, Ctx, Fields, Input, Module, Outcome, Principal, Reply, Rule, State, Stop, Written,
+    Access, Change, Ctx, Fields, Input, Module, Principal, Reply, Rule, State, Stop, Written,
     body::{decimal, id, one_of, stripped},
     new_id,
     num::Num,

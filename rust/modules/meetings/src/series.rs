@@ -167,7 +167,7 @@ pub async fn register(ctx: Ctx, user: Principal) -> Outcome {
     let (open, in_progress, done, cancelled) = (of("open"), of("in_progress"), of("done"), of("cancelled"));
     let overdue = actions.iter().filter(|a| a.overdue).count();
     let key = |a: &Action| (a.origin_meeting_date.clone().unwrap_or_default(), a.due_date.clone().unwrap_or_default());
-    actions.sort_by(|a, b| key(b).cmp(&key(a)));
+    actions.sort_by_key(|a| std::cmp::Reverse(key(a)));
     Reply::json(&json!({
         "series_id": series,
         "total": actions.len(),

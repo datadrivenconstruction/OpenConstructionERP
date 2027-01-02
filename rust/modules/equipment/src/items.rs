@@ -19,8 +19,10 @@ use crate::write::{done, locked, missing};
 
 pub(crate) fn routes(module: Module) -> Module {
     let read = Access::Permission("equipment.read");
-    let keep = Access::Permission("equipment.update");
-    let checked = Access::Permission("equipment.read");
+    let of =
+        |permission| Access::NoProject { permission: Some(permission), reason: "a rate table belongs to no project" };
+    let keep = of("equipment.update");
+    let checked = of("equipment.read");
     let changed =
         Access::NoProject { permission: Some("equipment.update"), reason: "a rate table belongs to no project" };
     let preview = "/api/v1/equipment/rate-catalogues/preview/";
