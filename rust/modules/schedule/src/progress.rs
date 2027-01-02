@@ -639,12 +639,15 @@ fn as_of(ctx: &Ctx) -> Result<&str, Stop> {
     ask::required(ask::text(ctx, "as_of", 0, 40)?)
 }
 
+/// Start, end, planned cost, percent and own calendar of an activity.
+type Due = (String, String, Option<String>, String, Option<String>);
+
 async fn planned_value(ctx: Ctx, user: Principal) -> Outcome {
     let id = ctx.id("schedule_id")?;
     let asked = as_of(&ctx)?;
     opened_schedule(&ctx, &user, id).await?;
     let mut db = ctx.pool.acquire().await.map_err(failed)?;
-    let rows: Vec<(String, String, Option<String>, String, Option<String>)> = sqlx::query_as(
+    let rows: Vec<Due> = sqlx::query_as(
         "SELECT start_date, end_date, cost_planned::text, progress_pct, calendar_id FROM oe_schedule_activity \
          WHERE schedule_id = $1",
     )
@@ -710,4 +713,36 @@ async fn delete_link(ctx: Ctx, user: Principal, mut change: Change) -> Result<Wr
     opened(&ctx, &user, &mut change, &activity).await?;
     sqlx::query("DELETE FROM oe_schedule_eac_link WHERE id = $1").bind(id).execute(change.db()).await?;
     Ok(change.done(Reply::nothing(), UNRECORDED, Events::Send(Vec::new())))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn n(text: &str) -> Num {
+        Num::read(text).ok().flatten().unwrap_or(Num::ZERO)
+    }
+
+    fn rolled(steps: &[(&str, &str, bool)]) -> String {
+        let steps: Vec<Step> = steps.iter().map(|s| (n(s.0), n(s.1), s.2)).collect();
+        rollup(&steps).map(|value| value.to_string()).unwrap_or_default()
+    }
+
+    #[test]
+    fn steps_by_weight() {
+        assert_eq!(rolled(&[("2", "50", false), ("1", "0", false)]), "33.333");
+        assert_eq!(rolled(&[("0", "40", false), ("0", "60", false)]), "50.000");
+    }
+
+    #[test]
+    fn an_open_milestone_keeps_the_last_thousandth() {
+        assert_eq!(rolled(&[("1", "100", false), ("0", "0", true)]), "99.999");
+    }
+
+    #[test]
+    fn open_days_half_up() {
+        assert_eq!(open_days(5, n("50")).ok(), Some(3));
+        assert_eq!(open_days(10, n("100")).ok(), Some(0));
+        assert_eq!(open_days(10, n("-5")).ok(), Some(10));
+    }
 }

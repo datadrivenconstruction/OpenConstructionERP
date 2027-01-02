@@ -2,10 +2,12 @@
 
 use http::StatusCode;
 use oe_core::{
-    Activity, Change, Ctx, Events, Fields, History, Input, Principal, Refusal, Reply, Rule, Stop, Update, Written,
+    Activity, Change, Ctx, Events, Fields, History, Input, Outcome, Principal, Refusal, Reply, Rule, Stop, Update,
+    Written, ask,
     body::{flag, id, stripped, whole},
     json, moment, new_id, projects,
     stored::{Id, failed},
+    text::is_id,
 };
 use serde::Serialize;
 use serde_json::{Map, Value, json};
@@ -168,6 +170,125 @@ pub async fn delete_profile(ctx: Ctx, user: Principal, mut change: Change) -> Re
     before.extend(row.settings());
     let history = row.logged("deleted").between(Some(Value::Object(before)), None);
     Ok(change.done(Reply::empty(), history, Events::Silent(QUIET)))
+}
+
+#[derive(Serialize)]
+struct Listed {
+    items: Vec<Profile>,
+    total: usize,
+    limit: usize,
+}
+
+/// The profiles of a project, the default first.
+pub async fn list_profiles(ctx: Ctx, user: Principal) -> Outcome {
+    let asked = ask::required(ask::text(&ctx, "project_id", 32, 36)?)?;
+    if !is_id(asked) {
+        return Err(Stop::Forward("a project id in another form"));
+    }
+    projects::check(&ctx.pool, asked, &user, Rule::Shared).await?;
+    let items: Vec<Profile> = sqlx::query_as(profiles!("project_id = $1 ORDER BY is_default DESC, name"))
+        .bind(asked)
+        .fetch_all(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    let total = items.len();
+    Reply::json(&Listed { items, total, limit: total })
+}
+
+/// What was sent of a profile; a null changes nothing.
+pub struct Changed {
+    name: Option<String>,
+    description: Option<String>,
+    is_default: Option<bool>,
+    progress_mode: Option<String>,
+    lag_calendar: Option<String>,
+    open_ends: Option<String>,
+    critical_rule: Option<String>,
+    threshold: Option<i32>,
+}
+
+impl Input for Changed {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let rule = |name: &str, allowed: &[&str]| -> Result<Option<String>, Stop> {
+            let read = |value: &Value| stripped(0, 40)(value).filter(|text| allowed.contains(&text.as_str()));
+            Ok(fields.get(name, read)?.sent().flatten())
+        };
+        let threshold = |value: &Value| whole(0, 365)(value).and_then(|days| i32::try_from(days).ok());
+        Ok(Self {
+            name: fields.get("name", stripped(1, 120))?.sent().flatten(),
+            description: fields.get("description", stripped(0, 4000))?.sent().flatten(),
+            is_default: fields.get("is_default", flag)?.sent().flatten(),
+            progress_mode: rule("progress_mode", &["retained_logic", "progress_override", "actual_dates"])?,
+            lag_calendar: rule("lag_calendar", &["elapsed", "predecessor", "successor", "project"])?,
+            open_ends: rule("open_ends", &["project_finish", "own_finish"])?,
+            critical_rule: rule("critical_rule", &["total_float", "longest_path"])?,
+            threshold: fields.get("critical_float_threshold", threshold)?.sent().flatten(),
+        })
+    }
+}
+
+pub async fn update_profile(ctx: Ctx, user: Principal, new: Changed, mut change: Change) -> Result<Written, Stop> {
+    let id = ctx.id("profile_id")?;
+    let row: Option<Profile> =
+        sqlx::query_as(profiles!("id = $1 FOR UPDATE")).bind(id).fetch_optional(change.db()).await.map_err(failed)?;
+    let row = row.ok_or_else(|| refused(StatusCode::NOT_FOUND, "Scheduling profile not found"))?;
+    projects::check(&ctx.pool, &row.project_id.0, &user, Rule::Shared).await?;
+    if let Some(name) = new.name.as_ref().filter(|name| **name != row.name) {
+        let taken: Option<String> = sqlx::query_scalar(
+            "SELECT id FROM oe_schedule_scheduling_profile WHERE project_id = $1 AND name = $2 AND id <> $3 LIMIT 1",
+        )
+        .bind(&row.project_id.0)
+        .bind(name)
+        .bind(id)
+        .fetch_optional(change.db())
+        .await?;
+        if taken.is_some() {
+            let detail =
+                json!({"code": "scheduling_profile_name_taken", "message": "A profile with this name exists."});
+            return Err(Refusal::new(StatusCode::CONFLICT, detail).into());
+        }
+    }
+    if new.is_default == Some(true) {
+        sqlx::query(
+            "UPDATE oe_schedule_scheduling_profile SET is_default = false, updated_at = clock_timestamp() \
+             WHERE project_id = $1 AND is_default AND id <> $2",
+        )
+        .bind(&row.project_id.0)
+        .bind(id)
+        .execute(change.db())
+        .await?;
+    }
+    let mut update = Update::new("oe_schedule_scheduling_profile");
+    if let Some(name) = &new.name {
+        update.set("name", &row.name, name.clone());
+    }
+    if let Some(description) = &new.description {
+        update.set("description", &row.description, description.clone());
+    }
+    if let Some(is_default) = new.is_default {
+        update.set("is_default", &row.is_default, is_default);
+    }
+    if let Some(mode) = &new.progress_mode {
+        update.set("progress_mode", &row.progress_mode, mode.clone());
+    }
+    if let Some(lag) = &new.lag_calendar {
+        update.set("lag_calendar", &row.lag_calendar, lag.clone());
+    }
+    if let Some(ends) = &new.open_ends {
+        update.set("open_ends", &row.open_ends, ends.clone());
+    }
+    if let Some(rule) = &new.critical_rule {
+        update.set("critical_rule", &row.critical_rule, rule.clone());
+    }
+    if let Some(threshold) = new.threshold {
+        update.set("critical_float_threshold", &row.critical_float_threshold, threshold);
+    }
+    update.run(id, change.db()).await?;
+    let after: Profile = sqlx::query_as(profiles!("id = $1")).bind(id).fetch_one(change.db()).await.map_err(failed)?;
+    let reply = Reply::json(&after)?;
+    let history =
+        after.logged("updated").between(Some(Value::Object(row.settings())), Some(Value::Object(after.settings())));
+    Ok(change.done(reply, history, Events::Silent(QUIET)))
 }
 
 pub struct Assigned(Option<String>);

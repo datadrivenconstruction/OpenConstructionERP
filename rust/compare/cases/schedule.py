@@ -1881,7 +1881,13 @@ STEP_A, STEP_B, SIX_DAYS, OTHER_DAYS = (W11.format(i) for i in range(8, 12))
 FIRST_FROZEN, SECOND_FROZEN, ELEMENT_LINK = (W11.format(i) for i in range(12, 15))
 AGREED, MIRRORED, SEEN = (W11.format(i) for i in range(15, 18))
 
+MAIN_RULES, OTHER_RULES, STRUCK = (W11.format(i) for i in range(19, 22))
+
 ONE_SCHEDULE = f"{API}/schedules/{{schedule_id}}"
+CURVE = "/api/v2/schedules/{schedule_id}/snapshot-cost/curve"
+BOARD = "/api/v2/schedules/{schedule_id}/dashboard"
+RULES = f"{API}/scheduling-profiles/{{profile_id}}"
+DISMISS = f"{API}/activities/{{activity_id}}/strike-suggestion/dismiss"
 RESTORED = f"{ONE_SCHEDULE}/restore/"
 PURGE = f"{ONE_SCHEDULE}/permanent/"
 APPROVE = f"{ONE_SCHEDULE}/baselines/{{baseline_id}}/approve"
@@ -1943,6 +1949,19 @@ async def w11_seed(world: World) -> None:
     await world.add(
         "oe_schedule_eac_link", id=ELEMENT_LINK, task_id=TIMED, predicate_json="{}", mode="exact_match",
         matched_element_count=0,
+    )  # fmt: skip
+    for key, name, default in ((MAIN_RULES, "usual", True), (OTHER_RULES, "tight", False)):
+        await world.add(
+            "oe_schedule_scheduling_profile", id=key, project_id=mine, name=name, description="", is_default=default,
+            progress_mode="retained_logic", lag_calendar="elapsed", open_ends="project_finish",
+            critical_rule="total_float", critical_float_threshold=0, metadata="{}",
+        )  # fmt: skip
+    await world.add(
+        "oe_schedule_activity", id=STRUCK, schedule_id=BLANK, name="strike", description="", wbs_code="02.1",
+        start_date="2026-03-02", end_date="2026-03-06", duration_days=5, progress_pct="40", status="in_progress",
+        activity_type="task", color="#0071e3", sort_order=1, cost_planned=Decimal("500.0000"),
+        cost_actual=Decimal("120.1250"),
+        metadata=json.dumps({"strike_suggestion": {"status": "pending", "proposed_start": "2026-03-04"}, "k": 1}),
     )  # fmt: skip
     for at, (key, days, source) in enumerate(((AGREED, 5, None), (MIRRORED, 3, None), (SEEN, 0, None))):
         await world.fill(
@@ -2121,3 +2140,58 @@ def w11() -> list[Case]:
 
 
 CASES += w11()
+
+
+def w11_views() -> list[Case]:
+    def curve(name: str, id: str, expect: int = 200, **how: Any) -> Case:
+        return Case(f"cost curve: {name}", CURVE.format(schedule_id=id), expect=expect, **how)
+
+    def board(name: str, id: str, query: str = "?as_of_date=2026-03-06", expect: int = 200, **how: Any) -> Case:
+        return Case(f"4d dashboard: {name}", BOARD.format(schedule_id=id) + query, expect=expect, **how)
+
+    def listed(name: str, query: str, expect: int = 200, **how: Any) -> Case:
+        return Case(f"profiles listed: {name}", f"{API}/scheduling-profiles/{query}", expect=expect, **how)
+
+    def changed(name: str, body: Any, expect: int = 200, id: str = OTHER_RULES, **how: Any) -> Case:
+        how.setdefault("leaves", {})
+        path = RULES.format(profile_id=id)
+        return Case(f"profile changed: {name}", path, method="PATCH", body=body, expect=expect, **how)
+
+    def dismiss(name: str, id: str, expect: int = 200, **how: Any) -> Case:
+        how.setdefault("leaves", {"UPDATE oe_schedule_activity": 1} if expect < 300 else {})
+        path = DISMISS.format(activity_id=id)
+        return Case(f"strike dismissed: {name}", path, method="POST", expect=expect, **how)
+
+    absent = {"by": "python"}
+    logged = {"UPDATE oe_schedule_scheduling_profile": 1, **LOGGED}
+    return [
+        curve("with cost", LIVE),
+        curve("one activity", BLANK),
+        curve("without cost", SHELVED),
+        curve("unknown", UNKNOWN, 404, **absent),
+        curve("foreign", FOREIGN, 404),
+        board("in the middle", LIVE),
+        board("one activity", BLANK, "?as_of_date=2026-03-04"),
+        board("long after", BLANK, "?as_of_date=2026-09-01"),
+        board("before the start", LIVE, "?as_of_date=2026-01-01"),
+        board("without cost", SHELVED),
+        board("a bad day", LIVE, "?as_of_date=x", 422, **absent),
+        board("unknown", UNKNOWN, expect=404, **absent),
+        board("foreign", FOREIGN, expect=404),
+        listed("of a project", "?project_id={mine}"),
+        listed("without a project", "", 422, **absent),
+        changed("renamed", {"name": " loose ", "critical_float_threshold": 3}, leaves=logged),
+        changed(
+            "made the default", {"is_default": True}, leaves={**logged, "UPDATE oe_schedule_scheduling_profile": 2}
+        ),
+        changed("nothing", {"name": None}, leaves=LOGGED),
+        changed("a name that is taken", {"name": "usual"}, 409),
+        changed("a bad rule", {"open_ends": "x"}, 422, **absent),
+        changed("unknown", {"name": "x"}, 404, id=UNKNOWN),
+        dismiss("pending", STRUCK),
+        dismiss("none pending", TIMED, 409, **absent),
+        dismiss("unknown", UNKNOWN, 404, **absent),
+    ]
+
+
+CASES += w11_views()

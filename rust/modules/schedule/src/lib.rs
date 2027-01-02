@@ -19,6 +19,7 @@ mod progress;
 mod reads;
 mod stats;
 mod suspend;
+mod views;
 mod wbs;
 mod work_orders;
 
@@ -188,7 +189,7 @@ pub fn module() -> Module {
             reads::plan_actual,
         );
     let module = work_orders::routes(suspend::routes(activity_write::routes(events::routes(changes(writes(module))))));
-    progress::routes(approved::routes(lifecycle::routes(module)))
+    views::routes(progress::routes(approved::routes(lifecycle::routes(module))))
 }
 
 /// Neither these changes nor their Python handlers leave a history row or an event.
