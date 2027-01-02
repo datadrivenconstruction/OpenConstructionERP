@@ -25,9 +25,7 @@ PATH = f"{ROOT}/{{shared}}/handovers"
 
 
 async def seed(world: World) -> None:
-    await catalogues.seed(
-        world, "staffing_model", "ca7a0006-0000-4000-8000-00000000000{}"
-    )
+    await catalogues.seed(world, "staffing_model", "ca7a0006-0000-4000-8000-00000000000{}")
     for project, rows in (
         ("shared", ((14, "Übergabe Rohbau", "planned"), (0, "", "done"))),
         ("foreign", ((3, "x", "planned"),)),
@@ -108,9 +106,7 @@ async def arrive(world: World) -> None:
         owner_user_id=world.people["ann"],
         deputy_user_id=world.people["admin"],
     )
-    for at, (to_phase, day) in enumerate(
-        (("construction", "2026-07-10"), ("tender", "2026-09-10"))
-    ):
+    for at, (to_phase, day) in enumerate((("construction", "2026-07-10"), ("tender", "2026-09-10"))):
         await world.fill(
             "oe_governance_gate",
             project_id=world.projects["mine"],
@@ -133,15 +129,11 @@ async def arrive(world: World) -> None:
 async def leave(world: World) -> None:
     await world.db.execute("DELETE FROM oe_teams_roster_member WHERE id = $1", ROSTERED)
     for table in ("oe_governance_gate", "oe_governance_area", MODEL):
-        await world.db.execute(
-            f"DELETE FROM {table} WHERE project_id = $1", world.projects["mine"]
-        )
+        await world.db.execute(f"DELETE FROM {table} WHERE project_id = $1", world.projects["mine"])
 
 
 def resolvable(some: bool) -> object:
-    return lambda body: (
-        any(option["resolvable"] for option in body["required_before_options"]) == some
-    )
+    return lambda body: any(option["resolvable"] for option in body["required_before_options"]) == some
 
 
 def fixed(name: str) -> str:
@@ -155,9 +147,7 @@ async def seed_states(world: World) -> None:
     # state sets it itself, and only in "mine", which no standard case writes to.
     for project in ("shared", "own", "company", "foreign", "archived", "mine"):
         of = {"project_id": world.projects[project]}
-        plan = await world.db.fetchval(
-            "SELECT id FROM oe_staffing_plan WHERE project_id = $1", of["project_id"]
-        )
+        plan = await world.db.fetchval("SELECT id FROM oe_staffing_plan WHERE project_id = $1", of["project_id"])
         if plan is None:
             plan = await world.add(
                 "oe_staffing_plan",
@@ -222,9 +212,7 @@ async def seed_people(world: World, project: str, plan: str) -> None:
     of = {"project_id": world.projects[project]}
     record = world.objects
 
-    async def person(
-        leaders: tuple[str, ...], state: str = "confirmed", **values: Any
-    ) -> str:
+    async def person(leaders: tuple[str, ...], state: str = "confirmed", **values: Any) -> str:
         # Only who the person is asks for the entry of the roster, which would show in the lists of other modules.
         member, status = (
             values.pop("member", None) or str(uuid4()),
@@ -289,9 +277,7 @@ async def seed_people(world: World, project: str, plan: str) -> None:
             **of,
         )
 
-    async def leave_of(
-        file: str, kind: str, first: date, last: date, **values: Any
-    ) -> str:
+    async def leave_of(file: str, kind: str, first: date, last: date, **values: Any) -> str:
         row = {"status": "requested"} | values
         return await world.add(
             "oe_staffing_leave",
@@ -313,17 +299,11 @@ async def seed_people(world: World, project: str, plan: str) -> None:
         cost=Decimal("120.5"),
         currency="EUR",
     )
-    record[f"leave_id_{project}"] = await leave_of(
-        file, "annual", date(2026, 7, 1), date(2026, 7, 14)
-    )
+    record[f"leave_id_{project}"] = await leave_of(file, "annual", date(2026, 7, 1), date(2026, 7, 14))
     if project not in ("shared", "mine"):
         return
-    record[f"booked_{project}"] = await trip(
-        file, "rotation", date(2026, 5, 1), status="booked"
-    )
-    record[f"gone_{project}"] = await trip(
-        file, "business", date(2026, 5, 2), status="cancelled"
-    )
+    record[f"booked_{project}"] = await trip(file, "rotation", date(2026, 5, 1), status="booked")
+    record[f"gone_{project}"] = await trip(file, "business", date(2026, 5, 2), status="cancelled")
     record[f"approved_{project}"] = await leave_of(
         file,
         "sick",
@@ -333,12 +313,8 @@ async def seed_people(world: World, project: str, plan: str) -> None:
         approved_by=world.people["manager"],
         approved_at=START,
     )
-    record[f"taken_{project}"] = await leave_of(
-        file, "other", date(2026, 1, 1), date(2026, 1, 1), status="taken"
-    )
-    record[f"erased_{project}"] = await person(
-        ("manager",), "ended", status="anonymised"
-    )
+    record[f"taken_{project}"] = await leave_of(file, "other", date(2026, 1, 1), date(2026, 1, 1), status="taken")
+    record[f"erased_{project}"] = await person(("manager",), "ended", status="anonymised")
     record[f"left_{project}"] = await person(("manager",), "ended")
     record[f"nobody_{project}"] = await person(("ben",))
     # Somebody runs this person now, so the manager of an assignment that has ended no longer does. The
@@ -403,15 +379,11 @@ HANDOVER = "oe_staffing_handover"
 NOTED = "INSERT oe_activity_log"
 
 
-def write(
-    method: str, name: str, path: str, expect: int, body: object = None, **how: Any
-) -> Case:
+def write(method: str, name: str, path: str, expect: int, body: object = None, **how: Any) -> Case:
     how.setdefault("leaves", {})
     # "lead" is in no team of the shared project.
     how.setdefault("who", "manager" if "{shared}" in path else "lead")
-    return Case(
-        f"{method} {name}", path, method=method, expect=expect, body=body, **how
-    )
+    return Case(f"{method} {name}", path, method=method, expect=expect, body=body, **how)
 
 
 def body(project: str, **over: object) -> dict[str, object]:
@@ -636,9 +608,7 @@ def removals(what: str, segment: str, table: str, row: str, **taken: Any) -> lis
     return [
         write("DELETE", what, path, 204, **gone, **taken),
         write("DELETE", f"{what}, twice", path, 204, again=404, **gone),
-        write(
-            "DELETE", f"{what}, unknown", f"{ROOT}/{{shared}}/{segment}/{UNKNOWN}", 404
-        ),
+        write("DELETE", f"{what}, unknown", f"{ROOT}/{{shared}}/{segment}/{UNKNOWN}", 404),
         write(
             "DELETE",
             f"{what}, unknown, German",
@@ -710,9 +680,7 @@ WRITES = [
         who="viewer",
     ),
     *removals("fill", "fills", "oe_staffing_fill", "fill"),
-    write(
-        "DELETE", "confirmed fill", f"{ROOT}/{{shared}}/fills/{{confirmed_shared}}", 409
-    ),
+    write("DELETE", "confirmed fill", f"{ROOT}/{{shared}}/fills/{{confirmed_shared}}", 409),
     *removals("position", "positions", "oe_staffing_position", "spare"),
     write(
         "DELETE",
@@ -741,9 +709,7 @@ def guarded(method: str, what: str, tail: str, body: object, of: str) -> list[Ca
     """Who may not, and records that are not there. `tail` follows the file, `of` names the record in it."""
 
     def asked(name: str, file: str, expect: int, **how: Any) -> Case:
-        return write(
-            method, f"{what}, {name}", f"{FILES}/{file}/{tail}", expect, body, **how
-        )
+        return write(method, f"{what}, {name}", f"{FILES}/{file}/{tail}", expect, body, **how)
 
     own = "{file_id_shared}"
     cases = [
@@ -862,9 +828,7 @@ def absences() -> list[Case]:
         return {**asked, "from_date": first, "to_date": last}
 
     def warned(of: str | None) -> Any:
-        return lambda body: (
-            [row["detail"] for row in body["warnings"]] == ([of] if of else [])
-        )
+        return lambda body: [row["detail"] for row in body["warnings"]] == ([of] if of else [])
 
     return [
         write("POST", "leave", new, 201, asked, **made, check=warned(None)),
@@ -908,9 +872,7 @@ def plans() -> list[Case]:
     draft = {"who": "ann", "before": planned("draft")}
 
     def flags(**expected: bool) -> Any:
-        return lambda body: all(
-            body["can"][name]["allowed"] is value for name, value in expected.items()
-        )
+        return lambda body: all(body["can"][name]["allowed"] is value for name, value in expected.items())
 
     return [
         Case("plan", shared, check=lambda body: body["status"] == "draft" and body["gates_in_use"] is False),
@@ -983,9 +945,7 @@ CASES = [
     Case(
         "handovers",
         PATH,
-        check=lambda body: (
-            body["total"] == 2 and body["items"][0]["overlap_days"] == 14
-        ),
+        check=lambda body: body["total"] == 2 and body["items"][0]["overlap_days"] == 14,
     ),
     Case("handovers of an own project", f"{ROOT}/{{own}}/handovers", who="lead"),
     Case(
@@ -1005,7 +965,5 @@ EMPTY = [
         PATH,
         check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 0},
     ),
-    Case(
-        "only what the code brings", CATALOGUES, check=lambda body: body["total"] == 4
-    ),
+    Case("only what the code brings", CATALOGUES, check=lambda body: body["total"] == 4),
 ]
