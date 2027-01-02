@@ -136,13 +136,18 @@ async def arrive(world: World) -> None:
         (NEWCOMER, "shared", "Maurerin"),
         (IDLE, "shared", "Vermesser"),
         (IDLE_MINE, "mine", "Polier"),
+        *(
+            (fixed(f"newcomer {other}"), other, "Maurerin")
+            for other in ("own", "company", "foreign", "archived", "mine")
+        ),
     ):
         await world.fill("oe_teams_roster_member", id=member, project_id=world.projects[project], display_name=name)
 
 
 async def leave(world: World) -> None:
     await unrecord(world)
-    for member in (ROSTERED, NEWCOMER, IDLE, IDLE_MINE):
+    newcomers = [fixed(f"newcomer {other}") for other in ("own", "company", "foreign", "archived", "mine")]
+    for member in (ROSTERED, NEWCOMER, IDLE, IDLE_MINE, *newcomers):
         await world.db.execute("DELETE FROM oe_teams_roster_member WHERE id = $1", member)
     for table in ("oe_governance_gate", "oe_governance_area", MODEL):
         await world.db.execute(f"DELETE FROM {table} WHERE project_id = $1", world.projects["mine"])
@@ -414,6 +419,24 @@ async def seed_people(world: World, project: str, plan: str) -> None:
         currency="EUR",
     )
     record[f"leave_id_{project}"] = await leave_of(file, "annual", date(2026, 7, 1), date(2026, 7, 14))
+    record[f"ended_{project}"] = await person(LEADERS, status="ended")
+    record[f"held_{project}"] = await person(LEADERS, status="retention_hold")
+    # A document somebody else recorded and nobody has checked.
+    signed = await person(LEADERS)
+    record[f"signed_{project}"] = signed
+    record[f"paper_{project}"] = await world.add(
+        "oe_staffing_document",
+        id=fixed(f"paper {project}"),
+        personnel_file_id=signed,
+        document_kind="passport",
+        credential_id=str(uuid4()),
+        waived=False,
+        waiver_rationale="",
+        **of,
+    )
+    if project != "shared":
+        record[f"newcomer_{project}"] = fixed(f"newcomer {project}")
+        await person(LEADERS, member=record[f"newcomer_{project}"], filed=False)
     if project not in ("shared", "mine"):
         return
     for name, kind, *_ in PAPERS[1:]:
@@ -835,6 +858,14 @@ FILE_BODIES = {
     f"POST {OF_FILE}/documents/{{document_kind}}/waive": {"rationale": "Vor Ort"},
 }
 BODY |= FILE_BODIES
+# A transition starts from its own state: the general cases ask it of a file that is in it.
+BASE = {
+    f"POST {OF_FILE}/hold": f"{ROOT}/{{project_id}}/personnel-files/{{ended}}/hold",
+    f"POST {OF_FILE}/release": f"{ROOT}/{{project_id}}/personnel-files/{{held}}/release",
+    f"POST {OF_FILE}/documents/{{document_id}}/verify": (
+        f"{ROOT}/{{project_id}}/personnel-files/{{signed}}/documents/{{paper}}/verify"
+    ),
+}
 READERS |= dict.fromkeys(
     (
         *FILE_BODIES,
@@ -1204,7 +1235,8 @@ def lists() -> list[Case]:
 
 def lifecycle() -> list[Case]:
     noted = {f"UPDATE {PERSONNEL}": 1, NOTED: 1}
-    moved = {f"UPDATE {PERSONNEL}": 1, NOTED: 2}
+    # One statement a step, as Python writes them.
+    closed, moved = ({f"UPDATE {PERSONNEL}": steps, NOTED: 2} for steps in (3, 2))
     made = {"leaves": {f"INSERT {PERSONNEL}": 1, NOTED: 1}}
     new = {"roster_member_id": "{newcomer_shared}"}
     full = {
@@ -1215,7 +1247,6 @@ def lifecycle() -> list[Case]:
         "lawful_basis": "legitimate_interest",
     }
     erased = f"{FILES}/{{erased_shared}}"
-    left = f"{FILES}/{{left_shared}}"
     change = {
         "employer_organisation": "  Gerüstbau  ",
         "employment_basis": "posted_worker",
@@ -1264,6 +1295,7 @@ def lifecycle() -> list[Case]:
             200,
             {},
             before=with_records(lodging("mine")),
+            who="admin",
             leaves={NOTED: 1},
         ),
         write("PATCH", "file, a bed", OWN_FILE, 200, {}, before=with_records(lodging("shared")), leaves={NOTED: 1}),
@@ -1279,8 +1311,8 @@ def lifecycle() -> list[Case]:
             leaves={NOTED: 1},
         ),
         *guarded("PATCH", "file", "", {}, ""),
-        write("POST", "file ends", ends, 200, again=409, leaves=moved, **active),
-        write("POST", "file ends, ended", f"{left}/end", 409, headers=GERMAN),
+        write("POST", "file ends", ends, 200, again=409, leaves=closed, **active),
+        write("POST", "file ends, ended", f"{FILES}/{{ended_shared}}/end", 409, headers=GERMAN),
         *guarded("POST", "file ends", "end", None, ""),
         write("POST", "file held", holds, 200, why, leaves=moved, **ended),
         write("POST", "file held twice", holds, 200, why, again=409, leaves=moved, **ended),
@@ -1297,7 +1329,7 @@ def lifecycle() -> list[Case]:
 
 def papers() -> list[Case]:
     noted = {f"UPDATE {DOCUMENT}": 1, NOTED: 1}
-    added = {f"INSERT {DOCUMENT}": 1, NOTED: 1}
+    added = {f"INSERT {DOCUMENT}": 1, f"UPDATE {DOCUMENT}": 1, NOTED: 1}
     verify = f"{OWN_FILE}/documents/{{document_id_shared}}/verify"
     waive = f"{OWN_FILE}/documents/site_induction/waive"
     why = {"rationale": "  Vor Ort erfolgt  "}
@@ -1319,6 +1351,134 @@ def papers() -> list[Case]:
         *guarded("POST", "document waived", "documents/visa/waive", why, ""),
     ]
     return [replace(case, before=records) for case in cases]
+
+
+#: The key roles of the neutral model that a plan must hold besides the site manager it has.
+KEY_ROLES = (
+    "project_director",
+    "project_manager",
+    "design_manager",
+    "cost_manager",
+    "contract_manager",
+    "hse_manager",
+    "commissioning_manager",
+    "operator_plant_manager",
+)
+
+
+async def complete(world: World) -> None:
+    """The plan of "own" with nothing left to find: a project without gates, so it can be submitted."""
+    project = world.projects["own"]
+    await world.db.execute(
+        "UPDATE oe_staffing_plan SET status = 'draft', commissioning_date = $2 WHERE project_id = $1",
+        project,
+        date(2027, 1, 1),
+    )
+    await world.db.execute("UPDATE oe_staffing_position SET handover_role = FALSE WHERE project_id = $1", project)
+    plan = await world.db.fetchval("SELECT id FROM oe_staffing_plan WHERE project_id = $1", project)
+    for role in KEY_ROLES:
+        await world.fill(
+            "oe_staffing_position",
+            id=fixed(f"key {role}"),
+            project_id=project,
+            plan_id=plan,
+            role_code=role,
+            organisation="owner",
+            phase="execution",
+            custom_label="",
+            title="",
+            fte=1,
+            headcount=1,
+            entry_date=date(2026, 6, 1),
+            key_role=True,
+            handover_role=False,
+            status="open",
+            notes="",
+            sort_order=2,
+        )
+
+
+async def twice_booked(world: World) -> None:
+    """One person of "own" confirmed twice over the same days, and a handover role nobody hands over."""
+    project = world.projects["own"]
+    for at, share in enumerate(("0.6", "0.75")):
+        await world.fill(
+            "oe_staffing_fill",
+            id=fixed(f"double {at}"),
+            project_id=project,
+            position_id=world.objects[("giver_own", "taker_own")[at]],
+            roster_member_id=world.objects["member_id_own"],
+            from_date=date(2026, 2, 1 + at),
+            fte_share=Decimal(share),
+            status="confirmed",
+        )
+    await world.db.execute(
+        "UPDATE oe_staffing_position SET handover_role = TRUE, exit_date = $2, entry_date = $3 WHERE id = $1",
+        world.objects["spare_own"],
+        date(2026, 3, 1),
+        date(2026, 4, 1),
+    )
+
+
+async def keys_at_gates(world: World) -> None:
+    """Key positions of "mine": one a gate asks for, one no phase can ask for."""
+    await planned("draft")(world)
+    for name, tag in (("giver_mine", "construction_start"), ("taker_mine", "never_enabled")):
+        await world.db.execute(
+            "UPDATE oe_staffing_position SET key_role = TRUE, required_before = $2 WHERE id = $1",
+            world.objects[name],
+            tag,
+        )
+
+
+def reviews() -> list[Case]:
+    shared, mine, own = (f"{ROOT}/{{{project}}}" for project in ("shared", "mine", "own"))
+    found, submit, back = "plan/findings", "plan/submit", "plan/return"
+    moved = {"leaves": {"UPDATE oe_staffing_plan": 1, NOTED: 2}}
+    sent = {"leaves": {"UPDATE oe_staffing_plan": 2, NOTED: 2}}
+
+    def codes(*wanted: str) -> Any:
+        return lambda body: set(wanted) <= {row["code"] for row in body["items"]}
+
+    def gate(code: str, root: str = mine) -> str:
+        return f"{root}/readiness?gate_code={code}"
+
+    return [
+        Case("plan findings", f"{shared}/{found}", who="manager", check=codes("key_role_missing")),
+        Case("plan findings, a viewer", f"{shared}/{found}", who="viewer"),
+        Case("plan findings of a foreign project", f"{ROOT}/{{foreign}}/{found}", who="lead", expect=404),
+        Case("plan findings of an unknown project", f"{ROOT}/{UNKNOWN}/{found}", expect=404),
+        Case("plan findings, no sign-in", f"{shared}/{found}", who=None, expect=401),
+        Case("no plan findings", f"{own}/{found}", who="lead", before=complete, check=lambda body: body["total"] == 0),
+        write("POST", "plan submitted", f"{own}/{submit}", 200, before=complete, **sent),
+        write("POST", "plan submitted twice", f"{own}/{submit}", 200, before=complete, again=409, **sent),
+        write("POST", "incomplete plan submitted", f"{shared}/{submit}", 422),
+        write("POST", "incomplete plan submitted, German", f"{shared}/{submit}", 422, headers=GERMAN),
+        write("POST", "plan submitted in review", f"{mine}/{submit}", 409, **IN_REVIEW),
+        write("POST", "plan submitted without its document", f"{mine}/{submit}", 409, who="ann", before=planned("draft")),
+        write("POST", "plan submitted, a viewer", f"{shared}/{submit}", 403, who="viewer"),
+        write("POST", "plan of a foreign project submitted", f"{ROOT}/{{foreign}}/{submit}", 404),
+        write("POST", "plan returned", f"{mine}/{back}", 200, **IN_REVIEW, **moved),
+        write("POST", "plan returned twice", f"{mine}/{back}", 200, again=409, **IN_REVIEW, **moved),
+        write("POST", "draft returned", f"{mine}/{back}", 409, who="ann", before=planned("draft")),
+        write("POST", "draft returned, German", f"{mine}/{back}", 409, who="ann", before=planned("draft"), headers=GERMAN),
+        write("POST", "plan returned, a viewer", f"{shared}/{back}", 403, who="viewer"),
+        write("POST", "plan of a foreign project returned", f"{ROOT}/{{foreign}}/{back}", 404),
+        Case("readiness", gate("award_to_construction"), who="ann", before=keys_at_gates,
+             check=lambda body: body["key_role_findings"] and body["unresolved_tags"] == ["never_enabled"]),
+        Case("readiness at a later gate", gate("detail_to_tender"), who="ann", before=keys_at_gates),
+        Case("readiness in review", gate("award_to_construction"), who="ann", before=planned("in_review"),
+             check=lambda body: body["submitted"] is True),
+        Case("readiness of an unknown gate", gate("nowhere"), who="ann", expect=404),
+        Case("readiness of an unknown gate, German", gate("nowhere"), who="ann", expect=404, headers=GERMAN),
+        Case("readiness without gates", gate("award_to_construction", shared), who="manager", expect=404),
+        Case("readiness, no gate named", f"{mine}/readiness", who="ann", expect=422),
+        Case("readiness of a foreign project", gate("x", f"{ROOT}/{{foreign}}"), who="lead", expect=404),
+        Case("readiness, no sign-in", gate("x", shared), who=None, expect=401),
+        Case("twice booked", f"{own}/{found}", who="lead", before=twice_booked,
+             check=codes("person_overallocated", "handover_missing", "exit_before_entry")),
+        write("POST", "twice booked plan submitted", f"{own}/{submit}", 422),
+    ]  # fmt: skip
 
 
 CASES = [
@@ -1380,6 +1540,8 @@ CASES = [
     ),
     *catalogues.listed(CATALOGUES, 4),
     *WRITES,
+    # After the writes, for they fill the plan of "own".
+    *reviews(),
     # Last, for it takes the plan of "mine" away.
     *catalogues.pinned("oe_staffing_plan", f"{ROOT}/{{}}/catalogue", 404),
 ]

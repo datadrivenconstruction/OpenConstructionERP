@@ -13,7 +13,7 @@ use time::Date;
 
 use crate::write::{open_for_edit, refuse, refused};
 
-const PLAN: &str = "staffing_plan";
+pub(crate) const PLAN: &str = "staffing_plan";
 
 macro_rules! instant {
     ($column:literal) => {
@@ -41,15 +41,15 @@ macro_rules! select {
 }
 
 #[derive(FromRow)]
-struct Plan {
-    id: String,
+pub(crate) struct Plan {
+    pub(crate) id: String,
     catalogue_source: String,
     catalogue_id: String,
     catalogue_version: i32,
-    status: String,
+    pub(crate) status: String,
     requires_accommodation: bool,
     commissioning_date: Option<Date>,
-    governance_document_id: Option<String>,
+    pub(crate) governance_document_id: Option<String>,
     submitted_by: Option<String>,
     submitted: Option<String>,
     approved_by: Option<String>,
@@ -59,7 +59,7 @@ struct Plan {
     version: i32,
 }
 
-async fn locked(ctx: &Ctx, db: &mut PgConnection) -> Result<Plan, Stop> {
+pub(crate) async fn locked(ctx: &Ctx, db: &mut PgConnection) -> Result<Plan, Stop> {
     let found: Option<Plan> = sqlx::query_as(select!(" FOR UPDATE")).bind(ctx.project()?).fetch_optional(db).await?;
     match found {
         Some(plan) => Ok(plan),
@@ -100,7 +100,13 @@ pub(crate) fn flagged(refused: Option<&str>, state: Option<&str>) -> Value {
     can(refused.is_none(), refused.unwrap_or_default(), state)
 }
 
-fn action_refusal(action: &str, status: &str, can_edit: bool, framed: bool, gates: bool) -> Option<&'static str> {
+pub(crate) fn action_refusal(
+    action: &str,
+    status: &str,
+    can_edit: bool,
+    framed: bool,
+    gates: bool,
+) -> Option<&'static str> {
     if !can_edit {
         return Some("edit_permission_required");
     }
@@ -221,7 +227,7 @@ async fn get_plan(ctx: Ctx, user: Principal) -> Outcome {
 }
 
 /// The view after a change, in its transaction.
-async fn after(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<Reply, Stop> {
+pub(crate) async fn after(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<Reply, Stop> {
     let plan = locked(ctx, change.db()).await?;
     if plan.status == "in_review" && plan.governance_document_id.is_some() {
         return Err(Stop::Forward("a plan in review that a document carries"));
@@ -229,7 +235,7 @@ async fn after(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<Reply
     Reply::json(&view(ctx, user, plan).await?)
 }
 
-fn activity(row: &str, action: &'static str, metadata: Map<String, Value>) -> Activity {
+pub(crate) fn activity(row: &str, action: &'static str, metadata: Map<String, Value>) -> Activity {
     Activity { entity_type: PLAN, entity_id: row.to_owned(), action, module: Some("staffing"), metadata }
 }
 

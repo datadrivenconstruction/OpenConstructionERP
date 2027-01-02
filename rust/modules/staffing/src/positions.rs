@@ -85,15 +85,15 @@ async fn rights(ctx: &Ctx, user: &Principal) -> Result<Rights, Stop> {
 // --- the staffing model of the plan ---
 
 #[derive(FromRow)]
-struct PlanPin {
-    id: String,
+pub(crate) struct PlanPin {
+    pub(crate) id: String,
     status: String,
     catalogue_source: String,
     catalogue_id: String,
     catalogue_version: i32,
 }
 
-async fn plan_pin(ctx: &Ctx, db: &mut PgConnection) -> Result<Option<PlanPin>, Stop> {
+pub(crate) async fn plan_pin(ctx: &Ctx, db: &mut PgConnection) -> Result<Option<PlanPin>, Stop> {
     Ok(sqlx::query_as(
         "SELECT id, status, catalogue_source, catalogue_id, catalogue_version FROM oe_staffing_plan \
           WHERE project_id = $1",
@@ -103,7 +103,7 @@ async fn plan_pin(ctx: &Ctx, db: &mut PgConnection) -> Result<Option<PlanPin>, S
     .await?)
 }
 
-fn model_of(ctx: &Ctx, plan: &PlanPin) -> Result<Value, Stop> {
+pub(crate) fn model_of(ctx: &Ctx, plan: &PlanPin) -> Result<Value, Stop> {
     let pin = Pin {
         catalogue_source: plan.catalogue_source.clone(),
         catalogue_id: plan.catalogue_id.clone(),

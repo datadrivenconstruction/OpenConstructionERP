@@ -1,5 +1,5 @@
 //! Staffing: the staffing models a project can pin, the one it has pinned and the handovers between
-//! fills, the positions of the plan. The personnel files and whatever else a catalogue labels stay in Python.
+//! fills, the positions of the plan and what review asks of it, and the personnel files.
 
 use std::sync::Arc;
 
@@ -22,6 +22,7 @@ mod absence;
 mod files;
 mod plan;
 mod positions;
+mod review;
 mod write;
 
 #[must_use]
@@ -43,7 +44,7 @@ pub fn module() -> Module {
             State::On,
             list_catalogues,
         );
-    files::declare(positions::declare(plan::declare(absence::declare(write::declare(reads)))))
+    review::declare(files::declare(positions::declare(plan::declare(absence::declare(write::declare(reads))))))
 }
 
 async fn list_catalogues(ctx: Ctx, user: Principal) -> Outcome {
