@@ -19,10 +19,11 @@ const BY_REQUIREMENT: &str = concat!(
     project_of!("oe_solicitation_requirement r JOIN oe_solicitation s ON s.id = r.solicitation_id"),
     "r.id = $1"
 );
-const STATUSES: &[&str] = &["screening", "estimating", "submitted", "awarded", "lost", "no_bid", "cancelled"];
+pub(crate) const STATUSES: &[&str] =
+    &["screening", "estimating", "submitted", "awarded", "lost", "no_bid", "cancelled"];
 const KINDS: &[&str] = &["form", "certificate", "signature", "bid_security", "site_visit", "addendum_receipt", "other"];
 const ITEM_STATUSES: &[&str] = &["open", "ready", "checked", "not_applicable"];
-const MISSING: Stop = Stop::Forward("Python words this refusal");
+pub(crate) const MISSING: Stop = Stop::Forward("Python words this refusal");
 
 pub(crate) fn routes(module: Module) -> Module {
     let of = |permission, param, project| Access::Filed { permission, param, project };
@@ -91,7 +92,7 @@ pub(crate) fn routes(module: Module) -> Module {
         )
 }
 
-fn done(change: Change, reply: Reply) -> Written {
+pub(crate) fn done(change: Change, reply: Reply) -> Written {
     change.done(
         reply,
         History::Silent("Python keeps its own history of a pursuit"),
@@ -100,7 +101,7 @@ fn done(change: Change, reply: Reply) -> Written {
 }
 
 /// The name a user is shown by.
-async fn user_name(change: &mut Change, user_id: Option<&str>) -> Result<String, Stop> {
+pub(crate) async fn user_name(change: &mut Change, user_id: Option<&str>) -> Result<String, Stop> {
     let name: Option<String> =
         sqlx::query_scalar("SELECT COALESCE(NULLIF(full_name, ''), email) FROM oe_users_user WHERE id = $1")
             .bind(user_id)
@@ -111,15 +112,20 @@ async fn user_name(change: &mut Change, user_id: Option<&str>) -> Result<String,
 
 /// One line of the history of a pursuit.
 #[derive(Default)]
-struct Event<'a> {
-    kind: &'a str,
-    subject: &'a str,
-    from_value: &'a str,
-    to_value: &'a str,
-    reason: &'a str,
+pub(crate) struct Event<'a> {
+    pub(crate) kind: &'a str,
+    pub(crate) subject: &'a str,
+    pub(crate) from_value: &'a str,
+    pub(crate) to_value: &'a str,
+    pub(crate) reason: &'a str,
 }
 
-async fn log(change: &mut Change, solicitation_id: &str, user_id: &str, event: Event<'_>) -> Result<(), Stop> {
+pub(crate) async fn log(
+    change: &mut Change,
+    solicitation_id: &str,
+    user_id: &str,
+    event: Event<'_>,
+) -> Result<(), Stop> {
     let name = user_name(change, Some(user_id)).await?;
     sqlx::query(
         "INSERT INTO oe_solicitation_event (id, solicitation_id, kind, subject, from_value, to_value, reason, \
@@ -140,14 +146,14 @@ async fn log(change: &mut Change, solicitation_id: &str, user_id: &str, event: E
     Ok(())
 }
 
-async fn pursuit(change: &mut Change, solicitation_id: &str) -> Result<Solicitation, Stop> {
+pub(crate) async fn pursuit(change: &mut Change, solicitation_id: &str) -> Result<Solicitation, Stop> {
     let row: Option<Solicitation> =
         sqlx::query_as(PURSUIT).bind(solicitation_id).fetch_optional(change.db()).await.map_err(failed)?;
     row.ok_or(MISSING)
 }
 
 /// The same, held until the change is over.
-async fn locked(change: &mut Change, solicitation_id: &str) -> Result<Solicitation, Stop> {
+pub(crate) async fn locked(change: &mut Change, solicitation_id: &str) -> Result<Solicitation, Stop> {
     let found: Option<i32> = sqlx::query_scalar("SELECT 1 FROM oe_solicitation WHERE id = $1 FOR UPDATE")
         .bind(solicitation_id)
         .fetch_optional(change.db())
@@ -157,19 +163,19 @@ async fn locked(change: &mut Change, solicitation_id: &str) -> Result<Solicitati
 }
 
 /// A currency as `_currency` keeps it: three letters in capitals, or nothing.
-fn currency(value: &Value) -> Option<String> {
+pub(crate) fn currency(value: &Value) -> Option<String> {
     let sent = text(0, 3)(value)?;
     let code = py_strip(&sent).to_ascii_uppercase();
     (sent.is_ascii() && (code.is_empty() || code.len() == 3 && code.bytes().all(|b| b.is_ascii_uppercase())))
         .then_some(code)
 }
 
-fn country(value: &Value) -> Option<String> {
+pub(crate) fn country(value: &Value) -> Option<String> {
     text(0, 2)(value).filter(|sent| sent.is_ascii()).map(|sent| sent.to_ascii_uppercase())
 }
 
 /// A percentage up to 100 with at most four places, in a spelling that Python answers as sent.
-fn percentage(value: &Value) -> Option<String> {
+pub(crate) fn percentage(value: &Value) -> Option<String> {
     let sent = match value {
         Value::String(sent) => sent.clone(),
         Value::Number(number) => number.as_u64()?.to_string(),
@@ -182,7 +188,7 @@ fn percentage(value: &Value) -> Option<String> {
     (plain && within).then_some(sent)
 }
 
-fn sources(value: &Value) -> Option<Value> {
+pub(crate) fn sources(value: &Value) -> Option<Value> {
     let listed = value.as_array()?;
     listed.iter().all(|item| item.is_object() && alike(item)).then(|| value.clone())
 }
@@ -761,7 +767,7 @@ struct Guarantee {
 const GUARANTEES: &str = "SELECT id, direction, project_id FROM oe_guarantees_guarantee WHERE id = ANY($1)";
 
 /// A pursuit with an entry in the bid outcome ledger has that entry rewritten, which Python does.
-async fn outside_the_ledger(change: &mut Change, solicitation_id: &str) -> Result<(), Stop> {
+pub(crate) async fn outside_the_ledger(change: &mut Change, solicitation_id: &str) -> Result<(), Stop> {
     let entry: Option<i32> =
         sqlx::query_scalar("SELECT 1 FROM oe_win_loss_entry WHERE solicitation_id = $1 FOR UPDATE")
             .bind(solicitation_id)

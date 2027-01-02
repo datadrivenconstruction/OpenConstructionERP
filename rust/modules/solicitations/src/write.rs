@@ -18,6 +18,7 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 use sqlx::FromRow;
 
+use crate::write_more::{Event, locked, log};
 use crate::{BOND, BY_BOND, BY_SOLICITATION, Bond, Document, Program};
 
 const BY_REQUIREMENT: &str = concat!(
@@ -96,6 +97,33 @@ pub(crate) fn routes(module: Module) -> Module {
             State::On,
             add_document,
         )
+        .write(
+            "approve_estimate",
+            Method::POST,
+            "/api/v1/solicitations/estimates/{estimate_id}/approve/",
+            of("solicitations.estimate.approve", "estimate_id", BY_ESTIMATE),
+            State::On,
+            approve_estimate,
+        )
+        .write_rows(
+            "add_estimate_lines",
+            Method::POST,
+            "/api/v1/solicitations/estimates/{estimate_id}/lines/",
+            of("solicitations.create", "estimate_id", BY_ESTIMATE),
+            State::On,
+            add_estimate_lines,
+        )
+        .write_body(
+            "update_program",
+            Method::PATCH,
+            "/api/v1/solicitations/surety-programs/{program_id}/",
+            Access::NoProject {
+                permission: Some("solicitations.update"),
+                reason: "a surety programme is the company's and is filed under no project",
+            },
+            State::On,
+            update_program,
+        )
         .write_body(
             "create_estimate",
             Method::POST,
@@ -160,7 +188,7 @@ fn currency(value: &Value) -> Option<String> {
 }
 
 /// Money of a `NUMERIC(18, 4)` column: not negative and never rounded.
-fn money(value: &Value) -> Option<Num> {
+pub(crate) fn money(value: &Value) -> Option<Num> {
     let number = amount(value).filter(|number| !number.is_negative())?;
     // Zeros after the fourth place are no digits too many.
     (decimal(18, 4)(value)?.compare(number).ok()? == Ordering::Equal).then_some(number)
@@ -869,4 +897,265 @@ pub async fn delete_estimate_line(ctx: Ctx, _: Principal, mut change: Change) ->
     let row = line_row(ctx.id("line_id")?, &mut change).await?;
     sqlx::query("DELETE FROM oe_solicitation_estimate_line WHERE id = $1").bind(&row.id.0).execute(change.db()).await?;
     Ok(answer(change, Reply::nothing()))
+}
+
+// ── Approving an estimate and adding its lines ─────────────────────────────
+
+pub(crate) async fn approve_estimate(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let estimate = ctx.id("estimate_id")?.to_owned();
+    let pursuit: Option<String> =
+        sqlx::query_scalar("SELECT solicitation_id FROM oe_solicitation_estimate WHERE id = $1")
+            .bind(&estimate)
+            .fetch_optional(change.db())
+            .await?;
+    let pursuit = pursuit.ok_or(REFUSED)?;
+    locked(&mut change, &pursuit).await?;
+    let row: Option<Estimate> =
+        sqlx::query_as(ESTIMATE).bind(&estimate).fetch_optional(change.db()).await.map_err(failed)?;
+    let mut row = row.ok_or(REFUSED)?;
+    if row.status == "superseded" {
+        return Err(REFUSED);
+    }
+    if row.status != "approved" {
+        sqlx::query(
+            "UPDATE oe_solicitation_estimate SET status = 'superseded', updated_at = clock_timestamp() \
+             WHERE solicitation_id = $1 AND id <> $2 AND status = 'approved' AND promoted_boq_id IS NULL",
+        )
+        .bind(&pursuit)
+        .bind(&estimate)
+        .execute(change.db())
+        .await?;
+        sqlx::query(
+            "UPDATE oe_solicitation_estimate SET status = 'approved', approved_at = (now() AT TIME ZONE 'UTC')::date, \
+             approved_by = $2, updated_at = clock_timestamp() WHERE id = $1",
+        )
+        .bind(&estimate)
+        .bind(&user.id)
+        .execute(change.db())
+        .await?;
+        let revision = row.revision_no.to_string();
+        let event = Event { kind: "estimate_approved", subject: &revision, ..Event::default() };
+        log(&mut change, &pursuit, &user.id, event).await?;
+        let read: Option<Estimate> =
+            sqlx::query_as(ESTIMATE).bind(&estimate).fetch_optional(change.db()).await.map_err(failed)?;
+        row = read.ok_or(REFUSED)?;
+    }
+    let reply = estimate_answer(row, &mut change).await?;
+    Ok(answer(change, reply))
+}
+
+pub(crate) struct NewEstimateLine {
+    kind: String,
+    description: String,
+    unit: String,
+    quantity: Option<Num>,
+    unit_cost: Option<Num>,
+    amount: Option<Num>,
+    assumptions: String,
+    attachments: Vec<Record>,
+    wbs_code: String,
+    schedule_ref: String,
+    baseline_ref: String,
+}
+
+impl Input for NewEstimateLine {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self {
+            kind: fields.get("kind", one_of(LINE_KINDS))?.or("other".to_owned())?,
+            description: fields.get("description", text(0, 2000))?.or(String::new())?,
+            unit: fields.get("unit", text(0, 20))?.or(String::new())?,
+            quantity: fields.get("quantity", money)?.optional(),
+            unit_cost: fields.get("unit_cost", money)?.optional(),
+            amount: fields.get("amount", money)?.optional(),
+            assumptions: fields.get("assumptions", text(0, LONG))?.or(String::new())?,
+            attachments: fields.get("attachments", attachments)?.or(Vec::new())?,
+            wbs_code: fields.get("wbs_code", text(0, 60))?.or(String::new())?,
+            schedule_ref: fields.get("schedule_ref", text(0, 120))?.or(String::new())?,
+            baseline_ref: fields.get("baseline_ref", text(0, 120))?.or(String::new())?,
+        })
+    }
+}
+
+pub(crate) async fn add_estimate_lines(
+    ctx: Ctx,
+    _: Principal,
+    sent: Vec<NewEstimateLine>,
+    mut change: Change,
+) -> Result<Written, Stop> {
+    let estimate = ctx.id("estimate_id")?.to_owned();
+    editable(&estimate, &mut change).await?;
+    if sent.len() > 500 {
+        return Err(Stop::Forward("a long list of lines is Python's to take"));
+    }
+    let top: i32 = sqlx::query_scalar(
+        "SELECT coalesce(max(line_no), 0) FROM oe_solicitation_estimate_line WHERE estimate_id = $1",
+    )
+    .bind(&estimate)
+    .fetch_one(change.db())
+    .await?;
+    let mut rows = Vec::with_capacity(sent.len());
+    for (line_no, line) in (top + 1..).zip(sent) {
+        let id = new_id();
+        let plain = |number: Option<Num>| number.map(|number| Plain(number).to_string());
+        let attached = Value::Array(line.attachments.iter().cloned().map(Value::Object).collect());
+        sqlx::query(
+            "INSERT INTO oe_solicitation_estimate_line (id, created_at, updated_at, estimate_id, line_no, kind, \
+             description, unit, quantity, unit_cost, amount, assumptions, attachments, wbs_code, schedule_ref, \
+             baseline_ref) SELECT $1, t, t, $2, $3, $4, $5, $6, $7::text::numeric, $8::text::numeric, \
+             $9::text::numeric, $10, $11::text::json, $12, $13, $14 FROM clock_timestamp() t",
+        )
+        .bind(&id)
+        .bind(&estimate)
+        .bind(line_no)
+        .bind(&line.kind)
+        .bind(&line.description)
+        .bind(&line.unit)
+        .bind(plain(line.quantity))
+        .bind(plain(line.unit_cost))
+        .bind(plain(line.amount))
+        .bind(&line.assumptions)
+        .bind(json::dumps(&attached))
+        .bind(&line.wbs_code)
+        .bind(&line.schedule_ref)
+        .bind(&line.baseline_ref)
+        .execute(change.db())
+        .await?;
+        rows.push(LineOut {
+            kind: line.kind,
+            description: line.description,
+            unit: line.unit,
+            quantity: line.quantity.map(|number| number.to_string()),
+            unit_cost: line.unit_cost.map(|number| number.to_string()),
+            amount: line.amount.map(|number| number.to_string()),
+            assumptions: line.assumptions,
+            attachments: Stored(line.attachments),
+            wbs_code: line.wbs_code,
+            schedule_ref: line.schedule_ref,
+            baseline_ref: line.baseline_ref,
+            id: Id(id),
+            estimate_id: Id(estimate.clone()),
+            line_no,
+            computed_amount: None,
+        });
+    }
+    let reply = Reply::json(&rows)?.created();
+    Ok(answer(change, reply))
+}
+
+// ── A surety programme changed ─────────────────────────────────────────────
+
+pub(crate) struct ProgramChange {
+    surety: Option<String>,
+    program: Option<String>,
+    notes: Option<String>,
+    aggregate: Option<Option<Num>>,
+    single: Option<Option<Num>>,
+    confirmed: Option<Option<String>>,
+    facility: Option<Option<String>>,
+}
+
+impl Input for ProgramChange {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        fields.get("confirm_over_limit", flag)?.or(false)?;
+        Ok(Self {
+            surety: fields.get("surety_name", text(1, 255))?.optional(),
+            program: fields.get("program_name", text(0, 120))?.optional(),
+            notes: fields.get("notes", text(0, LONG))?.optional(),
+            aggregate: fields.get("aggregate_limit", money)?.sent(),
+            single: fields.get("single_job_limit", money)?.sent(),
+            confirmed: fields.get("capacity_confirmed_on", date)?.sent(),
+            facility: fields.get("facility_id", id)?.sent(),
+        })
+    }
+}
+
+const PROGRAM: &str = "SELECT surety_name, program_name, currency, aggregate_limit::text AS aggregate_limit, \
+     single_job_limit::text AS single_job_limit, capacity_confirmed_on::text AS capacity_confirmed_on, \
+     facility_id, notes, id FROM oe_surety_program WHERE id = $1 FOR UPDATE";
+
+pub(crate) async fn update_program(
+    ctx: Ctx,
+    _: Principal,
+    sent: ProgramChange,
+    mut change: Change,
+) -> Result<Written, Stop> {
+    let program = ctx.id("program_id")?.to_owned();
+    let row: Option<Program> =
+        sqlx::query_as(PROGRAM).bind(&program).fetch_optional(change.db()).await.map_err(failed)?;
+    let row = row.ok_or(REFUSED)?;
+    if let Some(Some(on)) = &sent.confirmed
+        && in_future(on, &mut change).await?
+    {
+        return Err(REFUSED);
+    }
+    if let Some(Some(facility)) = &sent.facility {
+        let held: Option<String> = sqlx::query_scalar("SELECT currency FROM oe_guarantees_facility WHERE id = $1")
+            .bind(facility)
+            .fetch_optional(change.db())
+            .await?;
+        if held.as_deref() != Some(row.currency.as_str()) {
+            return Err(REFUSED);
+        }
+    }
+    let mut update = Update::new("oe_surety_program");
+    let mut lowered = false;
+    for (column, held, new) in [
+        ("aggregate_limit", &row.aggregate_limit, sent.aggregate),
+        ("single_job_limit", &row.single_job_limit, sent.single),
+    ] {
+        let Some(new) = new else { continue };
+        let order = match (held.as_deref(), new) {
+            (Some(held), Some(new)) => {
+                Some(new.compare(Num::read(held)?.ok_or(Stop::Forward("a stored number of another shape"))?)?)
+            }
+            _ => None,
+        };
+        let same = held.is_none() && new.is_none() || order == Some(Ordering::Equal);
+        lowered |= new.is_some() && (held.is_none() || order == Some(Ordering::Less));
+        if !same {
+            update.put(column, new.map(|number| Plain(number).to_string()), "::text::numeric");
+        }
+    }
+    if lowered {
+        let carries: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM oe_pursuit_bond WHERE program_id = $1)")
+            .bind(&program)
+            .fetch_one(change.db())
+            .await?;
+        if carries {
+            return Err(Stop::Forward("a limit below what the programme carries is Python's to judge"));
+        }
+    }
+    for (column, held, new) in [
+        ("surety_name", &row.surety_name, &sent.surety),
+        ("program_name", &row.program_name, &sent.program),
+        ("notes", &row.notes, &sent.notes),
+    ] {
+        if let Some(new) = new
+            && held != new
+        {
+            update.put(column, new.clone(), "");
+        }
+    }
+    if let Some(new) = &sent.confirmed
+        && row.capacity_confirmed_on != *new
+    {
+        update.put("capacity_confirmed_on", new.clone(), "::text::date");
+    }
+    if let Some(new) = &sent.facility
+        && row.facility_id.as_ref().map(|id| id.0.as_str()) != new.as_deref()
+    {
+        update.put("facility_id", new.clone(), "");
+    }
+    update.run(&program, change.db()).await?;
+    let read: Option<Program> =
+        sqlx::query_as(PROGRAM).bind(&program).fetch_optional(change.db()).await.map_err(failed)?;
+    let mut row = read.ok_or(REFUSED)?;
+    // Python answers with the number as sent, not as the column holds it.
+    for (held, new) in [(&mut row.aggregate_limit, sent.aggregate), (&mut row.single_job_limit, sent.single)] {
+        if let Some(new) = new {
+            *held = new.map(|number| number.to_string());
+        }
+    }
+    let reply = Reply::json(&row)?;
+    Ok(answer(change, reply))
 }

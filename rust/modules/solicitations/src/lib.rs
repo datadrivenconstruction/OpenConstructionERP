@@ -24,6 +24,7 @@ const BY_BOND: &str =
 
 mod reads;
 mod write;
+mod write_bids;
 mod write_more;
 
 #[must_use]
@@ -51,7 +52,7 @@ pub fn module() -> Module {
             estimating_cost,
         )
         .get("list_programs", "/api/v1/solicitations/surety-programs/", Access::Permission(READ), State::On, programs);
-    reads::routes(write_more::routes(write::routes(module)))
+    reads::routes(write_bids::routes(write_more::routes(write::routes(module))))
 }
 
 #[derive(Serialize)]
