@@ -24,6 +24,8 @@ SETTLED, OPEN, LOCKED, GERMANY = (ID.format(i) for i in (10, 410, 411, 412))
 SMITH, DIGGER = ID.format(50), ID.format(51)
 #: Those who work where the cost goes on the budget.
 MASON, HELPER = ID.format(52), ID.format(53)
+#: A machine with hours on a sheet, which nobody is paid for.
+CRANE = ID.format(54)
 #: A project with the hours of its site on the budget, one whose budget is empty, and one without a currency.
 SITE, FRESH, BLANK = (ID.format(i) for i in (9001, 9002, 9003))
 ON_SITE, UNSPLIT, PAYING, TWICE, NO_CURRENCY, NO_LEDGER, ENTERED, VOID, NOWHERE = (ID.format(i) for i in range(20, 29))
@@ -330,6 +332,7 @@ async def worked(world: World) -> None:
     def at(day: int, hour: int, minute: int = 0) -> datetime:
         return datetime(2026, 5, day, hour, minute, tzinfo=UTC)
 
+    await world.fill("oe_equipment_equipment", id=CRANE, code="PAY-CRANE", name="Crane")
     number = 0
     for day, more, lines in (
         (4, {}, [(MASON, "9", {"started_at": at(4, 6), "ended_at": at(4, 15)}), (HELPER, "8", {})]),
@@ -339,7 +342,7 @@ async def worked(world: World) -> None:
         ]),
         (6, {}, [(MASON, "10", {"started_at": at(6, 19), "ended_at": at(7, 5, 30)})]),
         (7, {}, [(MASON, "9", {}), (HELPER, "8", {"employer_kind": "Subcontractor"})]),
-        (8, {}, [(MASON, "9", {}), (None, "3", {})]),
+        (8, {}, [(MASON, "9", {}), (None, "3", {"equipment_id": CRANE})]),
         (9, {}, [(MASON, "5", {})]),
         (10, {}, [(HELPER, "6.3333", {})]),
         (11, {"status": "submitted"}, [(MASON, "8", {})]),
@@ -433,6 +436,7 @@ async def leave(world: World) -> None:
     await world.db.execute("DELETE FROM oe_field_diary_entry WHERE id = $1", ID.format(312))
     await world.clear_apart(APART, *tables, "oe_payroll_batch", "oe_payroll_period")
     await world.db.execute("DELETE FROM oe_resources_resource WHERE id = ANY($1)", [SMITH, DIGGER, MASON, HELPER])
+    await world.db.execute("DELETE FROM oe_equipment_equipment WHERE id = $1", CRANE)
 
 
 def agreed(body: Any) -> bool:
