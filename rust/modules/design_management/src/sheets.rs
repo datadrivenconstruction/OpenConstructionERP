@@ -339,7 +339,7 @@ impl View {
     }
 
     /// The suitability a package has to reach.
-    pub fn target(&self, row: &Package) -> Option<&str> {
+    pub fn target<'a>(&'a self, row: &'a Package) -> Option<&'a str> {
         truthy(row.target_suitability.as_deref())
             .or_else(|| self.targets.get(row.phase_code.as_deref().unwrap_or_default()).and_then(Value::as_str))
     }
