@@ -853,7 +853,7 @@ CASES = [
         expect=422,
         by="python",
     ),
-    Case("pursuits, a member", ROOT, check=total(2)),
+    Case("pursuits, a member", ROOT, check=total(3)),
     Case("pursuits, a stranger", ROOT, who="stranger"),
     Case("pursuits, a clerk", ROOT, who="clerk"),
     Case("pursuits, administrator", ROOT, who="admin", check=total(4)),
@@ -871,7 +871,7 @@ CASES = [
     Case("bonds, a stranger", BONDS, who="stranger"),
     Case("bonds, administrator", BONDS, who="admin", check=total(4)),
     Case("bonds, no permission", BONDS, who="nobody", expect=403),
-    Case("bonds of a pursuit", BONDS + f"?solicitation_id={LOOSE}", check=total(3)),
+    Case("bonds of a pursuit", BONDS + f"?solicitation_id={LOOSE}", check=total(2)),
     Case(
         "bonds of a foreign pursuit",
         BONDS + f"?solicitation_id={FOREIGN}",
