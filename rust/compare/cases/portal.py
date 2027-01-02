@@ -118,7 +118,7 @@ CASES = [
     ask("rules", RULES, check=total(2)),
     ask("rules of a user", f"{RULES}?portal_user_id={SUPPLIER}", check=total(0)),
     ask("rules of a type", f"{RULES}?resource_type=project&limit=1", check=total(2)),
-    ask("rules, as a manager", RULES, who="manager", by="python"),
+    ask("rules, as a manager", RULES, who="manager"),
     ask("rules, an editor", RULES, 403, who="ann"),
     write("POST", "grant", RULES, 201, grant(), leaves={GRANT: 1}),
     write("POST", "grant until a day", RULES, 201, grant(permission="sign", expires_at="2030-01-02T03:04:05+02:00"), leaves={GRANT: 1}),
