@@ -89,6 +89,7 @@ async def seed(world: World) -> None:
             previous_schemes="[]",
             wbs_separator=".",
         )
+    await family(world)
 
 
 def reports(column: str, value: object) -> object:
@@ -1087,3 +1088,151 @@ BODY |= {
     "POST " + PACKAGES + "deliverables": {},
 }
 CASES += package_cases()
+
+
+# The breakdown tree.
+
+A, A1, A11, LONE, TWIN, TWAIN, DROPPED, DROPPED1 = (f"d5c10000-0000-4000-8022-{at:012d}" for at in range(11, 19))
+TREE = ROOT + "{mine}/wbs"
+OPTIONS = ROOT + "{mine}/options/"
+
+
+async def family(world: World) -> None:
+    """A clean branch of three, nodes to remove, a doubled code and the rows that point at nodes."""
+    mine = world.projects["mine"]
+    for ident, parent, code, level in (
+        (A, None, "A", 0),
+        (A1, A, "A.1", 1),
+        (A11, A1, "A.1.1", 2),
+        (LONE, None, "B", 0),
+        (TWIN, None, "DUP", 0),
+        (TWAIN, None, "dup", 0),
+        (DROPPED, None, "C", 0),
+        (DROPPED1, DROPPED, "C.1", 1),
+    ):
+        await world.fill(
+            NODE, id=ident, project_id=mine, parent_id=parent, code=code, name="Bauteil " + code, level=level,
+            sort_order=1, wbs_type="cost", metadata="{}",
+        )  # fmt: skip
+    await world.db.execute(f"UPDATE {SETUP} SET hierarchical_codes = true WHERE project_id = $1", mine)
+    await world.fill(
+        "oe_design_role", project_id=mine, code="WBS", responsible_wbs_ids=json.dumps([A11, "a.1", "nowhere", ""])
+    )
+    await world.fill("oe_finance_budget", project_id=mine, wbs_id=" a.1.1 ")
+
+
+def tree_cases() -> list[Case]:
+    added, changed, removed = (f"{verb} {NODE}" for verb in ("INSERT", "UPDATE", "DELETE"))
+    german = {"Accept-Language": "de"}
+
+    def write(name: str, method: str, path: str, body: Any, expect: int, leaves: dict[str, int], **how: Any) -> Case:
+        if expect >= 400:
+            how["by"] = "python"
+        return Case(f"wbs {name}", TREE + path, method=method, body=body, expect=expect, leaves=leaves, **how)
+
+    def create(name: str, body: Any, expect: int = 201, **how: Any) -> Case:
+        leaves = {added: 1, AUDIT: 1} if expect == 201 else {}
+        return write(name, "POST", "", body, expect, leaves, **how)
+
+    def patch(name: str, node: str, body: Any, rows: int = 0, expect: int = 200, **how: Any) -> Case:
+        leaves = ({changed: rows} if rows else {}) | ({AUDIT: 1} if expect == 200 else {})
+        return write(name, "PATCH", "/" + node, body, expect, leaves, **how)
+
+    def preview(name: str, node: str, code: str, expect: int = 200, **how: Any) -> Case:
+        return write(name, "POST", f"/{node}/renumber-preview", {"code": code}, expect, {}, **how)
+
+    def remove(name: str, node: str, rows: int = 0, expect: int = 204, **how: Any) -> Case:
+        leaves = {removed: rows, AUDIT: 1} if rows else {}
+        return write(name, "DELETE", "/" + node, None, expect, leaves, **how)
+
+    full = {
+        "code": " A.7 ",
+        "name": "Öffnungen",
+        "parent_id": A,
+        "kind": "system",
+        "discipline": "ARC",
+        "wbs_type": "scope",
+        "sort_order": 3,
+    }
+    return [
+        Case("wbs tree", TREE, check=lambda body: list(body["duplicates"]) and body["total"] == body["limit"]),
+        Case("wbs tree, German", TREE, headers=german),
+        Case("wbs tree of another project of the caller", ROOT + "{shared}/wbs"),
+        Case("wbs tree of a foreign project", ROOT + "{foreign}/wbs", who="stranger", expect=404),
+        Case("wbs tree, a role without the permission", ROOT + "{shared}/wbs", who="nobody", expect=403),
+        Case(
+            "wbs references without a node",
+            TREE + "/unresolved",
+            check=lambda body: "nowhere" in [item["value"] for item in body["items"]],
+        ),
+        Case("wbs references of a foreign project", ROOT + "{foreign}/wbs/unresolved", who="stranger", expect=404),
+        create("node with every field", full, check=lambda body: body["code"] == "A.7" and body["level"] == 1),
+        create("node with defaults", {"code": "N1"}, check=lambda body: body["name"] == "N1"),
+        create("node with nulls", {"code": "N2", "parent_id": None, "discipline": None}),
+        create("node with a code in use", {"code": "a"}, 409),
+        create("node with a code in use, German", {"code": "a"}, 409, headers=german),
+        create("node not under its parent", {"code": "X.1", "parent_id": A}, 422),
+        create("node under a closed one", {"code": "04.9", "parent_id": SHUT}, 422),
+        create("node under another project", {"code": "06.1", "parent_id": ELSEWHERE}, 422),
+        create("node without a code", {}, 422),
+        create("node with a blank code", {"code": "   "}, 422),
+        create("node with a long code", {"code": "x" * 51}, 422),
+        create("node of an unknown kind", {"code": "N3", "kind": "room"}, 422),
+        create("node with an unknown field", {"code": "N3", "why": "x"}, 422),
+        create("node as viewer", {"code": "N4"}, 403, who="viewer"),
+        create("node from outside", {"code": "N4"}, 404, who="stranger"),
+        patch("node renamed", A, {"name": "Neu"}, 1),
+        patch("node renumbered with all below", A, {"code": "K"}, 3),
+        patch("node moved", LONE, {"parent_id": A, "code": "A.9"}, 1),
+        patch("node moved to the top", A1, {"parent_id": None}, 2),
+        patch("node of another kind", A, {"kind": "system", "discipline": "STR"}, 1),
+        patch("node without a discipline", A, {"discipline": None}, 1),
+        patch("node changed by nothing", A, {}),
+        patch("node set as it is", A, {"name": "Bauteil A", "code": "A"}),
+        patch("node renamed twice", A, {"name": "Neu"}, 1, again=200),
+        patch("node renamed at once", A, {"name": "Neu"}, 1, together=2),
+        patch("node to a code in use", A, {"code": "b"}, expect=409),
+        patch("node into its own branch", A, {"parent_id": A11, "code": "A.1.1.1"}, expect=422),
+        patch("node with no name", A, {"name": None}, expect=422),
+        patch("unknown node changed", UNKNOWN, {"name": "x"}, expect=404),
+        patch("node of another project changed", ELSEWHERE, {"name": "x"}, expect=404),
+        patch("node changed as viewer", A, {"name": "x"}, expect=403, who="viewer"),
+        preview("renumbering shown", A, "K", check=lambda body: [step["new"] for step in body["items"]][-1] == "K.1.1"),
+        preview("renumbering to the same code", A, "A", check=lambda body: body["items"] == []),
+        preview("renumbering onto a used code", A, "B", 409),
+        preview("renumbering an unknown node", UNKNOWN, "K", 404),
+        preview("renumbering a node of another project", ELSEWHERE, "K", 404),
+        preview("renumbering as viewer", A, "K", 403, who="viewer"),
+        remove("node removed", LONE, 1),
+        remove("node removed with all below", DROPPED, 2),
+        remove("node removed twice", LONE, 1, again=404),
+        remove("node that is pointed at", A, expect=409),
+        remove("node with a pointer below, German", A1, expect=409, headers=german),
+        remove("unknown node removed", UNKNOWN, expect=404),
+        remove("node of another project removed", ELSEWHERE, expect=404),
+        remove("node removed as viewer", LONE, expect=403, who="viewer"),
+        *(
+            Case(f"options {kind}", OPTIONS + kind)
+            for kind in (
+                "wbs_nodes",
+                "recipient_lists",
+                "review_cycles",
+                "authority_submissions",
+                "contract_packages",
+            )
+        ),
+        *(Case(f"options {kind}", OPTIONS + kind, by="python") for kind in ("contacts", "governance_gates", "forms")),
+        Case("options of an unknown kind", OPTIONS + "rooms", expect=422, by="python"),
+        Case("options of a foreign project", ROOT + "{foreign}/options/wbs_nodes", who="stranger", expect=404),
+        Case("options, a role without the permission", ROOT + "{shared}/options/wbs_nodes", who="nobody", expect=403),
+    ]
+
+
+BRANCH = PACKAGES + "wbs/{node_id}"
+BODY |= {
+    "POST " + PACKAGES + "wbs": {"code": "GEN-1"},
+    "PATCH " + BRANCH: {"name": "x"},
+    "POST " + BRANCH + "/renumber-preview": {"code": "GEN-2"},
+}
+RECORDS["GET " + PACKAGES + "options/{kind}"] = PACKAGES + "options/wbs_nodes"
+CASES += tree_cases()
