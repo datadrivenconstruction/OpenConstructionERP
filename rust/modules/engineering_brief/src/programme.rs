@@ -32,7 +32,7 @@ pub fn declare(module: Module) -> Module {
 }
 
 /// A quantity the column holds as it was sent.
-fn quantity(value: &Value) -> Option<Num> {
+pub(crate) fn quantity(value: &Value) -> Option<Num> {
     let number = amount(&Value::from(stripped(1, 32)(value)?))?;
     let below = number.compare(Num::new(10u128.pow(14), 0)).is_ok_and(Ordering::is_lt);
     (below && number.places() <= 4 && !number.is_zero() && !number.is_negative()).then_some(number)
@@ -61,14 +61,14 @@ impl Input for Patch {
 }
 
 #[derive(Serialize, FromRow)]
-struct Line {
-    id: Id,
-    code: String,
-    kind_code: String,
-    label: String,
-    unit: String,
-    quantity: String,
-    basis: String,
+pub(crate) struct Line {
+    pub(crate) id: Id,
+    pub(crate) code: String,
+    pub(crate) kind_code: String,
+    pub(crate) label: String,
+    pub(crate) unit: String,
+    pub(crate) quantity: String,
+    pub(crate) basis: String,
 }
 
 /// Python answers with the quantity as it was sent, not as the column pads it.

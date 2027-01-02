@@ -4,6 +4,7 @@ import json
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from pathlib import Path
 from typing import Any
 
 import catalogues
@@ -244,11 +245,7 @@ async def arrive(world: World) -> None:
             requirement_count=number,
         )
     await world.fill(
-        "oe_governance_model",
-        project_id=APART,
-        catalogue_source="shipped",
-        catalogue_id="neutral",
-        catalogue_version=1,
+        "oe_governance_model", project_id=APART, catalogue_source="shipped", catalogue_id="neutral", catalogue_version=1
     )
     for order, code, values in (
         (2, "brief_to_concept", {"target_date": "2026-05-01T08:00"}),
@@ -359,6 +356,7 @@ BODY = {
     "PATCH " + LINE_PATH: {"label": "Neu"},
 }
 LOG = {"INSERT oe_activity_log": 1}
+HEARD = "oe_core_event_outbox"
 
 
 def brief_is(status: str):
@@ -474,3 +472,293 @@ WRITES = [
     write("DELETE", "line: stranger", LINE_AT, 404, {}, who="stranger", by="rust"),
 ]
 CASES += WRITES
+
+
+# ── The brief, its findings, its schedule and its review ──
+
+
+def statements(*changes: str) -> Any:
+    """Rows of the shared project changed before a case. $1 is its id."""
+
+    async def change(world: World) -> None:
+        await world.db.execute("UPDATE oe_engbrief_brief SET status = 'draft' WHERE project_id = $1", SHARED(world))
+        for text in changes:
+            await world.db.execute(text, *([SHARED(world)] if "$1" in text else []))
+
+    return change
+
+
+def SHARED(world: World) -> str:
+    return world.projects["shared"]
+
+
+PROOF_DAY = "UPDATE oe_engbrief_brief SET operation_proof_date = '2027-06-30' WHERE project_id = $1"
+ANCHOR = (
+    "INSERT INTO oe_engbrief_milestone (id, created_at, updated_at, project_id, brief_id, code, kind_code, name, "
+    "planned_date, lead_days, notes, sort_order) SELECT 'ca7a0004-0000-4000-8000-000000000001', now(), now(), "
+    "project_id, id, 'M-00', 'operation_proof', 'Proof', '2027-06-30', 0, '', 0 FROM oe_engbrief_brief "
+    "WHERE project_id = $1"
+)
+CHAINED = (
+    f"UPDATE oe_engbrief_milestone SET kind_code = 'commissioning', lead_days = 30, planned_date = '2027-06-15', "
+    f"successor_id = 'ca7a0004-0000-4000-8000-000000000001' WHERE id = '{PROOF}'"
+)
+LEADING = f"UPDATE oe_engbrief_milestone SET kind_code = 'custom', lead_days = 10 WHERE id = '{EARLY}'"
+PLANNED = (PROOF_DAY, ANCHOR, CHAINED, LEADING)
+
+
+async def complete(world: World) -> None:
+    """A brief of the shared project that nothing keeps from its review."""
+    shared = SHARED(world)
+    for table in ("concept", "programme", "milestone"):
+        await world.db.execute(f"DELETE FROM oe_engbrief_{table} WHERE project_id = $1", shared)
+    await statements(PROOF_DAY, ANCHOR)(world)
+    brief_id, of_set = await world.db.fetchrow(
+        "SELECT id, requirement_set_id FROM oe_engbrief_brief WHERE project_id = $1", shared
+    )
+    for category in ("performance", "standards", "energy_efficiency"):
+        await world.fill(
+            "oe_requirements_item",
+            requirement_set_id=of_set,
+            entity=category,
+            attribute="a",
+            constraint_type="equals",
+            category=category,
+            priority="should",
+            status="open",
+        )
+    of = {"project_id": shared, "brief_id": brief_id}
+    for at, topic in enumerate(("supply", "building_structure", "construction_method", "commissioning_sequence")):
+        values = {"topic_code": topic, "title": topic, "decision": "x", "status": "agreed", "sort_order": at}
+        await world.fill("oe_engbrief_concept", code=f"CON-{at}", requirement_ids="[]", **values, **of)
+    await world.fill(
+        "oe_engbrief_programme", code="PRG-001", kind_code="units", label="Units", unit="pcs", quantity=Decimal(4), **of
+    )
+
+
+def listing(count: int) -> Any:
+    return lambda body: body["total"] == count
+
+
+def codes(*wanted: str) -> Any:
+    return lambda body: set(wanted) <= {one["code"] for one in body["items"]}
+
+
+BRIEF_OF = ROOT + "/{}/brief"
+BRIEF_AT, STUDIES, MILESTONES = AT + "brief", AT + "studies", AT + "milestones"
+FOUND, CHECKED, READY = AT + "brief/findings", AT + "validation", AT + "readiness?gate_code="
+WRITTEN = ROOT + "/{written}/"
+SEEN: dict[str, Any] = {"borrowed": True}
+CASES += [
+    Case("brief", BRIEF_AT, check=lambda b: b["status"] == "draft" and b["can"]["submit"]["applies"] is True),
+    Case("brief, German", BRIEF_AT, headers={"Accept-Language": "de"}),
+    Case("brief, viewer", BRIEF_AT, who="viewer", check=lambda b: b["can"]["edit"]["allowed"] is False),
+    Case("brief, stranger", BRIEF_AT, who="stranger", expect=404),
+    Case("brief of another project", BRIEF_OF.format("{own}"), who="lead"),
+    Case(
+        "brief in review without a document",
+        BRIEF_AT,
+        before=brief_is("in_review"),
+        check=lambda b: b["can"]["return"]["allowed"] is True,
+        **SEEN,
+    ),
+    Case("brief, binding", BRIEF_AT, before=brief_is("binding"), **SEEN),
+    Case("brief of a project with gates", WRITTEN + "brief", check=lambda b: b["gates_in_use"] is True),
+    Case("findings", FOUND, check=lambda b: b["total"] > 3),
+    Case("findings of a planned schedule", FOUND, before=statements(*PLANNED), **SEEN),
+    Case("findings with gates", WRITTEN + "brief/findings"),
+    Case("findings of a complete brief", FOUND, before=complete, **SEEN),
+    Case("findings, stranger", FOUND, who="stranger", expect=404),
+    Case("validation", CHECKED, check=lambda b: b["total"] >= 12),
+    Case("validation, German", CHECKED, headers={"Accept-Language": "de"}),
+    Case("validation with gates", WRITTEN + "validation"),
+    Case("validation of a complete brief", CHECKED, before=complete, **SEEN),
+    Case("validation, stranger", CHECKED, who="stranger", expect=404),
+    Case("milestones", MILESTONES, check=listing(2)),
+    Case("milestones of a planned schedule", MILESTONES, before=statements(*PLANNED), check=listing(3), **SEEN),
+    Case("milestones, viewer", MILESTONES, who="viewer"),
+    Case("studies", STUDIES, check=listing(2)),
+    Case("studies with a report", STUDIES, before=with_report, **SEEN),
+    Case("studies, stranger", STUDIES, who="stranger", expect=404),
+    Case("readiness", WRITTEN + "readiness?gate_code=brief_to_concept", check=lambda b: b["in_use"] is True),
+    Case("readiness of a decided gate", WRITTEN + "readiness?gate_code=strategy_to_brief"),
+    Case("readiness of a gate it does not have", READY + "nothing", expect=404, by="python"),
+    Case("readiness without a gate", AT + "readiness", expect=422, by="python"),
+    Case("readiness, stranger", READY + "x", who="stranger", expect=404),
+]
+
+ADDED = {"INSERT oe_engbrief_study": 1, **LOG}
+CONCEPTS, LINES = AT + "concept", AT + "programme"
+NEW_ITEM = {"topic_code": "supply", "title": " Wärme ", "requirement_ids": [REQUIREMENT.format(at) for at in (1, 0, 1)]}
+NEW_LINE = {"kind_code": "units", "label": "Wohnungen", "unit": "Stk", "quantity": " 12.50 ", "basis": "b"}
+NEW_STONE = {"kind_code": "award", "name": " Vergabe ", "planned_date": "2027-03-01", "lead_days": 14}
+ITEM_ADDED = {"INSERT oe_engbrief_concept": 1, **LOG}
+LINE_ADDED = {"INSERT oe_engbrief_programme": 1, **LOG}
+STONE_ADDED = {"INSERT oe_engbrief_milestone": 1, **LOG}
+STONE_SET = {"UPDATE oe_engbrief_milestone": 1, **LOG}
+PROOF_SET = {"UPDATE oe_engbrief_brief": 1}
+EARLY_AT, PROOF_AT = MILESTONE_AT + EARLY, MILESTONE_AT + PROOF
+PLAN, BACK = AT + "milestones/from-catalogue", AT + "milestones/backplan"
+GATED = WRITTEN + "milestones/from-gates"
+SHIPPED = Path(__file__).parents[3] / "backend/app/modules/engineering_brief/catalogues/neutral.json"
+TEMPLATES = len(json.loads(SHIPPED.read_text(encoding="utf-8"))["milestone_templates"])
+PROOFED = statements(PROOF_DAY)
+TWO = {"codes": ["operation_proof", "commissioning_end"]}
+
+CASES += [
+    write("POST", "study: added", STUDIES, 201, ADDED, FULL_STUDY, before=with_report),
+    write("POST", "study: the least", STUDIES, 201, ADDED, {"kind": "suitability", "title": "Neu"}),
+    write("POST", "study: a document that is none", STUDIES, 422, {}, {**FULL_STUDY, "document_id": OPEN_ITEM}),
+    write("POST", "study: no title", STUDIES, 422, {}, {"kind": "suitability"}),
+    write("POST", "study: viewer adds", STUDIES, 403, {}, FULL_STUDY, who="viewer", by="rust"),
+    write("POST", "item: added", CONCEPTS, 201, ITEM_ADDED, NEW_ITEM),
+    write("POST", "item: added with its decision", CONCEPTS, 201, ITEM_ADDED, {**NEW_ITEM, "decision": "x"}),
+    write("POST", "item: a topic of nobody", CONCEPTS, 422, {}, {**NEW_ITEM, "topic_code": "none"}),
+    write("POST", "item: adds an unknown requirement", CONCEPTS, 422, {}, {**NEW_ITEM, "requirement_ids": [EARLY]}),
+    write("POST", "item: added in review", CONCEPTS, 409, {}, NEW_ITEM, before=IN_REVIEW),
+    write(
+        "POST", "items of the catalogue", CONCEPTS + "/from-catalogue", 201, {"INSERT oe_engbrief_concept": 4, **LOG}
+    ),
+    write("POST", "items of the catalogue, viewer", CONCEPTS + "/from-catalogue", 403, {}, who="viewer", by="rust"),
+    write("POST", "line: added", LINES, 201, LINE_ADDED, NEW_LINE),
+    write("POST", "line: added with another kind", LINES, 422, {}, {**NEW_LINE, "kind_code": "none"}),
+    write("POST", "line: added with nothing", LINES, 422, {}, {**NEW_LINE, "quantity": "0"}),
+    write("POST", "milestone: added", MILESTONES, 201, STONE_ADDED, NEW_STONE),
+    write("POST", "milestone: a successor", MILESTONES, 201, STONE_ADDED, {**NEW_STONE, "successor_id": EARLY}),
+    write(
+        "POST",
+        "milestone: the anchor takes the day of the proof",
+        MILESTONES,
+        201,
+        STONE_ADDED,
+        {"kind_code": "operation_proof", "name": "Proof"},
+        before=PROOFED,
+    ),
+    write(
+        "POST",
+        "milestone: the anchor sets the day of the proof",
+        MILESTONES,
+        201,
+        {**STONE_ADDED, **PROOF_SET},
+        {"kind_code": "operation_proof", "name": "Proof", "planned_date": "2027-08-01"},
+    ),
+    write(
+        "POST",
+        "milestone: a second anchor",
+        MILESTONES,
+        409,
+        {},
+        {"kind_code": "operation_proof", "name": "Proof"},
+        before=statements(ANCHOR),
+    ),
+    write("POST", "milestone: a kind of nobody", MILESTONES, 422, {}, {**NEW_STONE, "kind_code": "none"}),
+    write("POST", "milestone: a gate on another kind", MILESTONES, 422, {}, {**NEW_STONE, "gate_code": "own_gate"}),
+    write("POST", "milestone: a successor of nobody", MILESTONES, 422, {}, {**NEW_STONE, "successor_id": OPEN_ITEM}),
+    write("PATCH", "milestone: its texts", EARLY_AT, 200, STONE_SET, {"name": " Neu ", "notes": "n"}),
+    write("PATCH", "milestone: dated", EARLY_AT, 200, STONE_SET, {"planned_date": "2027-02-01", "lead_days": 5}),
+    write("PATCH", "milestone: unchanged", EARLY_AT, 200, LOG, {"name": "M-01"}),
+    write("PATCH", "milestone: a chain on itself", PROOF_AT, 422, {}, {"successor_id": EARLY}),
+    write("PATCH", "milestone: its own successor", EARLY_AT, 422, {}, {"successor_id": EARLY}),
+    write("PATCH", "milestone: a name that is null", EARLY_AT, 422, {}, {"name": None}),
+    write("PATCH", "milestone: unknown to change", MILESTONE_AT + OPEN_ITEM, 404, {}, {"name": "x"}),
+    write("POST", "backplan: asked", BACK, 200, {}, {}, before=statements(*PLANNED)),
+    write(
+        "POST",
+        "backplan: applied",
+        BACK,
+        200,
+        {"UPDATE oe_engbrief_milestone": 2, **LOG},
+        {"apply": True},
+        before=statements(*PLANNED),
+        check=lambda body: body["applied"] is True and len(body["changes"]) == 2,
+    ),
+    write("POST", "backplan: without an anchor", BACK, 200, LOG, {"apply": True}),
+    write("POST", "backplan: applied in review", BACK, 409, {}, {"apply": True}, before=IN_REVIEW),
+    write("POST", "milestones of the gates", GATED, 201, {"INSERT oe_engbrief_milestone": 3, **LOG}),
+    write(
+        "POST",
+        "milestones of the gates, German",
+        GATED,
+        201,
+        {"INSERT oe_engbrief_milestone": 3, **LOG},
+        headers={"Accept-Language": "de"},
+    ),
+    write("POST", "milestones of no gates", AT + "milestones/from-gates", 201, LOG, check=listing(0)),
+    write(
+        "POST",
+        "plan of the catalogue",
+        PLAN,
+        201,
+        {"INSERT oe_engbrief_milestone": TEMPLATES, **LOG},
+        {},
+        before=PROOFED,
+        check=listing(TEMPLATES),
+    ),
+    write(
+        "POST",
+        "plan of two templates",
+        PLAN,
+        201,
+        {"INSERT oe_engbrief_milestone": 2, **LOG},
+        TWO,
+        before=PROOFED,
+        check=codes("T-operation_proof", "T-commissioning_end"),
+    ),
+    write("POST", "plan with an unknown template", PLAN, 422, {}, {"codes": ["none"]}, before=PROOFED),
+    write("POST", "plan without a proof", PLAN, 422, {}, {}),
+    write("PATCH", "header: its texts", BRIEF_AT, 200, {**PROOF_SET, **LOG}, {"title": " Neu ", "summary": "s"}),
+    write(
+        "PATCH",
+        "header: the day of the proof moves the anchor",
+        BRIEF_AT,
+        200,
+        {**PROOF_SET, **STONE_SET},
+        {"operation_proof_date": "2027-09-01"},
+        before=statements(PROOF_DAY, ANCHOR),
+    ),
+    write("PATCH", "header: nothing new", BRIEF_AT, 200, {}, {"title": ""}),
+    write("PATCH", "header: a title that is null", BRIEF_AT, 422, {}, {"title": None}),
+    write("PATCH", "header: in review", BRIEF_AT, 409, {}, {"title": "x"}, before=IN_REVIEW),
+    write(
+        "POST",
+        "submitted",
+        BRIEF_AT + "/submit",
+        200,
+        {**PROOF_SET, "INSERT oe_activity_log": 2, f"INSERT {HEARD}": 1, f"UPDATE {HEARD}": 1},
+        before=complete,
+        check=lambda body: body["status"] == "in_review",
+        **SEEN,
+    ),
+    write("POST", "submitted incomplete", BRIEF_AT + "/submit", 422, {}),
+    write("POST", "submitted twice", BRIEF_AT + "/submit", 409, {}, before=IN_REVIEW),
+    write("POST", "submitted, viewer", BRIEF_AT + "/submit", 403, {}, who="viewer", by="rust"),
+    write(
+        "POST",
+        "returned",
+        BRIEF_AT + "/return",
+        200,
+        {**PROOF_SET, "INSERT oe_activity_log": 2},
+        before=IN_REVIEW,
+        check=lambda body: body["status"] == "draft",
+    ),
+    write("POST", "returned from a draft", BRIEF_AT + "/return", 409, {}),
+]
+
+BASE |= {"PATCH " + MILESTONE_PATH: EARLY_AT}
+BODY |= {
+    "PATCH " + MILESTONE_PATH: {"name": "Neu"},
+    "POST " + OF + "studies": {"kind": "suitability", "title": "Neu"},
+    "POST " + OF + "concept": {"topic_code": "supply", "title": "Neu"},
+    "POST " + OF + "programme": {"kind_code": "units", "label": "Neu", "unit": "Stk", "quantity": "1"},
+    "POST " + OF + "milestones": {"kind_code": "award", "name": "Neu"},
+    "POST " + OF + "milestones/backplan": {},
+    "POST " + OF + "milestones/from-catalogue": {},
+    "PATCH " + OF + "brief": {"title": "Neu"},
+}
+QUERY = {"GET " + OF + "readiness": "gate_code=x"}
+ALWAYS = {
+    "GET " + OF + "readiness": 404,
+    "POST " + OF + "milestones/from-catalogue": 422,
+    "POST " + OF + "brief/submit": 422,
+    "POST " + OF + "brief/return": 409,
+}

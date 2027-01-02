@@ -35,31 +35,44 @@ const ISSUES: &str = "\
 
 /// The fields stand in the order of their names, as `json.dumps(..., sort_keys=True)` has them.
 #[derive(Default, Serialize, FromRow)]
-struct Requirement {
-    attribute: String,
-    category: String,
-    constraint_type: String,
-    constraint_value: String,
-    entity: String,
-    id: String,
-    originator: String,
-    originator_role: String,
-    phase: String,
-    priority: String,
-    rationale: String,
-    source_ref: String,
-    status: String,
-    unit: String,
-    verification_method: String,
+pub(crate) struct Requirement {
+    pub(crate) attribute: String,
+    pub(crate) category: String,
+    pub(crate) constraint_type: String,
+    pub(crate) constraint_value: String,
+    pub(crate) entity: String,
+    pub(crate) id: String,
+    pub(crate) originator: String,
+    pub(crate) originator_role: String,
+    pub(crate) phase: String,
+    pub(crate) priority: String,
+    pub(crate) rationale: String,
+    pub(crate) source_ref: String,
+    pub(crate) status: String,
+    pub(crate) unit: String,
+    pub(crate) verification_method: String,
 }
 
-const REQUIREMENTS: &str = "\
+impl Requirement {
+    pub(crate) fn ruled(&self) -> crate::rules::Requirement {
+        crate::rules::Requirement {
+            id: self.id.clone(),
+            category: self.category.clone(),
+            priority: self.priority.clone(),
+            verification_method: self.verification_method.clone(),
+            originator: self.originator.clone(),
+            source_ref: self.source_ref.clone(),
+        }
+    }
+}
+
+pub(crate) const REQUIREMENTS: &str = "\
     SELECT id, entity, attribute, constraint_type, constraint_value, unit, category, priority, verification_method, \
            originator, originator_role, source_ref, rationale, phase, status \
       FROM oe_requirements_item WHERE requirement_set_id = $1";
 
 /// `requirements_hash`. Python writes everything outside of ASCII as an escape.
-fn hash(rows: &mut [Requirement]) -> Result<String, Stop> {
+pub(crate) fn hash(rows: &mut [Requirement]) -> Result<String, Stop> {
     rows.sort_by(|a, b| a.id.cmp(&b.id));
     let text = serde_json::to_string(rows).map_err(|_| Stop::Forward("requirements that are no JSON"))?;
     let mut plain = String::with_capacity(text.len());

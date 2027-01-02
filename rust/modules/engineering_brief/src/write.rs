@@ -20,8 +20,8 @@ use super::Concept;
 
 const NAME: &str = "engineering_brief";
 const CONCEPT_ENTITY: &str = "engineering_brief_concept";
-const STUDY_KINDS: [&str; 2] = ["site_analysis", "suitability"];
-const CONCLUSIONS: [&str; 4] = ["open", "suitable", "conditional", "unsuitable"];
+pub(crate) const STUDY_KINDS: [&str; 2] = ["site_analysis", "suitability"];
+pub(crate) const CONCLUSIONS: [&str; 4] = ["open", "suitable", "conditional", "unsuitable"];
 const CONCEPT_STATES: [&str; 2] = ["open", "agreed"];
 
 pub fn declare(module: Module) -> Module {
@@ -272,17 +272,17 @@ impl Input for StudyPatch {
 }
 
 #[derive(Serialize, FromRow)]
-struct Study {
-    id: Id,
-    code: String,
-    kind: String,
-    title: String,
-    scope: String,
-    author: String,
-    study_date: Option<String>,
-    result: String,
-    conclusion: String,
-    document_id: Option<Id>,
+pub(crate) struct Study {
+    pub(crate) id: Id,
+    pub(crate) code: String,
+    pub(crate) kind: String,
+    pub(crate) title: String,
+    pub(crate) scope: String,
+    pub(crate) author: String,
+    pub(crate) study_date: Option<String>,
+    pub(crate) result: String,
+    pub(crate) conclusion: String,
+    pub(crate) document_id: Option<Id>,
 }
 
 const STUDY: &str = "SELECT id, code, kind, title, scope, author, study_date::text AS study_date, result, conclusion, \
