@@ -578,16 +578,17 @@ where
     query.build_query_as().fetch_all(&ctx.pool).await.map_err(failed)
 }
 
-/// Stored rows may still name a release event by an older word. Python renames it; so does this for the
-/// words it knows, and a spelling Python would first trim or lower is left to it.
+/// Stored rows may still name a release event by an older word, or spell it with blanks and capitals.
+/// Python trims, lowers and renames it; beyond ASCII it is left to Python.
 fn release_event(contract: &mut Contract) -> Result<(), Stop> {
     canonical_event(&mut contract.retention_release_event)
 }
 
 fn canonical_event(stored: &mut String) -> Result<(), Stop> {
-    if !stored.bytes().all(|b| b.is_ascii_lowercase() || b == b'_') {
+    if !stored.is_ascii() || stored.bytes().any(|b| (0x1c..=0x1f).contains(&b)) {
         return Err(Stop::Forward("a release event in another spelling"));
     }
+    *stored = stored.trim_matches(|c: char| c.is_ascii_whitespace() || c == '\x0b').to_ascii_lowercase();
     let canonical = match stored.as_str() {
         "practical_completion" | "handover" | "taking_over" | "completion" => "substantial_completion",
         "final_account" | "punch_list_complete" => "final_completion",

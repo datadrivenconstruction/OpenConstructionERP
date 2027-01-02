@@ -1141,7 +1141,13 @@ CASES = [
         for query in ("limit=0", "limit=201", "offset=-1", "limit=x")
     ),
     Case("contracts of no project", CONTRACTS + "/", expect=422, by="python"),
-    Case("a spelled release event", f"{CONTRACTS}/{SPELLED}", who="lead", by="python", before=add_spelled),
+    Case(
+        "a spelled release event",
+        f"{CONTRACTS}/{SPELLED}",
+        who="lead",
+        before=add_spelled,
+        check=lambda body: body["retention_release_event"] == "substantial_completion",
+    ),
     Case(
         "a legacy release event",
         f"{CONTRACTS}/{LEGACY}",
@@ -3773,20 +3779,63 @@ BODY |= {
 # -- a release billed on a claim, and taken off it again ---------------------------------------------------------------
 
 LR_FREE, LR_ON_DRAFT, LR_ON_SENT, LR_PROPOSED = (f"c0417ac9-0000-4000-8000-0000000009{i:02}" for i in range(1, 5))
+LB, LB_LINE, LB_SENT, LB_DRAFT = (f"c0417ac9-0000-4000-8000-0000000009{i:02}" for i in range(21, 25))
 
 
 async def billable(world: World) -> None:
     """Releases of the contract whose claims are worked out: one to bill, two billed, one only proposed."""
+    await contract(world, LB, "shared", "LB-1", 135, total_value=Decimal("10000"), retention_percent=Decimal("10"))
+    await world.add(
+        "oe_contracts_contract_line",
+        id=LB_LINE,
+        contract_id=LB,
+        code="LB.1",
+        description="Estrich",
+        line_type="work",
+        unit="m2",
+        quantity=Decimal("100"),
+        unit_rate=Decimal("100"),
+        total_value=Decimal("10000"),
+    )
+    for claim, number, status, month, value, to_date in (
+        (LB_SENT, "LB-A", "certified", 1, "3000", "3000"),
+        (LB_DRAFT, "LB-B", "draft", 2, "1000", "4000"),
+    ):
+        held = Decimal(value) / 10 if status == "certified" else Decimal("0")
+        await world.add(
+            "oe_contracts_progress_claim",
+            id=claim,
+            contract_id=LB,
+            claim_number=number,
+            status=status,
+            currency="EUR",
+            period_to=date(2026, month, 28),
+            gross_amount=Decimal(value) if status == "certified" else Decimal("0"),
+            retention_amount=held,
+            prior_claims_total=Decimal("0"),
+            net_due=Decimal(value) - held if status == "certified" else Decimal("0"),
+            metadata="{}",
+            **when(month),
+        )
+        await world.add(
+            "oe_contracts_progress_claim_line",
+            progress_claim_id=claim,
+            contract_line_id=LB_LINE,
+            period_completed_qty=Decimal("1"),
+            period_completed_value=Decimal(value),
+            period_completed_pct=Decimal("0"),
+            cumulative_completed_value=Decimal(to_date),
+        )
     for id, status, claim in (
         (LR_FREE, "approved", None),
-        (LR_ON_DRAFT, "billed", LN_DRAFT),
-        (LR_ON_SENT, "billed", LN_SENT),
+        (LR_ON_DRAFT, "billed", LB_DRAFT),
+        (LR_ON_SENT, "billed", LB_SENT),
         (LR_PROPOSED, "proposed", None),
     ):
         await world.add(
             "oe_contracts_retention_release",
             id=id,
-            contract_id=LN_ON,
+            contract_id=LB,
             status=status,
             progress_claim_id=claim,
             event="manual",
@@ -3799,8 +3848,12 @@ async def billable(world: World) -> None:
 
 _BILL = f"{ROOT}/retention-releases/{{release_id}}/bill"
 BASE |= {f"POST {_BILL}": _BILL.replace("{release_id}", LR_FREE)}
-BODY |= {f"POST {_BILL}": {"progress_claim_id": LN_DRAFT}}
-_ROLLED = {"UPDATE oe_contracts_retention_release": 1, "UPDATE oe_contracts_progress_claim": 1}
+BODY |= {f"POST {_BILL}": {"progress_claim_id": LB_DRAFT}}
+_ROLLED = {
+    "UPDATE oe_contracts_retention_release": 1,
+    "UPDATE oe_contracts_progress_claim": 1,
+    "UPDATE oe_contracts_progress_claim_line": 1,
+}
 
 
 def bill(name: str, release: str, claim: str, expect: int = 200, **how: Any) -> Case:
@@ -3810,16 +3863,16 @@ def bill(name: str, release: str, claim: str, expect: int = 200, **how: Any) -> 
 
 
 CASES += [
-    bill("bill an approved release on a draft", LR_FREE, LN_DRAFT, leaves=None),
-    bill("bill it twice", LR_FREE, LN_DRAFT, 409, by="python"),
-    bill("bill a release only proposed", LR_PROPOSED, LN_DRAFT, 409, by="python"),
-    bill("bill on a claim already sent", LR_FREE, LN_SENT, 422, by="python"),
+    bill("bill an approved release on a draft", LR_FREE, LB_DRAFT),
+    bill("bill it twice", LR_FREE, LB_DRAFT, again=409),
+    bill("bill a release only proposed", LR_PROPOSED, LB_DRAFT, 409, by="python"),
+    bill("bill on a claim already sent", LR_FREE, LB_SENT, 422, by="python"),
     bill("bill on a claim of another contract", LR_FREE, LN_HOURS, 422, by="python"),
     bill("bill on an unknown claim", LR_FREE, UNKNOWN, 404, by="python"),
-    bill("bill an unknown release", UNKNOWN, LN_DRAFT, 404, by="python"),
-    bill("bill a release of someone else", LR_FREE, LN_DRAFT, 404, who="stranger"),
-    bill("bill by a viewer", LR_FREE, LN_DRAFT, 403, who="viewer"),
-    void("void a release billed on a draft", LR_ON_DRAFT, leaves=None),
+    bill("bill an unknown release", UNKNOWN, LB_DRAFT, 404, by="python"),
+    bill("bill a release of someone else", LR_FREE, LB_DRAFT, 404, who="stranger"),
+    bill("bill by a viewer", LR_FREE, LB_DRAFT, 403, who="viewer"),
+    void("void a release billed on a draft", LR_ON_DRAFT, leaves=_ROLLED),
     void("void a release billed on a claim already sent", LR_ON_SENT, 409, by="python"),
 ]
 

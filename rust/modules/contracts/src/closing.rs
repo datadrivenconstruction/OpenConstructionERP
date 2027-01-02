@@ -605,16 +605,17 @@ async fn bill(ctx: Ctx, user: Principal, Bill(claim): Bill, mut change: Change) 
     }
     let mut metadata = record(release.metadata.as_deref())?;
     metadata.insert("billed_by".to_owned(), json!(user.id));
-    sqlx::query(
-        "UPDATE oe_contracts_retention_release SET released_on = COALESCE(released_on, \
-         (SELECT period_to FROM oe_contracts_progress_claim WHERE id = $2)) WHERE id = $1",
+    let day: Option<String> = sqlx::query_scalar(
+        "SELECT to_char(COALESCE(r.released_on, c.period_to), 'YYYY-MM-DD') FROM oe_contracts_retention_release r, \
+         oe_contracts_progress_claim c WHERE r.id = $1 AND c.id = $2",
     )
     .bind(&id)
     .bind(&claim)
-    .execute(change.db())
+    .fetch_one(change.db())
     .await
     .map_err(failed)?;
     let mut update = Update::new(RELEASES);
+    update.put("released_on", day, "::text::date");
     update.put("status", "billed", "");
     update.put("progress_claim_id", claim.clone(), "");
     update.put("metadata", json::dumps(&Value::Object(metadata)), "::text::json");
