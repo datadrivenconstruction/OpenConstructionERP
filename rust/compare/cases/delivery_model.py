@@ -142,6 +142,16 @@ async def seed(world: World) -> None:
     for name in ("shared", "own", "company", "foreign", "archived"):
         target = await package(name, "W1", status="cancelled")
         world.objects[f"package_{name}"] = target
+        if name == "own":
+            # The copy of a package that tendering still writes: nothing can be linked to it.
+            world.objects["copy_own"] = await world.fill(
+                "oe_bid_management_package",
+                project_id=world.projects[name],
+                code="DM-W-COPY",
+                title="Rohbau",
+                status="draft",
+                legacy_source="tendering",
+            )
         linked = await contract(f"DM-W-{name}", "draft", name)
         world.objects[f"contract_{name}"] = linked
         world.objects[f"linked_{name}"] = await package(
@@ -398,6 +408,16 @@ CASES += [
         404,
     ),
     write("link of unknown kind", "PUT", ONE + "/link", {"link_kind": "letter", "link_id": "{contract_shared}"}, 422),
+    Case(
+        "link to the copy of a package",
+        API + "{own}/packages/{package_own}/link",
+        who="admin",
+        method="PUT",
+        body={"link_kind": "bid_package", "link_id": "{copy_own}"},
+        expect=404,
+        by="python",
+        leaves={},
+    ),
     write("unlink a package", "DELETE", LINKED + "/link", leaves=changed("UPDATE")),
     write("unlink a package without a link", "DELETE", ONE + "/link", leaves={f"INSERT {LOG}": 1}),
     write("unlink a package of another project", "DELETE", "packages/{linked_own}/link", expect=404),

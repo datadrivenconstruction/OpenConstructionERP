@@ -29,13 +29,14 @@ const KINDS: &[&str] = &[
 const CONTRACTING: &[&str] = &["owner", "manager"];
 const PRICE_BASES: &[&str] =
     &["remeasure", "lump_sum", "gmp", "target_cost", "cost_reimbursable", "availability_payment"];
-/// A kind of link and the table of the records it points at.
-const LINKS: &[(&str, &str)] = &[
-    ("bid_package", "oe_bid_management_package"),
-    ("tender_package", "oe_tendering_package"),
-    ("rfq", "oe_rfq_rfq"),
-    ("subcontract_agreement", "oe_subcontractors_agreement"),
-    ("contract", "oe_contracts_contract"),
+/// A kind of link, the table of the records it points at and what hides a row of it. Python does not
+/// find the copy of a package that another module still writes.
+const LINKS: &[(&str, &str, &str)] = &[
+    ("bid_package", "oe_bid_management_package", " AND legacy_source IS NULL"),
+    ("tender_package", "oe_tendering_package", ""),
+    ("rfq", "oe_rfq_rfq", ""),
+    ("subcontract_agreement", "oe_subcontractors_agreement", ""),
+    ("contract", "oe_contracts_contract", ""),
 ];
 const FIELDS: &[&str] = &[
     "title",
@@ -535,6 +536,7 @@ async fn set_status(ctx: Ctx, user: Principal, Status(to): Status, mut change: C
 struct Linked {
     kind: &'static str,
     table: &'static str,
+    shown: &'static str,
     id: String,
 }
 
@@ -542,8 +544,8 @@ impl Input for Linked {
     fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
         fields.only_known(&["link_kind", "link_id"])?;
         let sent = fields.get("link_kind", body::stripped(0, usize::MAX))?.required()?;
-        let (kind, table) = LINKS.iter().find(|(kind, _)| *kind == sent).copied().ok_or_else(refused)?;
-        Ok(Self { kind, table, id: fields.get("link_id", body::id)?.required()? })
+        let (kind, table, shown) = LINKS.iter().find(|(kind, ..)| *kind == sent).copied().ok_or_else(refused)?;
+        Ok(Self { kind, table, shown, id: fields.get("link_id", body::id)?.required()? })
     }
 }
 
@@ -554,7 +556,7 @@ async fn link_package(ctx: Ctx, user: Principal, link: Linked, mut change: Chang
     let old = held(&ctx, &mut change, id).await?;
     let mut sql = sqlx::QueryBuilder::<sqlx::Postgres>::new("SELECT EXISTS (SELECT FROM ");
     sql.push(link.table).push(" WHERE id = ").push_bind(&link.id);
-    sql.push(" AND project_id = ").push_bind(ctx.project()?).push(")");
+    sql.push(" AND project_id = ").push_bind(ctx.project()?).push(link.shown).push(")");
     let there: bool = sql.build_query_scalar().fetch_one(change.db()).await?;
     if !there {
         return Err(refused());
