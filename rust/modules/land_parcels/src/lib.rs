@@ -1,5 +1,8 @@
 //! Land parcels: the parties, the rights they hold, the tolerances of a project and removals.
 
+mod geometry;
+mod profiles;
+mod rules;
 mod write;
 
 use http::Method;
