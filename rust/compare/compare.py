@@ -90,6 +90,8 @@ DEFAULT_HEADERS = {"Accept": "application/json", "Accept-Encoding": "identity", 
 
 # In MB, for a server that shares a machine of 3 GB with Python and PostgreSQL.
 MEMORY_LIMIT = {"now_mb": 64, "highest_mb": 256}
+# A case that lifts the highest memory of the server by more than this many MB is named.
+PEAK_STEP = 4
 #: How many places of one body are printed.
 MOST = 20
 #: Seconds between the last read and the look at the memory at rest, the same in every run. The server
@@ -329,6 +331,7 @@ class Run:
         self.off_different: list[str] = []
         self.passed = self.failed = 0
         self.pid: int | None = None
+        self.peak = 0.0
         #: The rows of the projects after the seed of each module.
         self.projects: dict[str, list[asyncpg.Record]] = {}
         #: Per module: the ids its seed has named. Another module may use the same name.
@@ -397,6 +400,10 @@ class Run:
             self.record(case, [f"the case could not be run: {type(exc).__name__}: {exc}"])
         if prepared:
             await self.watch.undo(prepared)
+        peak = memory(self.pid).get("highest_mb", 0.0)
+        if self.peak and peak > self.peak + PEAK_STEP:
+            print(f"PEAK    {self.peak} -> {peak} MB: {case.method} {case.path}  [{case.name}]", flush=True)
+        self.peak = max(self.peak, peak)
 
     def record(self, case: Case, lines: list[str]) -> None:
         if not lines:
@@ -698,6 +705,13 @@ def memory(pid: int | None) -> dict[str, float]:
         "now_mb": "VmRSS", "highest_mb": "VmHWM", "own_mb": "RssAnon", "file_mb": "RssFile", "shared_mb": "RssShmem"
     }  # fmt: skip
     return {name: round(int(kb[field]) / 1024, 1) for name, field in names.items()}
+
+
+def grown(used: dict[str, dict[str, float]]) -> str:
+    """Which part of the memory grew between the start and the end."""
+    start, end = used["oe-server after start"], used["oe-server at the end"]
+    names = {"own_mb": "RssAnon", "file_mb": "RssFile", "shared_mb": "RssShmem"}
+    return ", ".join(f"{name} {start.get(kind, 0)} -> {end.get(kind, 0)}" for kind, name in names.items())
 
 
 async def timing(
@@ -1434,7 +1448,7 @@ async def compare(args: argparse.Namespace) -> int:
                 used["oe-server later"] = memory(process.pid)
             for kind, limit in MEMORY_LIMIT.items():
                 if (mb := used["oe-server at the end"].get(kind, 0)) > limit:
-                    extra.append(f"oe-server holds too much memory: {kind} {mb}, the limit is {limit}")
+                    extra.append(f"oe-server holds too much memory: {kind} {mb}, the limit is {limit}; {grown(used)}")
             clock.lap("rest")
     finally:
         process.kill()
