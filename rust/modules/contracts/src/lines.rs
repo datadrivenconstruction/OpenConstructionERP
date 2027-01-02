@@ -390,7 +390,7 @@ pub(crate) async fn roll(change: &mut Change, claim: &str, follows_lines: bool) 
             continue;
         };
         let mut update = Update::new(LINE_TABLE);
-        figure(&mut update, "retention_to_date", held.work.plus(held.stored)?);
+        figure(&mut update, "retention_to_date", held.work);
         figure(&mut update, "retention_stored_to_date", held.stored);
         figure(&mut update, "retention_rate", held.rate);
         update.run(&line.id, change.db()).await?;

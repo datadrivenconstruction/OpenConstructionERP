@@ -3635,13 +3635,13 @@ async def lined(world: World) -> None:
             **{**nothing, "metadata": "{}", **more},
             **when(month),
         )
-    for id, claim, line, value in (
-        (None, LN_SENT, LN_1, "6000"),
-        (None, LN_SENT, LN_3, "1000"),
-        (LN_NOTED, LN_DRAFT, LN_1, "1000"),
-        (LN_PLAIN, LN_DRAFT, LN_2, "500"),
-        (None, LN_STEPPED, LN_4, "6000"),
-        (None, LN_HOURS, LN_5, "4000"),
+    for id, claim, line, value, to_date in (
+        (None, LN_SENT, LN_1, "6000", "6000"),
+        (None, LN_SENT, LN_3, "1000", "1000"),
+        (LN_NOTED, LN_DRAFT, LN_1, "1000", "7000"),
+        (LN_PLAIN, LN_DRAFT, LN_2, "500", "500"),
+        (None, LN_STEPPED, LN_4, "6000", "6000"),
+        (None, LN_HOURS, LN_5, "4000", "4000"),
     ):
         await world.add(
             "oe_contracts_progress_claim_line",
@@ -3651,7 +3651,7 @@ async def lined(world: World) -> None:
             period_completed_qty=Decimal("1"),
             period_completed_value=Decimal(value),
             period_completed_pct=Decimal("0"),
-            cumulative_completed_value=Decimal(value),
+            cumulative_completed_value=Decimal(to_date),
         )
 
 
