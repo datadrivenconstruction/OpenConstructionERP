@@ -58,7 +58,8 @@ pub fn module() -> Module {
             State::On,
             list_catalogues,
         )
-        .get("options", "/api/v1/quality-concept/projects/{project_id}/options", of_project, State::On, options);
+        .get("options", "/api/v1/quality-concept/projects/{project_id}/options", of_project, State::On, options)
+        .reading(|ctx| ask::required(ask::one_of(ctx, "kind", OPTION_KINDS)?).map(drop));
     write::routes(reads)
 }
 
@@ -174,6 +175,8 @@ async fn list_catalogues(ctx: Ctx, user: Principal) -> Outcome {
             item.insert("default".to_owned(), true.into());
         }
         item.insert("pinned".to_owned(), pinned.into());
+        // The mapping of phases belongs to the model picker of governance.
+        item.shift_remove("phases");
     }
     let total = items.len();
     Reply::json(&json!({"items": items, "total": total, "offset": 0, "limit": total.max(1), "can": {"pin": can}}))

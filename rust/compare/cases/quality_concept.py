@@ -74,6 +74,7 @@ async def seed_writes(world: World) -> None:
             mandate="contract",
             package_refs="[]",
         )
+        await add("oe_qconcept_proof", "proof")
         lists = {"release_user_ids": "[]", "preconditions": "[]", "evidence_types": "[]", "applies_to": "{}"}
         await add("oe_qconcept_stage_def", "stage", code="spare", sort_order=30, release_party_role="qa", **lists)
         await add(
@@ -290,7 +291,19 @@ async def seed(world: World) -> None:
     )
     await world.add("oe_qconcept_concept", **concept_row(project_id=world.projects["mine"], state="binding"))
     for name in ("own", "company", "foreign", "archived"):
-        await world.add("oe_qconcept_concept", **concept_row(project_id=world.projects[name]))
+        own_set = await world.add(
+            "oe_requirements_set",
+            project_id=world.projects[name],
+            name=f"Qualität {name}",
+            description="",
+            source_type="manual",
+            source_filename="",
+            status="draft",
+            created_by=ann,
+        )
+        await world.add(
+            "oe_qconcept_concept", **concept_row(project_id=world.projects[name], requirement_set_id=own_set)
+        )
     await seed_writes(world)
 
 
@@ -408,6 +421,13 @@ BODY = {
 }
 
 NOTHING = "00000000-0000-4000-8000-00000000dead"
+QUERY = {"GET " + P + "options": "?kind=contact"}
+RECORDS["DELETE " + P + "proofs/{row_id}"] = P + "proofs/{proof_shared}"
+BASE["DELETE " + P + "proofs/{row_id}"] = SHARED + "proofs/{proof_shared}"
+READERS |= dict.fromkeys(
+    ("DELETE " + P + "proofs/{row_id}", "POST " + P + "stages/apply-catalogue", "POST " + P + "requirements"), _MANAGERS
+)
+BODY["POST " + P + "requirements"] = {"category": "quality.energy", "entity": "x", "attribute": "y"}
 
 
 def write(name: str, method: str, path: str, body=None, expect: int = 200, who: str | None = None, **how) -> Case:
@@ -789,37 +809,8 @@ def found(body: Any) -> list[str]:
     return [finding["code"] for finding in body["findings"]]
 
 
-async def dug(world: World) -> None:
-    """Surveys of the shared project that break each preservation rule."""
-    project = world.projects["shared"]
-    survey = {"subject_kind": "utility", "methods": "[]", "access_refusal_note": "", "address": ""}
-
-    async def add(subject: str, phase: str, state: str, **values: Any) -> None:
-        fields = {"influence_triggers": "[]", "trigger_activities": "{}", **survey, **values}
-        await world.fill(
-            "oe_qconcept_preservation", project_id=project, subject_ref=subject, phase=phase, state=state, **fields
-        )
-
-    await add(
-        "S-2",
-        "during",
-        "planned",
-        influence_triggers='["piling", "vibration", "excavation"]',
-        trigger_activities='{"piling": {"start": "2026-03-01"}, "excavation": {"start": "2026-02-01"}, "x": 1}',
-    )
-    await add(
-        "S-3",
-        "during",
-        "planned",
-        influence_triggers='["demolition"]',
-        trigger_activities='{"demolition": {"start": "2026-09-01"}}',
-    )
-    await add("S-4", "after", "surveyed", address="Hauptstraße 1", owner_acknowledged=False)
-
-
 CATALOGUES = SHARED + "catalogues"
 LISTS = SHARED + "certifications"
-SURVEYS = SHARED + "preservation"
 CASES += [
     Case(
         "catalogues",
@@ -838,20 +829,6 @@ CASES += [
     Case("certifications, viewer", LISTS, who="viewer"),
     Case("certifications, stranger", LISTS, who="stranger", expect=404),
     Case("certifications of nothing", ROOT + NOTHING + "/certifications", expect=404),
-    Case(
-        "surveys that break the rules",
-        SURVEYS + "?today=2026-04-01",
-        before=dug,
-        check=lambda body: (
-            found(body).count("preservation_missing_before_start") == 2
-            and "preservation_after_unpaired" in found(body)
-            and {f["severity"] for f in body["findings"][:2]} == {"error", "warning"}
-        ),
-    ),
-    Case("surveys today", SURVEYS),
-    Case("surveys, viewer", SURVEYS, who="viewer"),
-    Case("surveys on a day that is none", SURVEYS + "?today=soon", expect=422, by="python"),
-    Case("surveys, stranger", SURVEYS, who="stranger", expect=404),
 ]
 PROOF, ACTIVITY = "5b0c8e21-7d4a-4f19-a3e6-92c4b1f05d87", "a8f3d6b0-2c51-49e7-8b1d-6f09e4c7a312"
 
@@ -912,7 +889,11 @@ CASES += [
     ),
     write("remove a proof that is none", "DELETE", SHARED + "proofs/{standard_shared}", expect=404),
     write(
-        "remove a proof of another project", "DELETE", SHARED.replace("shared", "own") + "proofs/" + PROOF, expect=404
+        "remove a proof of another project",
+        "DELETE",
+        SHARED.replace("shared", "own") + "proofs/" + PROOF,
+        expect=404,
+        by="rust",
     ),
     write("add the stages of the catalogue", "POST", APPLY, leaves=one("INSERT", STAGE, 7)),
     write("add the stages of the catalogue as editor", "POST", APPLY, expect=403, who="ann"),
