@@ -1132,7 +1132,8 @@ pub async fn add_equipment_fuel(
     let mut named = new.metadata.clone();
     named.insert("source".to_owned(), "equipment_fuel_log".into());
     named.insert("fuel_log_ids".to_owned(), serde_json::json!(seen));
-    sqlx::query("UPDATE oe_carbon_embodied_entry SET metadata = $2::text::json WHERE id = $1")
+    sqlx::query("UPDATE oe_carbon_embodied_entry SET updated_at = clock_timestamp(), metadata = $2::text::json \
+         WHERE id = $1")
         .bind(&id)
         .bind(dumped(&named))
         .execute(change.db())

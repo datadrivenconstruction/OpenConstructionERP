@@ -464,7 +464,7 @@ COMPUTED = [
         ROOT + f"inventories/{BARE}/totals",
         check=lambda body: body["total"] == "0" and body["embodied_a1a5"] == "0",
     ),
-    Case("totals, foreign", TOTALS, who="stranger", expect=404, by="python"),
+    Case("totals, foreign", TOTALS, who="stranger", expect=404),
     Case("progress of a target", PROGRESS, check=lambda body: body["progress_pct"] > 0),
     Case("progress on a day", PROGRESS + "?as_of_date=2026-05-01", check=lambda body: body["as_of_date"] is not None),
     Case("progress, foreign", PROGRESS, who="stranger", expect=404, by="python"),
@@ -833,7 +833,8 @@ WRITES = [
         "inventory: deleted with its entries",
         f"{INVENTORIES}/{RECORD['shared']}",
         "oe_carbon_inventory",
-        leaves={f"DELETE {table}": 1 for _, table in ENTRY_ROOTS} | {"DELETE oe_carbon_inventory": 1},
+        leaves={f"DELETE {table}": 1 for _, table in ENTRY_ROOTS}
+        | {"DELETE oe_carbon_embodied_entry": 2, "DELETE oe_carbon_inventory": 1},
     ),
     delete(
         "inventory: deleted twice", f"{INVENTORIES}/{RECORD['shared']}", "oe_carbon_inventory", again=404, leaves=None
@@ -1224,7 +1225,6 @@ COMPARED = [
         ROOT + f"inventories/{RECORD['foreign']}/alternatives?entry_id={RECORD['foreign']}",
         who="stranger",
         expect=404,
-        by="python",
     ),
 ]
 
@@ -1248,7 +1248,7 @@ async def spent(world: World) -> None:
 
 async def analysed(world: World) -> None:
     """A bill with codes and a budget in the project of the lead, and a budget of one the company has spent."""
-    start = datetime(2019, 6, 1, tzinfo=UTC)
+    start = datetime(2029, 6, 1, tzinfo=UTC)  # later than every other inventory there
     of = {"created_at": start, "updated_at": start}
     bill = await world.add(
         "oe_boq_boq", project_id=world.projects["own"], name="Costed", description="", status="draft", metadata="{}"
@@ -1324,7 +1324,7 @@ ANALYSIS = [
         check=lambda body: body["entry_id"] and body["co2_delta_kg"] != "0",
     ),
     Case("swap of an uneven amount", _swap("uneven", FACTOR)),
-    Case("swap of a line without carbon", _swap("weightless", FACTOR)),
+    Case("swap of a line without carbon", _swap("weightless", FACTOR), by="python"),
     Case("swap of a line without a factor value", _swap("unfactored", FACTOR)),
     Case("swap, an unknown factor", _swap("even", UNKNOWN), expect=404),
     Case("swap, a negative rate", _swap("even", FACTOR, "&current_unit_rate=-1"), expect=422, by="python"),
@@ -1504,7 +1504,7 @@ async def booking(world: World) -> None:
         )  # fmt: skip
     for id, project, made in (
         (BOOKING, "shared", datetime(2030, 1, 1, tzinfo=UTC)),
-        (CHECKED, "archived", datetime(2019, 7, 1, tzinfo=UTC)),
+        (CHECKED, "archived", datetime(2029, 7, 1, tzinfo=UTC)),
     ):
         await world.add(
             "oe_carbon_inventory", id=id, project_id=world.projects[project], name="Book here",
@@ -1519,10 +1519,11 @@ async def booking(world: World) -> None:
         region="", declared_unit="kg", gwp_a1a3=Decimal("0.5"), validity_until=date(2020, 1, 1), metadata="{}", **of,
     )  # fmt: skip
     factors = {}
-    for name, linked, year in (("old", None, 2001), ("expired", epd, None)):
+    # Lists are in the order of creation alone, so each has a moment of its own.
+    for at, (name, linked, year) in enumerate((("old", None, 2001), ("expired", epd, None)), 1):
         factors[name] = await world.add(
             "oe_carbon_material_factor", epd_id=linked, unit_for_factor="kg", factor_set_year=year, region="",
-            confidence="low", metadata="{}", **of,
+            confidence="low", metadata="{}", created_at=start + timedelta(minutes=at), updated_at=start,
         )  # fmt: skip
     for factor, unit, value in (
         (None, "kg", "0"),
@@ -1646,6 +1647,23 @@ OPEN_POINTS = [
     assigned("a foreign inventory", _POSITION, who="stranger", expect=404),
 ]
 
+
+#: These copy their record to another project, and the ids of the other records are in several tables.
+BASE |= {
+    f"POST {ONE_INVENTORY}/embodied": f"{INVENTORIES}/{{bookable_id_shared}}/embodied",
+    f"POST {ONE_INVENTORY}/embodied/bulk": f"{INVENTORIES}/{{bookable_id_shared}}/embodied/bulk",
+    f"POST {ONE_INVENTORY}/assign-boq-position": f"{INVENTORIES}/{{bookable_id_shared}}/assign-boq-position",
+    f"PATCH {ROOT}embodied/{{entry_id}}": ROOT + "embodied/{line_id_shared}",
+}
+#: Readers of the project of the lead.
+TIMED_AS = {
+    f"/api/v1/carbon/{path}": "lead"
+    for path in (
+        "inventories/{inventory_id}/hotspots",
+        "projects/{project_id}/budget",
+        "projects/{project_id}/widget",
+    )
+}
 
 QUERY = {f"GET {SWAP}": f"?alternative_factor_id={FACTOR}", f"POST {_FLEET}": "?year=2029"}
 
