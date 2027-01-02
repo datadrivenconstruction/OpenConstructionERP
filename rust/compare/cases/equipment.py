@@ -2207,3 +2207,27 @@ CASES += [
     changed("of an old edition", {"name": "X"}, 409, item=OLD_ITEM),
     changed("by a viewer", {"name": "X"}, 403, who="viewer"),
 ]
+
+BOARD, FLEET = MACHINE + "/dashboard", ROOT + "/dashboard/fleet"
+BOARD_OF = f"{ROOT}/equipment/{{}}/dashboard"
+BASE |= {"GET " + BOARD: BOARD_OF.format(BUSY)}
+CASES += [
+    Case("a dashboard", BOARD_OF.format(BUSY), who="manager"),
+    Case(
+        "a dashboard of a machine with one rental",
+        BOARD_OF.format(CRANE),
+        who="manager",
+    ),
+    Case("a dashboard of an idle machine", BOARD_OF.format(BARE), who="manager"),
+    Case(
+        "a dashboard of no machine", BOARD_OF.format(UNKNOWN), who="manager", expect=404
+    ),
+    Case(
+        "a dashboard without the permission",
+        BOARD_OF.format(BUSY),
+        who="nobody",
+        expect=403,
+    ),
+    Case("the fleet", FLEET, who="manager"),
+    Case("the fleet without the permission", FLEET, who="nobody", expect=403),
+]

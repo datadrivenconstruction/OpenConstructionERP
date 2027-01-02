@@ -4,6 +4,7 @@
 //! run the validation engine.
 
 mod catalogues;
+mod dashboards;
 mod devices;
 mod inspections;
 mod items;
@@ -74,7 +75,7 @@ pub fn module() -> Module {
             devices::list,
         )
         .reading(|ctx| devices::Asked::read(ctx).map(drop));
-    items::routes(work::routes(write::routes(rates::routes(reads))))
+    dashboards::routes(items::routes(work::routes(write::routes(rates::routes(reads)))))
 }
 
 /// Python writes the offset before the limit in this module.
