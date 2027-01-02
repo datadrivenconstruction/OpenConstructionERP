@@ -1,7 +1,7 @@
 //! Booking, changing and confirming the entries of an inventory, and the company's own activities.
 
 use super::*;
-use oe_core::body::amount;
+use oe_core::{ask, body::amount};
 
 use crate::{
     generated::{
@@ -715,6 +715,12 @@ pub async fn create_activity(ctx: Ctx, user: Principal, new: NewActivity, mut ch
         // Python holds the list of carriers and words the refusal of any other.
         return Err(Stop::Forward("an activity of a named energy carrier"));
     }
+    let row = add_activity(&mut change, &new, &user.id, "manual").await?;
+    created(change, &row)
+}
+
+/// A confirmed activity as Python stores it, and the row as it answers it.
+async fn add_activity(change: &mut Change, new: &NewActivity, by: &str, module: &str) -> Result<ActivityOut, Stop> {
     let co2e = new.amount.times(new.factor)?;
     let id = new_id();
     sqlx::query(
@@ -723,7 +729,7 @@ pub async fn create_activity(ctx: Ctx, user: Principal, new: NewActivity, mut ch
          co2e_kg, energy_kwh, renewable_share_pct, market_based_co2e_kg, data_quality, source_module, project_id, \
          carrier, period, status, document_ref, created_by) SELECT $1, t, t, $2, $3, $4, $5, $6, $7::text::numeric, \
          $8, $9::text::numeric, $10, $11::text::numeric, $12::text::numeric, $13::text::numeric, \
-         $14::text::numeric, $15, 'manual', $16, '', $17, 'confirmed', '', $18 FROM clock_timestamp() t",
+         $14::text::numeric, $15, $19, $16, '', $17, 'confirmed', '', $18 FROM clock_timestamp() t",
     )
     .bind(&id)
     .bind(new.year)
@@ -742,17 +748,18 @@ pub async fn create_activity(ctx: Ctx, user: Principal, new: NewActivity, mut ch
     .bind(&new.quality)
     .bind(&new.project)
     .bind(&new.period)
-    .bind(&user.id)
+    .bind(by)
+    .bind(module)
     .execute(change.db())
     .await?;
-    let mut row: ActivityOut = stored(&mut change, ACTIVITY_ROW, &id).await?;
+    let mut row: ActivityOut = stored(change, ACTIVITY_ROW, &id).await?;
     row.activity_amount = amounted(new.amount)?;
     row.emission_factor = amounted(new.factor)?;
     row.energy_kwh = amounted(new.energy)?;
     row.renewable_share_pct = amounted(new.renewable)?;
     row.market_based_co2e_kg = new.market.map(amounted).transpose()?;
     row.co2e_kg = amounted(co2e)?;
-    created(change, &row)
+    Ok(row)
 }
 
 // Lines of the transport and construction stages.
@@ -926,4 +933,244 @@ pub async fn add_waste(ctx: Ctx, user: Principal, sent: Waste, change: Change) -
         metadata,
     };
     add_line(&ctx, &user, change, line).await
+}
+
+// Fuel and power on site, and the fuel the company's machines burnt.
+
+/// Fuel, kgCO2e per unit and kWh per unit.
+const BURNT: [(&str, Num, Num); 5] = [
+    ("diesel", Num::new(266, 2), Num::new(100, 1)),
+    ("petrol", Num::new(231, 2), Num::new(91, 1)),
+    ("lpg", Num::new(156, 2), Num::new(66, 1)),
+    ("natural_gas", Num::new(202, 2), Num::new(103, 1)),
+    ("hvo", Num::new(35, 2), Num::new(94, 1)),
+];
+const COMBUSTION_SOURCE: &str = "Generic combustion defaults (2023), needs expert review per country";
+
+/// The fuel by its name, diesel for a name without a factor.
+fn burnt(name: &str) -> (&'static str, Num, Num) {
+    BURNT.iter().copied().find(|(fuel, ..)| *fuel == name).unwrap_or(BURNT[0])
+}
+
+/// What the fuels weigh in kgCO2e.
+fn fuel_carbon(litres: &[(String, Num)]) -> Result<Num, Stop> {
+    let mut total = Num::ZERO;
+    for (fuel, quantity) in litres {
+        total = total.plus(quantity.times(burnt(fuel).1)?)?;
+    }
+    Ok(total)
+}
+
+fn written(litres: &[(String, Num)]) -> Value {
+    Value::Object(litres.iter().map(|(fuel, quantity)| (fuel.clone(), quantity.to_string().into())).collect())
+}
+
+pub struct SiteEnergy {
+    litres: Vec<(String, Num)>,
+    power: Num,
+    grid: Num,
+    description: String,
+    quality: String,
+}
+
+fn per_fuel(value: &Value) -> Option<Vec<(String, Num)>> {
+    value.as_object()?.iter().map(|(fuel, quantity)| Some((fuel.clone(), unsigned(quantity)?))).collect()
+}
+
+impl Input for SiteEnergy {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self {
+            litres: fields.get("fuel_litres", per_fuel)?.or(Vec::new())?,
+            power: fields.get("electricity_kwh", unsigned)?.or(Num::ZERO)?,
+            // Without one Python looks up the grid of the project's country for the year it is.
+            grid: fields
+                .get("grid_factor", unsigned)?
+                .optional()
+                .ok_or(Stop::Forward("Python looks up the factor of the grid"))?,
+            description: fields.get("description", text(0, 500))?.or(String::new())?,
+            quality: fields.get("data_quality", word(&QUALITIES))?.or("measured".into())?,
+        })
+    }
+}
+
+pub async fn add_site_energy(ctx: Ctx, user: Principal, sent: SiteEnergy, change: Change) -> Result<Written, Stop> {
+    let fuel = fuel_carbon(&sent.litres)?;
+    let power = sent.power.times(sent.grid)?;
+    let metadata = serde_json::json!({
+        "kind": "site_energy",
+        "fuel_litres": written(&sent.litres),
+        "fuel_kg": fuel.to_string(),
+        "electricity_kg": power.to_string(),
+        "grid_factor_source": "user",
+        "fuel_factor_source": COMBUSTION_SOURCE,
+    });
+    let line = Line {
+        stage: "a5",
+        description: if sent.description.is_empty() { "Site energy and fuel".to_owned() } else { sent.description },
+        quantity: sent.power,
+        unit: "kWh",
+        factor_value: sent.grid,
+        carbon: fuel.plus(power)?,
+        quality: sent.quality,
+        metadata,
+    };
+    add_line(&ctx, &user, change, line).await
+}
+
+/// `YYYY-MM-DD` of a day that exists. Other spellings of a date go to Python.
+fn day(value: &Value) -> Option<String> {
+    let text = value.as_str()?;
+    let mut parts = text.split('-');
+    let (year, month, day) = (parts.next()?, parts.next()?, parts.next()?);
+    let digits = |part: &str, long: usize| part.len() == long && part.bytes().all(|b| b.is_ascii_digit());
+    if parts.next().is_some() || !(digits(year, 4) && digits(month, 2) && digits(day, 2)) {
+        return None;
+    }
+    let (year, month, day): (u32, u32, u32) = (year.parse().ok()?, month.parse().ok()?, day.parse().ok()?);
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let last = match month {
+        2 => 28 + u32::from(leap),
+        4 | 6 | 9 | 11 => 30,
+        1..=12 => 31,
+        _ => return None,
+    };
+    (year > 0 && (1..=last).contains(&day)).then(|| text.to_owned())
+}
+
+pub struct EquipmentFuel {
+    start: String,
+    end: String,
+}
+
+impl Input for EquipmentFuel {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self {
+            start: fields.get("period_start", day)?.required()?,
+            end: fields.get("period_end", day)?.required()?,
+        })
+    }
+}
+
+/// The logs of the machines that were rented to the project of the inventory.
+const FILLS: &str = "SELECT f.id::text, coalesce(f.fuel_type, ''), coalesce(nullif(f.fuel_liters, 0), 0)::text \
+     FROM oe_equipment_fuel_log f JOIN oe_equipment_rental r ON r.equipment_id = f.equipment_id \
+     JOIN oe_carbon_inventory i ON i.project_id = r.project_id \
+     WHERE i.id = $1 AND f.logged_at >= $2 AND f.logged_at <= $3 ORDER BY f.ctid, r.ctid";
+
+/// The litres by fuel, in the order the fuels first appear.
+fn add_fill(litres: &mut Vec<(String, Num)>, fuel: &str, quantity: &str) -> Result<(), Stop> {
+    let name = if fuel.is_empty() { "diesel".to_owned() } else { fuel.to_lowercase() };
+    let fuel = burnt(&name).0;
+    let quantity = Num::read(quantity)?.ok_or(Stop::Forward("a fill without a number"))?;
+    let at = litres.iter().position(|(held, _)| held == fuel).unwrap_or_else(|| {
+        litres.push((fuel.to_owned(), Num::ZERO));
+        litres.len() - 1
+    });
+    litres[at].1 = litres[at].1.plus(quantity)?;
+    Ok(())
+}
+
+#[derive(serde::Serialize)]
+struct Imported {
+    created: bool,
+    entry: Option<EmbodiedCarbonEntryResponse>,
+}
+
+pub async fn add_equipment_fuel(
+    ctx: Ctx,
+    user: Principal,
+    sent: EquipmentFuel,
+    mut change: Change,
+) -> Result<Written, Stop> {
+    let inventory = ctx.id("inventory_id")?.to_owned();
+    may_book(&ctx, &user, &mut change, &inventory).await?;
+    let fills: Vec<(String, String, String)> = sqlx::query_as(FILLS)
+        .bind(&inventory)
+        .bind(&sent.start)
+        .bind(format!("{}T23:59:59", sent.end))
+        .fetch_all(change.db())
+        .await
+        .map_err(failed)?;
+    let (mut seen, mut litres) = (std::collections::BTreeSet::new(), Vec::new());
+    for (id, fuel, quantity) in fills {
+        if seen.insert(id) {
+            add_fill(&mut litres, &fuel, &quantity)?;
+        }
+    }
+    if litres.is_empty() {
+        let reply = Reply::json(&Imported { created: false, entry: None })?;
+        return Ok(done(change, reply));
+    }
+    let carbon = fuel_carbon(&litres)?;
+    let metadata = serde_json::json!({
+        "kind": "site_energy",
+        "fuel_litres": written(&litres),
+        "fuel_kg": carbon.to_string(),
+        "electricity_kg": "0",
+        "grid_factor_source": "user",
+        "fuel_factor_source": COMBUSTION_SOURCE,
+        "source": "equipment_fuel_log",
+        "fuel_log_ids": seen,
+    });
+    let Value::Object(record) = &metadata else { return Err(Stop::Forward("metadata that is no record")) };
+    let new = NewEmbodied {
+        quality: "measured".to_owned(),
+        element_ref: None,
+        element: None,
+        description: format!("Equipment fuel {} to {}", sent.start, sent.end),
+        quantity: Num::ZERO,
+        unit: "kWh".to_owned(),
+        factor: None,
+        factor_value: Num::ZERO,
+        carbon,
+        stage: "a5".to_owned(),
+        source: "manual".to_owned(),
+        confidence: None,
+        metadata: record.clone(),
+    };
+    let id = add_embodied(&mut change, &inventory, &new, new.carbon).await?;
+    let mut row: EmbodiedCarbonEntryResponse = stored(&mut change, EMBODIED_ROW, &id).await?;
+    row.quantity = amounted(new.quantity)?;
+    row.factor_value_used = amounted(new.factor_value)?;
+    row.carbon_kg = amounted(new.carbon)?;
+    let reply = Reply::json(&Imported { created: true, entry: Some(row) })?.ordered_as(&new.metadata)?;
+    Ok(done(change, reply))
+}
+
+const COMPANY_FILLS: &str = "SELECT coalesce(fuel_type, ''), coalesce(nullif(fuel_liters, 0), 0)::text \
+     FROM oe_equipment_fuel_log WHERE logged_at LIKE $1 ORDER BY ctid";
+
+pub async fn fleet_fuel(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let year = ask::required(ask::whole(&ctx, "year", 1990, 2100)?)?;
+    let fills: Vec<(String, String)> =
+        sqlx::query_as(COMPANY_FILLS).bind(format!("{year}-%")).fetch_all(change.db()).await.map_err(failed)?;
+    let mut litres = Vec::new();
+    for (fuel, quantity) in fills {
+        add_fill(&mut litres, &fuel, &quantity)?;
+    }
+    let mut rows = Vec::new();
+    for (fuel, quantity) in litres {
+        let (_, factor, energy) = burnt(&fuel);
+        let new = NewActivity {
+            year: i32::try_from(year).map_err(|_| Stop::Forward("a year out of range"))?,
+            scope: 1,
+            category3: None,
+            category: "fleet_fuel".to_owned(),
+            description: format!("Fleet {fuel}"),
+            amount: quantity,
+            unit: "L".to_owned(),
+            factor,
+            factor_source: COMBUSTION_SOURCE.to_owned(),
+            energy: quantity.times(energy)?,
+            renewable: Num::ZERO,
+            market: None,
+            quality: "measured".to_owned(),
+            project: None,
+            carrier: String::new(),
+            period: String::new(),
+        };
+        rows.push(add_activity(&mut change, &new, &user.id, "equipment").await?);
+    }
+    let reply = Reply::json(&rows)?.created();
+    Ok(done(change, reply))
 }

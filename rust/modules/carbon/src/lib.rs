@@ -104,6 +104,30 @@ fn writes(module: Module) -> Module {
             write::add_waste,
         )
         .write_body(
+            "add_site_energy",
+            Method::POST,
+            "/api/v1/carbon/inventories/{inventory_id}/a5-site-energy",
+            record("carbon.create"),
+            State::On,
+            write::add_site_energy,
+        )
+        .write_body(
+            "add_equipment_fuel",
+            Method::POST,
+            "/api/v1/carbon/inventories/{inventory_id}/a5-equipment-fuel",
+            record("carbon.create"),
+            State::On,
+            write::add_equipment_fuel,
+        )
+        .write(
+            "fleet_fuel",
+            Method::POST,
+            "/api/v1/carbon/company/activities/fleet-fuel",
+            Access::Permission("carbon.create"),
+            State::On,
+            write::fleet_fuel,
+        )
+        .write_body(
             "create_epd",
             Method::POST,
             "/api/v1/carbon/epd",

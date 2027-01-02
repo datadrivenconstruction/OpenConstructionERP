@@ -7,6 +7,7 @@ bim_hub oe_documents_document 1
 bim_hub oe_schedule_schedule 1
 bim_hub oe_tasks_task 4
 bim_hub oe_validation_report 2
+carbon oe_equipment_rental 2
 cde oe_transmittals_transmittal 3
 central_purchasing oe_costmodel_budget_line 1
 central_purchasing oe_costmodel_cost_line 12

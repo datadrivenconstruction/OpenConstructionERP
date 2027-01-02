@@ -31,6 +31,9 @@ TABLES = [
     "oe_carbon_material_factor",
     "oe_carbon_epd_record",
     "oe_carbon_inventory",
+    "oe_equipment_fuel_log",
+    "oe_equipment_rental",
+    "oe_equipment_equipment",
 ]
 ROOT = "/api/v1/carbon/"
 INVENTORY = ROWS["oe_carbon_inventory"][0]["id"]
@@ -310,6 +313,25 @@ async def lived(world: World) -> None:
         )  # fmt: skip
 
 
+async def fills(world: World) -> None:
+    """A machine rented to the shared project and one to a foreign one, and what both were filled with."""
+    for project, code in (("shared", "C-1"), ("foreign", "C-2")):
+        machine = await world.fill("oe_equipment_equipment", code=code)
+        for _ in range(2):
+            await world.fill("oe_equipment_rental", equipment_id=machine, project_id=world.projects[project])
+        burnt = (
+            ("diesel", "10.5", "2029-01-05"),
+            ("Petrol", "4", "2029-02-01T08:00:00"),
+            ("coal", "1.25", "2029-03-31T23:00:00"),
+            ("diesel", "0", "2029-02-02"),
+            ("lpg", "7", "2029-04-01"),
+        )
+        for fuel, litres, at in burnt:
+            await world.fill(
+                "oe_equipment_fuel_log", equipment_id=machine, fuel_type=fuel, fuel_liters=Decimal(litres), logged_at=at
+            )
+
+
 async def seed(world: World) -> None:
     # Python sorts company reports by year alone, so two of one year come in no fixed order.
     for at, row in enumerate(ROWS["oe_carbon_company_report"]):
@@ -376,6 +398,7 @@ async def seed(world: World) -> None:
     await comparisons(world)
     await analysed(world)
     await lived(world)
+    await fills(world)
     for i, (who, status) in enumerate((("ann", "confirmed"), ("ann", "suggested"), ("ben", "confirmed"))):
         await world.add(
             "oe_carbon_company_activity",
@@ -1340,12 +1363,77 @@ STAGES = [
     post("waste: foreign", f"{_MINE}/a5-waste", _SPOIL, _LINE, 404, who="stranger"),
 ]
 BODY |= {f"POST {_A4}": _TRANSPORT, f"POST {_WASTE}": _SPOIL}
+
+_SITE = ONE_INVENTORY + "/a5-site-energy"
+_EQUIPMENT = ONE_INVENTORY + "/a5-equipment-fuel"
+_FLEET = ACTIVITIES + "/fleet-fuel"
+_ON_SITE_BODY = {"fuel_litres": {"diesel": "120.5", "coal": 3}, "electricity_kwh": "900", "grid_factor": "0.38"}
+_QUARTER = {"period_start": "2029-01-01", "period_end": "2029-03-31"}
+_BOOKED = "oe_carbon_company_activity"
+_ON_SITE = [
+    post("site energy", f"{_MINE}/a5-site-energy", _ON_SITE_BODY, _LINE, who="manager"),
+    post("site energy: nothing burnt", f"{_MINE}/a5-site-energy", {"grid_factor": 0}, _LINE, who="manager"),
+    post(
+        "site energy: less than nothing",
+        f"{_MINE}/a5-site-energy",
+        _ON_SITE_BODY | {"fuel_litres": {"diesel": -1}},
+        _LINE,
+        422,
+        who="manager",
+        by="python",
+    ),
+    post("site energy: unknown", f"{INVENTORIES}/{UNKNOWN}/a5-site-energy", _ON_SITE_BODY, _LINE, 404, who="manager"),
+    post("site energy: foreign", f"{_MINE}/a5-site-energy", _ON_SITE_BODY, _LINE, 404, who="stranger"),
+    post(
+        "equipment fuel",
+        f"{_MINE}/a5-equipment-fuel",
+        _QUARTER,
+        _LINE,
+        200,
+        who="manager",
+        leaves={f"INSERT {_LINE}": 1},
+        check=lambda body: body["created"] and body["entry"]["carbon_kg"] != "0",
+    ),
+    post(
+        "equipment fuel: none in the period",
+        f"{_MINE}/a5-equipment-fuel",
+        {"period_start": "2001-01-01", "period_end": "2001-12-31"},
+        _LINE,
+        200,
+        who="manager",
+        check=lambda body: body == {"created": False, "entry": None},
+    ),
+    post(
+        "equipment fuel: no date",
+        f"{_MINE}/a5-equipment-fuel",
+        _QUARTER | {"period_end": "2029-02-30"},
+        _LINE,
+        422,
+        who="manager",
+        by="python",
+    ),
+    post("equipment fuel: unknown", f"{INVENTORIES}/{UNKNOWN}/a5-equipment-fuel", _QUARTER, _LINE, 404, who="manager"),
+    post("equipment fuel: foreign", f"{_MINE}/a5-equipment-fuel", _QUARTER, _LINE, 404, who="stranger"),
+    Case(
+        "fleet fuel",
+        _FLEET + "?year=2029",
+        method="POST",
+        who="manager",
+        expect=201,
+        leaves={f"INSERT {_BOOKED}": 3},
+        check=lambda body: [row["description"] for row in body] == ["Fleet diesel", "Fleet petrol", "Fleet lpg"],
+    ),
+    Case("fleet fuel of a year without", _FLEET + "?year=1999", method="POST", who="manager", expect=201, leaves={}),
+    Case("fleet fuel, no year", _FLEET, method="POST", who="manager", expect=422, by="python", leaves={}),
+]
+BODY |= {f"POST {_SITE}": _ON_SITE_BODY, f"POST {_EQUIPMENT}": _QUARTER}
 RECORDS |= {
-    **{f"POST {path}": True for path in (_FINALIZE, _A4, _WASTE)},
+    **{f"POST {path}": True for path in (_FINALIZE, _A4, _WASTE, _SITE, _EQUIPMENT)},
+    f"GET {ONE_INVENTORY}/whole-life": True,
     f"GET {ONE_INVENTORY}/hotspots": True,
     f"GET {SWAP}": True,
 }
-QUERY = {f"GET {SWAP}": f"alternative_factor_id={FACTOR}"}
+QUERY = {f"GET {SWAP}": f"alternative_factor_id={FACTOR}", f"POST {_FLEET}": "year=2029"}
 
 
 LIFE = [
@@ -1385,6 +1473,7 @@ CASES = [
     *ANALYSIS,
     *LIFE,
     *STAGES,
+    *_ON_SITE,
     *COMPARED,
     *WRITES,
     *ENTRY_WRITES,
