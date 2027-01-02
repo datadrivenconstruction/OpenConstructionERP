@@ -15,11 +15,12 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::{Map, Value};
+use sqlx::PgExecutor;
 
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("quality_concept.read"), rule: Rule::Shared };
-    Module::new("quality_concept")
+    let reads = Module::new("quality_concept")
         .get("standards", "/api/v1/quality-concept/projects/{project_id}/standards", of_project, State::On, standards)
         .get("stages", "/api/v1/quality-concept/projects/{project_id}/stages", of_project, State::On, stages)
         .get(
@@ -49,7 +50,8 @@ pub fn module() -> Module {
             of_project,
             State::On,
             catalogue,
-        )
+        );
+    write::routes(reads)
 }
 
 const KIND: &str = "quality_concept";
@@ -186,6 +188,14 @@ struct StandardRow {
 
 #[derive(Serialize)]
 struct Standard {
+    #[serde(flatten)]
+    row: StandardOut,
+    #[serde(flatten)]
+    flags: Flags,
+}
+
+#[derive(Serialize)]
+struct StandardOut {
     project_id: String,
     code: String,
     edition: String,
@@ -199,25 +209,27 @@ struct Standard {
     id: String,
     created_at: String,
     updated_at: String,
-    #[serde(flatten)]
-    flags: Flags,
 }
 
-async fn standards(ctx: Ctx, user: Principal) -> Outcome {
-    let flags = plan_row(&ctx, &user).await?;
+/// The standards of a project, or the one with this id.
+async fn read_standards<'e>(
+    db: impl PgExecutor<'e>,
+    project: &str,
+    id: Option<&str>,
+) -> Result<Vec<StandardOut>, Stop> {
     let sql = concat!(
         "SELECT t.code, t.edition, t.title, t.family_code, t.discipline, t.package_refs::text AS package_refs, \
          t.source_url, t.mandate, t.note, t.id, t.project_id, ",
         iso!("t.created_at"),
         " AS created, ",
         iso!("t.updated_at"),
-        " AS updated FROM oe_qconcept_standard t WHERE t.project_id = $1 ORDER BY t.created_at"
+        " AS updated FROM oe_qconcept_standard t WHERE t.project_id = $1 AND ($2::text IS NULL OR t.id = $2) \
+         ORDER BY t.created_at"
     );
-    let rows: Vec<StandardRow> = sqlx::query_as(sql).bind(ctx.project()?).fetch_all(&ctx.pool).await.map_err(failed)?;
-    let items = rows
-        .into_iter()
+    let rows: Vec<StandardRow> = sqlx::query_as(sql).bind(project).bind(id).fetch_all(db).await.map_err(failed)?;
+    rows.into_iter()
         .map(|row| {
-            Ok(Standard {
+            Ok(StandardOut {
                 project_id: row.project_id,
                 code: row.code,
                 edition: row.edition,
@@ -231,11 +243,15 @@ async fn standards(ctx: Ctx, user: Principal) -> Outcome {
                 id: row.id,
                 created_at: row.created,
                 updated_at: row.updated,
-                flags,
             })
         })
-        .collect::<Result<Vec<_>, Stop>>()?;
-    Paged::answer(items)
+        .collect()
+}
+
+async fn standards(ctx: Ctx, user: Principal) -> Outcome {
+    let flags = plan_row(&ctx, &user).await?;
+    let rows = read_standards(&ctx.pool, ctx.project()?, None).await?;
+    Paged::answer(rows.into_iter().map(|row| Standard { row, flags }).collect())
 }
 
 #[derive(sqlx::FromRow)]
@@ -258,6 +274,16 @@ struct StageRow {
 
 #[derive(Serialize)]
 struct Stage {
+    #[serde(flatten)]
+    row: StageOut,
+    #[serde(flatten)]
+    flags: Flags,
+    owner_user_id_name: Option<String>,
+    release_user_names: Vec<Option<String>>,
+}
+
+#[derive(Serialize)]
+struct StageOut {
     project_id: String,
     code: String,
     order: i32,
@@ -272,14 +298,9 @@ struct Stage {
     id: String,
     created_at: String,
     updated_at: String,
-    #[serde(flatten)]
-    flags: Flags,
-    owner_user_id_name: Option<String>,
-    release_user_names: Vec<Option<String>>,
 }
 
-async fn stages(ctx: Ctx, user: Principal) -> Outcome {
-    let flags = plan_row(&ctx, &user).await?;
+async fn read_stages<'e>(db: impl PgExecutor<'e>, project: &str, id: Option<&str>) -> Result<Vec<StageOut>, Stop> {
     let sql = concat!(
         "SELECT t.code, t.sort_order, t.name_override, t.owner_user_id, t.release_party_role, \
          t.release_user_ids::text AS release_user_ids, t.preconditions::text AS preconditions, \
@@ -288,37 +309,46 @@ async fn stages(ctx: Ctx, user: Principal) -> Outcome {
         iso!("t.created_at"),
         " AS created, ",
         iso!("t.updated_at"),
-        " AS updated FROM oe_qconcept_stage_def t WHERE t.project_id = $1 ORDER BY t.sort_order"
+        " AS updated FROM oe_qconcept_stage_def t WHERE t.project_id = $1 AND ($2::text IS NULL OR t.id = $2) \
+         ORDER BY t.sort_order"
     );
-    let rows: Vec<StageRow> = sqlx::query_as(sql).bind(ctx.project()?).fetch_all(&ctx.pool).await.map_err(failed)?;
-    let mut items = Vec::with_capacity(rows.len());
-    for row in rows {
-        items.push(Stage {
-            project_id: row.project_id,
-            code: row.code,
-            order: row.sort_order,
-            name_override: row.name_override,
-            owner_user_id: row.owner_user_id,
-            release_party_role: row.release_party_role,
-            release_user_ids: json::texts(&row.release_user_ids)?,
-            preconditions: json::list(&row.preconditions)?,
-            evidence_types: json::list(&row.evidence_types)?,
-            applies_to: record(&row.applies_to)?,
-            catalogue_code: row.catalogue_code,
-            id: row.id,
-            created_at: row.created,
-            updated_at: row.updated,
-            flags,
-            owner_user_id_name: None,
-            release_user_names: Vec::new(),
-        });
-    }
-    let wanted = items.iter().flat_map(|s| s.owner_user_id.iter().chain(&s.release_user_ids)).cloned().collect();
+    let rows: Vec<StageRow> = sqlx::query_as(sql).bind(project).bind(id).fetch_all(db).await.map_err(failed)?;
+    rows.into_iter()
+        .map(|row| {
+            Ok(StageOut {
+                project_id: row.project_id,
+                code: row.code,
+                order: row.sort_order,
+                name_override: row.name_override,
+                owner_user_id: row.owner_user_id,
+                release_party_role: row.release_party_role,
+                release_user_ids: json::texts(&row.release_user_ids)?,
+                preconditions: json::list(&row.preconditions)?,
+                evidence_types: json::list(&row.evidence_types)?,
+                applies_to: record(&row.applies_to)?,
+                catalogue_code: row.catalogue_code,
+                id: row.id,
+                created_at: row.created,
+                updated_at: row.updated,
+            })
+        })
+        .collect()
+}
+
+async fn stages(ctx: Ctx, user: Principal) -> Outcome {
+    let flags = plan_row(&ctx, &user).await?;
+    let rows = read_stages(&ctx.pool, ctx.project()?, None).await?;
+    let wanted = rows.iter().flat_map(|s| s.owner_user_id.iter().chain(&s.release_user_ids)).cloned().collect();
     let names = user_names(&ctx.pool, wanted).await?;
-    for stage in &mut items {
-        stage.owner_user_id_name = stage.owner_user_id.as_ref().and_then(|id| names.get(id)).cloned();
-        stage.release_user_names = stage.release_user_ids.iter().map(|id| names.get(id).cloned()).collect();
-    }
+    let items = rows
+        .into_iter()
+        .map(|row| Stage {
+            owner_user_id_name: row.owner_user_id.as_ref().and_then(|id| names.get(id)).cloned(),
+            release_user_names: row.release_user_ids.iter().map(|id| names.get(id).cloned()).collect(),
+            row,
+            flags,
+        })
+        .collect();
     Paged::answer(items)
 }
 
@@ -339,6 +369,15 @@ struct ReportRow {
 
 #[derive(Serialize)]
 struct Report {
+    #[serde(flatten)]
+    row: ReportOut,
+    #[serde(flatten)]
+    flags: Flags,
+    expert_contact_label: Option<String>,
+}
+
+#[derive(Serialize)]
+struct ReportOut {
     project_id: String,
     subject: String,
     expert_contact_id: Option<String>,
@@ -350,9 +389,6 @@ struct Report {
     id: String,
     created_at: String,
     updated_at: String,
-    #[serde(flatten)]
-    flags: Flags,
-    expert_contact_label: Option<String>,
 }
 
 #[derive(sqlx::FromRow)]
@@ -377,31 +413,20 @@ impl Contact {
     }
 }
 
-async fn expert_reports(ctx: Ctx, user: Principal) -> Outcome {
-    let edit = (!ctx.holds(&user, "quality_concept.edit")?).then_some("edit_required");
-    let flags = Flags::new(edit, Some(edit));
+async fn read_reports<'e>(db: impl PgExecutor<'e>, project: &str, id: Option<&str>) -> Result<Vec<ReportOut>, Stop> {
     let sql = concat!(
         "SELECT t.subject, t.expert_contact_id, t.trigger, t.frequency, t.due_dates::text AS due_dates, \
          t.commitment_ref, t.state, t.id, t.project_id, ",
         iso!("t.created_at"),
         " AS created, ",
         iso!("t.updated_at"),
-        " AS updated FROM oe_qconcept_expert_report t WHERE t.project_id = $1 ORDER BY t.created_at"
+        " AS updated FROM oe_qconcept_expert_report t WHERE t.project_id = $1 AND ($2::text IS NULL OR t.id = $2) \
+         ORDER BY t.created_at"
     );
-    let rows: Vec<ReportRow> = sqlx::query_as(sql).bind(ctx.project()?).fetch_all(&ctx.pool).await.map_err(failed)?;
-    let wanted: Vec<String> = rows.iter().filter_map(|row| row.expert_contact_id.clone()).collect();
-    let contacts: Vec<Contact> = sqlx::query_as(
-        "SELECT id, first_name, last_name, company_name, primary_email FROM oe_contacts_contact WHERE id = ANY($1)",
-    )
-    .bind(wanted)
-    .fetch_all(&ctx.pool)
-    .await?;
-    let names: HashMap<String, String> = contacts.into_iter().map(|c| (c.id.clone(), c.name())).collect();
-    let items = rows
-        .into_iter()
+    let rows: Vec<ReportRow> = sqlx::query_as(sql).bind(project).bind(id).fetch_all(db).await.map_err(failed)?;
+    rows.into_iter()
         .map(|row| {
-            Ok(Report {
-                expert_contact_label: row.expert_contact_id.as_ref().and_then(|id| names.get(id)).cloned(),
+            Ok(ReportOut {
                 project_id: row.project_id,
                 subject: row.subject,
                 expert_contact_id: row.expert_contact_id,
@@ -413,10 +438,31 @@ async fn expert_reports(ctx: Ctx, user: Principal) -> Outcome {
                 id: row.id,
                 created_at: row.created,
                 updated_at: row.updated,
-                flags,
             })
         })
-        .collect::<Result<Vec<_>, Stop>>()?;
+        .collect()
+}
+
+async fn expert_reports(ctx: Ctx, user: Principal) -> Outcome {
+    let edit = (!ctx.holds(&user, "quality_concept.edit")?).then_some("edit_required");
+    let flags = Flags::new(edit, Some(edit));
+    let rows = read_reports(&ctx.pool, ctx.project()?, None).await?;
+    let wanted: Vec<String> = rows.iter().filter_map(|row| row.expert_contact_id.clone()).collect();
+    let contacts: Vec<Contact> = sqlx::query_as(
+        "SELECT id, first_name, last_name, company_name, primary_email FROM oe_contacts_contact WHERE id = ANY($1)",
+    )
+    .bind(wanted)
+    .fetch_all(&ctx.pool)
+    .await?;
+    let names: HashMap<String, String> = contacts.into_iter().map(|c| (c.id.clone(), c.name())).collect();
+    let items = rows
+        .into_iter()
+        .map(|row| Report {
+            expert_contact_label: row.expert_contact_id.as_ref().and_then(|id| names.get(id)).cloned(),
+            row,
+            flags,
+        })
+        .collect();
     Paged::answer(items)
 }
 
@@ -509,3 +555,6 @@ async fn requirements(ctx: Ctx, _: Principal) -> Outcome {
     .await?;
     Paged::answer(items)
 }
+
+// Last, so that the macros above are known in it.
+mod write;
