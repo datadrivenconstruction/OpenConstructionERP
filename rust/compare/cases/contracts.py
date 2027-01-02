@@ -2799,6 +2799,8 @@ async def hakedis(world: World) -> None:
     shared = world.projects["shared"]
     preset = {"hakedis": {"preset": "TR"}}
     advanced = {"hakedis": {"preset": "TR", "advance_amount": "20.00"}}
+    # The taxes need the amount above them, so this contract says that it adjusts no prices.
+    fixed = {"hakedis": {"preset": "TR", "not_applicable": {"price_adjustment": "fixed prices"}}}
     for name, kind, party, party_id, total, terms, more in (
         ("measured", "unit_price", "subcontractor", TRADE, "3000.00", advanced, {}),
         ("lump", "lump_sum", "client", COMPANY, "1000.00", preset, {"start_date": "2026-01-01", "end_date": ""}),
@@ -2811,7 +2813,7 @@ async def hakedis(world: World) -> None:
             advanced,
             {"original_contract_value": Decimal("500.005"), "metadata": '{"change_order_total": "12.50"}'},
         ),
-        ("past", "lump_sum", "subcontractor", PERSON, "2000.00", preset, {}),
+        ("past", "lump_sum", "subcontractor", PERSON, "2000.00", fixed, {}),
         ("plain", "lump_sum", "client", UNKNOWN, "10.00", {}, {}),
     ):
         world.objects[f"hkc_{name}"] = await world.fill(

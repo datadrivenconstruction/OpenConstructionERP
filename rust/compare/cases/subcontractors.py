@@ -3844,9 +3844,11 @@ async def certified(world: World, at: datetime) -> None:
         address=json.dumps({"street": " Main  St 1 ", "postal_code": "06100", "city": "Town", "country": "TR"}),
     )
     own_lines = {"hakedis": {"preset": "TR", "advance_amount": "20.00"}, "agreement_number": "SC-7"}
+    # The taxes need the amount above them, so this subcontract says that it adjusts no prices.
+    fixed = {"hakedis": {"preset": "TR", "not_applicable": {"price_adjustment": "fixed prices"}}}
     for name, value, metadata in (
         ("used", "1000.00", own_lines),
-        ("past", "3000.00", {"hakedis": {"preset": "TR"}}),
+        ("past", "3000.00", fixed),
         ("idle", "0", {"hakedis": {"preset": "TR"}}),
         ("plain", "10.00", {}),
     ):
