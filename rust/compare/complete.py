@@ -14,8 +14,8 @@ from pathlib import Path
 from typing import Any
 
 
-def missing(routes: list[dict[str, Any]], reports: list[dict[str, Any]]) -> list[str]:
-    """What is not covered, or covered more than once."""
+def missing(routes: list[dict[str, Any]], reports: list[dict[str, Any]], timed_too: bool = True) -> list[str]:
+    """What is not covered, or covered more than once. `timed_too`: every report of the timing is there."""
     known = {f"{route['method']} {route['path']}": route for route in routes}
     compared: dict[str, list[str]] = {}
     for report in reports:
@@ -32,7 +32,7 @@ def missing(routes: list[dict[str, Any]], reports: list[dict[str, Any]]) -> list
             found.append(f"{name}: compared in {len(compared.get(name, []))} parts")
         elif not answered[name]:
             found.append(f"{name}: no compared success came from Rust")
-        if route["method"] == "GET" and timed[name] != 1:
+        if timed_too and route["method"] == "GET" and timed[name] != 1:
             found.append(f"{name}: timed in {timed[name]} parts")
     found += [f"{name}: compared, but not a route of this server" for name in compared if name not in known]
     return found + [text for report in reports for text in report["different"]]
@@ -55,14 +55,24 @@ def summary(reports: list[dict[str, Any]]) -> str:
 
 
 def main() -> int:
-    routes, *reports = (json.loads(Path(name).read_text(encoding="utf-8")) for name in sys.argv[1:])
-    found = missing(routes, reports)
+    # A timing that was skipped or cut off leaves no report. The cases that were compared count all the same.
+    absent = [name for name in sys.argv[2:] if not Path(name).exists()]
+    there = [name for name in sys.argv[1:] if name not in absent]
+    routes, *reports = (json.loads(Path(name).read_text(encoding="utf-8")) for name in there)
+    found = [f"{name}: no such report" for name in absent] + missing(routes, reports, not absent)
+    heavy = [
+        f"{name}: {text}" for name, report in zip(there[1:], reports, strict=True) for text in report.get("heavy", [])
+    ]
     for text in found:
         print(f"FAILED  {text}")
+    for text in heavy:
+        print(f"MEMORY  {text}")
     cases = sum(report["cases"] for report in reports)
     print(summary(reports))
-    print(f"{len(routes)} routes, {cases} cases in {len(reports)} parts, {len(found)} failures")
-    return 1 if found else 0
+    print(
+        f"{len(routes)} routes, {cases} cases in {len(reports)} parts, {len(found)} failures, {len(heavy)} over the memory limit"
+    )
+    return 1 if found or heavy else 0
 
 
 if __name__ == "__main__":

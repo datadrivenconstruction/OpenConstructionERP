@@ -4,6 +4,7 @@ import asyncio
 import contextlib
 import json
 import os
+import re
 import sys
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
@@ -18,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "rust" / "compare")
 
 import choose
 import compare
+import complete
 import kit
 import standin
 import writes
@@ -333,3 +335,50 @@ def test_the_base_is_the_branch_committed_to_last_whatever_its_name() -> None:
     assert choose.newest(lines) == "ccc wip/rust-base-16-20270102"
     assert choose.newest(["", lines[0]]) == "aaa wip/rust-base-20261229"
     assert choose.newest([]) == ""
+
+
+def test_a_list_of_an_event_without_an_order_is_compared_by_what_is_in_it() -> None:
+    other_event = json.dumps({"event": "x", "data": {"lines": ["b", "a"]}})
+    assert writes.sets_in_order(other_event) == other_event
+    one, other = (
+        json.dumps({"data": {"affected_user_ids": ids, "kept": ["b", "a"]}}) for ids in (["b", "a"], ["a", "b"])
+    )
+    assert writes.sets_in_order(one) == writes.sets_in_order(other) == other
+
+
+def test_what_failed_says_where() -> None:
+    def broken() -> None:
+        raise TypeError("x")
+
+    try:
+        broken()
+    except TypeError as exc:
+        # This file is no part of the comparison.
+        assert compare.place_of(exc) == ""
+    try:
+        kit.for_project(None, "{own}")
+    except TypeError as exc:
+        assert re.fullmatch(r"kit.py:\d+ for_project", compare.place_of(exc))
+
+
+@pytest.mark.parametrize("heavy", [[], ["too much"]])
+def test_the_cases_count_without_the_reports_of_the_timing(
+    heavy: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    route = {"method": "GET", "path": "/x", "module": "x"}
+    report = {
+        "compared": {"GET /x": 1},
+        "timed": [],
+        "different": [],
+        "cases": 1,
+        "by_module": {"x": {"compared": 1, "different": 0, "off": 0}},
+        "heavy": heavy,
+    }
+    for name, content in (("routes.json", [route]), ("part-1.json", report)):
+        (tmp_path / name).write_text(json.dumps(content), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["complete.py", "routes.json", "part-1.json", "timing-1.json"])
+    assert complete.main() == 1
+    told = capsys.readouterr().out
+    assert "FAILED  timing-1.json: no such report" in told
+    assert f"1 failures, {len(heavy)} over the memory limit" in told

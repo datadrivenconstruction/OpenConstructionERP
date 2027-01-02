@@ -32,6 +32,7 @@ import statistics
 import subprocess
 import sys
 import time
+import traceback
 import uuid
 from collections import Counter
 from collections.abc import Awaitable, Callable, Iterable
@@ -373,7 +374,7 @@ class Run:
                 await leave(self.world)
             except Exception as exc:
                 # What one module cannot tidy up is its own fault and keeps no other module out.
-                self.stuck.append(f"{before}: leave: {type(exc).__name__}: {exc}")
+                self.stuck.append(f"{before}: leave: {type(exc).__name__}: {exc} ({place_of(exc)})")
                 print(f"FAILED  {self.stuck[-1]}", flush=True)
         await put_back(self.world, self.projects[name])
         await self.watch.only_ours(WEBHOOK not in self.files[name].TABLES)
@@ -1197,6 +1198,8 @@ async def compare(args: argparse.Namespace) -> int:
         # A module without a case file belongs to no part, so the first one reports it.
         faults = faults if args.part[0] == 1 else {}
     extra = [f"{name}: {why}" for name, why in faults.items()]
+    #: The memory is a result of its own, which says nothing about the cases.
+    heavy: list[str] = []
     routes = [route for route in every if route["module"] in files or route["module"] in faults]
     #: The path of the standard cases and of the timing, by route.
     paths: dict[str, str] = {}
@@ -1270,7 +1273,7 @@ async def compare(args: argparse.Namespace) -> int:
         """A module that cannot go on. The others do."""
         if process.poll() is not None:
             raise Setup(f"oe-server stopped in {name}, {step}") from exc
-        extra.append(f"{name}: {step}: {type(exc).__name__}: {exc}")
+        extra.append(f"{name}: {step}: {type(exc).__name__}: {exc} ({place_of(exc)})")
         print(f"FAILED  {extra[-1]}", flush=True)
 
     try:
@@ -1449,7 +1452,7 @@ async def compare(args: argparse.Namespace) -> int:
                 used["oe-server later"] = memory(process.pid)
             for kind, limit in MEMORY_LIMIT.items():
                 if (mb := used["oe-server at the end"].get(kind, 0)) > limit:
-                    extra.append(f"oe-server holds too much memory: {kind} {mb}, the limit is {limit}; {grown(used)}")
+                    heavy.append(f"oe-server holds too much: {kind} {mb}, the limit is {limit}; {grown(used)}")
             clock.lap("rest")
     finally:
         process.kill()
@@ -1462,6 +1465,8 @@ async def compare(args: argparse.Namespace) -> int:
     extra += run.stuck
     for text in extra:
         print(f"FAILED  {text}")
+    for text in heavy:
+        print(f"MEMORY  {text}")
     total = run.passed + run.failed + len(run.off_different)
     print(f"\n{total} cases compared: {run.passed} as expected, {run.failed} different")
     print(f"{len(run.intended)} of them with an intended difference, {len(extra)} other failures")
@@ -1510,6 +1515,7 @@ async def compare(args: argparse.Namespace) -> int:
             "writes_ms": took,
             "timing_conditions": conditions,
             "memory": used,
+            "heavy": heavy,
             "binary_mb": size,
         }
         Path(args.report).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
@@ -1534,7 +1540,14 @@ async def compare(args: argparse.Namespace) -> int:
         print(f"{SHORT} beside 16 reads of {path}: {told}")
     if args.only:
         print(f"\nQUICK: only {', '.join(chosen)}, not enough to join")
-    return 1 if run.failed or extra else 0
+    # After the cases alone the memory is reported, and `complete.py` fails for it.
+    return 1 if run.failed or extra or (heavy and args.timing) else 0
+
+
+def place_of(exc: BaseException) -> str:
+    """Where it went wrong in the files of the comparison, the last three steps of the way there."""
+    steps = [f for f in traceback.extract_tb(exc.__traceback__) if Path(f.filename).resolve().is_relative_to(HERE)]
+    return ", ".join(f"{Path(step.filename).name}:{step.lineno} {step.name}" for step in steps[-3:])
 
 
 def named(file: ModuleType, table: str, route: dict[str, Any]) -> Any:
