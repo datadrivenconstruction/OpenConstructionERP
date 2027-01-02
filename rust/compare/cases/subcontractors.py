@@ -3985,7 +3985,9 @@ def value(amount: str, **more: Any) -> dict[str, Any]:
 
 
 def tax(name: str, body: Any, expect: int = 200, document: str = "next", **how: Any) -> Case:
-    return own("PUT", name, of(TAXES, document), body, expect, **{"leaves": {}, "before": turkish} | how)
+    return own(
+        "PUT", name, of(TAXES, document), body, expect, **{"leaves": {}, "before": turkish, "borrowed": True} | how
+    )
 
 
 ENTRY = {"INSERT oe_contracts_certificate_line": 1}
@@ -4002,10 +4004,10 @@ CASES += [
         for language in ("en", "tr-en")
     ),
     asked("a certificate, German", of(HAKEDIS, "after"), headers=GERMAN),
-    asked("a certificate in Turkey", of(HAKEDIS, "next"), before=turkish),
-    asked("a certificate for the country alone", of(HAKEDIS, "plain") + "?locale=en", before=turkish),
-    asked("a certificate with old taxes", of(HAKEDIS, "next"), before=taxed("confirmed")),
-    asked("a certificate with void taxes", of(HAKEDIS, "next"), before=taxed("void")),
+    asked("a certificate in Turkey", of(HAKEDIS, "next"), before=turkish, borrowed=True),
+    asked("a certificate for the country alone", of(HAKEDIS, "plain") + "?locale=en", before=turkish, borrowed=True),
+    asked("a certificate with old taxes", of(HAKEDIS, "next"), before=taxed("confirmed"), borrowed=True),
+    asked("a certificate with void taxes", of(HAKEDIS, "next"), before=taxed("void"), borrowed=True),
     asked("a certificate without an end", of(HAKEDIS, "noend"), 409),
     asked("no certificate for this subcontract", of(HAKEDIS, "plain"), 404),
     asked("a certificate in a language it has not", of(HAKEDIS, "open") + "?locale=de", 422, by="python"),
