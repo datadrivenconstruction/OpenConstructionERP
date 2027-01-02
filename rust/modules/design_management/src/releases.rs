@@ -1,13 +1,13 @@
 //! Releases: the list with what may be done, drafts, and the preview of who gets what.
 //!
-//! The `ready` and `issued` moves start approval routes and transmittals and stay in Python.
+//! Issuing writes transmittals and cancelling a running approval is another engine: both stay in Python.
 
 use std::collections::{HashMap, HashSet};
 
 use http::Method;
 use oe_core::{
     Access, Activity, Change, Ctx, Events, Fields, History, Input, Module, Outcome, Principal, Reply, Rule, State,
-    Stop, Update, Written,
+    Stop, Update, Written, approval,
     body::{id, list, one_of, stripped},
     json::dumps,
     new_id,
@@ -19,7 +19,7 @@ use sqlx::{FromRow, PgConnection};
 
 use crate::{
     NAMED, page,
-    registers::{code, next_code, unique},
+    registers::{code, moved, next_code, unique},
     release_rules::{self, Revision},
     sheets::{self, Judged},
 };
@@ -42,6 +42,7 @@ pub(crate) fn routes(module: Module) -> Module {
         .get("rel_list", path!("releases"), read, State::On, releases)
         .get("rel_preview", path!("releases/{rid}/preview"), read, State::On, preview)
         .write_body("rel_create", Method::POST, path!("releases"), edit, State::On, create)
+        .write_body("rel_transition", Method::POST, path!("releases/{rid}/transition"), edit, State::On, transition)
         .write_body("rel_patch", Method::PATCH, path!("releases/{rid}"), edit, State::On, patch)
 }
 
@@ -496,4 +497,88 @@ async fn patch(ctx: Ctx, user: Principal, new: Body, mut change: Change) -> Resu
     let reply = answer(&ctx, &user, &mut change, rid).await?;
     let history = audit(rid, "updated", json!({"fields": new.sent}));
     Ok(change.done(reply, history, Events::Silent("Python publishes none")))
+}
+
+/// `Transition`.
+struct Move(String);
+
+impl Input for Move {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        fields.only_known(&["target", "rationale"])?;
+        // A release keeps no reason, and one of `null` is refused.
+        if matches!(fields.get("rationale", stripped(0, 4000))?.sent(), Some(None)) {
+            return Err(REFUSED);
+        }
+        fields.get("target", stripped(1, 30))?.required().map(Self)
+    }
+}
+
+async fn transition(ctx: Ctx, user: Principal, new: Move, mut change: Change) -> Result<Written, Stop> {
+    let project = ctx.project()?;
+    let rid = ctx.id("rid")?;
+    let row: Option<Release> = sqlx::query_as(releases!("WHERE t.id = $1 AND t.project_id = $2 FOR UPDATE"))
+        .bind(rid)
+        .bind(project)
+        .fetch_optional(change.db())
+        .await
+        .map_err(failed)?;
+    let row = row.ok_or_else(|| NAMED.not_found(&ctx, "release_not_found"))?;
+    let target = new.0.as_str();
+    let description = match (row.status.as_str(), target) {
+        ("draft", "ready") => "content checked",
+        ("ready", "draft") => "reopened for changes",
+        ("draft" | "ready", "cancelled") => "cancelled",
+        _ => return Err(REFUSED),
+    };
+    let mut history = vec![moved("design_release", rid, project, &row.status, target, description)];
+    let mut events = Vec::new();
+    let mut update = Update::new(TABLE);
+    update.put("status", target.to_owned(), "");
+    let mut instance = None;
+    if target == "ready" {
+        let ids = strings(&row.revision_ids.0)?;
+        let views = revisions(change.db(), project, &ids).await?.map_err(|_| REFUSED)?;
+        if ids.is_empty() || !release_rules::content_errors(&views, &row.purpose).is_empty() {
+            return Err(REFUSED);
+        }
+        let (blocked, refreshed) = sheets::refreshed_block(&mut change, project, &ids).await?;
+        if blocked {
+            return Err(REFUSED);
+        }
+        events = refreshed;
+        let setup: Option<(bool, Option<String>)> = sqlx::query_as(
+            "SELECT four_eyes_release, release_route_id::text FROM oe_design_setup WHERE project_id = $1",
+        )
+        .bind(project)
+        .fetch_optional(change.db())
+        .await?;
+        if let Some((true, pinned)) = setup {
+            let route: Option<String> = sqlx::query_scalar(
+                "SELECT id::text FROM oe_approval_routes_route WHERE is_active AND target_kind = 'design_release' \
+                 AND (project_id IS NULL OR project_id = $1) AND ($2::text IS NULL OR id = $2) \
+                 ORDER BY project_id IS NULL, created_at LIMIT 1",
+            )
+            .bind(project)
+            .bind(pinned)
+            .fetch_optional(change.db())
+            .await?;
+            let route = route.ok_or(REFUSED)?;
+            let (started, began, event) = approval::start(&mut change, &user, &route, "design_release", rid).await?;
+            history.push(began);
+            events.push(event);
+            instance = Some(started.id);
+        }
+        update.put("content_changed_by", user.id.clone(), "");
+    } else if row.approval_instance_id.is_some() && row.approval_status == "pending" {
+        return Err(Stop::Forward("a running approval that Python cancels"));
+    }
+    let approval_status = if instance.is_some() { "pending" } else { "none" };
+    update.put("approval_status", approval_status, "");
+    update.put("approval_instance_id", instance, "");
+    update.put("approved_by", None::<String>, "");
+    update.put("approved_at", None::<String>, "::text::timestamptz");
+    update.run(rid, change.db()).await?;
+    let reply = answer(&ctx, &user, &mut change, rid).await?;
+    let events = if events.is_empty() { Events::Silent("Python publishes none") } else { Events::Send(events) };
+    Ok(change.done(reply, History::Several(history), events))
 }

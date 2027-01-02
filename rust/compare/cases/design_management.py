@@ -20,7 +20,7 @@ COMMENT, REPORT = "oe_design_review_comment", "oe_design_report"
 TABLES = [
     RULE, SETUP, DELIVERABLE, DRAWING, ITEM, NODE, ROLE, POINT, REVIEW, COMMENT, REPORT, "oe_design_permit",
     "oe_activity_log", "oe_design_number_counter", "oe_design_number_reservation", "oe_cde_container",
-    "oe_design_expected_sheet", "oe_design_release",
+    "oe_design_expected_sheet", "oe_design_release", "oe_approval_routes_instance",
 ]  # fmt: skip
 ROOT = "/api/v1/design-management/projects/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
@@ -254,6 +254,8 @@ async def to_change(world: World) -> None:
     )
 
 
+POINT_ROUTE = "d5c10000-0000-4000-8026-{:012d}"
+RELEASE_ROUTE = "d5c10000-0000-4000-8027-000000000001"
 PROJECTS_WITH_A_NODE = ("shared", "own", "company", "foreign", "archived")
 
 
@@ -264,11 +266,26 @@ async def arrive(world: World) -> None:
             NODE, project_id=world.projects[name], code=f"N-{name}", name="Ö", level=0, sort_order=0,
             wbs_type="cost", metadata="{}",
         )  # fmt: skip
+    # A route for approval points in every project, so that one can be submitted.
+    for at, name in enumerate(("shared", "own", "company", "foreign", "archived")):
+        await route(world, POINT_ROUTE.format(at), "design_approval_point", name)
+
+
+async def route(world: World, ident: str, kind: str, project: str) -> None:
+    await world.fill(
+        "oe_approval_routes_route", id=ident, project_id=world.projects[project], name="Freigabeweg",
+        target_kind=kind, is_active=True,
+    )  # fmt: skip
+    await world.fill("oe_approval_routes_step", route_id=ident, ordinal=1, mode="all")
 
 
 async def leave(world: World) -> None:
     nodes = [world.objects.pop(f"node_id_{name}") for name in PROJECTS_WITH_A_NODE]
     await world.db.execute(f"DELETE FROM {NODE} WHERE id = ANY($1)", nodes)
+    await world.db.execute(
+        "DELETE FROM oe_approval_routes_route WHERE id = ANY($1)",
+        [POINT_ROUTE.format(at) for at in range(5)],
+    )
 
 
 CASES = [
@@ -2747,3 +2764,131 @@ RECORDS |= {
     "GET " + REGISTERS + "releases/{rid}/preview": REGISTERS + "releases/{rel}/preview",
 }
 CASES += release_cases()
+
+
+# Sending a point or a release through its approval route.
+
+
+async def with_release_route(world: World) -> None:
+    await setting("four_eyes_release", True)(world)
+    await route(world, RELEASE_ROUTE, "design_release", "mine")
+
+
+async def without_point_routes(world: World) -> None:
+    await world.db.execute(
+        "UPDATE oe_approval_routes_route SET is_active = false WHERE target_kind LIKE 'design_%'"
+    )
+
+
+def approval_cases() -> list[Case]:
+    points, releases = PROJECT + "approval-points/", ROOT + "{mine}/releases/"
+    one = releases + "{rel_mine}/transition"
+    point, release = "UPDATE oe_design_approval_point", "UPDATE oe_design_release"
+    instance, audit = "INSERT oe_approval_routes_instance", "INSERT oe_activity_log"
+
+    def ask(
+        name: str, path: str, body: Any = None, expect: int = 200, **how: Any
+    ) -> Case:
+        how = {"leaves": {}, **how}
+        return Case(
+            f"approval {name}", path, method="POST", body=body, expect=expect, **how
+        )
+
+    def refusal(name: str, path: str, body: Any, expect: int, **how: Any) -> Case:
+        return ask(name, path, body, expect, by="python", **how)
+
+    return [
+        ask(
+            "of an open point",
+            points + "{ap_open}/submit",
+            leaves={point: 1, instance: 1, audit: 2},
+            check=lambda body: body["state"] == "in_review",
+        ),
+        ask(
+            "of a rejected point",
+            points + "{ap_rejected}/submit",
+            leaves={point: 1, instance: 1, audit: 3},
+        ),
+        refusal("of an approved point", points + "{ap_done}/submit", None, 409),
+        refusal("of an unknown point", points + f"{UNKNOWN}/submit", None, 404),
+        refusal(
+            "of a point without a route",
+            points + "{ap_open}/submit",
+            None,
+            422,
+            before=without_point_routes,
+        ),
+        ask(
+            "of a release",
+            one,
+            {"target": "ready"},
+            leaves={release: 1, audit: 1},
+            check=lambda body: (
+                body["state"] == "ready" and body["approval_status"] == "none"
+            ),
+        ),
+        ask(
+            "of a release with four eyes",
+            one,
+            {"target": "ready"},
+            before=with_release_route,
+            leaves={release: 1, instance: 1, audit: 2},
+            check=lambda body: body["approval_status"] == "pending",
+        ),
+        ask(
+            "of a release with a verdict to write",
+            one,
+            {"target": "ready"},
+            before=unjudged,
+            leaves={release: 1, f"UPDATE {DELIVERABLE}": 1, audit: 1},
+        ),
+        refusal(
+            "of a release without a route",
+            one,
+            {"target": "ready"},
+            422,
+            before=setting("four_eyes_release", True),
+        ),
+        refusal(
+            "of a release with a short package",
+            one,
+            {"target": "ready"},
+            422,
+            before=setting("completeness_gate", "block"),
+        ),
+        ask(
+            "cancelled",
+            one,
+            {"target": "cancelled", "rationale": "not needed"},
+            leaves={release: 1, audit: 1},
+        ),
+        ask(
+            "taken back",
+            one,
+            {"target": "draft"},
+            before=made_ready,
+            leaves={release: 1, audit: 1},
+        ),
+        refusal("issued by a move", one, {"target": "issued"}, 409),
+        refusal(
+            "of an empty release",
+            PROJECT + "releases/{rel_shared}/transition",
+            {"target": "ready"},
+            422,
+        ),
+        refusal("without a target", one, {}, 422),
+        ask(
+            "of an unknown release",
+            releases + f"{UNKNOWN}/transition",
+            {"target": "ready"},
+            404,
+        ),
+    ]
+
+
+BODY |= {"POST " + REGISTERS + "releases/{rid}/transition": {"target": "cancelled"}}
+RECORDS |= {
+    "POST " + REGISTERS + "releases/{rid}/transition": REGISTERS
+    + "releases/{rel}/transition"
+}
+CASES += approval_cases()

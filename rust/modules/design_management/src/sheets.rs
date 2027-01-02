@@ -441,6 +441,21 @@ fn audit(entity_type: &'static str, id: &str, action: &'static str, metadata: Va
 
 // The release gate.
 
+/// `completeness_refusal` of a write: whether a `block` gate refuses, and the events of the refresh.
+pub(crate) async fn refreshed_block(
+    change: &mut Change,
+    project: &str,
+    revisions: &[String],
+) -> Result<(bool, Vec<Event>), Stop> {
+    let mode = gate_mode(change.db(), project).await?;
+    if mode == "off" || revisions.is_empty() {
+        return Ok((false, Vec::new()));
+    }
+    let containers = containers_of(change.db(), revisions).await?;
+    let (view, verdicts, events) = refresh(change, project).await?;
+    Ok((mode == "block" && !gate(mode, &view, &verdicts, &containers).incomplete.is_empty(), events))
+}
+
 /// The verdicts of a project, loaded when a flag of a release first needs them.
 #[derive(Default)]
 pub(crate) struct Judged(Option<(View, Vec<Verdict>)>);

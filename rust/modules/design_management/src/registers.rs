@@ -6,7 +6,7 @@
 use http::Method;
 use oe_core::{
     Access, Activity, Change, Ctx, Event, Events, Fields, History, Input, Module, Outcome, Principal, Reply, Rule,
-    State, Stop, Update, Written,
+    State, Stop, Update, Written, approval,
     body::{flag, id, list, one_of, stripped},
     catalogues::{self, Pin},
     json::dumps,
@@ -38,7 +38,7 @@ const ROLE: Machine = &[
     ("active", "released", "released from the project"),
     ("appointed", "released", "released before start"),
 ];
-const POINT: Machine = &[("rejected", "open", "reworked")];
+const POINT: Machine = &[("rejected", "open", "reworked"), ("open", "in_review", "submitted to the approval route")];
 const REVIEW: Machine = &[
     ("planned", "open", "review opened"),
     ("open", "comments_closed", "every comment answered and closed"),
@@ -96,6 +96,7 @@ pub fn routes(module: Module) -> Module {
         .get("ap_list", path!("approval-points"), read, State::On, ap_list)
         .write_body("ap_create", Method::POST, path!("approval-points"), edit, State::On, ap_create)
         .write_body("ap_patch", Method::PATCH, path!("approval-points/{ap_id}"), edit, State::On, ap_patch)
+        .write("ap_submit", Method::POST, path!("approval-points/{ap_id}/submit"), edit, State::On, ap_submit)
         .write("ap_reopen", Method::POST, path!("approval-points/{ap_id}/reopen"), edit, State::On, ap_reopen)
         .get("rev_list", path!("reviews"), read, State::On, rev_list)
         .write_body("rev_create", Method::POST, path!("reviews"), edit, State::On, rev_create)
@@ -173,7 +174,14 @@ fn audit(entity_type: &'static str, id: &str, action: &'static str, metadata: Va
 }
 
 /// The row `EntityFSM.apply` adds for one move.
-fn moved(entity_type: &'static str, id: &str, project: &str, from: &str, to: &str, description: &str) -> History {
+pub(crate) fn moved(
+    entity_type: &'static str,
+    id: &str,
+    project: &str,
+    from: &str,
+    to: &str,
+    description: &str,
+) -> History {
     let mut metadata = Map::new();
     metadata.insert("project_id".to_owned(), Value::from(project));
     metadata.insert("transition_description".to_owned(), Value::from(description));
@@ -888,6 +896,52 @@ async fn ap_reopen(ctx: Ctx, user: Principal, mut change: Change) -> Result<Writ
         json!({"project_id": project, "approval_point_id": id}),
     );
     Ok(change.done(reply, history, events))
+}
+
+/// `_pinned_route` for approval points, then the moves to `in_review` and the start of the route.
+async fn ap_submit(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let project = ctx.project()?;
+    let id = ctx.id("ap_id")?;
+    let held = held_point(change.db(), project, id).await?;
+    let mut history = Vec::new();
+    let from = if held.status == "rejected" {
+        let description = edge(POINT, &held.status, "open")?;
+        history.push(moved("design_approval_point", id, project, &held.status, "open", description));
+        "open"
+    } else {
+        held.status.as_str()
+    };
+    let description = edge(POINT, from, "in_review")?;
+    history.push(moved("design_approval_point", id, project, from, "in_review", description));
+    let route: Option<String> = sqlx::query_scalar(
+        "SELECT r.id::text FROM oe_approval_routes_route r WHERE r.is_active \
+         AND r.target_kind = 'design_approval_point' AND (r.project_id = $1 OR r.project_id IS NULL) \
+         AND COALESCE((SELECT approval_route_id::text FROM oe_design_setup WHERE project_id = $1), r.id::text) \
+             = r.id::text ORDER BY r.project_id IS NULL, r.created_at LIMIT 1",
+    )
+    .bind(project)
+    .fetch_optional(change.db())
+    .await?;
+    let route = route.ok_or(REFUSED)?;
+    let (started, began, instance) = approval::start(&mut change, &user, &route, "design_approval_point", id).await?;
+    history.push(began);
+    sqlx::query(
+        "UPDATE oe_design_approval_point SET status = 'in_review', approval_instance_id = $2, submitted_by = $3, \
+         updated_at = clock_timestamp() WHERE id = $1",
+    )
+    .bind(id)
+    .bind(&started.id)
+    .bind(&user.id)
+    .execute(change.db())
+    .await?;
+    let reply = point_reply(&ctx, &user, change.db(), id).await?;
+    let submitted = Event {
+        name: "design_management.approval_point.submitted",
+        source_module: "oe_design_management",
+        object: format!("design_approval_point:{id}"),
+        data: json!({"project_id": project, "approval_point_id": id}),
+    };
+    Ok(change.done(reply, History::Several(history), Events::Send(vec![instance, submitted])))
 }
 
 // Internal reviews.
