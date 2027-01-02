@@ -47,6 +47,14 @@ pub(crate) fn add(module: Module) -> Module {
             State::On,
             create,
         )
+        .write_body(
+            "release_retention",
+            Method::POST,
+            "/api/v1/contracts/contracts/{contract_id}/retention/release",
+            may("contracts.update"),
+            State::On,
+            propose_by_event,
+        )
 }
 
 fn event(value: &Value) -> Option<String> {
@@ -306,10 +314,83 @@ async fn preview(ctx: Ctx, user: Principal, asked: Asked, mut change: Change) ->
     Ok(change.done(reply, history, Events::Silent("and publishes no event")))
 }
 
+/// The older request: an event, by any of its names. A schedule of its own is Python's.
+pub struct ByEvent(Proposed);
+
+impl Input for ByEvent {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let named = |value: &Value| {
+            let sent = value.as_str()?;
+            let sent = match sent {
+                "performance_certificate" | "defects_liability_end" => "defects_period_end",
+                sent => sent,
+            };
+            EVENTS.contains(&sent).then(|| sent.to_owned())
+        };
+        let event = fields.get("event", named)?.required()?;
+        if fields.get("custom_schedule", |_: &Value| Some(()))?.sent().flatten().is_some() {
+            return Err(Stop::Forward("a release with a schedule of its own"));
+        }
+        let asked = Asked { event, amount: None, open_items: None };
+        Ok(Self(Proposed { asked, released_on: None, notes: None }))
+    }
+}
+
+#[derive(Serialize)]
+struct Told {
+    contract_id: String,
+    release_id: String,
+    status: &'static str,
+    event: String,
+    amount_released: String,
+    percent_released: String,
+    remaining: String,
+    total_held_before: String,
+}
+
+struct Made {
+    id: String,
+    figures: Preview,
+    events: Events,
+}
+
+const UNLOGGED: History = History::Silent("Python logs no activity for these records");
+
 /// `create_retention_release`
 async fn create(ctx: Ctx, user: Principal, new: Proposed, mut change: Change) -> Result<Written, Stop> {
+    let Made { id, figures, events } = propose(&ctx, &user, &mut change, &new).await?;
+    let mut row: Release = stored(&mut change, RELEASE, &id).await?;
+    // Python answers with the new object, whose amounts keep the places they were worked out with.
+    row.amount = amounted(figures.amount)?;
+    row.withheld_for_open_items = amounted(figures.withheld_for_open_items)?;
+    let reply = Reply::json(&row)?.created();
+    Ok(change.done(reply, UNLOGGED, events))
+}
+
+/// `release_retention`, which proposes the same release and tells it in its older words.
+async fn propose_by_event(
+    ctx: Ctx,
+    user: Principal,
+    ByEvent(new): ByEvent,
+    mut change: Change,
+) -> Result<Written, Stop> {
+    let Made { id, figures, events } = propose(&ctx, &user, &mut change, &new).await?;
+    let reply = Reply::json(&Told {
+        release_id: id,
+        status: "proposed",
+        amount_released: figures.amount.to_string(),
+        percent_released: figures.percent_of_held.map(|percent| percent.to_string()).unwrap_or_default(),
+        remaining: figures.held.minus(figures.amount)?.to_string(),
+        total_held_before: figures.held.to_string(),
+        contract_id: figures.contract_id,
+        event: figures.event,
+    })?;
+    Ok(change.done(reply, UNLOGGED, events))
+}
+
+async fn propose(ctx: &Ctx, user: &Principal, change: &mut Change, new: &Proposed) -> Result<Made, Stop> {
     let contract_id = ctx.id("contract_id")?.to_owned();
-    may_change(&ctx, &user, &mut change, &contract_id).await?;
+    may_change(ctx, user, change, &contract_id).await?;
     let status: Option<String> =
         sqlx::query_scalar("SELECT status FROM oe_contracts_contract WHERE id = $1 FOR UPDATE")
             .bind(&contract_id)
@@ -319,7 +400,7 @@ async fn create(ctx: Ctx, user: Principal, new: Proposed, mut change: Change) ->
     if !matches!(status.ok_or(MISSING)?.as_str(), "active" | "suspended" | "completed") {
         return Err(REFUSED);
     }
-    let figures = figures(&ctx, &user, &mut change, &new.asked).await?;
+    let figures = figures(ctx, user, change, &new.asked).await?;
     if figures.already_released {
         return Err(REFUSED);
     }
@@ -356,10 +437,6 @@ async fn create(ctx: Ctx, user: Principal, new: Proposed, mut change: Change) ->
     .bind(json::dumps(&metadata))
     .execute(change.db())
     .await?;
-    let mut row: Release = stored(&mut change, RELEASE, &id).await?;
-    // Python answers with the new object, whose amounts keep the places they were worked out with.
-    row.amount = amounted(figures.amount)?;
-    row.withheld_for_open_items = amounted(figures.withheld_for_open_items)?;
     let events = Events::Send(vec![Event {
         name: "contracts.retention.release_proposed",
         source_module: "contracts",
@@ -372,6 +449,5 @@ async fn create(ctx: Ctx, user: Principal, new: Proposed, mut change: Change) ->
             "actor": user.id,
         }),
     }]);
-    let reply = Reply::json(&row)?.created();
-    Ok(change.done(reply, History::Silent("Python logs no activity for these records"), events))
+    Ok(Made { id, figures, events })
 }

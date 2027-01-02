@@ -3971,3 +3971,27 @@ CASES += [
     proposed("of someone else", LR_RULED, _END, 404, who="stranger"),
     proposed("by a viewer", LR_RULED, _END, 403, who="viewer"),
 ]
+
+_BY_EVENT = f"{ROOT}/contracts/{{contract_id}}/retention/release"
+BASE[f"POST {_BY_EVENT}"] = _BY_EVENT.replace("{contract_id}", LR_RULED)
+BODY[f"POST {_BY_EVENT}"] = _END
+
+
+def by_event(name: str, contract_id: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    path = _BY_EVENT.replace("{contract_id}", contract_id)
+    how = {"who": "manager", "leaves": {"INSERT oe_contracts_retention_release": 1} if expect == 200 else {}, **how}
+    return Case(f"release by event: {name}", path, method="POST", body=body, expect=expect, **how)
+
+
+CASES += [
+    by_event("at the end of the defects period", LR_RULED, _END, check=shows(amount_released="500.17")),
+    by_event("by an older name", LR_RULED, {"event": "defects_liability_end", "notes": 7}),
+    by_event("twice", LR_RULED, _END, again=409),
+    by_event("without an event", LR_RULED, {}, 400, by="python"),
+    by_event(
+        "with a schedule of its own", LR_RULED, {**_END, "custom_schedule": {"defects_period_end": 10}}, by="python"
+    ),
+    by_event("on a draft contract", LN_ON, _END, 409, by="python"),
+    by_event("of someone else", LR_RULED, _END, 404, who="stranger"),
+    by_event("by a viewer", LR_RULED, _END, 403, who="viewer"),
+]
