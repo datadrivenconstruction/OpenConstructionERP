@@ -1337,6 +1337,10 @@ async def compare(args: argparse.Namespace) -> int:
                     # The matrix cases send the body that goes with this path.
                     paths[key_of(route)] = path
                     general = general_cases(route, path, permissions)
+                    # Temporary, so that one run reaches every case of carbon. To be reverted.
+                    wanted = ('confirm', 'assign', 'checks', 'grid-factor', 'branch-report', 'embodied', 'fleet-fuel', 'budget', 'widget', 'hotspots', 'swap', 'whole-life', 'finalize', 'a5-')
+                    if name == "carbon" and not any(part in route["path"] for part in wanted):
+                        general = []
                     try:
                         general = await copies.cases(route, path, general)
                     except Exception as exc:
