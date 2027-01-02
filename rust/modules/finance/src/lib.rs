@@ -6,6 +6,7 @@ mod aged;
 mod books;
 mod committed;
 mod dashboard;
+mod inbox;
 mod invoices;
 mod ledger;
 mod lists;
@@ -56,6 +57,7 @@ pub fn module() -> Module {
     let module = committed::routes(module);
     let module = dashboard::routes(module);
     let module = payments::routes(module);
+    let module = inbox::routes(module);
     let module = invoices::routes(module);
     posting::routes(module)
 }

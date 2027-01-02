@@ -476,6 +476,7 @@ async def commitments(world: World) -> None:
 
 
 async def leave(world: World) -> None:
+    await uninboxed(world)
     for table, id in (
         ("oe_changeorders_order", VARIED),
         ("oe_subcontractors_agreement", AGREEMENT),
@@ -2208,4 +2209,364 @@ CASES += [
     unexecuted("unknown", 404, path=RUNS + UNKNOWN + "/execute/"),
     unexecuted("by an editor", 403, who="ann"),
     unexecuted("somebody outside", 404, who="stranger"),
+]
+
+
+# The invoice inbox: the list, one document with its checks and proposal, entry by hand and the steps
+# before approval.
+
+INBOX = ROOT + "inbox"
+TYPED, CODED, RETURNED, REFUSED_ONE, SEALED, THEIRS = (ID.format(at) for at in range(700, 706))
+CHART_ROWS = [ID.format(at) for at in range(706, 709)]
+PRICED_LINE = ID.format(709)
+CAPTURES = "oe_finance_captured_invoice"
+TAKEN = {f"UPDATE {CAPTURES}": 1, "INSERT oe_activity_log": 1}
+ENTERED = {f"INSERT {CAPTURES}": 1, "INSERT oe_activity_log": 1}
+
+
+def capture(row: str, step: str = "") -> str:
+    return f"{INBOX}/{row}" + (f"/{step}" if step else "")
+
+
+async def uninboxed(world: World) -> None:
+    mine = [TYPED, CODED, RETURNED, REFUSED_ONE, SEALED, THEIRS]
+    await world.db.execute(
+        f"DELETE FROM {CAPTURES} WHERE id = ANY($1) OR supplier_name = 'Inbox Hand GmbH'",
+        mine,
+    )
+    await world.db.execute("DELETE FROM oe_activity_log WHERE entity_id = ANY($1)", mine)
+    await world.db.execute("DELETE FROM oe_finance_ledger_account WHERE id = ANY($1)", CHART_ROWS)
+    await world.db.execute("DELETE FROM oe_costmodel_cost_line WHERE id = $1", PRICED_LINE)
+
+
+async def inboxed(world: World) -> None:
+    """One document in each state, a small chart and one cost line."""
+    await uninboxed(world)
+    for row, (code, name, kind) in zip(
+        CHART_ROWS,
+        (
+            ("2000-IN", "Accounts Payable Inbox", "liability"),
+            ("5020-IN", "Direct Materials Inbox", "expense"),
+            ("2300-IN", "Input VAT Inbox", "asset"),
+        ),
+        strict=True,
+    ):
+        await world.fill(
+            "oe_finance_ledger_account",
+            id=row,
+            project_id=APART,
+            account_code=code,
+            name=name,
+            account_type=kind,
+            normal_balance="credit" if kind == "liability" else "debit",
+            is_active=True,
+            metadata="{}",
+        )
+    await world.fill(
+        "oe_costmodel_cost_line",
+        id=PRICED_LINE,
+        project_id=APART,
+        code="IN-01",
+        metadata="{}",
+    )
+    lines = [
+        {
+            "description": "Concrete supply",
+            "quantity": "1",
+            "unit_rate": "110",
+            "amount": "110",
+            "cost_code": "IN-01",
+        },
+        {"description": "Discount", "amount": "-10.00"},
+    ]
+    for at, (row, project, status, values) in enumerate(
+        (
+            (
+                TYPED,
+                APART,
+                "captured",
+                {"line_items": json.dumps(lines), "invoice_number": "IN-1"},
+            ),
+            (
+                CODED,
+                APART,
+                "coded",
+                {"invoice_number": "IN-1", "amount_gross": Decimal("130.00")},
+            ),
+            (
+                RETURNED,
+                APART,
+                "queried",
+                {"invoice_number": "", "supplier_name": "", "currency_code": ""},
+            ),
+            (
+                REFUSED_ONE,
+                APART,
+                "rejected",
+                {"invoice_number": "IN-4", "po_reference": "PO-NONE"},
+            ),
+            (SEALED, APART, "posted", {"invoice_number": "IN-5"}),
+            (THEIRS, world.projects["foreign"], "captured", {"invoice_number": "IN-6"}),
+        )
+    ):
+        typed = {
+            "supplier_name": "Inbox Beton AG",
+            "currency_code": "EUR",
+            "amount_net": Decimal("100.00"),
+            "amount_tax": Decimal("19.00"),
+            "amount_gross": Decimal("119.00"),
+            "metadata": json.dumps({"currency": {"source": "project"}}),
+        } | values
+        await world.fill(
+            CAPTURES,
+            id=row,
+            project_id=project,
+            status=status,
+            doc_kind="invoice",
+            direction="payable",
+            extraction_engine="manual",
+            created_at=START + timedelta(minutes=at),
+            updated_at=START + timedelta(minutes=at),
+            **typed,
+        )
+
+
+def boxed(name: str, path: str, body: Any = None, leaves: dict | None = None, **how: Any) -> Case:
+    how.setdefault("before", inboxed)
+    method = how.pop("method", "POST")
+    return Case(
+        name,
+        path,
+        method=method,
+        body=body,
+        leaves=TAKEN if leaves is None else leaves,
+        **how,
+    )
+
+
+def seen(name: str, path: str, **how: Any) -> Case:
+    how.setdefault("before", inboxed)
+    return Case(name, path, **how)
+
+
+def codes(*wanted: str) -> Any:
+    return lambda b: [finding["code"] for finding in b["validation"]] == list(wanted)
+
+
+OF_APART = f"{INBOX}?project_id={APART}"
+HAND = {
+    "project_id": APART,
+    "supplier_name": " Inbox Hand GmbH ",
+    "invoice_number": "IN-9",
+    "invoice_date": "2026-03-01",
+    "currency_code": "eur",
+    "amount_net": "100",
+    "amount_tax": "19.0",
+    "amount_gross": "119.005",
+    "category": "material",
+    "line_items": [{"description": "Steel", "amount": "100"}],
+}
+BOOKING = {
+    "expense_account": "5020-IN",
+    "payable_account": "2000-IN",
+    "tax_account": "2300-IN",
+}
+
+BASE |= {
+    f"GET {INBOX}": OF_APART,
+    INBOX + "/{capture_id}": capture(TYPED),
+    f"POST {INBOX}/manual": INBOX + "/manual",
+    f"PATCH {INBOX}/{{capture_id}}": capture(TYPED),
+    f"POST {INBOX}/{{capture_id}}/code": capture(TYPED, "code"),
+    f"POST {INBOX}/{{capture_id}}/reject": capture(TYPED, "reject"),
+    f"POST {INBOX}/{{capture_id}}/query": capture(TYPED, "query"),
+    f"POST {INBOX}/{{capture_id}}/reopen": capture(REFUSED_ONE, "reopen"),
+}
+BODY |= {
+    f"POST {INBOX}/manual": HAND,
+    f"PATCH {INBOX}/{{capture_id}}": {"supplier_name": "Inbox Stahl AG"},
+    f"POST {INBOX}/{{capture_id}}/code": BOOKING,
+    f"POST {INBOX}/{{capture_id}}/reject": {"reason": "not ours"},
+    f"POST {INBOX}/{{capture_id}}/query": {"note": "which site?"},
+}
+
+CASES += [
+    seen("inbox of a project", OF_APART, check=lambda b: b["total"] >= 5),
+    seen("inbox, one state, a page", OF_APART + "&status=queried&limit=1&offset=0"),
+    seen("inbox of a project of others", OF_APART, who="stranger", expect=404),
+    seen("inbox without a project", INBOX, expect=422, by="python"),
+    seen("inbox, a page of none", OF_APART + "&limit=0", expect=422, by="python"),
+    seen(
+        "a captured document",
+        capture(TYPED),
+        check=lambda b: b["booking_proposal"]["expense_account"] and b["currency_assumed"],
+    ),
+    seen(
+        "a coded document that does not add up",
+        capture(CODED),
+        check=lambda b: "amount_mismatch" in [finding["code"] for finding in b["validation"]],
+    ),
+    seen("a returned document with little in it", capture(RETURNED)),
+    seen("a refused document with an order nobody has", capture(REFUSED_ONE)),
+    seen(
+        "a posted document",
+        capture(SEALED),
+        check=lambda b: b["booking_proposal"] is None,
+    ),
+    seen("a document of others", capture(THEIRS), who="stranger", expect=404),
+    seen("a document, unknown", capture(UNKNOWN), expect=404, by="python"),
+    boxed("a document typed in", INBOX + "/manual", HAND, ENTERED, expect=201),
+    boxed(
+        "a delivery note typed in with almost nothing",
+        INBOX + "/manual",
+        {
+            "project_id": APART,
+            "doc_kind": "delivery_note",
+            "supplier_name": "Inbox Hand GmbH",
+            "currency_code": "CHF",
+        },
+        ENTERED,
+        expect=201,
+    ),
+    boxed(
+        "typed in by somebody outside",
+        INBOX + "/manual",
+        HAND,
+        {},
+        who="stranger",
+        expect=404,
+    ),
+    boxed(
+        "typed in with a negative sum",
+        INBOX + "/manual",
+        HAND | {"amount_net": "-1"},
+        {},
+        expect=422,
+        by="python",
+    ),
+    boxed(
+        "a document edited",
+        capture(TYPED),
+        {
+            "supplier_name": "Inbox Stahl AG",
+            "amount_gross": "119.5",
+            "currency_confirmed": True,
+            "category": "equipment",
+            "line_items": [{"description": "Steel", "amount": "100.00", "cost_code": "NOPE"}],
+        },
+        method="PATCH",
+    ),
+    boxed(
+        "edited to another currency",
+        capture(CODED),
+        {"currency_code": "chf"},
+        method="PATCH",
+    ),
+    boxed(
+        "edited with what it already says",
+        capture(TYPED),
+        {"supplier_name": "Inbox Beton AG", "amount_net": "100"},
+        {"INSERT oe_activity_log": 1},
+        method="PATCH",
+    ),
+    boxed(
+        "a posted document edited",
+        capture(SEALED),
+        {"supplier_name": "x"},
+        {},
+        method="PATCH",
+        expect=409,
+        by="python",
+    ),
+    boxed(
+        "a document of others edited",
+        capture(THEIRS),
+        {"supplier_name": "x"},
+        {},
+        method="PATCH",
+        who="stranger",
+        expect=404,
+    ),
+    boxed("a document booked", capture(TYPED, "code"), BOOKING | {"cost_code": "IN-01"}),
+    boxed(
+        "booked without an account",
+        capture(TYPED, "code"),
+        {"payable_account": "2000-IN"},
+        {},
+        expect=422,
+        by="python",
+    ),
+    boxed(
+        "booked without a number",
+        capture(RETURNED, "code"),
+        BOOKING,
+        {},
+        expect=422,
+        by="python",
+    ),
+    boxed(
+        "a refused document booked",
+        capture(REFUSED_ONE, "code"),
+        BOOKING,
+        {},
+        expect=409,
+    ),
+    boxed(
+        "a document of others booked",
+        capture(THEIRS, "code"),
+        BOOKING,
+        {},
+        who="stranger",
+        expect=404,
+    ),
+    boxed(
+        "a document refused",
+        capture(CODED, "reject"),
+        {"reason": " not ours "},
+        who="admin",
+    ),
+    boxed(
+        "a posted document refused",
+        capture(SEALED, "reject"),
+        {"reason": "late"},
+        {},
+        who="admin",
+        expect=409,
+    ),
+    boxed(
+        "refused without a reason",
+        capture(CODED, "reject"),
+        {"reason": "  "},
+        {},
+        who="admin",
+        expect=422,
+        by="python",
+    ),
+    boxed(
+        "a document of others refused",
+        capture(THEIRS, "reject"),
+        {"reason": "x"},
+        {},
+        who="stranger",
+        expect=404,
+    ),
+    boxed("a document queried", capture(TYPED, "query"), {"note": "which site?"}),
+    boxed("queried twice", capture(RETURNED, "query"), {"note": "again"}, {}, expect=409),
+    boxed(
+        "a document of others queried",
+        capture(THEIRS, "query"),
+        {"note": "x"},
+        {},
+        who="stranger",
+        expect=404,
+    ),
+    boxed("a document reopened", capture(REFUSED_ONE, "reopen")),
+    boxed("an open document reopened", capture(TYPED, "reopen"), leaves={}, expect=409),
+    boxed(
+        "a document of others reopened",
+        capture(THEIRS, "reopen"),
+        leaves={},
+        who="stranger",
+        expect=404,
+    ),
 ]

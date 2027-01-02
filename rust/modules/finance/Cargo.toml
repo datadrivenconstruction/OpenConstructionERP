@@ -41,4 +41,7 @@ reads = [
     "backend/app/core/country_data/cost_type_synonyms.json",
     "backend/app/modules/costmodel/service.py",
     "backend/app/modules/costmodel/repository.py",
+    "backend/app/modules/finance/invoice_capture_service.py",
+    "backend/app/modules/finance/invoice_capture_logic.py",
+    "backend/app/modules/finance/invoice_capture_schemas.py",
 ]
