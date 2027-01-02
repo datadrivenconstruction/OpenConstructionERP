@@ -454,6 +454,7 @@ on:
       - "backend/app/modules/preliminaries/**"
       - "backend/app/modules/price_breakdown/model.py"
       - "backend/app/modules/price_index/**"
+      - "backend/app/modules/price_index/models.py"
       - "backend/app/modules/procurement/**"
       - "backend/app/modules/procurement/models.py"
       - "backend/app/modules/procurement_concept/**"

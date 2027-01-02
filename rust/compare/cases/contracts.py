@@ -39,6 +39,8 @@ TABLES = [
     "oe_changeorders_order",
     "oe_variations_order",
     "oe_contracts_sov_allocation",
+    "oe_price_index_point",
+    "oe_price_index_series",
     "oe_contracts_template",
     "oe_contracts_template_clause",
 ]
@@ -1086,6 +1088,7 @@ async def seed(world: World) -> None:
     await hakedis(world)
     await applications(world)
     await retained(world)
+    await priced(world)
     for table in TABLES:
         await world.db.execute(f"ANALYZE {table}")
 
@@ -3407,3 +3410,73 @@ CASES += [
 ]
 BASE |= {f"PUT {_POLICY}": held_back("rtc_capped", "/policy")}
 BODY |= {f"PUT {_POLICY}": {"notes": "agreed"}}
+
+
+# ── One settlement of a price adjustment ─────────────────────────────────
+
+_SETTLE = f"{ROOT}/price-adjustment/compute/"
+_PRICES = ID.format(80)
+
+
+async def priced(world: World) -> None:
+    """A series with an index in January and one in April."""
+    await world.fill("oe_price_index_series", id=_PRICES, name="Steel", created_at=START, updated_at=START)
+    for month, factor in (("2026-01", "104.300000"), ("2026-04", "110.25")):
+        await world.fill("oe_price_index_point", series_id=_PRICES, period=month, factor=Decimal(factor))
+
+
+def settling(regime: str, *rows: tuple[Any, ...], amount: Any = "1000000.50", **more: Any) -> dict[str, Any]:
+    names = ("item", "coefficient", "base_index", "current_index", "index_series_id")
+    return {
+        "regime": regime,
+        "value_subject": amount,
+        "coefficients": [dict(zip(names, r, strict=False)) for r in rows],
+    } | more
+
+
+def settled(name: str, body: dict[str, Any], expect: int = 200, **how: Any) -> Case:
+    return Case(f"settlement: {name}", _SETTLE, method="POST", body=body, expect=expect, **{"leaves": {}, **how})
+
+
+_LAW, _FREE, _ROUNDED, _PART = (
+    "eg_law182_art97",
+    "contract_indexation",
+    "fr_ccag_travaux_2021_art_10_5",
+    "za_cpap_haylett",
+)
+_SPAN = {"base_period": "2026-01", "current_period": "2026-04"}
+_LABOUR = ("labour", 0.25, "1.50", "1.50")
+CASES += [
+    settled("up and down", settling(_LAW, (" steel ", "0.30", 100, 130.5), ("Zement", 0.4, "3", "2"))),
+    settled("nothing moved", settling(_FREE, _LABOUR, ("rest", "0", "7", "9"))),
+    settled("a deduction", settling(_FREE, ("steel", "1.00", "7", "6.999"), amount=-12.345)),
+    settled("rounded up", settling(_ROUNDED, ("steel", "0.85", "110.2", "113.7"), amount="2000")),
+    settled("rounded up below nothing", settling(_ROUNDED, ("steel", "0.85", "110.2", "100"), amount="2000")),
+    settled("a part that stands still", settling(_PART, _LABOUR, ("steel", "0.75", "7", "6.999"), amount="777.77")),
+    settled("a part of its own", settling(_PART, ("s", 1, 3, 4), amount="0.10", non_adjustable_portion="0.333")),
+    settled("from a series", settling(_LAW, ("steel", "0.5", None, None, _PRICES), **_SPAN)),
+    settled("one index from a series", settling(_LAW, ("steel", "0.5", "99.9", None, _PRICES), **_SPAN)),
+    settled("with very long figures", settling(_FREE, ("s", "0.1234567891", "1.23456789", "9.87654321"))),
+    settled("by a viewer", settling(_LAW, _LABOUR), who="viewer"),
+    *(
+        settled(name, body, 422, by="python")
+        for name, body in (
+            ("no such regime", settling("none", _LABOUR)),
+            ("weights of one", settling(_LAW, ("steel", 1, 1, 2))),
+            ("no weight", settling(_LAW, ("steel", 0, 1, 2))),
+            ("weights below one", settling(_PART, _LABOUR)),
+            ("an item twice", settling(_FREE, _LABOUR, ("LABOUR", "0.1", 1, 2))),
+            ("a base of nothing", settling(_FREE, ("steel", "0.5", 0, 2))),
+            ("no index", settling(_FREE, ("steel", "0.5"))),
+            ("a series without periods", settling(_FREE, ("steel", "0.5", None, None, _PRICES))),
+            (
+                "a month without an index",
+                settling(_FREE, ("s", "0.5", None, None, _PRICES), **_SPAN | {"base_period": "2025-01"}),
+            ),
+            ("a whole part", settling(_PART, ("s", 1, 1, 2), non_adjustable_portion=1)),
+            ("a month of another shape", settling(_FREE, _LABOUR, base_period="2026-1")),
+            ("no items", settling(_FREE)),
+        )
+    ),
+]
+BODY |= {f"POST {_SETTLE}": settling(_LAW, _LABOUR)}
