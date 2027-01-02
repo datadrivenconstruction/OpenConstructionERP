@@ -2570,3 +2570,15 @@ CASES += [
         expect=404,
     ),
 ]
+
+BASE |= {
+    INBOX + "/{capture_id}/verify": capture(TYPED, "verify"),
+    f"POST {INBOX}/{{capture_id}}/propose-booking": capture(TYPED, "propose-booking"),
+}
+CASES += [
+    seen("the seal of an open document", capture(TYPED, "verify"), check=lambda b: b["sealed"] is False),
+    seen("the seal of a document of others", capture(THEIRS, "verify"), who="stranger", expect=404),
+    boxed("a booking suggested", capture(TYPED, "propose-booking"), leaves={}, check=lambda b: b["confidence"] > 0),
+    boxed("a booking suggested for little", capture(RETURNED, "propose-booking"), leaves={}),
+    boxed("a suggestion for others", capture(THEIRS, "propose-booking"), leaves={}, who="stranger", expect=404),
+]

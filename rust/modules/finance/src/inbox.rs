@@ -63,6 +63,15 @@ pub(crate) fn routes(module: Module) -> Module {
             State::On,
             send_back,
         )
+        .get("verify_archive", "/api/v1/finance/inbox/{capture_id}/verify", open(read), State::On, verify)
+        .write(
+            "propose_booking",
+            Method::POST,
+            "/api/v1/finance/inbox/{capture_id}/propose-booking",
+            open(read),
+            State::On,
+            suggest,
+        )
         .write(
             "reopen_capture",
             Method::POST,
@@ -613,6 +622,36 @@ async fn one(ctx: Ctx, user: Principal) -> Outcome {
     let mut db = ctx.pool.acquire().await.map_err(failed)?;
     let row = reach(&ctx, &user, &mut db, BY_ID).await?;
     Reply::json(&detailed(&mut db, row).await?)
+}
+
+/// A suggestion only: nothing is written.
+async fn suggest(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let row = reach(&ctx, &user, change.db(), BY_ID).await?;
+    let reply = Reply::json(&propose(change.db(), &row).await?)?;
+    Ok(change.done(reply, History::Silent("a suggestion changes nothing"), Events::Silent(QUIET)))
+}
+
+/// `verify_archive` for a row that was never sealed and keeps no file. The rest is Python's.
+async fn verify(ctx: Ctx, user: Principal) -> Outcome {
+    let mut db = ctx.pool.acquire().await.map_err(failed)?;
+    let row = reach(&ctx, &user, &mut db, BY_ID).await?;
+    if row.archive_hash.is_some() || row.has_document {
+        return Err(Stop::Forward("the seal and the file are Python's to check"));
+    }
+    Reply::json(&json!({
+        "id": row.id,
+        "sealed": false,
+        "document_present": false,
+        "document_intact": null,
+        "booking_intact": false,
+        "overall_intact": false,
+        "content_sha256": row.content_sha256,
+        "recomputed_document_sha256": null,
+        "archive_hash": null,
+        "recomputed_archive_hash": null,
+        "retention_until": row.retention_until,
+        "message": "This record is not posted yet, so it has not been sealed.",
+    }))
 }
 
 /// `_snapshot`
