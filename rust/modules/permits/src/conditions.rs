@@ -217,7 +217,7 @@ fn row(entity_type: &'static str, id: &str, action: &'static str, metadata: Valu
     Activity { entity_type, entity_id: id.to_owned(), action, module: Some("permits"), metadata }
 }
 
-fn noted(id: &str, action: &'static str, metadata: Value) -> History {
+pub(crate) fn noted(id: &str, action: &'static str, metadata: Value) -> History {
     History::Rows(vec![row("permit_condition", id, action, metadata)])
 }
 

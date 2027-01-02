@@ -2,8 +2,9 @@
 
 use oe_core::{
     Activity, Change, Ctx, Events, Fields, History, Input, Outcome, Principal, Reply, Stop, Update, Written,
-    body::{day, flag, id, one_of, stripped},
+    body::{self, day, flag, id, one_of, stripped},
     catalogues::Named,
+    new_id,
     stored::{Id, failed},
 };
 use serde::Serialize;
@@ -15,7 +16,7 @@ use crate::{
     Page,
     applications::{edges, needs},
     caller, conditions, guards, register,
-    requirements::unframed,
+    requirements::{QUIET, Wait, first, row, unframed, wait},
     types::types,
 };
 
@@ -23,10 +24,10 @@ const REFUSED: Stop = Stop::Forward("a change of a requirement Python refuses");
 
 /// `requirement_out`
 #[derive(Serialize, FromRow)]
-struct Requirement {
-    id: Id,
+pub(crate) struct Requirement {
+    pub id: Id,
     project_id: Id,
-    permit_type_code: String,
+    pub permit_type_code: String,
     title: String,
     applicable: bool,
     applicability_rationale: String,
@@ -128,7 +129,7 @@ pub(crate) async fn list(ctx: Ctx, user: Principal) -> Outcome {
     Reply::json(&Page { total: items.len(), offset: 0, limit: items.len(), items })
 }
 
-async fn held(db: &mut PgConnection, project: &str, id: &str) -> Result<Requirement, Stop> {
+pub(crate) async fn held(db: &mut PgConnection, project: &str, id: &str) -> Result<Requirement, Stop> {
     sqlx::query_as(requirements!("AND id = $2 FOR UPDATE"))
         .bind(project)
         .bind(id)
@@ -227,6 +228,152 @@ impl Patch {
         }
         sent
     }
+}
+
+/// A requirement to enter.
+#[derive(Default)]
+pub(crate) struct Entered {
+    pub code: String,
+    pub title: String,
+    pub applicable: bool,
+    pub why: String,
+    pub role: String,
+    pub source: &'static str,
+    pub rationale: String,
+    pub party: String,
+    pub contact: Option<String>,
+    pub responsible: Option<String>,
+    pub submit: Option<Date>,
+    pub activity: Option<String>,
+    pub needed: Option<Date>,
+    pub variant: String,
+    pub expected: Option<Date>,
+    pub scheduled: Option<String>,
+    pub area: String,
+    pub route: String,
+}
+
+pub(crate) async fn insert(
+    db: &mut PgConnection,
+    project: &str,
+    new: &Entered,
+    order: usize,
+) -> Result<Requirement, Stop> {
+    let id = new_id();
+    sqlx::query(
+        "INSERT INTO oe_permits_requirement (id, created_at, updated_at, project_id, permit_type_code, title, \
+         applicable, applicability_rationale, applicant_role, applicant_source, applicant_rationale, \
+         applicant_party, applicant_contact_id, responsible_user_id, planned_submit_date, needed_by_activity_id, \
+         needed_by_date, clock_variant, expected_decision_date, schedule_activity_id, governance_area_code, \
+         conflict_accepted, proposed_from_route, sort_order) \
+         SELECT $1, t, t, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, \
+         false, $20, $21 FROM clock_timestamp() t",
+    )
+    .bind(&id)
+    .bind(project)
+    .bind(&new.code)
+    .bind(&new.title)
+    .bind(new.applicable)
+    .bind(&new.why)
+    .bind(&new.role)
+    .bind(new.source)
+    .bind(&new.rationale)
+    .bind(&new.party)
+    .bind(&new.contact)
+    .bind(&new.responsible)
+    .bind(new.submit)
+    .bind(&new.activity)
+    .bind(new.needed)
+    .bind(&new.variant)
+    .bind(new.expected)
+    .bind(&new.scheduled)
+    .bind(&new.area)
+    .bind(&new.route)
+    .bind(i32::try_from(order).map_err(|_| REFUSED)?)
+    .execute(&mut *db)
+    .await?;
+    held(db, project, &id).await
+}
+
+/// The code of a permit type, as far as it can be one of a catalogue.
+fn code(value: &Value) -> Option<String> {
+    let code = stripped(1, 64)(value)?;
+    let plain = code.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
+    (plain && !code.starts_with('_')).then_some(code)
+}
+
+pub(crate) struct New {
+    entered: Entered,
+    role: Option<String>,
+    waits: Vec<Wait>,
+}
+
+impl Input for New {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let mut known: Vec<&str> = ORDER.into_iter().filter(|name| *name != "conflict_accepted").collect();
+        known.extend(["permit_type_code", "dependencies", "change_request_id"]);
+        fields.only_known(&known)?;
+        // Only a roadmap that is bound looks at it.
+        fields.get("change_request_id", id)?;
+        let text = |name, most| fields.get(name, stripped(0, most))?.or(String::new());
+        let record = |name| Ok::<_, Stop>(fields.get(name, id)?.optional());
+        let date = |name| Ok::<_, Stop>(fields.get(name, day)?.optional());
+        let role = one_of(&["owner", "designer", "contractor", "operator"]);
+        Ok(Self {
+            entered: Entered {
+                code: fields.get("permit_type_code", code)?.required()?,
+                title: text("title", 255)?,
+                applicable: fields.get("applicable", flag)?.or(true)?,
+                why: text("applicability_rationale", usize::MAX)?,
+                rationale: text("applicant_rationale", usize::MAX)?,
+                party: text("applicant_party", 255)?,
+                contact: record("applicant_contact_id")?,
+                responsible: record("responsible_user_id")?,
+                submit: date("planned_submit_date")?,
+                activity: record("needed_by_activity_id")?,
+                needed: date("needed_by_date")?,
+                variant: text("clock_variant", 40)?,
+                expected: date("expected_decision_date")?,
+                scheduled: record("schedule_activity_id")?,
+                area: fields.get("governance_area_code", stripped(0, 64))?.optional().unwrap_or_default(),
+                ..Entered::default()
+            },
+            role: fields.get("applicant_role", role)?.optional(),
+            waits: fields.get("dependencies", body::list(0, usize::MAX, wait))?.or(Vec::new())?,
+        })
+    }
+}
+
+/// `create_requirement`
+pub(crate) async fn create(ctx: Ctx, _: Principal, new: New, mut change: Change) -> Result<Written, Stop> {
+    let project = ctx.project()?;
+    let New { mut entered, role, waits } = new;
+    let roadmap = register::locked(change.db(), project).await?.ok_or(REFUSED)?;
+    unframed(&ctx, &mut change, &roadmap.state).await?;
+    let types = types(&ctx).await?.ok_or(REFUSED)?;
+    let kind = types.get(&entered.code).ok_or(REFUSED)?;
+    (entered.role, entered.source) = match role.filter(|role| *role != kind.default_applicant_role) {
+        Some(_) if entered.rationale.is_empty() => return Err(REFUSED),
+        Some(role) => (role, "override"),
+        None => (kind.default_applicant_role.clone(), "catalogue"),
+    };
+    if !kind.clock.has(&entered.variant) || (!entered.applicable && entered.why.is_empty()) {
+        return Err(REFUSED);
+    }
+    for activity in [&entered.activity, &entered.scheduled].into_iter().flatten() {
+        conditions::linked(change.db(), "activity", activity, project).await?;
+    }
+    if let Some(person) = &entered.responsible {
+        conditions::member(&ctx, project, person).await?;
+    }
+    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM oe_permits_requirement WHERE project_id = $1")
+        .bind(project)
+        .fetch_one(change.db())
+        .await?;
+    let made = insert(change.db(), project, &entered, usize::try_from(count).map_err(|_| REFUSED)?).await?;
+    first(change.db(), project, &made.id.0, &waits).await?;
+    let history = History::Rows(vec![row(&made.id.0, "requirement_created", json!({"change_request_id": null}))]);
+    Ok(change.done(Reply::json(&made)?.created(), history, QUIET))
 }
 
 /// `update_requirement`

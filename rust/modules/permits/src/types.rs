@@ -3,8 +3,11 @@
 
 use std::sync::Arc;
 
-use oe_core::{Ctx, Stop, catalogues};
-use serde::Deserialize;
+use oe_core::{
+    Ctx, Stop,
+    catalogues::{self, Pin},
+};
+use serde::{Deserialize, Serialize};
 use time::{Date, Duration, Month};
 
 use crate::KIND;
@@ -75,9 +78,16 @@ pub(crate) struct Validity {
     pub lapse_if_paused: Option<Period>,
 }
 
+/// A type that has to be there first, and how far.
+#[derive(Deserialize, Serialize)]
+pub(crate) struct Needs {
+    pub code: String,
+    pub on: String,
+}
+
 #[derive(Deserialize)]
 pub(crate) struct Type {
-    code: String,
+    pub code: String,
     pub category: String,
     #[serde(default)]
     pub name_key: String,
@@ -85,6 +95,9 @@ pub(crate) struct Type {
     pub scope: String,
     #[serde(default)]
     pub security_possible: bool,
+    pub default_applicant_role: String,
+    pub requires: Vec<Needs>,
+    pub triggered_by_route: Vec<String>,
     #[serde(default)]
     pub clock: Clock,
     pub validity: Option<Validity>,
@@ -103,11 +116,27 @@ impl Types {
     pub(crate) fn get(&self, code: &str) -> Option<&Type> {
         self.0.iter().find_map(|catalogue| catalogue.permit_types.iter().find(|held| held.code == code))
     }
+
+    /// Every type in the order of `merged`: one that replaces another stands in its place.
+    pub(crate) fn all(&self) -> Vec<&Type> {
+        let mut all: Vec<&Type> = Vec::new();
+        for kind in self.0.iter().rev().flat_map(|catalogue| &catalogue.permit_types) {
+            match all.iter().position(|held| held.code == kind.code) {
+                Some(at) => all[at] = kind,
+                None => all.push(kind),
+            }
+        }
+        all
+    }
 }
 
 /// `_types` of the roadmap. `None` for a project without one.
 pub(crate) async fn types(ctx: &Ctx) -> Result<Option<Types>, Stop> {
-    let Some(pin) = catalogues::pin(ctx, "oe_permits_roadmap").await? else { return Ok(None) };
+    let pin = catalogues::pin(ctx, "oe_permits_roadmap").await?;
+    pin.map(|pin| pinned(ctx, pin)).transpose()
+}
+
+pub(crate) fn pinned(ctx: &Ctx, pin: Pin) -> Result<Types, Stop> {
     if pin.catalogue_source != "shipped" {
         return Err(Stop::Forward("a catalogue that does not come with the code"));
     }
@@ -121,7 +150,7 @@ pub(crate) async fn types(ctx: &Ctx) -> Result<Option<Types>, Stop> {
         next = catalogue.extends.clone();
         chain.push(catalogue);
     }
-    Ok(Some(Types(chain)))
+    Ok(Types(chain))
 }
 
 #[cfg(test)]

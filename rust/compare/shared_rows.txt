@@ -26,6 +26,8 @@ match_elements oe_bim_model 2
 measurement_book oe_boq_boq 1
 notifications oe_integrations_config 1
 payment_release oe_contracts_contract 1
+permits oe_approval_routes_route 2
+permits oe_project_route_assessment 1
 portfolio oe_schedule_schedule 3
 prefab oe_boq_boq 1
 price_index oe_boq_boq 5
