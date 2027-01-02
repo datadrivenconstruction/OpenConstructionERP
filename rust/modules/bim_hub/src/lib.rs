@@ -36,7 +36,13 @@ pub fn module() -> Module {
             left::cleanup_stale,
         )
         .get("list_models", "/api/v1/bim-hub/", listed, State::On, models::list)
-        .get("get_model", "/api/v1/bim-hub/{model_id}", listed, State::On, models::get)
+        .get(
+            "get_model",
+            "/api/v1/bim-hub/{model_id}",
+            Access::NoProject { permission, reason: "the handler checks the project of the model" },
+            State::On,
+            models::get,
+        )
         .get(
             "get_smart_view_property_catalog",
             "/api/v1/bim-hub/smart-views/properties",
