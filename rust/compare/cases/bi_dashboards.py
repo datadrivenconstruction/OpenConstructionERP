@@ -302,6 +302,10 @@ READERS = {
     "POST /api/v1/bi-dashboards/widgets": Reader(("ann",), refused=404, by="rust"),
     "PATCH /api/v1/bi-dashboards/widgets/{widget_id}": Reader(("ann",), refused=404, by="rust"),
     "/api/v1/bi-dashboards/performance/benchmark-sets/{set_id}": Reader(("ann",), refused=404, admin=False),
+    # Only the owner may share a filter, an administrator no more than others.
+    "POST /api/v1/bi-dashboards/saved-filters/{filter_id}/share": Reader(
+        ("ann",), refused=404, admin=False, by="rust"
+    ),
     "DELETE /api/v1/bi-dashboards/dashboards/{dashboard_id}": Reader(("ann",), refused=404, by="rust"),
     "DELETE /api/v1/bi-dashboards/performance/benchmark-sets/{set_id}": Reader(
         ("ann",), refused=404, admin=False, by="rust"
