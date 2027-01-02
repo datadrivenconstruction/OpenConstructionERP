@@ -20,6 +20,7 @@ DRAFT, FOREIGN_DRAFT, APPROVED = (ID.format(i) for i in range(6, 9))
 #: Payslips and their deductions in the shared project.
 PAID, CLAMPED, ELSEWHERE = (ID.format(100 + i) for i in (61, 62, 70))
 WEEKLY = ID.format(405)
+SETTLED, OPEN, LOCKED, GERMANY = (ID.format(i) for i in (10, 410, 411, 412))
 SMITH, DIGGER = ID.format(50), ID.format(51)
 START = datetime(2026, 3, 1, tzinfo=UTC)
 DAY = date(2026, 3, 2)
@@ -199,6 +200,55 @@ async def arrive(world: World) -> None:
                 "oe_field_time_timesheet", id=key, project_id=project, reference=key[-4:], date=DAY, status=state
             )
             await world.fill("oe_field_time_line", timesheet_id=key, resource_id=SMITH, hours=Decimal("8.0050"))
+    await costs(world)
+
+
+async def costs(world: World) -> None:
+    """What labour costs in the project apart, a day that is paid already, and periods that can be built again."""
+    foreign = world.projects["foreign"]
+    await world.db.execute(
+        "UPDATE oe_projects_project SET currency = 'EUR', country_code = 'DE', fx_rates = $2 WHERE id = $1",
+        APART, json.dumps([{"code": "usd", "rate": "0.9"}, {"code": "CHF", "rate": ""}, 7]),
+    )  # fmt: skip
+    for key, rate, currency in ((SMITH, "20", "EUR"), (DIGGER, "31.255", "USD")):
+        await world.db.execute(
+            "UPDATE oe_resources_resource SET default_cost_rate = $2, currency = $3, metadata = $4 WHERE id = $1",
+            key, Decimal(rate), currency, json.dumps({"personnel_number": 4711} if key == SMITH else {}),
+        )  # fmt: skip
+    await batch(
+        world,
+        SETTLED,
+        APART,
+        "2026-02-21",
+        "2026-02-21",
+        status="approved",
+        entry_count=1,
+    )
+    await entry(world, SETTLED, 300, "carpenter", "2026-02-21", "5")
+    await world.fill(
+        "oe_field_diary_entry", id=ID.format(312), project_id=foreign, author_id=world.people["ben"],
+        entry_date="2026-07-01", status="draft",
+    )  # fmt: skip
+    for rate in (10, "11.5"):
+        await world.fill(
+            "oe_field_diary_activity", entry_id=ID.format(312), activity_type="work", hours=Decimal(1),
+            metadata=json.dumps({"cost_rate": rate}),
+        )  # fmt: skip
+    for key, state, profile, start in (
+        (OPEN, "open", "us_flsa_prevailing", date(2026, 3, 1)),
+        (LOCKED, "locked", "neutral", date(2026, 2, 1)),
+        (GERMANY, "open", "", date(2026, 3, 2)),
+    ):
+        await world.add(
+            "oe_payroll_period", id=key, project_id=APART, label="apart", period_start=start,
+            period_end=date(2026, 3, 7), country="DE", rule_profile=profile, status=state, currency="EUR",
+            total_hours=Decimal(1), total_gross=Decimal(0), total_burden=Decimal(0), metadata=json.dumps({"kept": 1}),
+        )  # fmt: skip
+    await world.add(
+        "oe_payroll_period_line", id=ID.format(540), period_id=OPEN, employee_name="gone", work_date=DAY, cost_code="",
+        pay_type="regular", hours=Decimal(1), rate=Decimal(1), multiplier=Decimal(1), amount=Decimal(1),
+        overtime_approved=False, source_refs="[]",
+    )  # fmt: skip
 
 
 async def leave(world: World) -> None:
@@ -207,7 +257,7 @@ async def leave(world: World) -> None:
     )  # fmt: skip
     for table in tables:
         await world.db.execute(f"DELETE FROM {table} WHERE project_id = $1", foreign)  # noqa: S608
-    await world.clear_apart(APART, *tables, "oe_payroll_batch")
+    await world.clear_apart(APART, *tables, "oe_payroll_batch", "oe_payroll_period")
     await world.db.execute("DELETE FROM oe_resources_resource WHERE id = ANY($1)", [SMITH, DIGGER])
 
 
@@ -403,3 +453,224 @@ READERS = dict.fromkeys(
     ("GET /api/v1/payroll/periods/{period_id}",),
     Reader(("lead",), refused=404, by="rust"),
 )
+
+# ── What labour costs, new batches and the exports ───────────────────────────
+
+COST = API + "projects/{{{}}}/labour-cost/"
+OUT = ("export.json", "export.csv")
+CASES += [
+    Case(
+        "the cost of labour",
+        COST.format("shared"),
+        check=lambda body: (body["labour_cost"], body["total_hours"], body["currency"]) == ("460.13", "33.50", "EUR"),
+    ),
+    Case(
+        "the cost of a few days",
+        COST.format("shared") + "?date_from=2026-03-03&date_to=2026-03-03",
+        check=lambda body: (body["labour_cost"], body["total_hours"]) == ("0.00", "2.50"),
+    ),
+    Case(
+        "the cost of days without labour",
+        COST.format("shared") + "?date_from=2031-01-01&date_to=",
+        check=lambda body: (body["labour_cost"], body["total_hours"]) == ("0.00", "0.00"),
+    ),
+    Case(
+        "the cost of days in another spelling",
+        COST.format("shared") + "?date_from=20260303",
+        by="python",
+    ),
+    Case(
+        "the cost up to a long text",
+        COST.format("shared") + f"?date_to={'1' * 21}",
+        expect=422,
+        by="python",
+    ),
+    Case(
+        "the cost of records that differ",
+        COST.format("foreign"),
+        who="admin",
+        by="python",
+    ),
+    Case("the cost of labour in a foreign project", COST.format("foreign"), expect=404),
+    Case(
+        "the cost of labour in a foreign project, German",
+        COST.format("foreign"),
+        expect=404,
+        headers=GERMAN,
+    ),
+    *[
+        Case(f"{name} {what}", f"{BATCH}{key}/{name}", expect=expect, **how)
+        for name in OUT
+        for what, key, expect, how in (
+            ("of a batch", FULL, 200, {}),
+            ("of a batch with a deduction that is no number", DRAFT, 200, {}),
+            ("of a batch without entries", BARE, 200, {}),
+            ("of a foreign batch", FOREIGN, 404, {}),
+            ("of a foreign batch, German", FOREIGN, 404, {"headers": GERMAN}),
+            ("from outside the project", FULL, 404, {"who": "stranger"}),
+            ("of an unknown batch", UNKNOWN, 404, {"by": "python"}),
+        )
+    ],
+]
+
+
+def post(name: str, path: str, body: Any, expect: int = 201, **how: Any) -> Case:
+    if expect >= 400:
+        how = {"leaves": {}, **how}
+    return Case(name, path, method="POST", body=body, expect=expect, **{"who": "manager", **how})
+
+
+#: Nobody has worked on these days, in any project.
+LATER = {"date_from": "2031-01-01"}
+BODY = {
+    "POST " + API + "projects/{project_id}/batches/": LATER,
+    "POST " + API + "projects/{project_id}/periods/": {
+        "period_start": "2026-03-01",
+        "period_end": "2026-03-07",
+        "label": "W",
+    },
+}
+ALWAYS = {"POST " + API + "projects/{project_id}/batches/": 404}
+
+
+def drafted(body: Any) -> bool:
+    return (
+        [(row["worker"], row["hours"], row["rate"], row["amount"]) for row in body["entries"]]
+        == [
+            ("Schmidt", "6.00", "31.2550", "168.78"),
+            ("carpenter", "10.50", "12.5000", "131.25"),
+            ("labour", "1.50", "0.0000", "0.00"),
+            ("work", "2.50", "0.0000", "0.00"),
+        ]
+        and (body["total_hours"], body["total_amount"], body["total_deductions"]) == ("20.50", "300.03", "0.00")
+        and (body["period_label"], body["entry_count"]) == ("2026-03-02 - 2026-03-03", 4)
+    )
+
+
+BATCHED, WEEK = (
+    BATCHES.format("shared"),
+    {"period_start": "2026-03-01", "period_end": "2026-03-07"},
+)
+CASES += [
+    post(
+        "batch of everything that is not paid",
+        BATCHED,
+        {},
+        leaves={"INSERT oe_payroll_batch": 1, "INSERT oe_payroll_entry": 4},
+        check=drafted,
+    ),
+    post(
+        "batch of a day, named",
+        BATCHED,
+        {
+            "date_from": "2026-03-03",
+            "date_to": "2026-03-03",
+            "period_label": "März",
+            "notes": "Prüfung",
+        },
+        check=lambda body: (body["period_label"], body["entry_count"], body["notes"]) == ("März", 1, "Prüfung"),
+    ),
+    post("batch of days without labour", BATCHED, LATER, 404),
+    post("batch of days without labour, German", BATCHED, LATER, 404, headers=GERMAN),
+    post("batch of a day that is paid", BATCHED, {"date_to": "2026-02-21"}, 409),
+    post(
+        "batch of a day that is paid, German",
+        BATCHED,
+        {"date_to": "2026-02-21"},
+        409,
+        headers=GERMAN,
+    ),
+    post("batch with a long name", BATCHED, {"period_label": "x" * 121}, 422, by="python"),
+    post("batch without the right", BATCHED, LATER, 403, who="ann"),
+    post("batch from outside the project", BATCHED, LATER, 404, who="stranger"),
+    post("batch twice", BATCHED, {"date_from": "2026-03-03"}, again=201),
+]
+
+# ── Periods that are built ───────────────────────────────────────────────────
+
+BUILT = PERIODS.format("shared")
+GONE = {"period_start": "2026-03-07", "period_end": "2026-03-01"}
+
+
+def raised(body: Any) -> bool:
+    (line,) = body["lines"]
+    return (
+        (body["total_hours"], body["total_gross"], body["total_burden"]) == ("8.0050", "160.10", "16.01")
+        and (line["hours"], line["rate"], line["employee_number"]) == ("8.01", "20.0000", "4711")
+        and (body["rule_profile"], body["country"], body["label"])
+        == ("us_flsa_prevailing", "DE", "2026-03-01 to 2026-03-07")
+        and body["flags"] == {"prevailing_wage": True}
+        and [event["action"] for event in body["events"]] == ["built"]
+    )
+
+
+CASES += [
+    post(
+        "period with its lines",
+        BUILT,
+        WEEK | {"rule_profile": "us_flsa_prevailing"},
+        leaves={
+            "INSERT oe_payroll_period": 1,
+            "INSERT oe_payroll_period_line": 1,
+            "INSERT oe_payroll_period_event": 1,
+        },
+        check=raised,
+    ),
+    post(
+        "period by the neutral rules",
+        BUILT,
+        WEEK | {"rule_profile": "neutral", "label": "März"},
+    ),
+    post(
+        "period without work, by the rules of the country",
+        BUILT,
+        {
+            "period_start": "2031-01-01",
+            "period_end": "2031-01-31",
+            "rule_profile": "unknown",
+        },
+        check=lambda body: (
+            (
+                body["rule_profile"],
+                body["total_hours"],
+                body["total_burden"],
+                body["lines"],
+            )
+            == ("de_brtv_bau", "0", "0.00", [])
+        ),
+    ),
+    post("period with the holidays of a country", BUILT, WEEK, by="python"),
+    post("period that ends before it starts", BUILT, GONE, 422),
+    post("period that ends before it starts, German", BUILT, GONE, 422, headers=GERMAN),
+    post("period without an end", BUILT, {"period_start": "2026-03-07"}, 422, by="python"),
+    post("period without the right", BUILT, WEEK, 403, who="ann"),
+    post("period from outside the project", BUILT, WEEK, 404, who="stranger"),
+    post("period twice", BUILT, WEEK | {"rule_profile": "neutral"}, again=201),
+]
+
+
+def again(name: str, key: str, expect: int = 200, **how: Any) -> Case:
+    return post(f"period built again, {name}", f"{PERIOD}{key}/rebuild/", None, expect, **how)
+
+
+CASES += [
+    again(
+        "with its lines",
+        OPEN,
+        leaves={
+            "UPDATE oe_payroll_period": 1,
+            "DELETE oe_payroll_period_line": 1,
+            "INSERT oe_payroll_period_line": 1,
+            "INSERT oe_payroll_period_event": 1,
+        },
+        check=lambda body: (body["total_hours"], body["total_gross"]) == ("8.01", "160.10"),
+    ),
+    again("twice", OPEN, again=200),
+    again("with the holidays of a country", GERMANY, by="python"),
+    again("while it is locked", LOCKED, 409),
+    again("while it is locked, German", LOCKED, 409, headers=GERMAN),
+    again("without the right", OPEN, 403, who="ann"),
+    again("from outside the project", OPEN, 404, who="stranger"),
+    again("of a foreign project", ID.format(403), 404),
+    again("that is not there", UNKNOWN, 404, by="python"),
+]

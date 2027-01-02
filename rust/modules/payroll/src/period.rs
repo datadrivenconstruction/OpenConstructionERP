@@ -13,7 +13,7 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::Value;
-use sqlx::FromRow;
+use sqlx::{FromRow, PgConnection, PgExecutor};
 
 use crate::{Header, PERIOD, Period, header, inside};
 
@@ -158,7 +158,7 @@ fn export_after_lock(_: &Snapshot) -> Found {
 }
 
 /// The weeks of a project with prevailing wages that end inside the period.
-async fn certified_weeks(ctx: &Ctx, period: &Period) -> Result<Vec<Week>, Stop> {
+async fn certified_weeks(db: impl PgExecutor<'_>, period: &Period) -> Result<Vec<Week>, Stop> {
     let flags = inside(&period.metadata.0, "flags")?;
     let flags = flags.as_object().ok_or(Stop::Forward("flags of another shape"))?;
     if !flags.get("prevailing_wage").is_some_and(truthy) {
@@ -171,7 +171,7 @@ async fn certified_weeks(ctx: &Ctx, period: &Period) -> Result<Vec<Week>, Stop> 
     .bind(&period.project_id.0)
     .bind(&period.period_start)
     .bind(&period.period_end)
-    .fetch_all(&ctx.pool)
+    .fetch_all(db)
     .await
     .map_err(failed)
 }
@@ -183,11 +183,39 @@ pub async fn get_period(ctx: Ctx, user: Principal) -> Outcome {
     projects::check(&ctx.pool, &period.project_id.0, &user, Rule::Shared).await?;
     let lines: Vec<Line> = sqlx::query_as(LINES).bind(id).fetch_all(&ctx.pool).await.map_err(failed)?;
     let events: Vec<Event> = sqlx::query_as(EVENTS).bind(id).fetch_all(&ctx.pool).await.map_err(failed)?;
-    let certified_payroll_weeks = certified_weeks(&ctx, &period).await?;
+    let weeks = certified_weeks(&ctx.pool, &period).await?;
+    Reply::json(&detail(&ctx, period, lines, events, weeks)?)
+}
+
+/// The same answer inside a change, which sees what it wrote.
+pub async fn changed(ctx: &Ctx, db: &mut PgConnection, id: &str) -> Outcome {
+    let period: Period = sqlx::query_as(PERIOD).bind(id).fetch_one(&mut *db).await.map_err(failed)?;
+    let lines: Vec<Line> = sqlx::query_as(LINES).bind(id).fetch_all(&mut *db).await.map_err(failed)?;
+    let events: Vec<Event> = sqlx::query_as(EVENTS).bind(id).fetch_all(&mut *db).await.map_err(failed)?;
+    let weeks = certified_weeks(db, &period).await?;
+    Reply::json(&detail(ctx, period, lines, events, weeks)?)
+}
+
+/// The answer for a period that Python still holds as it made it, with its figures unrounded.
+pub async fn made(ctx: &Ctx, db: &mut PgConnection, period: Period) -> Outcome {
+    let id = &period.id.0;
+    let lines: Vec<Line> = sqlx::query_as(LINES).bind(id).fetch_all(&mut *db).await.map_err(failed)?;
+    let events: Vec<Event> = sqlx::query_as(EVENTS).bind(id).fetch_all(&mut *db).await.map_err(failed)?;
+    let weeks = certified_weeks(db, &period).await?;
+    Reply::json(&detail(ctx, period, lines, events, weeks)?)
+}
+
+fn detail(
+    ctx: &Ctx,
+    period: Period,
+    lines: Vec<Line>,
+    events: Vec<Event>,
+    certified_payroll_weeks: Vec<Week>,
+) -> Result<Detail, Stop> {
     let totals_by_type = inside(&period.metadata.0, "totals_by_type")?;
     let snapshot = Snapshot { lines, breaches: inside(&period.metadata.0, "max_hours_breaches")? };
     // The words of these rules are in the code, in English only.
-    let findings = RULES.report(&ctx, "en", &snapshot)?.into_iter().map(|finding| Told {
+    let findings = RULES.report(ctx, "en", &snapshot)?.into_iter().map(|finding| Told {
         rule_id: finding.rule_id,
         severity: finding.severity,
         message: finding.message,
@@ -196,7 +224,7 @@ pub async fn get_period(ctx: Ctx, user: Principal) -> Outcome {
     let findings: Vec<Told> = findings.collect();
     let (locked_at, exported_at, posted_ref) =
         (period.locked_at.clone(), period.exported_at.clone(), period.posted_ref.clone());
-    Reply::json(&Detail {
+    Ok(Detail {
         header: header(period)?,
         locked_at,
         exported_at,
