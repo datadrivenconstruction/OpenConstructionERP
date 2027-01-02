@@ -16,6 +16,7 @@ import pytest
 os.environ.setdefault("JWT_SECRET", "x" * 40)
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "rust" / "compare"))
 
+import choose
 import compare
 import kit
 import standin
@@ -321,3 +322,14 @@ def test_what_a_borrowed_preparation_changes_is_taken_back(broken: bool) -> None
     assert table == {"a", "b"}
     assert not noting
     assert len(faults) == broken
+
+
+def test_the_base_is_the_branch_committed_to_last_whatever_its_name() -> None:
+    lines = [
+        "2026-12-30T05:25:39Z aaa wip/rust-base-20261229",
+        "2027-01-02T09:52:09+01:00 bbb wip/rust-base-9-current",
+        "2027-01-02T09:30:00Z ccc wip/rust-base-16-20270102",
+    ]
+    assert choose.newest(lines) == "ccc wip/rust-base-16-20270102"
+    assert choose.newest(["", lines[0]]) == "aaa wip/rust-base-20261229"
+    assert choose.newest([]) == ""
