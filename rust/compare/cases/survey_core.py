@@ -662,6 +662,7 @@ CASES = [
         ROOT + "projects/{own}/geodesy",
         who="lead",
         by="python",
+        before=system("own", 25832),
     ),
     case(
         "geodesy with a grid to fit",
@@ -682,6 +683,7 @@ CASES = [
         ROOT + "projects/{own}/scale-factor",
         who="lead",
         by="python",
+        before=system("own", 25832),
     ),
     case(
         "scale at a spot",
@@ -1511,18 +1513,21 @@ CASES += [
 ]
 
 CONFIRM = OF + "crs/confirm"
+READERS[f"POST {ROOT}projects/{{project_id}}/crs/confirm"] = Reader(
+    ("manager", "superuser", "lead", "clerk", "stranger")
+)
+
+
+async def every_system(world: World) -> None:
+    """A stored system for every project the cases ask about."""
+    for name in ("shared", "own", "company", "foreign", "archived"):
+        await system(name, 25832)(world)
 
 
 def confirm(name: str, expect: int = 200, path: str = CONFIRM, **how: Any) -> Case:
     leaves = {"UPDATE oe_survey_project_crs": 1, **AUDITED} if expect == 200 else {}
-    return write(
-        "POST",
-        f"confirm the system, {name}",
-        path,
-        None,
-        expect,
-        **{"leaves": leaves, **how},
-    )
+    how = {"before": every_system, "leaves": leaves, **how}
+    return write("POST", f"confirm the system, {name}", path, None, expect, **how)
 
 
 CASES += [
@@ -1536,14 +1541,7 @@ CASES += [
         ROOT + "projects/{foreign}/crs/confirm",
         who="manager",
     ),
-    confirm(
-        "with no system",
-        404,
-        who="manager",
-        by="python",
-        before=no_system,
-        borrowed=True,
-    ),
+    confirm("with no system", 404, who="manager", by="python", before=no_system),
 ]
 
 # What a hook changes is taken back after its case, so that the timings meet the rows as they were seeded.
