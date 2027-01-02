@@ -162,10 +162,10 @@ impl Input for NewStudy {
             title: fields.get("title", stripped(1, 255))?.required()?,
             scope: fields.get("scope", stripped(0, 20_000))?.or(String::new())?,
             author: fields.get("author", stripped(0, 255))?.or(String::new())?,
-            date: when(fields.get("study_date", day)?.optional()?),
+            date: when(fields.get("study_date", day)?.optional()),
             result: fields.get("result", stripped(0, 20_000))?.or(String::new())?,
             conclusion: fields.get("conclusion", one_of(&CONCLUSIONS))?.or("open".to_owned())?,
-            document: fields.get("document_id", id)?.optional()?,
+            document: fields.get("document_id", id)?.optional(),
         })
     }
 }
@@ -450,11 +450,11 @@ impl Input for Values {
         Ok(Self {
             kind: fields.get("kind_code", stripped(1, 64))?.required()?,
             name: fields.get("name", stripped(1, 255))?.required()?,
-            planned: when(fields.get("planned_date", day)?.optional()?),
+            planned: when(fields.get("planned_date", day)?.optional()),
             lead_days: fields.get("lead_days", days)?.or(0)?,
-            successor: fields.get("successor_id", id)?.optional()?,
-            gate: fields.get("gate_code", stripped(0, 64))?.optional()?,
-            permit: fields.get("permit_requirement_id", id)?.optional()?,
+            successor: fields.get("successor_id", id)?.optional(),
+            gate: fields.get("gate_code", stripped(0, 64))?.optional(),
+            permit: fields.get("permit_requirement_id", id)?.optional(),
             notes: fields.get("notes", stripped(0, 5000))?.or(String::new())?,
         })
     }
@@ -730,7 +730,7 @@ impl Input for Templates {
     fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
         fields.only_known(&["codes"])?;
         let text = |value: &Value| value.as_str().map(|text| text.trim().to_owned());
-        Ok(Self(fields.get("codes", list(0, 100, text))?.optional()?))
+        Ok(Self(fields.get("codes", list(0, 100, text))?.optional()))
     }
 }
 
