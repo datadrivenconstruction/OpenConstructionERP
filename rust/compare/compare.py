@@ -383,8 +383,11 @@ class Run:
         try:
             if case.before and case.borrowed:
                 await self.watch.start()
-                await case.before(self.world)
-                prepared = await self.watch.taken()
+                try:
+                    async with self.watch.noting():
+                        await case.before(self.world)
+                finally:
+                    prepared = await self.watch.taken()
             await self.compare(group, case)
         except Exception as exc:
             if writes(case):
