@@ -2222,7 +2222,7 @@ CHART_ROWS = [ID.format(at) for at in range(706, 709)]
 PRICED_LINE = ID.format(709)
 CAPTURES = "oe_finance_captured_invoice"
 TAKEN = {f"UPDATE {CAPTURES}": 1, "INSERT oe_activity_log": 1}
-ENTERED = {f"INSERT {CAPTURES}": 1, "INSERT oe_activity_log": 1}
+ENTERED = {f"INSERT {CAPTURES}": 1, f"UPDATE {CAPTURES}": 1, "INSERT oe_activity_log": 1}
 
 
 def capture(row: str, step: str = "") -> str:
@@ -2297,7 +2297,7 @@ async def documents(world: World) -> None:
                 CODED,
                 APART,
                 "coded",
-                {"invoice_number": "IN-1", "amount_gross": Decimal("130.00")},
+                {"invoice_number": "IN-2", "amount_gross": Decimal("130.00")},
             ),
             (
                 RETURNED,
