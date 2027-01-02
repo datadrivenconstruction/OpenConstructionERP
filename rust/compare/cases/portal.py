@@ -105,7 +105,7 @@ CASES = [
     ask("users, a page too large", f"{USERS}?limit=201", 422, by="python"),
     ask("user", ONE),
     ask("unknown user", f"{USERS}/{UNKNOWN}", 404),
-    ask("user, no id", f"{USERS}/nobody", 422, by="python"),
+    ask("user, no id", f"{USERS}/nobody", 400, by="python"),
     ask("user, an editor", ONE, 403, who="ann"),
     write("PATCH", "user", ONE, 200, {"full_name": " Anna ", "language": "en", "timezone": "UTC"}, leaves={CHANGE: 1}),
     write("PATCH", "user, status and mail", ONE, 200, {"status": "expired", "notification_email_opt_in": False}, leaves={CHANGE: 1}),

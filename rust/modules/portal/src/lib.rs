@@ -245,28 +245,56 @@ async fn patch_user(ctx: Ctx, _: Principal, sent: UserChange, mut change: Change
     Ok(change.done(reply, History::Rows(Vec::new()), Events::Silent("the portal publishes nothing here")))
 }
 
+/// An administrator sees every rule, anybody else those whose resource lies in a project they can
+/// open, as `accessible_project_ids` decides.
+macro_rules! visible {
+    () => {
+        "($1::text IS NULL OR r.portal_user_id = $1) AND ($2::text IS NULL OR r.resource_type = $2) \
+         AND ($3::bool OR CASE r.resource_type \
+             WHEN 'project' THEN r.resource_id \
+             WHEN 'document' THEN (SELECT project_id FROM oe_documents_document WHERE id = r.resource_id) \
+             WHEN 'bim' THEN (SELECT project_id FROM oe_bim_model WHERE id = r.resource_id) \
+             WHEN 'invoice' THEN (SELECT project_id FROM oe_finance_invoice WHERE id = r.resource_id) \
+             WHEN 'contract' THEN (SELECT project_id FROM oe_contracts_contract WHERE id = r.resource_id) \
+             WHEN 'agreement' THEN (SELECT project_id FROM oe_subcontractors_agreement WHERE id = r.resource_id) \
+             WHEN 'service_contract' THEN (SELECT project_id FROM oe_service_contract WHERE id = r.resource_id) \
+             WHEN 'po' THEN (SELECT project_id FROM oe_procurement_po WHERE id = r.resource_id) \
+             END IN (SELECT j.id FROM oe_projects_project j WHERE j.owner_id = $4 \
+                 OR j.id IN (SELECT t.project_id FROM oe_teams_membership m JOIN oe_teams_team t ON t.id = m.team_id \
+                             WHERE m.user_id = $4) \
+                 OR COALESCE(j.legal_entity_id, (SELECT id FROM oe_legal_entities_entity WHERE is_default LIMIT 1)) \
+                    IN (SELECT legal_entity_id FROM oe_legal_entities_member WHERE user_id = $4)))"
+    };
+}
+
 async fn list_rules(ctx: Ctx, user: Principal) -> Outcome {
-    // Anybody else sees only the rules on projects they can open.
-    if !user.is_admin() {
-        return Err(Stop::Forward("the rules a person may see"));
-    }
     let page = PageQuery::read(ctx.query("limit"), ctx.query("offset"), 200, 500)?;
     let holder = filter_id(&ctx, "portal_user_id")?;
     let kind = ctx.query("resource_type");
-    let total: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM oe_portal_access_rule \
-          WHERE ($1::text IS NULL OR portal_user_id = $1) AND ($2::text IS NULL OR resource_type = $2)",
-    )
-    .bind(holder.as_deref())
-    .bind(kind)
-    .fetch_one(&ctx.pool)
-    .await?;
-    let items: Vec<AccessRule> = sqlx::query_as(rules!(
-        "WHERE ($1::text IS NULL OR portal_user_id = $1) AND ($2::text IS NULL OR resource_type = $2) \
-         ORDER BY granted_at DESC LIMIT $3 OFFSET $4"
+    let total: i64 = sqlx::query_scalar(concat!("SELECT count(*) FROM oe_portal_access_rule r WHERE ", visible!()))
+        .bind(holder.as_deref())
+        .bind(kind)
+        .bind(user.is_admin())
+        .bind(&user.id)
+        .fetch_one(&ctx.pool)
+        .await?;
+    let items: Vec<AccessRule> = sqlx::query_as(concat!(
+        "SELECT id, portal_user_id, resource_type, resource_id, permission, ",
+        oe_core::moment!("granted_at"),
+        " AS granted, granted_by, ",
+        oe_core::moment!("expires_at"),
+        " AS expires, ",
+        oe_core::moment!("created_at"),
+        " AS created, ",
+        oe_core::moment!("updated_at"),
+        " AS updated FROM oe_portal_access_rule r WHERE ",
+        visible!(),
+        " ORDER BY granted_at DESC LIMIT $5 OFFSET $6"
     ))
     .bind(holder.as_deref())
     .bind(kind)
+    .bind(user.is_admin())
+    .bind(&user.id)
     .bind(page.limit)
     .bind(page.offset)
     .fetch_all(&ctx.pool)
@@ -385,7 +413,7 @@ async fn revoke(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written
         sqlx::query("DELETE FROM oe_portal_access_rule WHERE id = $1").bind(row).execute(change.db()).await?;
     }
     Ok(change.done(
-        Reply::empty(),
+        Reply::nothing(),
         History::Rows(Vec::new()),
         Events::Silent("the portal publishes nothing for a revoked rule"),
     ))
