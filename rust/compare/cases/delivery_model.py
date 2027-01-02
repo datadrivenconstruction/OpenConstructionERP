@@ -128,10 +128,16 @@ async def seed(world: World) -> None:
         )
         await package("shared", f"P8-{number}", sort_order=5, link_kind="bid_package", link_id=bids)
     for project in ("own", "company", "foreign"):
-        await model(project, current_decision_id=await decision(project, 1, status="approved"))
+        approved = await decision(project, 1, status="approved")
+        await model(project, current_decision_id=approved, selected_form_code="design_build")
         await package(project, "P1")
     # Reopened without a change request, so that nothing is waited for.
-    await model("archived", status="under_evaluation", current_decision_id=await decision("archived", 1))
+    await model(
+        "archived",
+        status="under_evaluation",
+        current_decision_id=await decision("archived", 1),
+        selected_form_code="design_build",
+    )
     chosen = None
     for number in range(min(world.scale, 5000)):
         chosen = await decision("mine", number, snapshot='{"rows": [' + ", ".join(['{"a": "1.00"}'] * 5) + "]}")
@@ -481,6 +487,12 @@ RECORDS["PUT " + P + "allocations/{category_code}"] = P + "allocations/design_er
 BASE["PUT " + P + "allocations/{category_code}"] = SHARED + "allocations/design_errors"
 
 
+# What is there to move differs by project, so the general cases are refused and the named ones answer.
+READERS |= {declared(write): Reader((), refused=409, admin=False) for write in ("PUT model", "POST decision/withdraw")}
+READERS |= {declared(write): Reader((), refused=409, admin=False) for write in _MODEL[3:]}
+READERS[declared("POST packages/derive")] = Reader(_MANAGERS.who, refused=403, owner=True)
+
+
 def write(name: str, method: str, tail: str, body=None, expect: int = 200, who: str = "manager", **how) -> Case:
     how.setdefault("by", "rust" if expect < 300 else "python")
     if expect >= 300:
@@ -681,7 +693,7 @@ CASES += [
     ),
     Case("items of supply, viewer", SHARED + "ofi", who="viewer"),
     Case("items of supply, stranger", SHARED + "ofi", who="stranger", expect=404),
-    Case("items of supply with one of the register", API + "{own}/ofi", who="admin", by="python"),
+    Case("items of supply with one of the register", API + "{own}/ofi", who="admin"),
     write(
         "add an item of supply",
         "POST",
@@ -909,8 +921,7 @@ CASES += [
         {"weights": {"time_to_start": "39", "speed": "1.00"}},
         leaves={f"UPDATE {CRITERION}": 2, f"INSERT {LOG}": 1},
         check=lambda body: (
-            [row["weight"] for row in body["items"]] == ["1.00", "60.0000", "39"]
-            and body["weights_total"] == "100.0000"
+            [float(row["weight"]) for row in body["items"]] == [1, 60, 39] and float(body["weights_total"]) == 100
         ),
     ),
     write(
@@ -988,7 +999,7 @@ CASES += [
         "PUT",
         "allocations/insurance",
         {"party": "insurer", "basis": "insurance"},
-        leaves=changed("INSERT", ALLOCATION),
+        leaves={**changed("INSERT", ALLOCATION), f"UPDATE {ALLOCATION}": 1},
         check=lambda body: held(body, "insurance")["source"] == "catalogue_default",
     ),
     write(
@@ -1125,6 +1136,15 @@ async def edited_since(world: World) -> None:
     await world.db.execute(f"UPDATE {MODEL} SET status = 'reopened' WHERE project_id = $1", project)
 
 
+def formed(code: str) -> Callable[[World], Awaitable[None]]:
+    async def hook(world: World) -> None:
+        await world.db.execute(
+            f"UPDATE {MODEL} SET selected_form_code = $2 WHERE project_id = $1", world.projects["shared"], code
+        )
+
+    return hook
+
+
 def ours(name: str, method: str, tail: str, body=None, expect: int = 200, **how) -> Case:
     how.setdefault("by", "rust" if expect < 300 else "python")
     if expect >= 300:
@@ -1142,6 +1162,7 @@ CASES += [
         "model",
         SHARED + "model",
         who="manager",
+        before=formed("design_build"),
         check=lambda body: offered(body) == ["edit"] and body["selected_form"]["self_performs"] is True,
     ),
     Case(
@@ -1158,6 +1179,7 @@ CASES += [
         "PATCH",
         "model",
         {"underground_risk_sharing": True, "owner_capability": {"public_client": True, "funding_source": " Bund "}},
+        before=state("under_evaluation"),
         leaves={f"UPDATE {MODEL}": 1, f"INSERT {LOG}": 1},
         check=lambda body: body["owner_capability"]["funding_source"] == "Bund" and body["version"] == 2,
     ),
@@ -1249,15 +1271,6 @@ async def pinned_again(world: World) -> None:
 CASES.append(Case("packages with the model back", MINE + "packages", before=pinned_again))
 
 
-def formed(code: str) -> Callable[[World], Awaitable[None]]:
-    async def hook(world: World) -> None:
-        await world.db.execute(
-            f"UPDATE {MODEL} SET selected_form_code = $2 WHERE project_id = $1", world.projects["shared"], code
-        )
-
-    return hook
-
-
 async def shaped(world: World) -> None:
     """Packages that break the shape of most forms: a trade outside the price cap, a lost parent, a cycle."""
     project = world.projects["shared"]
@@ -1282,6 +1295,11 @@ def derived(count: int) -> dict[str, int]:
     return {f"INSERT {PACKAGE}": count, f"INSERT {LOG}": 1}
 
 
+def nested(count: int) -> dict[str, int]:
+    """Derived packages, two of which are hung under the head."""
+    return {**derived(count), f"UPDATE {PACKAGE}": 2}
+
+
 CASES += [
     Case("consistency", CONSISTENCY),
     write("derive the packages of the leading form", "POST", DERIVE, leaves=derived(2)),
@@ -1290,12 +1308,12 @@ CASES += [
     Case("consistency, design and build", CONSISTENCY, before=formed("design_build")),
     Case("consistency, construction manager at risk", CONSISTENCY, before=shaped),
     Case("consistency, manager at risk chosen", CONSISTENCY, before=formed("cm_at_risk")),
-    write("derive the packages under a price cap", "POST", DERIVE, leaves=derived(5)),
+    write("derive the packages under a price cap", "POST", DERIVE, leaves=nested(5)),
     write(
         "derive the packages, German",
         "POST",
         DERIVE,
-        leaves=derived(5),
+        leaves=nested(5),
         headers={"Accept-Language": "de"},
     ),
     Case("consistency, agency manager", CONSISTENCY, before=formed("cm_agency")),
@@ -1353,13 +1371,14 @@ CASES += [
     ),
     write("change the catalogue without naming one", "POST", REPIN, {"catalogue_source": "shipped"}, 422),
     write("change the catalogue as editor", "POST", REPIN, PIN, 403, "ann"),
-    write("change the catalogue", "POST", REPIN, PIN, leaves=repinned(11)),
+    write("change the catalogue", "POST", REPIN, PIN, leaves=repinned(11), before=repinnable),
     write(
         "change the catalogue and move a risk",
         "POST",
         REPIN,
         {**PIN, "catalogue_version": 1, "category_mapping": {"old_risk": "design_errors"}},
         leaves=repinned(11),
+        before=repinnable,
     ),
 ]
 

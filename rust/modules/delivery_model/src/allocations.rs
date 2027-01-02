@@ -413,7 +413,26 @@ async fn put(ctx: Ctx, user: Principal, new: Put, mut change: Change) -> Result<
     let source = if typical { "catalogue_default" } else { "edited" };
     let text = serde_json::to_string(&shares).map_err(|_| ODD)?;
     let now = change.now().await?;
-    let old = allocations(&ctx, change.db(), true).await?.into_iter().find(|row| row.category_code == category);
+    let mut old = allocations(&ctx, change.db(), true).await?.into_iter().find(|row| row.category_code == category);
+    // Python's session writes the new row blank at its next read, then changes it.
+    let flushed = form
+        .as_deref()
+        .is_none_or(|code| list_of(&catalogue, "forms").iter().any(|f| text_of(f, "code") == Some(code)));
+    if old.is_none() && flushed {
+        sqlx::query(
+            "INSERT INTO oe_delivery_model_allocation (id, created_at, updated_at, project_id, category_code, \
+             party, basis, shares, rationale, not_applicable, source, status, risk_item_ids) \
+             VALUES ($1, $2::text::timestamptz, $2::text::timestamptz, $3, $4, NULL, 'contract', '{}', '', false, \
+             'catalogue_default', 'unconfirmed', '[]')",
+        )
+        .bind(new_id())
+        .bind(&now)
+        .bind(ctx.project()?)
+        .bind(&category)
+        .execute(change.db())
+        .await?;
+        old = allocations(&ctx, change.db(), true).await?.into_iter().find(|row| row.category_code == category);
+    }
     let id = match old {
         Some(old) => {
             let status = if old.status == "link_missing" { "link_missing" } else { "unconfirmed" };

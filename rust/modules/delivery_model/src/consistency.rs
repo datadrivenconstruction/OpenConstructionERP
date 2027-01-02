@@ -252,11 +252,14 @@ async fn derive(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written
     }
     for (id, parent) in &created {
         if let Some((_, above)) = parent.and_then(|parent| have.iter().find(|(code, _)| code == parent)) {
-            sqlx::query("UPDATE oe_delivery_model_package SET parent_id = $2 WHERE id = $1")
-                .bind(id)
-                .bind(above)
-                .execute(change.db())
-                .await?;
+            sqlx::query(
+                "UPDATE oe_delivery_model_package SET parent_id = $2, updated_at = $3::text::timestamptz WHERE id = $1",
+            )
+            .bind(id)
+            .bind(above)
+            .bind(change.now().await?)
+            .execute(change.db())
+            .await?;
         }
     }
     let history = if template.is_some() {
