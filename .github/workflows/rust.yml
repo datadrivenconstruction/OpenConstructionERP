@@ -620,7 +620,7 @@ jobs:
     name: Quick check of the changed modules
     if: ${{ (github.event_name == 'push' && startsWith(github.ref_name, 'wip/rust-') && !startsWith(github.ref_name, 'wip/rust-base-')) || inputs.only != '' }}
     concurrency:
-      group: erp-rust-second-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && 1 || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && 2 || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && 3 || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && 4 || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && 5 }}
+      group: erp-rust-second-${{ (endsWith(github.run_number, '0')) && 1 || (endsWith(github.run_number, '1')) && 2 || (endsWith(github.run_number, '2')) && 3 || (endsWith(github.run_number, '3')) && 4 || (endsWith(github.run_number, '4')) && 5 || (endsWith(github.run_number, '5')) && 6 || (endsWith(github.run_number, '6')) && 7 || (endsWith(github.run_number, '7')) && 8 || (endsWith(github.run_number, '8')) && 9 || (endsWith(github.run_number, '9')) && 10 }}
       queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 30
