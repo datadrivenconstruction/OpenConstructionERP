@@ -565,6 +565,7 @@ CASES += [
         "model_missing",
         who="manager",
         before=without_model,
+        borrowed=True,
     ),
     refuses("PATCH", "settings by an editor", HERE + "/model", {}, 403),
     write(
