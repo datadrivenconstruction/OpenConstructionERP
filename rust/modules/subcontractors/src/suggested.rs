@@ -165,7 +165,7 @@ impl Scheduled {
     }
 
     /// What the firms were approved for on this line, in this period and to date.
-    fn from_subcontracts(&self, period: Num, to_date: Num) -> Result<Item<'_>, Stop> {
+    fn subcontracted(&self, period: Num, to_date: Num) -> Result<Item<'_>, Stop> {
         let mut item = self.item("subcontract");
         item.period_completed_value = period;
         item.cumulative_completed_value = to_date;
@@ -332,7 +332,7 @@ async fn suggest(ctx: Ctx, user: Principal) -> Outcome {
     for line in &schedule {
         let id = line.id.0.as_str();
         if let Some(period) = period.get(id).filter(|period| period.is_positive()) {
-            let mut item = line.from_subcontracts(*period, to_date.get(id).copied().unwrap_or(ZERO))?;
+            let mut item = line.subcontracted(*period, to_date.get(id).copied().unwrap_or(ZERO))?;
             item.current_period_value = current.get(id).copied();
             items.push(item);
         }
@@ -415,7 +415,7 @@ mod tests {
             total: num("900.0000"),
         };
         let shown = |period, to_date| {
-            let item = line.from_subcontracts(num(period), num(to_date)).ok().expect("an item");
+            let item = line.subcontracted(num(period), num(to_date)).expect("an item");
             [item.observed_pct, item.period_completed_qty, item.period_completed_value].map(|n| n.to_string())
         };
         assert_eq!(shown("100.00", "400.00"), ["44.4444", "3.3333", "100.00"]);

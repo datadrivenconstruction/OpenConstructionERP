@@ -205,7 +205,7 @@ mod tests {
         });
         let text = |text: &str| Some(text.to_owned());
         let place = Place { region: text(region), country_code: text(country), subdivision_code: text(part) };
-        Workdays::at(&place, &weeks(), serde_json::from_value(holidays).unwrap()).ok().unwrap()
+        Workdays::at(&place, &weeks(), Arc::new(serde_json::from_value(holidays).unwrap())).ok().unwrap()
     }
 
     fn works(days: &Workdays, text: &str) -> Option<bool> {

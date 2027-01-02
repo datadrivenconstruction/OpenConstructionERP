@@ -45,7 +45,7 @@ async fn catalogue_of(ctx: &Ctx) -> Result<Arc<Record>, Stop> {
 }
 
 async fn catalogue(ctx: Ctx, _: Principal) -> Outcome {
-    catalogues::answer(&catalogue_of(&ctx).await?)
+    catalogues::answer(catalogue_of(&ctx).await?.as_ref())
 }
 
 /// Whether the user owns the area that hosts the plant in the phase model of the project, or stands in.
@@ -291,7 +291,7 @@ struct Cell {
 
 /// The party of every step for every item of the project.
 async fn matrix(ctx: Ctx, _: Principal) -> Outcome {
-    let steps = write::steps(&catalogue_of(&ctx).await?);
+    let steps = write::steps(catalogue_of(&ctx).await?.as_ref());
     let project = ctx.project()?;
     let items: Vec<(String, String, String, String)> =
         sqlx::query_as("SELECT id, code, title, item_class FROM oe_plant_item WHERE project_id = $1 ORDER BY code")

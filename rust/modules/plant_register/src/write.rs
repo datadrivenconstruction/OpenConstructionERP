@@ -343,7 +343,7 @@ async fn create_spare(ctx: Ctx, user: Principal, new: SpareFields, mut change: C
     editor(&ctx, &user).await?;
     open_item(&ctx, &mut change).await?;
     let Some(category) = new.category else { return invalid(&ctx, "unknown_spare_category") };
-    if !lists(&catalogue_of(&ctx).await?, "spare_categories", &category) {
+    if !lists(catalogue_of(&ctx).await?.as_ref(), "spare_categories", &category) {
         return invalid(&ctx, "unknown_spare_category");
     }
     let (row, of) = (new_id(), ctx.id("item_id")?);
@@ -477,7 +477,7 @@ async fn delete_spare(ctx: Ctx, user: Principal, mut change: Change) -> Result<W
         return conflict(&ctx, "spare_not_deletable");
     }
     let rest = other_categories(&ctx, row, &mut change).await?;
-    if item.has_route() && !item.keeps_spares(&catalogue_of(&ctx).await?, &rest) {
+    if item.has_route() && !item.keeps_spares(catalogue_of(&ctx).await?.as_ref(), &rest) {
         return blocked(&ctx, "critical_without_strategic_spares");
     }
     sqlx::query("DELETE FROM oe_plant_spare_part WHERE id = $1").bind(row).execute(change.db()).await?;
@@ -613,7 +613,7 @@ async fn update_service(ctx: Ctx, user: Principal, sent: ServiceFields, mut chan
     let row = ctx.id("service_id")?;
     let old = service(&ctx, row, &mut change).await?;
     if let Some(kind) = &sent.kind
-        && !lists(&catalogue_of(&ctx).await?, "it_service_kinds", kind)
+        && !lists(catalogue_of(&ctx).await?.as_ref(), "it_service_kinds", kind)
     {
         return invalid(&ctx, "unknown_it_service_kind");
     }
