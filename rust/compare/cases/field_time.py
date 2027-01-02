@@ -330,12 +330,16 @@ def refused(path: str) -> list[Case]:
 F = "?project_id={foreign}"
 CONSENT_QUERY = "&resource_id=" + WORKER
 QUERY = {
+    # Two sheets of the company are of one day, and Python gives those no order.
+    f"GET {SHEETS}": f"&date_to={MAY + timedelta(days=31)}",
     f"GET {CONSENTS}": CONSENT_QUERY,
     f"GET {ROOT}clock/validation/": "&date=2026-05-06",
     f"GET {SHEETS}working-time/": "&date_from=2026-05-01&date_to=2026-06-30",
     f"GET {SHEETS}working-time.csv": "&date_from=2026-05-01&date_to=2026-06-30",
     f"GET {ROOT}productivity/": "&date_from=2026-07-01&date_to=2026-07-14",
 }
+#: The path of the working-time record looks like one of a timesheet.
+BASE = {f"GET {SHEETS}{{timesheet_id}}/": f"{SHEETS}{FULL}/"}
 #: Python first saves the defaults and then what was sent.
 IN_STEPS = {f"PUT {CLOCK_SETTINGS}"}
 EMPTY = [
@@ -1247,7 +1251,7 @@ CASES += [
     Case("the rules of an approved day", TELL.format(FULL)),
     Case("the rules of a day of another project", TELL.format(FOREIGN), who="stranger", expect=404),
     Case("the rules of an unknown day", TELL.format(UNKNOWN), expect=404, by="python"),
-    Case("the rules of a day that is no id", TELL.format("x"), expect=422, by="python"),
+    Case("the rules of a day that is no id", TELL.format("x"), expect=400, by="python"),
     Case("the rules of a day without the right", TELL.format(CLEAN), who="nobody", expect=403),
     Case(
         "productivity of two weeks",
@@ -1325,7 +1329,7 @@ CASES += [
     Case("the file of a run of others", RUN_FILES.format(2), who="manager", expect=404),
     Case("the file of a run of others, German", RUN_FILES.format(2), who="manager", expect=404, headers=GERMAN),
     Case("the file of an unknown run", RUNS + UNKNOWN + "/file", who="manager", expect=404),
-    Case("the file of a run that is no id", RUNS + "x/file", who="manager", expect=422, by="python"),
+    Case("the file of a run that is no id", RUNS + "x/file", who="manager", expect=400, by="python"),
     Case("the file of a run without the right", RUN_FILES.format(1), who="ann", expect=403),
     export(
         "export the hours",
