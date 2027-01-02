@@ -11,7 +11,7 @@ use crate::packages::{Package, Row, object, opened, select_packages};
 const SEALED: Stop = Stop::Forward("a sealed package is redacted and its readers recorded by Python");
 
 #[derive(FromRow)]
-struct StoredBid {
+pub(crate) struct StoredBid {
     id: String,
     package_id: String,
     company_name: String,
@@ -31,7 +31,7 @@ struct StoredBid {
 }
 
 #[derive(Serialize)]
-struct Bid {
+pub(crate) struct Bid {
     id: String,
     package_id: String,
     company_name: String,
@@ -52,7 +52,7 @@ struct Bid {
 }
 
 macro_rules! select_bids {
-    ($order:literal) => {
+    ($filter:literal) => {
         concat!(
             "SELECT id, package_id, company_name, contact_email, total_amount, currency, submitted_at, status, notes, \
              line_items::text AS line_items, metadata::text AS metadata, ",
@@ -60,14 +60,22 @@ macro_rules! select_bids {
             " AS created_at, ",
             moment!("updated_at"),
             " AS updated_at, contact_id, contact_match_method, contact_match_confidence FROM oe_tendering_bid \
-              WHERE package_id = $1",
-            $order
+             ",
+            $filter
         )
     };
 }
-const LIST: &str = select_bids!(" ORDER BY oe_tendering_bid.created_at DESC, company_name, id");
+const LIST: &str = select_bids!(" WHERE package_id = $1 ORDER BY oe_tendering_bid.created_at DESC, company_name, id");
 /// With their package Python loads the bids in no order of its own.
-const WITH_PACKAGE: &str = select_bids!("");
+const WITH_PACKAGE: &str = select_bids!(" WHERE package_id = $1");
+
+/// One bid by its id.
+macro_rules! select_bid {
+    () => {
+        select_bids!(" WHERE id = $1")
+    };
+}
+pub(crate) use {select_bid, select_bids};
 
 async fn bids_of(ctx: &Ctx, select: &'static str) -> Result<Vec<Bid>, Stop> {
     let id = ctx.id("package_id")?;
@@ -82,7 +90,7 @@ async fn bids_of(ctx: &Ctx, select: &'static str) -> Result<Vec<Bid>, Stop> {
     rows.into_iter().map(bid).collect()
 }
 
-fn bid(row: StoredBid) -> Result<Bid, Stop> {
+pub(crate) fn bid(row: StoredBid) -> Result<Bid, Stop> {
     let line_items = match serde_json::from_str::<Value>(&row.line_items) {
         Ok(Value::Array(items)) if items.iter().all(|item| item.is_object() && stored::alike(item)) => items,
         _ => return Err(Stop::Forward("a stored value of another shape")),

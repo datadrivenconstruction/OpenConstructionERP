@@ -17,6 +17,12 @@ reads = [
     "backend/app/modules/bid_management/tender_routes.py",
     "backend/app/modules/notifications/models.py",
     "backend/app/modules/notifications/service.py",
+    "backend/app/modules/tendering/bid_portal.py",
+    "backend/app/modules/tendering/reminders.py",
+    "backend/app/modules/tendering/sealed.py",
+    "backend/app/modules/tendering/award_flow.py",
+    "backend/app/modules/tendering/schemas.py",
+    "backend/app/modules/tendering/service.py",
 ]
 
 [lints]

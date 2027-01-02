@@ -728,6 +728,153 @@ CASES += [
     *guarded("DELETE", "delete a package", PACKAGE.format(NEW)),
 ]  # fmt: skip
 
+# Raising, changing and sealing a package, and what the buyer reads beside it.
+FRESH, OPEN, AWARDED, AHEAD, DUAL, DUE, CHASED, ZONE = (ID.format(i) for i in range(31, 39))
+rows_before_the_lifecycle = seed
+
+
+async def seed(world: World) -> None:
+    await rows_before_the_lifecycle(world)
+    sent = {"id": "r1", "status": "sent", "email": "a@bid.test", "company_name": "Bau S\u00fcd"}
+    chased = {"recipients": [sent, {"id": "r2", "status": "pending", "email": ""}], "reminders_sent": {"7": "x"}}
+    told = {"rejection_notice": {"state": "sent", "sent_at": START.isoformat()}}
+    for ident, status, deadline, metadata in (
+        (FRESH, "draft", "2026-07-31", {}),
+        (OPEN, "collecting", "2026-07-31", {"kept": "S\u00fcd"}),
+        (AWARDED, "awarded", "2026-07-31", {"awarded_bid_id": NONE}),
+        (AHEAD, "issued", "2099-01-01T12:00:00Z", {}),
+        (DUAL, "issued", "2026-01-01T12:00:00Z", {}),
+        (DUE, "issued", "2026-01-01T12:00:00Z", {}),
+        (CHASED, "issued", "2099-06-30", chased),
+        (ZONE, "issued", "2099-01-01T12:00:00Z", {}),
+    ):
+        await world.add(
+            "oe_tendering_package",
+            id=ident,
+            project_id=world.projects["own"],
+            name="Ausbau",
+            description="",
+            status=status,
+            deadline=deadline,
+            metadata=json.dumps(metadata),
+        )
+    for ident, dual in ((AHEAD, False), (DUAL, True), (DUE, False)):
+        await world.fill("oe_tendering_sealing", package_id=ident, dual_opening=dual)
+    for company, state, metadata in (("Zweite", "rejected", {}), ("Erste", "rejected", told), ("W", "accepted", {})):
+        await world.add(
+            "oe_tendering_bid",
+            package_id=AWARDED,
+            company_name=company,
+            total_amount="5.00",
+            currency="EUR",
+            contact_email="x@bid.test",
+            notes="",
+            status=state,
+            line_items="[]",
+            metadata=json.dumps(metadata),
+        )
+
+
+AUDITED = {"INSERT oe_core_audit_log": 1, "INSERT oe_activity_log": 1}
+CHANGE = {f"UPDATE {T}package": 1, **heard(1), **copied()}
+NEW_PACKAGE = {"name": " Fenster ", "project_id": "{own}", "deadline": "2026-09-30", "metadata": {"a": "S\u00fcd"}}
+RAISE = {f"INSERT {T}package": 1, **heard(1), **copied()}
+BIDDING = {"company_name": " Bieter S\u00fcd ", "total_amount": "1200.50", "contact_email": "a@bid.test"}
+FIRST_BID = {f"INSERT {T}bid": 1, f"UPDATE {T}package": 1, **heard(1), **copied(bids=1)}
+SEAL = {"mode": "sealed"}
+
+
+def at(package: str, tail: str = "") -> str:
+    return PACKAGE.format(package) + tail
+
+
+def reads(name: str, package: str, tail: str, check: Any = None, **how: Any) -> list[Case]:
+    """The read itself, somebody else's project and no such package."""
+    return [
+        Case(name, at(package, tail), who="lead", check=check, **how),
+        Case(f"{name}, somebody else's project", at(package, tail), who="stranger", expect=404),
+        Case(f"{name}, no package", at(NONE, tail), who="lead", expect=404, by="python"),
+    ]
+
+
+CASES += [
+    *reads("addenda", QUIET, "/addenda/", lambda body: [entry["revision_no"] for entry in body] == [1, 2, 3]),
+    Case("no addenda", at(FRESH, "/addenda/"), who="lead", check=count(0)),
+    *reads("the state of a sealed tender", AHEAD, "/sealed/", lambda body: body["state"] == "sealed"),
+    Case("the state of an informal tender", at(FRESH, "/sealed/"), who="lead"),
+    *reads("bidder links", W, "/bid-invitations/", lambda body: body["total"] == 3, unordered=True),
+    Case("no bidder links", at(FRESH, "/bid-invitations/"), who="lead", check=lambda body: body["items"] == []),
+    *reads("reminders", CHASED, "/reminders/", lambda body: [r["id"] for r in body["recipients"]] == ["r1"]),
+    Case("reminders with nobody to remind", at(FRESH, "/reminders/"), who="lead"),
+    *reads("rejections", AWARDED, "/rejections/", lambda body: (len(body["rows"]), body["pending"]) == (2, 1)),
+    Case("rejections before an award", at(OPEN, "/rejections/"), who="lead", check=lambda body: body["rows"] == []),
+    write("POST", "raise a package", PACKAGES, expect=201, body=NEW_PACKAGE, leaves=RAISE),
+    write("POST", "raise a package, no name", PACKAGES, expect=422, body={"project_id": "{own}"}, by="python"),
+    write("POST", "raise a package in no project", PACKAGES, expect=404, body={"name": "x", "project_id": NONE}),
+    *guarded("POST", "raise a package", PACKAGES, NEW_PACKAGE),
+    write("PATCH", "rename a package", at(FRESH), body={"name": "Neu S\u00fcd"}, leaves=CHANGE),
+    write("PATCH", "issue a package", at(FRESH), body={"status": "issued", "metadata": {"b": 1}}, leaves=CHANGE),
+    write("PATCH", "change nothing", at(FRESH), body={"status": "draft"}, leaves={}),
+    write("PATCH", "clear the deadline", at(FRESH), body={"deadline": None}, leaves=CHANGE),
+    write("PATCH", "skip a state", at(FRESH), expect=409, body={"status": "evaluating"}),
+    write("PATCH", "award by hand", at(UNSEALED), expect=409, body={"status": "awarded"}),
+    write("PATCH", "an unknown state", at(FRESH), expect=422, body={"status": "done"}, by="python"),
+    write("PATCH", "change no package", at(NONE), expect=404, body={"name": "x"}, by="python"),
+    *guarded("PATCH", "change a package", at(FRESH), {"name": "x"}),
+    write("POST", "cancel a package", at(OPEN, "/cancel/"), body={"reason": " Zu teuer "}, leaves=CHANGE),
+    write("POST", "cancel a decided package", at(AWARDED, "/cancel/"), expect=409, body={}),
+    write("POST", "cancel, a reason that is none", at(OPEN, "/cancel/"), expect=422, body={"reason": 1}, by="python"),
+    write("POST", "cancel no package", at(NONE, "/cancel/"), expect=404, body={}, by="python"),
+    *guarded("POST", "cancel a package", at(OPEN, "/cancel/"), {}),
+    write("POST", "enter the first bid", at(FRESH, "/bids/"), expect=201, body=BIDDING, leaves=FIRST_BID),
+    write(
+        "POST",
+        "enter a bid while collecting",
+        at(OPEN, "/bids/"),
+        expect=201,
+        body={**BIDDING, "currency": " chf "},
+        leaves={f"INSERT {T}bid": 1, **heard(1), **copied(bids=1)},
+    ),
+    write("POST", "enter a bid on a sealed tender", at(AHEAD, "/bids/"), expect=409, body=BIDDING),
+    write("POST", "enter a bid on a decided tender", at(AWARDED, "/bids/"), expect=409, body=BIDDING),
+    write("POST", "enter a bid without a firm", at(FRESH, "/bids/"), expect=422, body={}, by="python"),
+    write("POST", "enter a bid on no package", at(NONE, "/bids/"), expect=404, body=BIDDING, by="python"),
+    *guarded("POST", "enter a bid", at(FRESH, "/bids/"), BIDDING),
+    write(
+        "PUT",
+        "seal a tender",
+        at(ZONE, "/submission-mode/"),
+        body={**SEAL, "dual_opening": True},
+        leaves={f"INSERT {T}sealing": 1, **AUDITED},
+    ),
+    write(
+        "PUT",
+        "unseal a tender",
+        at(AHEAD, "/submission-mode/"),
+        body={"mode": "informal"},
+        leaves={f"DELETE {T}sealing": 1, **AUDITED},
+    ),
+    write("PUT", "seal without a time", at(FRESH, "/submission-mode/"), expect=422, body=SEAL),
+    write("PUT", "seal a sealed tender again", at(AHEAD, "/submission-mode/"), body=SEAL, leaves=AUDITED),
+    write("PUT", "seal past the deadline", at(DUE, "/submission-mode/"), expect=422, body=SEAL),
+    write("PUT", "seal a decided tender", at(AWARDED, "/submission-mode/"), expect=409, body=SEAL),
+    write("PUT", "seal, no such mode", at(ZONE, "/submission-mode/"), expect=422, body={"mode": "open"}, by="python"),
+    write("PUT", "seal no package", at(NONE, "/submission-mode/"), expect=404, body=SEAL, by="python"),
+    *guarded("PUT", "seal", at(ZONE, "/submission-mode/"), SEAL),
+    write(
+        "POST",
+        "open a sealed tender",
+        at(DUE, "/sealed/open/"),
+        leaves={f"UPDATE {T}sealing": 1, **AUDITED, **heard(1)},
+    ),
+    write("POST", "the first of two opens", at(DUAL, "/sealed/open/"), leaves={f"UPDATE {T}sealing": 1, **AUDITED}),
+    write("POST", "open before the deadline", at(AHEAD, "/sealed/open/"), expect=409),
+    write("POST", "open an informal tender", at(FRESH, "/sealed/open/"), expect=409),
+    write("POST", "open no package", at(NONE, "/sealed/open/"), expect=404, by="python"),
+    *guarded("POST", "open", at(DUE, "/sealed/open/")),
+]
+
+
 # The record of the first case is in a project only the lead may open.
 READERS = dict.fromkeys(
     (
@@ -748,6 +895,17 @@ READERS = dict.fromkeys(
         "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/clarifications/{clarification_id}/promote/",
         "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/clarifications/{clarification_id}/publish/",
         "DELETE /api/v1/bid-management/tenders/main-contract/packages/{package_id}",
+        "POST /api/v1/bid-management/tenders/main-contract/packages/",
+        "PATCH /api/v1/bid-management/tenders/main-contract/packages/{package_id}",
+        "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/cancel/",
+        "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/bids/",
+        "PUT /api/v1/bid-management/tenders/main-contract/packages/{package_id}/submission-mode/",
+        "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/sealed/open/",
+        "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/addenda/",
+        "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/sealed/",
+        "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/bid-invitations/",
+        "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/reminders/",
+        "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/rejections/",
     ),
     Reader(("lead",), refused=404, by="rust"),
 )
