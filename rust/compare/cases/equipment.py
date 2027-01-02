@@ -2,7 +2,7 @@
 
 import json
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, date
 from decimal import Decimal
 from typing import Any
 
@@ -10,6 +10,7 @@ from kit import Case, World
 
 TABLES = [
     "oe_equipment_damage_report",
+    "oe_equipment_utilisation_day",
     "oe_equipment_telematics_device",
     "oe_equipment_parts_log",
     "oe_equipment_fuel_log",
@@ -2253,4 +2254,46 @@ CASES += [
     ),
     Case("the fleet", FLEET, who="manager"),
     Case("the fleet without the permission", FLEET, who="nobody", expect=403),
+]
+
+USED = ROOT + "/telematics/utilisation/"
+WEEK = USED + "?date_from=2026-05-01&date_to=2026-05-07"
+
+
+async def used(world: World) -> None:
+    """Days of two machines, one with nothing burnt and one in another project."""
+    for machine_id, day, project, extra in (
+        (
+            BUSY,
+            1,
+            "mine",
+            {
+                "fuel_l": Decimal("12.5"),
+                "co2_kg": Decimal("33.05"),
+                "hire_cost": Decimal("120"),
+            },
+        ),
+        (BUSY, 2, "foreign", {"counter_reset": True}),
+        (CRANE, 2, "mine", {}),
+        (CRANE, 9, "mine", {}),
+    ):
+        await world.add(
+            "oe_equipment_utilisation_day",
+            equipment_id=machine_id,
+            project_id=world.projects[project],
+            day=date(2026, 5, day),
+            worked_hours=Decimal("6.25"),
+            idle_hours=Decimal("1.5"),
+            off_hours=Decimal("16.25"),
+            **{"cost_code": "", "currency": "", "counter_reset": False} | extra,
+        )
+
+
+CASES += [
+    Case("use of the machines", WEEK, before=used),
+    Case("use in one project", WEEK + "&project_id={mine}", before=used),
+    Case("use with no days", USED + "?date_from=2020-01-01&date_to=2020-01-02"),
+    Case("use in a foreign project", WEEK + "&project_id={foreign}", expect=404),
+    Case("use of a day that is none", USED + "?date_from=x", expect=422, by="python"),
+    Case("use without the permission", WEEK, who="nobody", expect=403),
 ]

@@ -1,7 +1,10 @@
-//! The figures of one machine and of the whole fleet for the month so far.
+//! The figures of one machine and of the whole fleet for the month so far, and engine use over days.
 
-use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, State, moment, num::Num, stored::failed, text::day};
-use serde_json::json;
+use oe_core::{
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, num::Num, projects, stored::failed,
+    text::day,
+};
+use serde_json::{Map, Value, json};
 use time::{Date, Duration, OffsetDateTime};
 
 use crate::write::missing;
@@ -10,13 +13,13 @@ pub(crate) fn routes(module: Module) -> Module {
     let read = || Access::NoProject { permission: Some(crate::READ), reason: "a machine belongs to no project" };
     let one = "/api/v1/equipment/equipment/{equipment_id}/dashboard";
     let fleet = "/api/v1/equipment/dashboard/fleet";
-    module.get("equipment_dashboard", one, read(), State::On, machine).get(
-        "fleet_dashboard",
-        fleet,
-        read(),
-        State::On,
-        all,
-    )
+    let used = "/api/v1/equipment/telematics/utilisation/";
+    let named = Access::NoProject { permission: Some(crate::READ), reason: "the handler checks a named project" };
+    module
+        .get("equipment_dashboard", one, read(), State::On, machine)
+        .get("fleet_dashboard", fleet, read(), State::On, all)
+        .get("utilisation", used, named, State::On, utilisation)
+        .reading(|ctx| Window::read(ctx).map(drop))
 }
 
 const BUSY: &str = "SELECT equipment_id, start_date, end_date FROM oe_equipment_rental \
@@ -188,4 +191,146 @@ async fn all(ctx: Ctx, _: Principal) -> Outcome {
         "blocked_units": blocked,
         "active_rentals": rented,
     }))
+}
+
+struct Window<'a> {
+    project: Option<&'a str>,
+    from: Date,
+    to: Date,
+}
+
+impl<'a> Window<'a> {
+    fn read(ctx: &'a Ctx) -> Result<Self, Stop> {
+        let asked = |name| match ctx.query(name) {
+            None => Ok(None),
+            Some(text) => day(text).map(Some).ok_or(Stop::Forward("a day Python may read otherwise")),
+        };
+        let to = asked("date_to")?.unwrap_or_else(|| OffsetDateTime::now_utc().date());
+        let from = asked("date_from")?.unwrap_or_else(|| to.saturating_sub(Duration::days(13)));
+        Ok(Self { project: ask::id(ctx, "project_id")?, from, to })
+    }
+}
+
+const FIGURES: [&str; 6] = ["worked_hours", "idle_hours", "off_hours", "fuel_l", "co2_kg", "hire_cost"];
+
+#[derive(sqlx::FromRow)]
+struct UsedDay {
+    equipment_id: String,
+    project_id: Option<String>,
+    worked_hours: String,
+    idle_hours: String,
+    off_hours: String,
+    fuel_l: Option<String>,
+    co2_kg: Option<String>,
+    hire_cost: Option<String>,
+    counter_reset: bool,
+}
+
+struct Use {
+    equipment_id: String,
+    /// In the order of [`FIGURES`].
+    figures: [Num; 6],
+    days: u64,
+    resets: u64,
+    projects: std::collections::BTreeSet<String>,
+}
+
+fn percent(part: Num, whole: Num) -> Result<String, Stop> {
+    if !whole.is_positive() {
+        return Ok("0.0".to_owned());
+    }
+    Ok(part.over(whole)?.times(Num::new(100, 0))?.round_even(1)?.to_string())
+}
+
+/// The figures of a row and the two shares of them.
+fn shares(row: &mut Map<String, Value>, figures: &[Num; 6]) -> Result<(), Stop> {
+    for (name, figure) in FIGURES.into_iter().zip(figures) {
+        row.insert(name.into(), json!(figure.to_string()));
+    }
+    let [worked, idle, off, ..] = *figures;
+    let engine = worked.plus(idle)?;
+    row.insert("utilisation_pct".into(), json!(percent(worked, engine.plus(off)?)?));
+    row.insert("idle_pct".into(), json!(percent(idle, engine)?));
+    Ok(())
+}
+
+async fn utilisation(ctx: Ctx, user: Principal) -> Outcome {
+    let window = Window::read(&ctx)?;
+    if let Some(project) = window.project {
+        projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
+    }
+    let (from, to) = (window.from.to_string(), window.to.to_string());
+    let days: Vec<UsedDay> = sqlx::query_as(
+        "SELECT equipment_id, project_id, worked_hours::text, idle_hours::text, off_hours::text, fuel_l::text, \
+         co2_kg::text, hire_cost::text, counter_reset FROM oe_equipment_utilisation_day \
+         WHERE day >= $1::text::date AND day <= $2::text::date AND ($3::text IS NULL OR project_id = $3) \
+         ORDER BY day, equipment_id",
+    )
+    .bind(&from)
+    .bind(&to)
+    .bind(window.project)
+    .fetch_all(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    let mut machines: Vec<Use> = Vec::new();
+    for row in days {
+        let at = machines.iter().position(|m| m.equipment_id == row.equipment_id).unwrap_or_else(|| {
+            machines.push(Use {
+                equipment_id: row.equipment_id.clone(),
+                figures: [Num::ZERO; 6],
+                days: 0,
+                resets: 0,
+                projects: std::collections::BTreeSet::new(),
+            });
+            machines.len() - 1
+        });
+        let machine = &mut machines[at];
+        let sent = [
+            Some(&row.worked_hours),
+            Some(&row.idle_hours),
+            Some(&row.off_hours),
+            row.fuel_l.as_ref(),
+            row.co2_kg.as_ref(),
+            row.hire_cost.as_ref(),
+        ];
+        for (figure, text) in machine.figures.iter_mut().zip(sent) {
+            if let Some(text) = text {
+                *figure = figure.plus(Num::read(text)?.ok_or(Stop::Forward("a stored number of another shape"))?)?;
+            }
+        }
+        machine.days += 1;
+        machine.resets += u64::from(row.counter_reset);
+        machine.projects.extend(row.project_id);
+    }
+    let named: Vec<(String, String, String)> =
+        sqlx::query_as("SELECT id, code, name FROM oe_equipment_equipment WHERE id = ANY($1)")
+            .bind(machines.iter().map(|m| m.equipment_id.clone()).collect::<Vec<_>>())
+            .fetch_all(&ctx.pool)
+            .await?;
+    let mut totals = [Num::ZERO; 6];
+    let mut rows = Vec::with_capacity(machines.len());
+    for machine in &machines {
+        let (code, name) = named
+            .iter()
+            .find(|(id, ..)| *id == machine.equipment_id)
+            .map_or(("", ""), |(_, code, name)| (code.as_str(), name.as_str()));
+        let mut row = Map::new();
+        row.insert("equipment_id".into(), json!(machine.equipment_id));
+        row.insert("days".into(), json!(machine.days));
+        row.insert("counter_reset_days".into(), json!(machine.resets));
+        row.insert("project_ids".into(), json!(machine.projects));
+        row.insert("code".into(), json!(code));
+        row.insert("name".into(), json!(name));
+        shares(&mut row, &machine.figures)?;
+        for (total, figure) in totals.iter_mut().zip(machine.figures) {
+            *total = total.plus(figure)?;
+        }
+        rows.push((code.to_owned(), row));
+    }
+    rows.sort_by(|a, b| a.0.cmp(&b.0));
+    let mut summary = Map::new();
+    shares(&mut summary, &totals)?;
+    summary.insert("machines".into(), json!(rows.len()));
+    let rows: Vec<Map<String, Value>> = rows.into_iter().map(|(_, row)| row).collect();
+    Reply::json(&json!({"date_from": from, "date_to": to, "machines": rows, "totals": summary}))
 }
