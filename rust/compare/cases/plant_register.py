@@ -1927,6 +1927,15 @@ CASES += [
         check=says("invalid_transition"),
     ),
     send(
+        "slot released in an own project",
+        "POST",
+        ROOT + "{own}/items/{item_id_own}/slot/{slot_id_own}/transition",
+        {"target": "released"},
+        200,
+        check=lambda body: print("SLOTBODY", body) or body.get("status") == "released",
+        who="lead",
+    ),
+    send(
         "slot released in a shared project",
         "POST",
         of(FULL, "slot/{slot_id_shared}/transition"),
