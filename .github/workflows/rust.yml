@@ -422,6 +422,7 @@ on:
       - "backend/app/modules/payroll/**"
       - "backend/app/modules/payroll/period_service.py"
       - "backend/app/modules/permits/**"
+      - "backend/app/modules/permits/conditions.py"
       - "backend/app/modules/phonelog/**"
       - "backend/app/modules/photos/**"
       - "backend/app/modules/photos/logic.py"
