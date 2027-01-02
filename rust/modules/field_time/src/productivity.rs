@@ -747,7 +747,8 @@ pub(crate) async fn report(ctx: Ctx, _: Principal) -> Outcome {
     let (period, first, last) = (Period { from, to }, iso(from), iso(to));
 
     let rows: Vec<PositionRow> = sqlx::query_as(POSITIONS).bind(project).fetch_all(&ctx.pool).await.map_err(failed)?;
-    let positions = positions(&rows, &ctx.registry::<HashMap<String, String>>("tables/price_kinds.json")?)?;
+    let kinds = ctx.registry::<HashMap<String, String>>("tables/price_kinds.json")?;
+    let positions = positions(&rows, &kinds)?;
     let bookings = bookings(&ctx, project, &last, &Keys::of(&rows)).await?;
     let installed = installed(&ctx, project, &last, &positions, &period).await?;
     let (rows, totals, weeks) = computed(&positions, &bookings, &installed, &period)?;
