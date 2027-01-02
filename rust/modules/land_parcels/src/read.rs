@@ -288,7 +288,7 @@ impl Told {
     }
 
     /// A finding between two parcels names both.
-    fn of(found: Finding) -> Result<Self, Stop> {
+    pub fn of(found: Finding) -> Result<Self, Stop> {
         let whole = serde_json::to_value(&found).map_err(|_| UNREADABLE)?;
         let other = whole["params"]["other"].as_str().unwrap_or_default();
         let element_ref: Vec<&str> =

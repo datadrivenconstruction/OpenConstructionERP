@@ -1,5 +1,6 @@
 //! Land parcels: the parties, the rights they hold, the tolerances of a project and removals.
 
+mod calc;
 mod geometry;
 mod points;
 mod points_register;
@@ -149,6 +150,23 @@ pub fn module() -> Module {
             of_project,
             State::On,
             points_register::boundary_points,
+        )
+        .get("get_corners", "/api/v1/land-parcels/parcels/{parcel_id}/corners", of_record, State::On, calc::corners)
+        .write_body(
+            "patch_corner",
+            Method::PATCH,
+            "/api/v1/land-parcels/parcels/{parcel_id}/corners/{seq}",
+            by_record,
+            State::On,
+            calc::patch,
+        )
+        .write_body(
+            "check_setback",
+            Method::POST,
+            "/api/v1/land-parcels/parcels/{parcel_id}/setback",
+            of_record,
+            State::On,
+            calc::setback,
         )
         .write_body(
             "create_parcel",

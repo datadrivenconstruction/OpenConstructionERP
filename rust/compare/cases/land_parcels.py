@@ -882,3 +882,88 @@ EMPTY += [
     Case("no plan", of("plan-grid")),
     Case("no boundary points", of("boundary-points"), check=listed(0, 0)),
 ]
+
+CORNER = logged(f"UPDATE {POINT}")
+MEASURED = {"corner_status": "set", "accuracy_m": 0.12345, "mark": "monument"}
+CLASSED = {"accuracy_class": "ru_rosreestr_p0393_settlement", "clear_accuracy": True}
+HOUSE = {
+    "footprint": [[2, 2], [8, 2], [8, 8], [2, 8]],
+    "setback_m": 3,
+    "name": "Haus ü",
+}
+OVER = {"footprint": [[-1, 2], [8, 2], [8, 8], [-1, 8], [-1, 2]], "setback_m": 1.5}
+AWAY = {"footprint": [[40, 40], [48, 40], [48, 48]], "setback_m": 3}
+
+CASES += [
+    Case("corners", plot(20, "/corners")),
+    Case("corners in German", plot(22, "/corners?locale=de")),
+    Case(
+        "corners of a bare parcel", PARCELS + MADE.format(21) + "/corners", who="lead"
+    ),
+    Case(
+        "corners of another project",
+        plot(21, "/corners"),
+        who="stranger",
+        expect=404,
+        by="python",
+    ),
+    write("PATCH", "measure a corner", plot(20, "/corners/2"), MEASURED, leaves=CORNER),
+    write("PATCH", "class a corner", plot(20, "/corners/3"), CLASSED, leaves=CORNER),
+    write(
+        "PATCH", "a corner left as it is", plot(20, "/corners/1"), {}, leaves=logged()
+    ),
+    refused(
+        "PATCH",
+        "a corner of no class",
+        plot(20, "/corners/1"),
+        {"accuracy_class": "nope"},
+        422,
+    ),
+    refused(
+        "PATCH",
+        "a corner status unknown",
+        plot(20, "/corners/1"),
+        {"corner_status": "lost"},
+        422,
+    ),
+    refused("PATCH", "no corner", plot(20, "/corners/9"), {"mark": "pin"}, 404),
+    refused(
+        "PATCH",
+        "a corner as viewer",
+        plot(20, "/corners/1"),
+        {"mark": "pin"},
+        403,
+        who="viewer",
+    ),
+    refused(
+        "PATCH",
+        "a corner of another project",
+        plot(21, "/corners/1"),
+        {},
+        404,
+        who="stranger",
+    ),
+    write("POST", "a house with room", plot(20, "/setback"), HOUSE, leaves={}),
+    write(
+        "POST", "a house over the edge", plot(20, "/setback?locale=de"), OVER, leaves={}
+    ),
+    write("POST", "a house beside the parcel", plot(20, "/setback"), AWAY, leaves={}),
+    refused(
+        "POST",
+        "a setback of nothing",
+        plot(20, "/setback"),
+        HOUSE | {"setback_m": 0},
+        422,
+    ),
+    refused(
+        "POST", "a setback without corners", plot(20, "/setback"), {"setback_m": 1}, 422
+    ),
+    refused(
+        "POST",
+        "a setback of another project",
+        plot(21, "/setback"),
+        HOUSE,
+        404,
+        who="stranger",
+    ),
+]

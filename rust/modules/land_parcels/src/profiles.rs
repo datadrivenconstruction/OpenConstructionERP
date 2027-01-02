@@ -222,19 +222,24 @@ fn matches(pieces: &[Piece], text: &[u8], then: &dyn Fn(&[u8]) -> bool) -> bool 
     }
 }
 
+/// `corner_classes`: the precision classes of the active markets, by country and in file order.
+pub fn corner_classes(markets: &[String]) -> Vec<&'static Value> {
+    let mut countries: Vec<&'static String> =
+        SURVEY.as_object().into_iter().flat_map(|all| all.keys()).filter(|k| !k.starts_with('_')).collect();
+    countries.sort();
+    countries
+        .into_iter()
+        .filter(|country| markets::pack_active(markets, &[country.as_str()]))
+        .flat_map(|country| SURVEY[country.as_str()]["corner_classes"].as_array().into_iter().flatten())
+        .collect()
+}
+
 /// `base + ppm * side` of the corner class `key` in the active markets, in metres.
 pub fn corner_limit(key: &str, markets: &[String], shorter_side: f64) -> Option<f64> {
     if key.is_empty() {
         return None;
     }
-    let mut countries: Vec<&String> =
-        SURVEY.as_object().into_iter().flat_map(|all| all.keys()).filter(|k| !k.starts_with('_')).collect();
-    countries.sort();
-    let class = countries
-        .into_iter()
-        .filter(|country| markets::pack_active(markets, &[country.as_str()]))
-        .flat_map(|country| SURVEY[country]["corner_classes"].as_array().into_iter().flatten())
-        .find(|row| text(row, "key") == key)?;
+    let class = corner_classes(markets).into_iter().find(|row| text(row, "key") == key)?;
     let base = class["base_m"].as_f64()?;
     let ppm = class["ppm"].as_f64().unwrap_or(0.0);
     Some(base + ppm * 1e-6 * shorter_side)

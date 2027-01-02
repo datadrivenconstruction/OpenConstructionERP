@@ -62,9 +62,10 @@ impl Parcel {
     }
 }
 
-/// `f"{value:,.2f}"` of a value that is not negative.
-fn square_metres(value: f64) -> String {
-    let text = format!("{value:.2}");
+/// `f"{value:,.2f}"`.
+pub fn square_metres(value: f64) -> String {
+    let sign = if value < 0.0 { "-" } else { "" };
+    let text = format!("{:.2}", value.abs());
     let (whole, fraction) = text.split_once('.').unwrap_or((text.as_str(), "00"));
     let mut out = String::new();
     for (i, digit) in whole.chars().enumerate() {
@@ -73,7 +74,7 @@ fn square_metres(value: f64) -> String {
         }
         out.push(digit);
     }
-    format!("{out}.{fraction}")
+    format!("{sign}{out}.{fraction}")
 }
 
 fn area_matches(subject: &Subject) -> Found {
@@ -164,7 +165,12 @@ fn id_format(subject: &Subject) -> Found {
 }
 
 fn corner_precision(subject: &Subject) -> Found {
-    let over = subject.corners.iter().filter(|c| c.accuracy_m > c.limit_m + 1e-9);
+    corners_over(&subject.corners)
+}
+
+/// SRV-101, which both rule sets of this module carry.
+pub fn corners_over(corners: &[Corner]) -> Found {
+    let over = corners.iter().filter(|c| c.accuracy_m > c.limit_m + 1e-9);
     Ok(over
         .map(|c| {
             let fail = Fail::new("corner_rpp", &c.parcel).with("id", &c.label);
