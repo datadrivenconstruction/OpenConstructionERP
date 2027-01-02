@@ -10,7 +10,7 @@ pub fn module() -> Module {
     let remove =
         Access::NoProject { permission: Some("collaboration.delete"), reason: "only its author may delete a comment" };
     let mark =
-        Access::NoProject { permission: Some("collaboration.read"), reason: "the handler checks the record marked" };
+        Access::NoProject { permission: Some("collaboration.create"), reason: "the handler checks the record marked" };
     Module::new("collaboration")
         .write_body(
             "create_viewpoint",

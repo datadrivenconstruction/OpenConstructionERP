@@ -168,7 +168,7 @@ fn findings(texts: &Texts, certs: &[Cert], on: &str) -> Result<Vec<Finding>, Sto
     let mut found = Vec::new();
     let mut tell = |rule_id: &'static str, severity, cert: &Cert, values: &[(&str, &str)]| -> Result<(), Stop> {
         let kind = format!("{RULES}.cert_types.{}", cert.cert_type);
-        let document = if texts.has(&kind)? { texts.say(&kind, &[])? } else { cert.cert_type.clone() };
+        let document = texts.say(&kind, &[])?;
         let mut told = vec![("document", document.as_str())];
         told.extend_from_slice(values);
         let message = texts.say(&format!("{rule_id}.fail"), &told)?;

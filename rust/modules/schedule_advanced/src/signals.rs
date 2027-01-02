@@ -380,7 +380,8 @@ pub(crate) async fn capture_baseline(
     let data = json!({
         "baseline_id": id, "master_schedule_id": new.master, "name": new.name, "user_id": user.id,
     });
-    let reply = Reply::json(&row)?.created();
+    let sent: Value = serde_json::from_str(&new.snapshot).map_err(|_| Stop::Forward("a snapshot of another shape"))?;
+    let reply = Reply::json(&row)?.ordered_as(&sent)?.created();
     Ok(announced(change, reply, "schedule_advanced.baseline.captured", format!("baseline:{id}"), data))
 }
 

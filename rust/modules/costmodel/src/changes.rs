@@ -385,6 +385,7 @@ pub async fn update_snapshot(
     let id = ctx.id("snapshot_id")?;
     let of = "SELECT project_id FROM oe_costmodel_snapshot WHERE id = $1 FOR NO KEY UPDATE";
     project_of(&ctx, &user, &mut change, of, id, "Snapshot not found").await?;
+    let mut written = Value::Null;
     if sent.columns.iter().any(Option::is_some) || sent.metadata.is_some() {
         let metadata = match sent.metadata {
             Some(patch) => {
@@ -394,7 +395,10 @@ pub async fn update_snapshot(
                 .bind(id)
                 .fetch_one(change.db())
                 .await?;
-                Some(merged(&stored, patch)?)
+                let text = merged(&stored, patch)?;
+                written =
+                    serde_json::from_str(&text).map_err(|_| Stop::Forward("metadata that cannot be read back"))?;
+                Some(text)
             }
             None => None,
         };
@@ -413,6 +417,6 @@ pub async fn update_snapshot(
         update.bind(metadata).execute(change.db()).await?;
     }
     let row: reads::Kept = sqlx::query_as(ONE_SNAPSHOT).bind(id).fetch_one(change.db()).await.map_err(failed)?;
-    let reply = Reply::json(&reads::shown(row)?)?;
+    let reply = Reply::json(&reads::shown(row)?)?.ordered_as(&written)?;
     Ok(done(change, reply))
 }

@@ -30,8 +30,7 @@ const KEPT_ONE_SLASH: &str = "/api/v1/teams/{team_id}/visibility/{entity_type}/{
 
 pub fn routes(module: Module) -> Module {
     let in_body = Access::ProjectInBody { permission: None, rule: Rule::Shared };
-    let by_record =
-        Access::NoProject { permission: None, reason: "the kind comes first, the handler checks the project" };
+    let of_project = Access::Project { permission: None, rule: Rule::Shared };
     let by_team = Access::NoProject { permission: None, reason: "the handler checks the project the team belongs to" };
     module
         .write_body("create_team", Method::POST, "/api/v1/teams/", in_body, State::On, create)
@@ -50,8 +49,8 @@ pub fn routes(module: Module) -> Module {
         .write_body("grant_visibility_slash", Method::POST, KEPT_SLASH, by_team, State::On, grant)
         .write("revoke_visibility", Method::DELETE, KEPT_ONE, by_team, State::On, revoke)
         .write("revoke_visibility_slash", Method::DELETE, KEPT_ONE_SLASH, by_team, State::On, revoke)
-        .write_body("set_entity_visibility", Method::PUT, STATE, by_record, State::On, set_state)
-        .write_body("set_entity_visibility_slash", Method::PUT, STATE_SLASH, by_record, State::On, set_state)
+        .write_body("set_entity_visibility", Method::PUT, STATE, of_project, State::On, set_state)
+        .write_body("set_entity_visibility_slash", Method::PUT, STATE_SLASH, of_project, State::On, set_state)
 }
 
 pub(crate) fn refuse(status: StatusCode, text: &'static str) -> Stop {
@@ -623,7 +622,6 @@ fn first_of_set(ids: &[String]) -> Option<&String> {
 async fn set_state(ctx: Ctx, user: Principal, sent: Keepers, mut change: Change) -> Result<Written, Stop> {
     let project = ctx.project()?;
     let (kind, entity) = kept_record(&ctx)?;
-    projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
     may_change(change.db(), &user, project).await?;
     let wanted: Vec<String> =
         sqlx::query_scalar("SELECT id::text FROM oe_teams_team WHERE project_id = $1 AND id = ANY($2) FOR UPDATE")

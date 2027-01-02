@@ -210,6 +210,8 @@ impl Input for New {
 
 pub async fn create_template(_: Ctx, user: Principal, new: New, mut change: Change) -> Result<Written, Stop> {
     let id = new_id();
+    let names = new.name_translations.map_or(Value::Null, Value::Object);
+    let (built, metadata) = (Value::Object(new.template_data), Value::Object(new.metadata));
     sqlx::query(
         "INSERT INTO oe_reporting_template (id, created_at, updated_at, name, name_translations, report_type, \
          description, template_data, is_system, created_by, metadata, recipients, is_scheduled) \
@@ -218,12 +220,12 @@ pub async fn create_template(_: Ctx, user: Principal, new: New, mut change: Chan
     )
     .bind(&id)
     .bind(&new.name)
-    .bind(dumps(&new.name_translations.map_or(Value::Null, Value::Object)))
+    .bind(dumps(&names))
     .bind(&new.report_type)
     .bind(new.description)
-    .bind(dumps(&Value::Object(new.template_data)))
+    .bind(dumps(&built))
     .bind(&user.id)
-    .bind(dumps(&Value::Object(new.metadata)))
+    .bind(dumps(&metadata))
     .execute(change.db())
     .await?;
     let row = template(&id, &mut change).await?;
@@ -234,8 +236,9 @@ pub async fn create_template(_: Ctx, user: Principal, new: New, mut change: Chan
         "is_system": false,
         "created_by": user.id,
     });
+    let reply = Reply::json(&row)?.ordered_as(&names)?.ordered_as(&built)?.ordered_as(&metadata)?.created();
     let events = event("reporting.template.created", format!("report_template:{id}"), data);
-    Ok(change.done(Reply::json(&row)?.created(), NO_HISTORY, events))
+    Ok(change.done(reply, NO_HISTORY, events))
 }
 
 async fn template(id: &str, change: &mut Change) -> Result<Template, Stop> {

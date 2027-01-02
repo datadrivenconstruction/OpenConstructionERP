@@ -123,6 +123,12 @@ const fn floor(value: f64) -> usize {
     value as usize
 }
 
+/// A rounded number, which may be below zero.
+#[allow(clippy::cast_possible_truncation)]
+const fn counted(value: f64) -> i64 {
+    value as i64
+}
+
 /// SplitMix64, started from the random bits of a new id.
 struct Dice(u64);
 
@@ -286,7 +292,7 @@ fn result(rows: &[Row], risks: &[Risk], asked: &Settings, currency: &str) -> Res
             costs[at] = cents(quantile(&cost.totals, level))?.into();
         }
         if with_days {
-            delays[at] = (floor(quantile(&days.totals, level).round_ties_even())).into();
+            delays[at] = counted(quantile(&days.totals, level).round_ties_even()).into();
         }
     }
     let shown = if with_cost && !mixed {

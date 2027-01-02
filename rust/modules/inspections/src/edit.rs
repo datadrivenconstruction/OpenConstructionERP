@@ -79,6 +79,15 @@ fn entries(value: &Value) -> Option<Vec<Value>> {
     list(0, usize::MAX, entry)(value)
 }
 
+/// The entries of an edit, with the fields that were sent: Python stores no others.
+fn sent(value: &Value) -> Option<Vec<Value>> {
+    let mut read = entries(value)?;
+    for (entry, sent) in read.iter_mut().zip(value.as_array()?) {
+        entry.as_object_mut()?.retain(|name, _| sent.get(name).is_some());
+    }
+    Some(read)
+}
+
 fn records(entries: &[Value]) -> Vec<Record> {
     entries.iter().filter_map(Value::as_object).cloned().collect()
 }
@@ -301,7 +310,7 @@ impl Input for Edit {
             version: fields.get("version", whole(1, i64::MAX))?.optional(),
             texts,
             words,
-            checklist: unless_null(fields.get("checklist_data", entries)?.sent())?,
+            checklist: unless_null(fields.get("checklist_data", sent)?.sent())?,
             metadata: unless_null(fields.get("metadata", record)?.sent())?,
         })
     }

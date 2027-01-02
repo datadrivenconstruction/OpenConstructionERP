@@ -389,8 +389,9 @@ async fn load_demo(ctx: Ctx, user: Principal, mut change: Change) -> Result<Writ
     if !axis.problems.is_empty() {
         return Err(ODD);
     }
+    let told = axis.alignment.told(&axis.name)?;
     let mut update = Update::new("oe_setting_out_request");
-    update.put("alignment", dumps(&axis.alignment.told(&axis.name)?), "::text::json");
+    update.put("alignment", dumps(&told), "::text::json");
     update.put("source_filename", "stakeout_design.csv", "");
     update.run(&id, change.db()).await?;
     let imported = |file: &str, format: &str, stakes: i64| json!({"file": file, "format": format, "stakes_added": stakes, "problems": 0});
@@ -423,6 +424,6 @@ async fn load_demo(ctx: Ctx, user: Principal, mut change: Change) -> Result<Writ
         count += 1;
     }
     audited(&mut change, &user, "import", &id, imported("stakeout_design.csv", "csv", count)).await?;
-    let reply = Reply::json(&detail(change.db(), &id).await?)?;
+    let reply = Reply::json(&detail(change.db(), &id).await?)?.ordered_as(&told)?;
     Ok(done(change, reply))
 }

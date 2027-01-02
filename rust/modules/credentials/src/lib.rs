@@ -382,8 +382,19 @@ async fn get_summary(ctx: Ctx, _user: Principal) -> Outcome {
     .fetch_all(&ctx.pool)
     .await?;
     let today: String = sqlx::query_scalar(concat!("SELECT ", today!(), "::text")).fetch_one(&ctx.pool).await?;
+    // Python's own grouping: the groups come in the order the database finds them.
+    let by_status: Vec<(String, i64)> = sqlx::query_as(concat!(
+        "SELECT ",
+        derived!(),
+        " AS status, count(*) FROM oe_credentials_credential t WHERE t.project_id = $1 AND ",
+        in_register!(),
+        " GROUP BY 1"
+    ))
+    .bind(project)
+    .fetch_all(&ctx.pool)
+    .await?;
     let by_status: Map<String, Value> =
-        counts.iter().map(|row| (row.status.clone(), Value::from(row.credentials))).collect();
+        by_status.into_iter().map(|(status, count)| (status, Value::from(count))).collect();
     let sum = |of: fn(&Counts) -> i64| counts.iter().map(of).sum::<i64>();
     Reply::json(&Summary {
         project_id: project.to_lowercase(),

@@ -509,7 +509,8 @@ async fn create_scenario(ctx: Ctx, user: Principal, new: Named, mut change: Chan
     .bind(&user.id)
     .execute(change.db())
     .await?;
-    let reply = scenario_after(&ctx, &user, change.db(), &id).await?.created();
+    let reply = scenario_after(&ctx, &user, change.db(), &id).await?;
+    let reply = reply.ordered_as(&params)?.ordered_as(&preview.summary)?.created();
     Ok(change.done(
         reply,
         History::Silent("the register keeps no history"),

@@ -318,15 +318,13 @@ impl Input for NewSheet {
     }
 }
 
-pub(crate) async fn create(_: Ctx, user: Principal, mut new: NewSheet, mut change: Change) -> Result<Written, Stop> {
+pub(crate) async fn create(_: Ctx, user: Principal, new: NewSheet, mut change: Change) -> Result<Written, Stop> {
     for line in &new.lines {
         line.one_of_two()?;
     }
-    // The answer lists it where it was written.
-    new.metadata.entry("created_by").or_insert_with(|| Value::String(user.id.clone()));
     let id = write_sheet(&mut change, &user, &new).await?;
     let answer = sheet(change.db(), &id).await?;
-    Ok(change.done(Reply::json(&answer)?.ordered_as(&new.metadata)?.created(), NO_HISTORY, NO_EVENT))
+    Ok(change.done(Reply::json(&answer)?.created(), NO_HISTORY, NO_EVENT))
 }
 
 pub(crate) struct SheetChange {

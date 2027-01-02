@@ -492,7 +492,7 @@ pub async fn split(ctx: Ctx, user: Principal, sent: Split, mut change: Change) -
     taken.add(&session, new_key, change.db()).await?;
     let kept = Content::of(&key, &rest, &found(&rest, &by_id), &fields)?;
     kept.renew(&row, &key, true, change.db()).await?;
-    let reply = detail(&session, new_key, change.db()).await?;
+    let reply = detail(&session, new_key, change.db()).await?.ordered_as(&taken.quantities)?;
     Ok(done(change, reply))
 }
 
@@ -551,7 +551,7 @@ pub async fn merge(ctx: Ctx, user: Principal, sent: Merge, mut change: Change) -
     sqlx::query("DELETE FROM oe_match_elements_group WHERE id = ANY($1)").bind(&gone).execute(change.db()).await?;
     let content = Content::of(new_key, &ids, &found(&ids, &by_id), &fields)?;
     content.renew(&row, new_key, true, change.db()).await?;
-    let reply = detail(&session, new_key, change.db()).await?;
+    let reply = detail(&session, new_key, change.db()).await?.ordered_as(&content.quantities)?;
     Ok(done(change, reply))
 }
 

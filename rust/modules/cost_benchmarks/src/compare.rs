@@ -90,7 +90,8 @@ macro_rules! records {
     ($which:literal) => {
         concat!(
             "SELECT id, name, project_type, country, region, currency, to_char(cost_date, 'YYYY-MM-DD') AS day, \
-             standard, gfa_m2, functional_unit, functional_units, total_cost FROM oe_cost_benchmarks_record \
+             standard, gfa_m2::text AS gfa_m2, functional_unit, functional_units::text AS functional_units, \
+             total_cost::text AS total_cost FROM oe_cost_benchmarks_record \
              WHERE tenant_id = $1 AND ",
             $which
         )
