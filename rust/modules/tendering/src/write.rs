@@ -199,7 +199,7 @@ pub(crate) async fn remove_recipient(ctx: Ctx, user: Principal, mut change: Chan
 }
 
 /// The moment a link lasts to at least, as the deadline names it. A day alone lasts to its end.
-fn due(deadline: Option<&str>) -> Result<Option<String>, Stop> {
+pub(crate) fn due(deadline: Option<&str>) -> Result<Option<String>, Stop> {
     let raw = deadline.unwrap_or_default().trim();
     if raw.is_empty() {
         return Ok(None);
@@ -211,7 +211,7 @@ fn due(deadline: Option<&str>) -> Result<Option<String>, Stop> {
 }
 
 #[derive(Serialize, FromRow)]
-struct Invitation {
+pub(crate) struct Invitation {
     id: String,
     package_id: String,
     recipient_id: String,
@@ -236,27 +236,60 @@ struct Invitation {
     suggestion: (),
 }
 
-const INVITATION: &str = concat!(
-    "SELECT id, package_id, recipient_id, company_name, email, 'revoked' AS status, ",
-    moment!(
-        "CASE WHEN $2::text IS NULL THEN expires_at WHEN created_at < $2::text::timestamptz \
-         THEN $2::text::timestamptz ELSE greatest(expires_at, $2::text::timestamptz) END"
-    ),
-    " AS expires_at, ",
-    moment!("opened_at"),
-    " AS opened_at, ",
-    moment!("draft_saved_at"),
-    " AS draft_saved_at, ",
-    moment!("submitted_at"),
-    " AS submitted_at, ",
-    moment!("revoked_at"),
-    " AS revoked_at, ",
-    moment!("declined_at"),
-    " AS declined_at, decline_reason, 0::bigint AS file_count, bid_id, ",
-    moment!("created_at"),
-    " AS created_at, contact_id, '' AS contact_name, contact_match_method, contact_match_confidence \
-      FROM oe_tendering_bid_invitation WHERE id = $1"
-);
+/// A link with its state as of now; `$2` is the moment of the deadline and the caller adds the `WHERE`.
+/// The two columns are filled for the list only, as in Python.
+macro_rules! select_invitations {
+    ($files:literal, $contact:literal) => {
+        concat!(
+            "SELECT id, package_id, recipient_id, company_name, email, CASE \
+             WHEN revoked_at IS NOT NULL THEN 'revoked' WHEN submitted_at IS NOT NULL THEN 'submitted' \
+             WHEN declined_at IS NOT NULL THEN 'declined' WHEN clock_timestamp() > expiry THEN 'expired' \
+             WHEN opened_at IS NOT NULL THEN 'opened' ELSE 'not_opened' END AS status, ",
+            moment!("expiry"),
+            " AS expires_at, ",
+            moment!("opened_at"),
+            " AS opened_at, ",
+            moment!("draft_saved_at"),
+            " AS draft_saved_at, ",
+            moment!("submitted_at"),
+            " AS submitted_at, ",
+            moment!("revoked_at"),
+            " AS revoked_at, ",
+            moment!("declined_at"),
+            " AS declined_at, decline_reason, ",
+            $files,
+            " AS file_count, bid_id, ",
+            moment!("created_at"),
+            " AS created_at, contact_id, ",
+            $contact,
+            " AS contact_name, contact_match_method, contact_match_confidence FROM (SELECT i.*, \
+             CASE WHEN $2::text IS NULL THEN expires_at WHEN created_at < $2::text::timestamptz \
+             THEN $2::text::timestamptz ELSE greatest(expires_at, $2::text::timestamptz) END AS expiry \
+             FROM oe_tendering_bid_invitation i) i "
+        )
+    };
+}
+
+/// Every link of a package, newest first.
+pub(crate) async fn invitations(
+    db: &mut PgConnection,
+    package: &str,
+    due: Option<String>,
+) -> Result<Vec<Invitation>, Stop> {
+    const LIST: &str = concat!(
+        select_invitations!(
+            "(SELECT count(*) FROM oe_tendering_bid_file f \
+              WHERE f.package_id = i.package_id AND f.recipient_id = i.recipient_id)",
+            "coalesce((SELECT coalesce(nullif(concat_ws(' ', nullif(c.first_name, ''), nullif(c.last_name, '')), ''), \
+             nullif(c.company_name, ''), nullif(c.primary_email, ''), '') FROM oe_contacts_contact c \
+             WHERE c.id = i.contact_id), '')"
+        ),
+        "WHERE package_id = $1 ORDER BY i.created_at DESC"
+    );
+    Ok(sqlx::query_as(LIST).bind(package).bind(due).fetch_all(db).await?)
+}
+
+const INVITATION: &str = concat!(select_invitations!("0::bigint", "''"), "WHERE id = $1");
 
 /// Lock an invitation of this package.
 async fn invitation_of(change: &mut Change, package: &str, invitation: &str) -> Result<(), Stop> {
