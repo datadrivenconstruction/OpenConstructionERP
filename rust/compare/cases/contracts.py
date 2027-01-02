@@ -35,6 +35,9 @@ TABLES = [
     "oe_contacts_contact",
     "oe_schedule_schedule",
     "oe_schedule_activity",
+    "oe_contracts_retention_release",
+    "oe_changeorders_order",
+    "oe_variations_order",
     "oe_contracts_sov_allocation",
     "oe_contracts_template",
     "oe_contracts_template_clause",
@@ -1081,6 +1084,7 @@ async def seed(world: World) -> None:
     await to_remove(world)
     await releases(world)
     await hakedis(world)
+    await applications(world)
     for table in TABLES:
         await world.db.execute(f"ANALYZE {table}")
 
@@ -2976,4 +2980,253 @@ BASE |= {
     f"PUT {_HAKEDIS}/lines/{{line_key}}": certificate("open", _ADVANCE),
     f"PUT {_HAKEDIS}/options": certificate("open", "/options"),
     f"PUT {_HAKEDIS}/taxes": certificate("next", "/taxes"),
+}
+
+
+_APPLICATION = f"{ROOT}/progress-claims/{{claim_id}}/payment-application"
+_FORM = f"{ROOT}/progress-claims/{{claim_id}}/aia-application"
+
+
+async def applications(world: World) -> None:
+    """Claims with what the retention engine froze, money outside of the schedule, releases, changes and parties."""
+    shared, ids = world.projects["shared"], world.objects
+    # The cases of other modules count the changes of the shared project.
+    apart = world.projects["plan_case"]
+    orders = [
+        await world.fill(
+            "oe_changeorders_order",
+            project_id=apart,
+            code=f"PA-{at}",
+            title=f"PA-{at}",
+            cost_impact=Decimal(amount),
+            approved_at=approved,
+            metadata=json.dumps(metadata),
+        )
+        for at, (amount, approved, metadata) in enumerate(
+            (
+                ("100.00", "2026-01-15T10:00:00+00:00", {}),
+                ("-40.00", "2026-02-10", {}),
+                ("7.77", "2026-05-01", {}),
+                ("5.00", None, {}),
+                ("900.00", "2026-02-11", {}),
+                ("0", "2026-02-11", {}),
+            )
+        )
+    ]
+    varied = [
+        await world.fill(
+            "oe_variations_order",
+            project_id=apart,
+            code=f"PV-{at}",
+            final_cost_impact=Decimal(amount),
+            implementation_completed_at=approved,
+        )
+        for at, (amount, approved) in enumerate((("20.00", "2026-02-12"), ("30.00", "2026-02-13")))
+    ]
+    await world.db.execute(
+        "UPDATE oe_changeorders_order SET metadata = $2 WHERE id = $1",
+        orders[1],
+        json.dumps({"variation_order_id": varied[1]}),
+    )
+    changed = {
+        "change_order_total": "72.77",
+        "variation_total": "20",
+        "change_order_ids": orders,
+        "variation_ids": varied,
+        "skipped_currency_mismatch": [{"change_order_id": orders[4]}, "odd"],
+    }
+    for name, kind, party, party_id, more in (
+        ("engine", "lump_sum", "client", COMPANY, {"metadata": json.dumps(changed), "signed_at": "2026-01-02T08:00"}),
+        ("mixed", "gmp", "subcontractor", TRADE, {"original_contract_value": Decimal("880.00")}),
+        ("yen", "tm", "client", None, {"currency": "JPY", "terms": '{"change_orders_net": 15}'}),
+    ):
+        ids[f"pac_{name}"] = await world.fill(
+            "oe_contracts_contract",
+            project_id=shared,
+            code="" if name == "yen" else f"PA-{name}",
+            title=f"Application {name}",
+            contract_type=kind,
+            counterparty_type=party,
+            counterparty_id=party_id,
+            total_value=Decimal("1000.00"),
+            retention_percent=Decimal("7.5"),
+            retention_release_event="substantial_completion",
+            status="active",
+            **{"currency": "USD", **more},
+        )
+    signed = {"aia_certification": {"architect_certified_by": "A. Rchitect", "certified_amount": "333.30"}}
+    noted = {"certified_by": world.people["ben"], "certified_at": "2026-02-03T04:05:06+00:00"}
+    frozen = ("completed_stored_to_date", "retention_held_to_date")
+    # name, contract, status, month, gross, held back, completed and held to date, more
+    for at, (name, of_contract, status, month, gross, retention, to_date, more) in enumerate(
+        (
+            ("one", "engine", "certified", 1, "400.00", "30.00", ("405.00", "30.38"), {"metadata": {**noted}}),
+            ("two", "engine", "paid", 2, "200.01", "15.00", ("605.01", "35.25"), {"metadata": {**noted, **signed}}),
+            ("three", "engine", "draft", 3, "100.10", "7.51", (None, None), {"metadata": signed}),
+            ("bare", "mixed", "certified", 1, "300.00", "22.50", (None, None), {"gross_basis": "cost"}),
+            ("over", "mixed", "certified", 2, "250.00", "18.75", (None, None), {}),
+            ("last", "mixed", "submitted", 3, "100.00", "7.50", ("350.00", "20.00"), {}),
+            ("flat", "mixed", "draft", 4, "10.00", "0.75", (None, None), {}),
+            ("hours", "yen", "certified", 1, "100.50", "7.54", (None, None), {"gross_basis": "cost"}),
+            ("more", "yen", "draft", 2, "50.50", "3.79", (None, None), {"gross_basis": "cost"}),
+            ("lines", "yen", "draft", 3, "60.40", "4.53", (None, "9.00"), {}),
+        )
+    ):
+        held = {column: Decimal(value) if value else None for column, value in zip(frozen, to_date, strict=True)}
+        ids[f"hk_pa_{name}"] = await world.fill(
+            "oe_contracts_progress_claim",
+            contract_id=ids[f"pac_{of_contract}"],
+            claim_number=f"PA-{at}",
+            status=status,
+            gross_amount=Decimal(gross),
+            retention_amount=Decimal(retention),
+            net_due=Decimal(gross) - Decimal(retention),
+            submitted_net_due=Decimal(gross) if status == "paid" else None,
+            period_from=date(2026, month, 1) if name == "two" else None,
+            period_to=date(2026, month, 28),
+            currency="",
+            **{**more, "metadata": json.dumps(more.get("metadata", {}))},
+            **held,
+            **when(at),
+        )
+    for name, amount, status in (("two", "10.13", "billed"), ("last", "12.34", "billed"), ("last", "50.00", "draft")):
+        await world.fill(
+            "oe_contracts_retention_release",
+            contract_id=ids["pac_engine" if name == "two" else "pac_mixed"],
+            progress_claim_id=ids[f"hk_pa_{name}"],
+            event="partial",
+            status=status,
+            amount=Decimal(amount),
+            document_ids="[]",
+        )
+    first, second, third, credit = await scheduled(
+        world,
+        ids["pac_engine"],
+        ("", "1", "600.005", "600.005"),
+        ("B", "1", "300", "300.005"),
+        ("C", "1", "192.77", "192.77"),
+        ("D", "1", "-0.005", "-0.005"),
+    )
+    kept = {"retention_to_date": Decimal("30.004"), "retention_stored_to_date": Decimal("0.376")}
+    await billed(world, "pa_one", first, "0", "400.00", "0", materials_stored_value=Decimal("5.00"), **kept)
+    await billed(world, "pa_two", second, "0", "150.005", "0", retention_to_date=Decimal("11.255"))
+    await billed(world, "pa_two", credit, "0", "50.005", "0", retention_to_date=Decimal("3.75"))
+    await billed(world, "pa_three", first, "0", "60.05", "0", prior_completed_value=Decimal("400.00"))
+    await billed(world, "pa_three", third, "0", "40.05", "0", materials_stored_value=Decimal("8.885"))
+    wide, narrow = await scheduled(world, ids["pac_mixed"], ("1", "1", "500", "500.00"), ("2", "1", "500", "500.00"))
+    await billed(world, "pa_over", wide, "0", "200.00", "0")
+    await billed(world, "pa_last", wide, "0", "60.00", "0", prior_completed_value=Decimal("200.00"))
+    await billed(world, "pa_last", narrow, "0", "40.00", "0", retention_to_date=Decimal("3.00"))
+    await billed(world, "pa_flat", narrow, "0", "10.00", "0", prior_completed_value=Decimal("40.00"))
+    (only,) = await scheduled(world, ids["pac_yen"], ("", "1", "1000", "1000.5"))
+    await billed(world, "pa_lines", only, "0", "60.40", "0", materials_stored_value=Decimal("2.50"))
+    for role, name, kind, linked, main in (
+        ("employer", "  Main Owner ", "external", None, False),
+        ("employer", " ", "external", None, True),
+        ("architect", "", "contact", PERSON, True),
+        ("contractor", "", "user", world.people["ben"], False),
+    ):
+        await world.fill(
+            "oe_contracts_party",
+            contract_id=ids["pac_mixed" if role == "contractor" else "pac_engine"],
+            party_role=role,
+            party_type=kind,
+            party_id=linked,
+            display_name=name,
+            is_primary=main,
+        )
+
+
+_APPLIED = ("one", "two", "three", "bare", "over", "last", "flat", "hours", "more", "lines")
+_COMPANY_OF = "d0417ac7-0000-4000-8000-000000000001"
+
+
+def application(name: str, path: str = _APPLICATION) -> str:
+    return path.replace("{claim_id}", "{hk_" + name + "}")
+
+
+def placed(country: str | None, region: str, currency: str = "USD"):  # noqa: ANN201
+    """The country and the region of the project, and the currency of the contract."""
+
+    async def move(world: World) -> None:
+        await stands(country, '{"line1": " Main St 1", "city": "Town"}')(world)
+        region_of = "SELECT region FROM oe_projects_project WHERE id = $1"
+        _STOOD.setdefault("region", await world.db.fetchval(region_of, world.projects["shared"]))
+        await world.db.execute(
+            "UPDATE oe_projects_project SET region = $2 WHERE id = $1", world.projects["shared"], region
+        )
+        await world.db.execute(
+            "UPDATE oe_contracts_contract SET currency = $2 WHERE id = $1", world.objects["pac_engine"], currency
+        )
+
+    return move
+
+
+async def replaced(world: World) -> None:
+    await moved_back(world)
+    await world.db.execute(
+        "UPDATE oe_projects_project SET region = $2 WHERE id = $1", world.projects["shared"], _STOOD["region"]
+    )
+
+
+async def incorporated(world: World) -> None:
+    await world.fill(
+        "oe_legal_entities_entity",
+        id=_COMPANY_OF,
+        code="PA",
+        name="Short",
+        legal_name="Long Name GmbH",
+        country_code="DE",
+        functional_currency="EUR",
+    )
+    await of_company(world, _COMPANY_OF)
+
+
+async def of_company(world: World, company: str) -> None:
+    await world.db.execute(
+        "UPDATE oe_contracts_contract SET metadata = $2 WHERE id = $1",
+        world.objects["pac_yen"],
+        json.dumps({"legal_entity_id": company}),
+    )
+
+
+async def dissolved(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_legal_entities_entity WHERE id = $1", _COMPANY_OF)
+
+
+CASES += [
+    *(Case(f"application of {name}", application(name)) for name in (*_SHOWN, "plain")),
+    *(Case(f"application of {name}", application(f"pa_{name}")) for name in _APPLIED),
+    Case("application, German", application("sent"), headers=GERMAN),
+    Case("application outside of the schedule, German", application("pa_last"), headers=GERMAN),
+    Case("application of nothing", _APPLICATION.replace("{claim_id}", UNKNOWN), expect=404, by="python"),
+    Case("application for a stranger", _APPLICATION.replace("{claim_id}", FOREIGN_CLAIM), expect=404, who="stranger"),
+    *(
+        Case(
+            f"application in {country or 'no country'}, {region or 'no region'}, {currency}",
+            application("pa_three"),
+            before=placed(country, region, currency),
+        )
+        for country, region, currency in (
+            ("DE", "US", "USD"),
+            ("DE", "DACH", "CHF"),
+            ("DE", "", "EUR"),
+            ("DE", "DE_BERLIN", "USD"),
+            ("", "UK-London", "GBP"),
+            (None, "Middle East", "USD"),
+            ("us", "DACH", "USD"),
+        )
+    ),
+    Case("form in the States", application("pa_three", _FORM)),
+    Case("form in the States, German", application("pa_last", _FORM), headers=GERMAN),
+    Case("form for a stranger", _FORM.replace("{claim_id}", FOREIGN_CLAIM), expect=404, who="stranger"),
+    Case("no such form", application("pa_three", _FORM) + "s", expect=404, by="python"),
+    Case("form in Germany", application("pa_three", _FORM), expect=404, by="python", before=placed("DE", "")),
+    Case("application of a legal entity", application("pa_more"), before=incorporated),
+    Case("application of a legal entity that is gone", application("pa_more"), before=dissolved),
+    Case("application as the project stands", application("pa_three"), before=replaced),
+]
+BASE |= {
+    f"GET {_APPLICATION}": application("pa_last"),
+    f"GET {ROOT}/progress-claims/{{claim_id}}/{{form_slug}}": application("pa_last"),
 }

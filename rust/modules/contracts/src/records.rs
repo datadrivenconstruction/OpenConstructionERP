@@ -232,10 +232,10 @@ pub(crate) use parties;
 pub(crate) struct Party {
     id: Id,
     pub contract_id: Id,
-    party_role: String,
+    pub party_role: String,
     party_type: String,
     party_id: Option<Id>,
-    display_name: String,
+    pub display_name: String,
     #[serde(skip)]
     #[sqlx(flatten)]
     pub directory: Directory,

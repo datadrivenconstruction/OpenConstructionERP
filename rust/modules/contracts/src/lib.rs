@@ -665,6 +665,14 @@ struct Counterparty {
     directory: Directory,
 }
 
+impl Counterparty {
+    /// The name in the directory its type points to, else in the other one.
+    fn name(&self) -> Option<String> {
+        let (contact, subcontractor) = (contact_name(&self.directory), subcontractor_name(&self.directory));
+        if self.counterparty_type == "subcontractor" { subcontractor.or(contact) } else { contact.or(subcontractor) }
+    }
+}
+
 const COUNTERPARTY: &str = "\
     SELECT t.counterparty_type, t.counterparty_id, c.company_name, c.first_name, c.last_name, c.legal_name, \
            s.trade_name, s.legal_name AS registered_name, NULL::text AS full_name, NULL::text AS email \
@@ -685,9 +693,7 @@ async fn counterparty(ctx: Ctx, user: Principal) -> Outcome {
     let id = ctx.id("contract_id")?;
     may_open(&ctx, &user, id).await?;
     let row: Counterparty = found(&ctx, COUNTERPARTY, id).await?;
-    let (contact, subcontractor) = (contact_name(&row.directory), subcontractor_name(&row.directory));
-    let resolved_name =
-        if row.counterparty_type == "subcontractor" { subcontractor.or(contact) } else { contact.or(subcontractor) };
+    let resolved_name = row.name();
     let Counterparty { counterparty_type, counterparty_id, .. } = row;
     Reply::json(&Overview { contract_id: id, counterparty_type, counterparty_id, resolved_name })
 }

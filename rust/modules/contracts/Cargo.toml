@@ -8,6 +8,7 @@ publish.workspace = true
 
 [package.metadata.python]
 reads = [
+    "backend/app/core/classification_registry.py",
     "backend/app/core/commercial_checks.py",
     "backend/app/core/company_profile.py",
     "backend/app/core/currency_registry.py",
@@ -22,10 +23,13 @@ reads = [
     "backend/app/core/valuation_grid.py",
     "backend/app/core/vat_regimes/__init__.py",
     "backend/app/modules/boq/models.py",
+    "backend/app/modules/changeorders/models.py",
     "backend/app/modules/contacts/models.py",
     "backend/app/modules/i18n_foundation/models.py",
     "backend/app/modules/i18n_foundation/service.py",
     "backend/app/modules/i18n_foundation/tax_rules.py",
+    "backend/app/modules/legal_entities/models.py",
+    "backend/app/modules/legal_entities/seller.py",
     "backend/app/modules/projects/models.py",
     "backend/app/modules/schedule/milestone_events.py",
     "backend/app/modules/schedule/models.py",

@@ -376,6 +376,7 @@ on:
       - "backend/app/modules/legal_entities/**"
       - "backend/app/modules/legal_entities/access.py"
       - "backend/app/modules/legal_entities/models.py"
+      - "backend/app/modules/legal_entities/seller.py"
       - "backend/app/modules/lessons_learned/**"
       - "backend/app/modules/letter_templates/**"
       - "backend/app/modules/list_views/**"

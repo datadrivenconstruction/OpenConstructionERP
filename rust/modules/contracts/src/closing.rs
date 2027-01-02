@@ -89,7 +89,7 @@ fn noted(value: Option<&Value>) -> Result<Num, Stop> {
     }
 }
 
-fn entries(value: Option<&Value>) -> Result<&[Value], Stop> {
+pub(crate) fn entries(value: Option<&Value>) -> Result<&[Value], Stop> {
     match value {
         None | Some(Value::Null) => Ok(&[]),
         Some(Value::Array(items)) => Ok(items),

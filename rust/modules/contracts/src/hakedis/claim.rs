@@ -29,10 +29,14 @@ use crate::{
     plan::day,
 };
 
+mod application;
+
 const PATH: &str = "/api/v1/contracts/progress-claims/{claim_id}/hakedis";
 const LINE: &str = "/api/v1/contracts/progress-claims/{claim_id}/hakedis/lines/{line_key}";
 const OPTIONS: &str = "/api/v1/contracts/progress-claims/{claim_id}/hakedis/options";
 const TAXES: &str = "/api/v1/contracts/progress-claims/{claim_id}/hakedis/taxes";
+const APPLICATION: &str = "/api/v1/contracts/progress-claims/{claim_id}/payment-application";
+const FORM: &str = "/api/v1/contracts/progress-claims/{claim_id}/{form_slug}";
 const GONE: Stop = Stop::Forward("a claim that is no longer there");
 const TWICE: Stop = Stop::Forward("a claim that bills a line twice");
 
@@ -43,6 +47,8 @@ pub(crate) fn add(module: Module) -> Module {
     };
     let update = || of("contracts.update");
     module
+        .get("get_payment_application", APPLICATION, of("contracts.read"), State::On, application::shown)
+        .get("get_form_application", FORM, of("contracts.read"), State::On, application::on_form)
         .get("get_claim_hakedis", PATH, of("contracts.read"), State::On, shown)
         .reading(asked)
         .write_body("put_claim_hakedis_line", Method::PUT, LINE, update(), State::On, put_line)
@@ -100,6 +106,13 @@ struct Claim {
     dated: Option<String>,
     created: OffsetDateTime,
     metadata: Option<String>,
+    net: Num,
+    submitted: Option<Num>,
+    /// What the retention engine froze: completed and stored to date, and held of it.
+    completed: Option<Num>,
+    held: Option<Num>,
+    /// What the gross was taken from.
+    basis: Option<String>,
 }
 
 impl Claim {
@@ -117,7 +130,9 @@ impl Claim {
 const CLAIMS: &str = "\
     SELECT id, claim_number AS number, status, currency, gross_amount::text AS gross, \
            retention_amount::text AS retention, period_from, period_to, period_start, period_end, \
-           application_date AS applied, claim_date AS dated, created_at AS created, metadata::text AS metadata \
+           application_date AS applied, claim_date AS dated, created_at AS created, metadata::text AS metadata, \
+           net_due::text AS net, submitted_net_due::text AS submitted, \
+           completed_stored_to_date::text AS completed, retention_held_to_date::text AS held, gross_basis AS basis \
       FROM oe_contracts_progress_claim WHERE contract_id = $1";
 
 /// `prior_claims`: the claims before this one in billing order that count as certified. A claim that has
@@ -165,13 +180,16 @@ struct Billed {
     cumulative: Num,
     prior: Option<Num>,
     stored: Option<Num>,
+    retained: Option<Num>,
+    retained_stored: Option<Num>,
 }
 
 const BILLED: &str = "\
     SELECT l.progress_claim_id AS claim, l.contract_line_id AS line, l.period_completed_qty::text AS quantity, \
            l.period_completed_value::text AS value, l.period_completed_pct::text AS percent, \
            l.cumulative_completed_value::text AS cumulative, l.prior_completed_value::text AS prior, \
-           l.materials_stored_value::text AS stored \
+           l.materials_stored_value::text AS stored, l.retention_to_date::text AS retained, \
+           l.retention_stored_to_date::text AS retained_stored \
       FROM oe_contracts_progress_claim_line l \
       JOIN oe_contracts_progress_claim c ON c.id = l.progress_claim_id WHERE c.contract_id = $1";
 
@@ -293,6 +311,13 @@ impl<'a> Ledger<'a> {
         Ok(ledger)
     }
 
+    /// `sheet_sov_lines`: a line that sums up others is left out unless it was billed itself.
+    fn listed(&self, schedule: Vec<Scheduled>) -> Vec<Scheduled> {
+        let parents: HashSet<String> = schedule.iter().filter_map(|line| line.parent.clone()).collect();
+        let billed = |id: &str| self.now.contains_key(id) || !Self::sum(&self.before, id).is_zero();
+        schedule.into_iter().filter(|line| !parents.contains(&line.id) || billed(&line.id)).collect()
+    }
+
     fn sum(of: &HashMap<&str, Num>, line: &str) -> Num {
         of.get(line).copied().unwrap_or(Num::ZERO)
     }
@@ -306,10 +331,7 @@ fn rows(
     places: u32,
     outside: impl FnOnce() -> Result<String, Stop>,
 ) -> Result<Vec<WorkLine>, Stop> {
-    let parents: HashSet<String> = schedule.iter().filter_map(|line| line.parent.clone()).collect();
-    let billed = |id: &str| ledger.now.contains_key(id) || !Ledger::sum(&ledger.before, id).is_zero();
-    let listed: Vec<Scheduled> =
-        schedule.into_iter().filter(|line| !parents.contains(&line.id) || billed(&line.id)).collect();
+    let listed = ledger.listed(schedule);
 
     let mut exact = Vec::with_capacity(listed.len() + 1);
     let mut scheduled_total = Num::ZERO;

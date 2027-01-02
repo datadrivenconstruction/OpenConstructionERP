@@ -538,23 +538,37 @@ const PLACE: &str = "\
     SELECT p.country_code, p.address::text FROM oe_contracts_contract t \
       JOIN oe_projects_project p ON p.id = t.project_id WHERE t.id = $1";
 
-async fn payment_forms(ctx: Ctx, user: Principal) -> Outcome {
-    let (_, contract) = claimed(&ctx, &user).await?;
-    let (code, address): (Option<String>, Option<Stored<Value>>) = found(&ctx, PLACE, &contract.0).await?;
+/// The forms, and which of them the project of a contract may use.
+async fn eligible(ctx: &Ctx, contract: &str) -> Result<(Arc<Vec<Form>>, Vec<bool>), Stop> {
+    let (code, address): (Option<String>, Option<Stored<Value>>) = found(ctx, PLACE, contract).await?;
     let written = match address.as_ref().and_then(|Stored(address)| address.get("country")) {
         Some(Value::String(name)) => Some(name.as_str()),
         Some(other) if truthy(other) => return Err(Stop::Forward("a country that is no text")),
         _ => None,
     };
     let forms: Arc<Vec<Form>> = ctx.registry("tables/payment_forms.json")?;
-    let mut offered = Vec::new();
+    let mut usable = Vec::new();
     for form in forms.iter() {
         let names = form.names.as_ref().ok_or(Stop::Forward("a form with a gate of its own"))?;
         let country = country(names, code.as_deref()).or_else(|| country(names, written));
-        if country.is_some_and(|country| form.markets.contains(&country)) {
-            let Form { slug, title, module, language, xlsx, .. } = form;
-            offered.push(Offered { slug, title, module, language, xlsx: *xlsx });
-        }
+        usable.push(country.is_some_and(|country| form.markets.contains(&country)));
+    }
+    Ok((forms, usable))
+}
+
+/// Whether there is a form of this name that the project of the contract may use.
+pub(crate) async fn may_use(ctx: &Ctx, contract: &str, slug: &str) -> Result<bool, Stop> {
+    let (forms, usable) = eligible(ctx, contract).await?;
+    Ok(forms.iter().zip(usable).any(|(form, usable)| usable && form.slug == slug))
+}
+
+async fn payment_forms(ctx: Ctx, user: Principal) -> Outcome {
+    let (_, contract) = claimed(&ctx, &user).await?;
+    let (forms, usable) = eligible(&ctx, &contract.0).await?;
+    let mut offered = Vec::new();
+    for (form, _) in forms.iter().zip(usable).filter(|(_, usable)| *usable) {
+        let Form { slug, title, module, language, xlsx, .. } = form;
+        offered.push(Offered { slug, title, module, language, xlsx: *xlsx });
     }
     Reply::json(&offered)
 }
