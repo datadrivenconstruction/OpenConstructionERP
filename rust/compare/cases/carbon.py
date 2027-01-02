@@ -1222,7 +1222,7 @@ async def analysed(world: World) -> None:
     start = datetime(2019, 6, 1, tzinfo=UTC)
     of = {"created_at": start, "updated_at": start}
     bill = await world.add(
-        "oe_boq_boq", project_id=world.projects["own"], name="Costed", description="", status="draft", metadata={}
+        "oe_boq_boq", project_id=world.projects["own"], name="Costed", description="", status="draft", metadata="{}"
     )
     positions = []
     for i, codes in enumerate(({"din276": "331.1", "masterformat": "03 30"}, {"din276": "340"}, {"din276": "33"})):
@@ -1239,8 +1239,8 @@ async def analysed(world: World) -> None:
                 source="manual",
                 validation_status="pending",
                 sort_order=i,
-                classification=codes,
-                metadata={},
+                classification=json.dumps(codes),
+                metadata="{}",
             )  # fmt: skip
         )
     await world.add(

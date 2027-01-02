@@ -355,7 +355,7 @@ async fn move_position(ctx: Ctx, user: Principal, sent: Moved, mut change: Chang
         let reply = Reply::json(&shown(&ctx, &user, position).await?)?;
         return Ok(change.done(reply, History::Silent("nothing changed"), Events::Silent("and nothing is published")));
     }
-    let mut position = laid(&position, &changed)?;
+    let position = laid(&position, &changed)?;
     check(&ctx, change.db(), &position, &changed).await?;
     sqlx::query(
         "UPDATE oe_site_logistics_plant_position p SET updated_at = clock_timestamp(), (kind, name, x, y, reach_m, \
