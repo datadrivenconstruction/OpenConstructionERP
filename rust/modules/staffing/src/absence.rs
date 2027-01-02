@@ -669,17 +669,22 @@ async fn set_leave_status(ctx: Ctx, user: Principal, sent: NewState, mut change:
         "taken" => "leave_taken",
         _ => "leave_cancelled",
     };
-    sqlx::query(
-        "UPDATE oe_staffing_leave SET status = $2, updated_at = t, \
-                approved_by = CASE WHEN $2 = 'approved' THEN $3 ELSE approved_by END, \
-                approved_at = CASE WHEN $2 = 'approved' THEN t ELSE approved_at END \
-           FROM clock_timestamp() t WHERE id = $1",
-    )
-    .bind(&old.id)
-    .bind(&target)
-    .bind(&user.id)
-    .execute(change.db())
-    .await?;
+    sqlx::query("UPDATE oe_staffing_leave SET status = $2, updated_at = clock_timestamp() WHERE id = $1")
+        .bind(&old.id)
+        .bind(&target)
+        .execute(change.db())
+        .await?;
+    // Python writes who approved in a second change of the row.
+    if target == "approved" {
+        sqlx::query(
+            "UPDATE oe_staffing_leave SET approved_by = $2, approved_at = t, updated_at = t \
+               FROM clock_timestamp() t WHERE id = $1",
+        )
+        .bind(&old.id)
+        .bind(&user.id)
+        .execute(change.db())
+        .await?;
+    }
     let reply = Reply::json(&stored_leave(&ctx, &file, &mut change).await?.view())?;
     let moved = log(&ctx, LEAVE, &old.id, old.status, target, why)?;
     Ok(done_after(change, reply, moved, activity(LEAVE, &old.id, action)))
