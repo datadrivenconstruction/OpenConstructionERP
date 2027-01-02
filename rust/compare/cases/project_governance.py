@@ -57,7 +57,8 @@ def uid(kind: int, at: int) -> str:
 #: Who decided in each project, and who owns the area whose checks are attested.
 PLACES = {"shared": "manager", "own": "lead", "foreign": "clerk", "company": "lead", "archived": "lead"}
 LONG_AGO = datetime(2020, 2, 3, 4, 5, 6, tzinfo=UTC)
-#: What `arrive` has added, and the models of other modules it has set aside.
+#: What `arrive` has added, the models of other modules it has set aside and the documents it has changed.
+CHANGED: list[Any] = []
 ADDED: list[tuple[str, str]] = []
 ASIDE: list[Any] = []
 
@@ -80,6 +81,11 @@ async def arrive(world: World) -> None:
     await model(world, 9, "mine", None, None)
     # The document of each project is a draft that its area can still work on.
     for at, place in enumerate(PLACES):
+        CHANGED.extend(
+            await world.db.fetch(
+                "SELECT * FROM oe_governance_document WHERE id = $1", world.objects[f"document_id_{place}"]
+            )
+        )
         await world.db.execute(
             "UPDATE oe_governance_document SET status = 'draft', read_only = false, area_id = $2, "
             "bound_content_hash = NULL, approved_gate_id = NULL WHERE id = $1",
@@ -89,6 +95,14 @@ async def arrive(world: World) -> None:
 
 
 async def leave(world: World) -> None:
+    # Before the areas go: a document goes with its area.
+    while CHANGED:
+        row = CHANGED.pop()
+        await world.db.execute(
+            "UPDATE oe_governance_document SET status = $2, read_only = $3, area_id = $4, "
+            "bound_content_hash = $5, approved_gate_id = $6 WHERE id = $1",
+            *(row[name] for name in ("id", "status", "read_only", "area_id", "bound_content_hash", "approved_gate_id")),
+        )
     while ADDED:
         table, made = ADDED.pop()
         await world.db.execute(f"DELETE FROM {table} WHERE id = $1", made)
@@ -391,6 +405,8 @@ EMPTY = [Case("no change requests", "/api/v1/project-governance/projects/{shared
 P = "/api/v1/project-governance/projects/{project_id}"
 AREA, CHECK = P + "/areas/{area_id}", P + "/gates/{gate_id}/checks/{attested_id}"
 RECORDS = {
+    # The body names an area of the project, which only a record path exchanges.
+    "POST " + P + "/documents": P + "/documents",
     "POST " + P + "/gates/{gate_id}/resume": P + "/gates/{held_id}/resume",
     "POST " + P + "/gates/{gate_id}/reopen": P + "/gates/{decided_id}/reopen",
     "POST " + P + "/gates/{gate_id}/conditions": P + "/gates/{conditioned_id}/conditions",
@@ -496,19 +512,19 @@ def refusal(method: str, name: str, path: str, body: object, expect: int, wanted
 CASES += [
     read("model", HERE + "/model", check=lambda body: body["can"] == {"manage": False} and body["phases"] != []),
     read("model, German manager", HERE + "/model", who="manager", headers={"Accept-Language": "de"}),
-    read("no model", HERE + "/model", 404, before=without_model, check=code("model_missing")),
+    read("no model", HERE + "/model", 404, before=without_model, check=code("model_missing"), borrowed=True),
     read("areas", HERE + "/areas", check=lambda body: body["total"] >= 2),
     read("areas with retired ones", HERE + "/areas?include_retired=true", who="manager"),
     read("areas, a flag that is none", HERE + "/areas?include_retired=maybe", 422, by="python"),
     read("areas of a viewer", HERE + "/areas", who="viewer"),
-    read("areas without a model", HERE + "/areas", before=without_model),
+    read("areas without a model", HERE + "/areas", before=without_model, borrowed=True),
     read("gates", HERE + "/gates", check=lambda body: body["total"] >= 4),
     read("gates with historic ones", HERE + "/gates?include_historic=1"),
-    read("gates without a model", HERE + "/gates", before=without_model),
+    read("gates without a model", HERE + "/gates", before=without_model, borrowed=True),
     read("documents", DOCS, check=lambda body: body["total"] >= 4),
     read("documents of a viewer", DOCS, who="viewer"),
     read("documents of a manager", DOCS, who="manager"),
-    read("documents without a model", DOCS, before=without_model),
+    read("documents without a model", DOCS, before=without_model, borrowed=True),
     read("conditions", HERE + "/conditions", check=lambda body: body["total"] >= 3),
     read("conditions of the decider", HERE + "/conditions", who="manager"),
     read("open conditions", HERE + "/conditions?status=open"),
@@ -704,7 +720,7 @@ CASES += [
         "POST",
         "condition added",
         GIVEN,
-        {"text": "x", "area_code": "m01_project_management", "owner_user_id": "{ben}", "severity": "critical"},
+        {"text": "x", "area_code": "m01_project_management", "severity": "critical", "gate": "{conditioned_id_shared}"},
         201,
         who="manager",
         leaves=logged("condition", "INSERT"),

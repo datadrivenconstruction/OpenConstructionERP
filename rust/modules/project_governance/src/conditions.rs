@@ -396,7 +396,9 @@ pub async fn escalate_conditions(ctx: Ctx, user: Principal, mut change: Change) 
         update.put("status", "overdue".to_owned(), "");
         update.put("escalated_at", now.clone(), "::text::timestamptz");
         update.run(&id, change.db()).await?;
-        rows.push(between(audit("governance_condition", &id, "escalated", json!({})), "open", "overdue"));
+        let escalated = between(audit("governance_condition", &id, "escalated", json!({})), "open", "overdue");
+        // Python writes nobody as the actor here.
+        rows.push(Entry { actor: Some(String::new()), ..escalated });
         let decider: Option<Option<String>> =
             sqlx::query_scalar("SELECT decided_by FROM oe_governance_decision WHERE id = $1 AND project_id = $2")
                 .bind(&condition.decision_id.0)
