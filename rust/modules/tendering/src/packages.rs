@@ -238,8 +238,8 @@ pub(crate) async fn root(ctx: Ctx, user: Principal) -> Outcome {
 #[derive(sqlx::FromRow)]
 pub(crate) struct Opened {
     pub(crate) project_id: String,
-    deadline: Option<String>,
-    metadata: String,
+    pub(crate) deadline: Option<String>,
+    pub(crate) metadata: String,
 }
 
 /// The package, if the caller may open its project.
