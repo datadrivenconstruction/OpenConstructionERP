@@ -329,7 +329,9 @@ async fn concepts(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written,
     let (mut existing, mut order) = codes(&ctx, &mut change, CONCEPT_CODES).await?;
     let english = ctx.texts_in(MESSAGES, "en")?;
     let mut items = Vec::new();
-    for topic in catalogue.concept_topics.iter().filter(|topic| topic.required && !have.contains(&topic.code)) {
+    let missing: Vec<&rules::Topic> =
+        catalogue.concept_topics.iter().filter(|topic| topic.required && !have.contains(&topic.code)).collect();
+    for topic in missing {
         let code = next_code("CON", &existing);
         let concept = Concept {
             id: Id(new_id()),
@@ -681,7 +683,9 @@ async fn from_gates(ctx: Ctx, _: Principal, mut change: Change) -> Result<Writte
     let (mut existing, mut order) = codes(&ctx, &mut change, MILESTONE_CODES).await?;
     let prefix = ctx.texts(MESSAGES)?.say("engineering_brief.gate_milestone_prefix", &[])?;
     let mut ids = Vec::new();
-    for gate in load::gates(&ctx).await?.into_iter().filter(|gate| !bound.contains(&gate.code)) {
+    let mut gates = load::gates(&ctx).await?;
+    gates.retain(|gate| !bound.contains(&gate.code));
+    for gate in gates {
         let written = match &gate.label.text {
             None => None,
             Some(texts) => {
