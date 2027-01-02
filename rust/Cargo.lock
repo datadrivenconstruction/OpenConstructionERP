@@ -2720,6 +2720,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-portal"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "time",
+]
+
+[[package]]
 name = "oe-mod-portfolio"
 version = "0.1.0"
 dependencies = [
@@ -3819,6 +3831,7 @@ dependencies = [
  "oe-mod-plan_room",
  "oe-mod-plant_register",
  "oe-mod-pointcloud",
+ "oe-mod-portal",
  "oe-mod-portfolio",
  "oe-mod-prefab",
  "oe-mod-preliminaries",
