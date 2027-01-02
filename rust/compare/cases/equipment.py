@@ -1910,6 +1910,22 @@ CASES += WRITES
 
 DUE = SCHEDULES + "due-within"
 DUE_ORDERS = DUE + "/work-orders"
+
+
+async def booked(world: World) -> None:
+    """Plant hours on sheets of a project that no cost case asks for."""
+    sheet = await world.fill(
+        "oe_field_time_timesheet", project_id=world.projects["foreign"]
+    )
+    for machine_id, hours in ((BUSY, "12.3456"), (BUSY, "7"), (BARE, "3.5")):
+        await world.fill(
+            "oe_field_time_line",
+            timesheet_id=sheet,
+            equipment_id=machine_id,
+            hours=Decimal(hours),
+        )
+
+
 COST = FLEET + "{}/cost-summary"
 PART_LOGS = ROOT + "/parts-logs/"
 REVOKE = ROOT + "/telematics/devices/{}/revoke"
@@ -1994,6 +2010,13 @@ CASES += [
     Case("cost of a machine", COST.format(BUSY)),
     Case("cost of an idle machine", COST.format(BARE)),
     Case("cost of a machine in one project", COST.format(BUSY) + "?project_id={mine}"),
+    Case("cost with booked hours", COST.format(BUSY), before=booked),
+    Case(
+        "cost in a project, hours booked elsewhere",
+        COST.format(BUSY) + "?project_id={mine}",
+        before=booked,
+    ),
+    Case("cost of an idle machine with booked hours", COST.format(BARE), before=booked),
     Case("cost of no machine", COST.format(UNKNOWN), expect=404),
     Case(
         "cost in a foreign project",

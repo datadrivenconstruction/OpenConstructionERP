@@ -512,6 +512,11 @@ const SPENT: &str = "\
            COALESCE((SELECT sum((CASE WHEN quantity = 0 THEN 1 ELSE quantity END) * unit_cost) \
                        FROM oe_equipment_parts_log WHERE equipment_id = $1), 0)::text";
 
+/// Hours of the machine on field time sheets. A line has no project of its own; its sheet does.
+const HOURS: &str = "SELECT COALESCE(sum(l.hours), 0)::text FROM oe_field_time_line l \
+    WHERE l.equipment_id = $1 AND ($2::text IS NULL OR EXISTS \
+    (SELECT 1 FROM oe_field_time_timesheet s WHERE s.id = l.timesheet_id AND s.project_id = $2))";
+
 async fn cost_summary(ctx: Ctx, user: Principal) -> Outcome {
     let machine = ctx.id("equipment_id")?;
     let project = ask::id(&ctx, "project_id")?;
@@ -545,7 +550,9 @@ async fn cost_summary(ctx: Ctx, user: Principal) -> Outcome {
     let (fuel, liters, maintenance, parts) = (number(&fuel)?, number(&liters)?, number(&maintenance)?, number(&parts)?);
     let total = rental_cost.plus(fuel)?.plus(maintenance)?.plus(parts)?;
     let shown = |value: Num| Ok::<_, Stop>(value.round_even(2)?.to_string());
-    // Python imports a model of the field time sheets that does not exist, so the hours are none.
+    let hours: String = sqlx::query_scalar(HOURS).bind(machine).bind(project).fetch_one(&mut *db).await?;
+    let hours = number(&hours)?;
+    let per_hour = if hours.is_positive() { Some(shown(total.over(hours)?.round_even(2)?)?) } else { None };
     Reply::json(&json!({
         "equipment_id": machine,
         "project_id": project,
@@ -557,8 +564,8 @@ async fn cost_summary(ctx: Ctx, user: Principal) -> Outcome {
         "maintenance_orders": order_count,
         "parts_cost": shown(parts)?,
         "total_cost": shown(total)?,
-        "plant_hours": "0.00",
-        "cost_per_hour": null,
+        "plant_hours": shown(hours)?,
+        "cost_per_hour": per_hour,
     }))
 }
 
