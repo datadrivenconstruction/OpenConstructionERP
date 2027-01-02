@@ -42,8 +42,9 @@ async def targets(world: World, requirement: str) -> None:
         )
     for ref in ("e.ifc", "a.pdf"):
         world.objects[f"source_{ref[0]}"] = str(
-            await world.db.fetchval("SELECT id FROM oe_reqspec_source WHERE source_ref = $1", ref)
+            await world.db.fetchval("SELECT id FROM oe_reqspec_source WHERE source_ref = $1 AND project_id = $2", ref, project)
         )
+    world.objects["source_id_shared"] = world.objects["source_e"]
     world.objects["profile_on"] = str(await world.db.fetchval("SELECT id FROM oe_reqspec_profile WHERE code = 'Z-DOC'"))
 
 
@@ -126,6 +127,9 @@ async def seed(world: World) -> None:
         kind = {"source_kind": "document", "element_scheme": "any"}
         of = await world.fill("oe_reqspec_profile", code="A-MODEL", is_active=True, **kind, **there)
         await world.fill("oe_reqspec_source", profile_id=of, source_ref="a.pdf", status="reviewed", **there)
+        world.objects[f"source_id_{name}"] = await world.fill(
+            "oe_reqspec_source", profile_id=of, source_ref="r.pdf", status="extracted", **there
+        )
     article = ""
     for code, title in (("T-02", "Brandschutztür T30"), ("T-01", "")):
         article = await world.add(

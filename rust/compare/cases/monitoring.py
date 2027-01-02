@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from kit import Case, World
+from kit import OWNERS, Case, World
 
 TABLES = [
     "oe_monitoring_alert",
@@ -25,7 +25,8 @@ UNKNOWN = "7e010000-0000-4000-8000-000000000099"
 
 async def seed(world: World) -> None:
     """A point in every project, and one with two readings and an alert."""
-    for project, ident in world.projects.items():
+    for project in OWNERS:
+        ident = world.projects[project]
         point = await world.fill("oe_monitoring_point", project_id=ident, code="P-1", point_type="prism", axis="3d")
         world.objects[f"point_id_{project}"] = point
     shared = {"project_id": world.projects["shared"]}

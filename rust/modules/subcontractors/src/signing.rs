@@ -236,6 +236,8 @@ async fn create(ctx: Ctx, user: Principal, new: NewAgreement, mut change: Change
         // Python answers with the default as it is written, not as the column holds it.
         row.total_value = money_of(&mut change, "0").await?;
     }
+    // Python answers with the rate as it was sent.
+    row.retention_percent = money_of(&mut change, &new.retention.to_string()).await?;
     let reply = Reply::json(&row)?.created();
     done(change, reply)
 }

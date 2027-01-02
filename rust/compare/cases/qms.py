@@ -616,6 +616,8 @@ BASE = {
     "POST " + ROOT + "itp-plans/{plan_id}/items": ROOT + "itp-plans/{plan_shared}/items",
     "PATCH " + ROOT + "itp-plans/{plan_id}/items/{item_id}/link-spec": ROOT
     + "itp-plans/{plan_shared}/items/{item_shared}/link-spec",
+    "PATCH " + ROOT + "ncrs/{ncr_id}": ROOT + "ncrs/{ncr_shared}",
+    "POST " + ROOT + "inspections/{inspection_id}/attach-evidence": ROOT + "inspections/{insp_shared}/attach-evidence",
 }
 RECORDS = {
     ROOT + "audits/{audit_id}": "audit",

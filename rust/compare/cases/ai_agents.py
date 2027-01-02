@@ -24,6 +24,26 @@ def at(minutes: int, microsecond: int = 0) -> datetime:
     return START + timedelta(minutes=minutes, microseconds=microsecond)
 
 
+def automation(*triggers: str) -> str:
+    return json.dumps(
+        {"cron": "0 9 * * *", "schedule_enabled": False, "triggers": triggers, "allowed_tools": ["a"]}
+    )
+
+
+async def triggered(world: World, *triggers: str) -> None:
+    sql = "UPDATE oe_ai_agents_custom SET automation = $2::text::json WHERE id = $1"
+    await world.db.execute(sql, world.objects["agent_id"], automation(*triggers))
+
+
+async def arrive(world: World) -> None:
+    """Started by a new question only here: in the cases of other modules it would run at any moment."""
+    await triggered(world, "rfi_created")
+
+
+async def leave(world: World) -> None:
+    await triggered(world)
+
+
 async def seed(world: World) -> None:
     project = world.projects["shared"]
     ann, ben = world.people["ann"], world.people["ben"]
@@ -86,9 +106,7 @@ async def seed(world: World) -> None:
         icon="",
         example_prompts=json.dumps(["Schreibe ein Anschreiben"]),
         guided=json.dumps({"goal": "  Angebote prüfen  ", "role": "Kalkulator", "extra": 1}),
-        automation=json.dumps(
-            {"cron": "0 9 * * *", "schedule_enabled": False, "triggers": ["rfi_created"], "allowed_tools": ["a"]}
-        ),
+        automation=automation(),
     )
     world.objects["agent_id_bare"] = await custom(2, guided="null", automation=json.dumps({"cron": "  "}))
     world.objects["agent_id_of_ben"] = await custom(3, user=ben)

@@ -824,7 +824,7 @@ async def arrive(world: World) -> None:
     """What an application can name: a review cycle, a submission and a container, and the release route."""
     shared = {"project_id": world.projects["shared"]}
     await world.fill("oe_review_authority_cycle", id=CYCLE, **shared, status="approved")
-    profile = await world.fill("oe_authority_submission_profile", id=PACKAGE, **shared)
+    profile = await world.fill("oe_authority_submission_profile", id=PACKAGE, name="Permits")
     await world.fill("oe_authority_submission_submission", id=PACKAGE, **shared, profile_id=profile)
     await world.fill("oe_cde_container", id=PAPER, **shared, container_code="PERMIT-FILE", cde_state="wip")
     kind = {"target_kind": "permit_application", "is_active": True}

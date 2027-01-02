@@ -321,6 +321,7 @@ class Run:
         self.watch = Watch(world.db)
         self.off = [route for route in routes if route["state"] == "off"]
         self.in_steps = [route for route in routes if route.get("in_steps")]
+        self.late_events = [route for route in routes if route.get("late_events")]
         self.unordered = [route for route in routes if route.get("unordered")]
         self.timed = [route for route in routes if route.get("later")]
         self.refusing = [route for route in routes if route.get("always")]
@@ -561,7 +562,10 @@ class Run:
             done = any(one.is_success for one in several)
             # A busy Python, slow to answer, is as slow to publish what it does after the answer.
             slow = min(3.0, (datetime.now(UTC) - since).total_seconds())
-            changes = await self.watch.finish(SOON if by_rust or not done else max(QUIET, slow))
+            quiet = SOON if by_rust or not done else max(QUIET, slow)
+            if done and any(matching(one, [(case.method, path)]) for one in self.late_events):
+                quiet = max(3.0, quiet)
+            changes = await self.watch.finish(quiet)
             if only_the_end:
                 net = self.watch.net([change for change in changes if change.table not in TOOLS])
                 changes = net + [change for change in changes if change.table in TOOLS]
@@ -1195,6 +1199,8 @@ async def compare(args: argparse.Namespace) -> int:
         route["later"] = named(file, "SET_LATER", route)
         # Python changes a row in several steps, so only the end counts.
         route["in_steps"] = key_of(route) in getattr(file, "IN_STEPS", ())
+        # Its events come so long after the answer that the usual pause can miss them.
+        route["late_events"] = key_of(route) in getattr(file, "LATE_EVENTS", ())
         # Python reads the rows in no order, as `Case.unordered` says of one case.
         route["unordered"] = key_of(route) in getattr(file, "UNORDERED", ())
         # What Python answers to a form where no field of the body is needed.

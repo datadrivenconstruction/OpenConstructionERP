@@ -432,7 +432,7 @@ async def unpacked(world: World) -> None:
     await world.db.execute("DELETE FROM oe_closeout_package WHERE id = $1", world.objects["co_stored"])
 
 
-SEEDED = {"INSERT oe_closeout_package": 1, "INSERT oe_closeout_slot": 9}
+SEEDED = {"INSERT oe_closeout_package": 1, "UPDATE oe_closeout_package": 1, "INSERT oe_closeout_slot": 9}
 
 CASES += [
     open_package("there is one already", "{mine}", {"project_type": "custom", "title": "Other"}, leaves={}),
@@ -442,14 +442,14 @@ CASES += [
         "{shared}",
         {"project_type": "custom", "title": "Übergabe Haus B"},
         before=unpacked,
-        leaves={"INSERT oe_closeout_package": 1, "INSERT oe_closeout_slot": 3},
+        leaves={"INSERT oe_closeout_package": 1, "UPDATE oe_closeout_package": 1, "INSERT oe_closeout_slot": 3},
     ),
     open_package(
         "residential, an optional slot and an empty title",
         "{shared}",
         {"project_type": "residential", "title": ""},
         before=unpacked,
-        leaves={"INSERT oe_closeout_package": 1, "INSERT oe_closeout_slot": 8},
+        leaves={"INSERT oe_closeout_package": 1, "UPDATE oe_closeout_package": 1, "INSERT oe_closeout_slot": 8},
     ),
     open_package("unknown type", "{shared}", {"project_type": "industrial"}, 422, by="python"),
     open_package("type null", "{shared}", {"project_type": None}, 422, by="python"),

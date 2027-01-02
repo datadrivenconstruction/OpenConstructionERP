@@ -798,7 +798,13 @@ CASES += [
     anchor("the same again", 201, body=_AS_SEEDED),
     anchor("the first one", 201, {f"INSERT {ANCHOR}": 1} | _TOLD, project="{mine}", body=_ALL["anchors"]),
     anchor("the first one, the defaults", 201, {f"INSERT {ANCHOR}": 1} | _TOLD, project="{mine}"),
-    anchor("the first one, very close to zero", 201, None, project="{mine}", body={"lat": "0.0000001", "lon": "1.50"}),
+    anchor(
+        "the first one, very close to zero",
+        201,
+        {f"INSERT {ANCHOR}": 1} | _TOLD,
+        project="{mine}",
+        body={"lat": "0.0000001", "lon": "1.50"},
+    ),
     anchor(
         "twice",
         201,
@@ -865,6 +871,7 @@ def planned(starts: str | None = None, ends: str | None = None, lat: str | None 
             world.projects["mine"],
         )
         if lat:
+            await world.db.execute(f"DELETE FROM {ANCHOR} WHERE project_id = $1", world.projects["mine"])
             await world.fill(ANCHOR, project_id=world.projects["mine"], lat=Decimal(lat), lon=Decimal("11.51"))
 
     return arrive
@@ -891,20 +898,27 @@ CASES += [
     ),
     scan("an empty name", 1, 201, SURVEYED, body={"name": "", "captured_on": None}),
     scan(
-        "a month before the start", 1, 201, None, body={"captured_on": "2026-04-20"}, before=planned("2026-05-20", "")
+        "a month before the start", 1, 201, SURVEYED, body={"captured_on": "2026-04-20"}, before=planned("2026-05-20", "")
     ),
-    scan("a month after the end", 1, 201, None, body={"captured_on": "2026-05-31"}, before=planned(None, "2026-05-01")),
-    scan("long after the end", 1, 201, None, before=planned(None, "2026-03-01"), by="python"),
-    scan("around the anchor", 2, 201, None, before=planned(lat="48.105")),
-    scan("four kilometres off the anchor", 2, 201, None, before=planned(lat="48.064")),
-    scan("six kilometres off the anchor", 2, 201, None, before=planned(lat="48.046"), by="python"),
-    scan("an odd date in the scan", 3, 201, None, by="python"),
+    scan("a month after the end", 1, 201, SURVEYED, body={"captured_on": "2026-05-31"}, before=planned(None, "2026-05-01")),
+    scan("long after the end", 1, 201, SURVEYED, before=planned(None, "2026-03-01"), by="python"),
+    scan("around the anchor", 2, 201, SURVEYED, before=planned(lat="48.105")),
+    scan("four kilometres off the anchor", 2, 201, SURVEYED, before=planned(lat="48.064")),
+    scan("six kilometres off the anchor", 2, 201, SURVEYED, before=planned(lat="48.046"), by="python"),
+    scan("an odd date in the scan", 3, 201, SURVEYED, by="python"),
     scan("in the future", 1, 422, body={"captured_on": "2999-01-01"}, by="python"),
     scan("an unknown platform", 1, 422, body={"platform": "balloon"}, by="python"),
     scan("unknown", 99, 404),
     scan("from outside", 1, 404, who="stranger", by="python"),
     scan("without the right", 1, 403, who="nobody"),
 ]
+
+
+#: The captures of the general cases are in a project only the lead may open, the scans in one of ann.
+READERS |= {
+    f"PUT {SEEN}": Reader(("lead",), refused=404, by="rust"),
+    f"POST {FROM_SCAN}": Reader(("ann",), refused=404),
+}
 
 
 def seen(name: str, activity: int, expect: int, leaves: dict | None = None, capture: str = CAPTURE, **how) -> Case:  # noqa: ANN003

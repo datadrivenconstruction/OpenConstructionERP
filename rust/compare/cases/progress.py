@@ -237,7 +237,7 @@ QUERY = {"/api/v1/progress/zones/entries": ZONES}
 UPSERT = "/api/v1/progress/zones/plan"
 ZONE_PLAN = {"project_id": "{company}", "location_id": PLACE.format(1), "period_label": " 2027-W09 ", "planned_pct": 40}
 
-BODY = {"POST " + UPSERT: ZONE_PLAN | {"project_id": "{project_id}", "location_id": "{zone}"}}
+BODY = {"POST " + UPSERT: ZONE_PLAN | {"project_id": "{project_id}", "location_id": "{planned_zone}"}}
 #: A zone of every other project the general cases plan in, only while this module is compared.
 OWN_ZONES = {"shared": PLACE.format(10), "own": PLACE.format(11), "archived": PLACE.format(12)}
 
@@ -250,7 +250,7 @@ async def arrive(world: World) -> None:
             name="Zone", description="",
         )  # fmt: skip
     zones = OWN_ZONES | {"company": PLACE.format(1), "foreign": PLACE.format(2)}
-    world.objects.update({f"zone_{project}": zone for project, zone in zones.items()})
+    world.objects.update({f"planned_zone_{project}": zone for project, zone in zones.items()})
 
 
 async def leave(world: World) -> None:

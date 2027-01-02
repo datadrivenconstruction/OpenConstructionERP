@@ -35,12 +35,14 @@ LOOSE_PAPERS: dict[str, str] = {}
 async def arrive(world: World) -> None:
     """Other modules have records under the same names, so these are named while these cases run."""
     BEFORE.update({name: world.objects.get(name) for name in PLACES})
+    await put_off(world, -36500)
     world.objects.update(PLACES)
     for project, ident in LOOSE_PAPERS.items():
         await world.fill("oe_documents_document", id=ident, project_id=world.projects[project], name="Bürgschaft.pdf")
 
 
 async def leave(world: World) -> None:
+    await put_off(world)
     await world.db.execute("DELETE FROM oe_documents_document WHERE id = ANY($1)", list(LOOSE_PAPERS.values()))
     for name, before in BEFORE.items():
         world.objects.pop(name, None)
@@ -66,6 +68,13 @@ async def own_project(world: World) -> None:
     for who, user in world.people.items():
         if who not in ("lead", "clerk", "stranger"):
             await world.add("oe_teams_membership", team_id=team, user_id=user, role="member")
+
+
+async def put_off(world: World, days: int = 36500) -> None:
+    """Python tells once of every guarantee that ends soon, at a moment of its own, so none does but in these cases."""
+    sql = "UPDATE oe_guarantees_guarantee SET expiry_date = expiry_date + $1::int WHERE id::text LIKE $2"
+    await world.db.execute(sql, days, ID[:24] + "%")
+
 
 
 async def seed(world: World) -> None:
@@ -248,6 +257,7 @@ async def seed(world: World) -> None:
         await bond(live, project, "advance_payment", "issued", "1000", 300, advance_amount=money("1000"))
         PLACES[f"live_id_{project}"] = ID.format(live)
         PLACES[f"paper_id_{project}"] = LOOSE_PAPERS[project] = ID.format(1200 + 10 * i)
+    await put_off(world)
 
 
 def of(project: str, tail: str) -> str:

@@ -136,9 +136,9 @@ async def weekly(world: World) -> None:
 
 async def batch(world: World, key: str, project: Any, first: str | None, last: str | None, **more: Any) -> None:
     await world.add(
-        "oe_payroll_batch", id=key, project_id=project, period_label="KW 10", period_start=first, period_end=last,
+        "oe_payroll_batch", id=key, project_id=project, period_start=first, period_end=last,
         **{
-            "status": "draft", "currency": "EUR", "total_hours": "0", "total_amount": "0", "total_deductions": "0",
+            "period_label": "KW 10", "status": "draft", "currency": "EUR", "total_hours": "0", "total_amount": "0", "total_deductions": "0",
             "total_net": "0", "entry_count": 0, "notes": "", "metadata": "{}", **more,
         },
     )  # fmt: skip
