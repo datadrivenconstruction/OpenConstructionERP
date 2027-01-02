@@ -22,9 +22,9 @@ pub(crate) fn routes(module: Module) -> Module {
         .reading(|ctx| Window::read(ctx).map(drop))
 }
 
-const BUSY: &str = "SELECT equipment_id, start_date, end_date FROM oe_equipment_rental \
+pub(crate) const BUSY: &str = "SELECT equipment_id, start_date, end_date FROM oe_equipment_rental \
                     WHERE $1::text IS NULL OR equipment_id = $1";
-const OPEN: &str = "SELECT count(*) FROM oe_equipment_work_order \
+pub(crate) const OPEN: &str = "SELECT count(*) FROM oe_equipment_work_order \
                     WHERE status IN ('scheduled', 'in_progress') AND ($1::text IS NULL OR equipment_id = $1)";
 const FUEL: &str = "SELECT coalesce(sum(cost), 0)::text FROM oe_equipment_fuel_log \
                     WHERE logged_at >= $1 AND logged_at <= $2 AND ($3::text IS NULL OR equipment_id = $3)";
@@ -32,21 +32,21 @@ const EXPIRING: &str = "SELECT count(*) FROM oe_equipment_inspection \
                         WHERE valid_until >= $1 AND valid_until <= $2 AND ($3::text IS NULL OR equipment_id = $3)";
 
 /// The month so far and the day a month from now.
-struct Month {
+pub(crate) struct Month {
     first: Date,
     today: Date,
     soon: Date,
 }
 
 impl Month {
-    fn now() -> Self {
+    pub(crate) fn now() -> Self {
         let today = OffsetDateTime::now_utc().date();
         let first = today.replace_day(1).unwrap_or(today);
         Self { first, today, soon: today.saturating_add(Duration::days(30)) }
     }
 }
 
-type Rented = (String, Option<String>, Option<String>);
+pub(crate) type Rented = (String, Option<String>, Option<String>);
 
 /// Days of the month so far covered by any of the rentals.
 fn busy(rentals: &[&Rented], month: &Month) -> i64 {
@@ -75,12 +75,12 @@ fn busy(rentals: &[&Rented], month: &Month) -> i64 {
     days + length(current)
 }
 
-fn share(rentals: &[&Rented], month: &Month) -> f64 {
+pub(crate) fn share(rentals: &[&Rented], month: &Month) -> f64 {
     let total = (month.today - month.first).whole_days() + 1;
     (100.0 * busy(rentals, month) as f64 / total.max(1) as f64).min(100.0)
 }
 
-fn rounded(percent: f64) -> Result<f64, oe_core::Stop> {
+pub(crate) fn rounded(percent: f64) -> Result<f64, oe_core::Stop> {
     Num::of_float(percent)?.round_even(2)?.float()
 }
 

@@ -2,7 +2,7 @@
 
 import json
 import uuid
-from datetime import UTC, datetime, timedelta, date
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -1971,7 +1971,7 @@ async def hand_device(world: World) -> None:
 
 BASE |= {
     "GET " + DUE: DUE,
-    "GET " + FLEET + "{equipment_id}/cost-summary": COST.format(BUSY),
+    "GET " + ROOT + "/equipment/{equipment_id}/cost-summary": COST.format(BUSY),
     "POST " + DUE_ORDERS: DUE_ORDERS,
     "POST " + ROOT + "/telematics/devices/{device_id}/revoke": REVOKE.format(
         HAND_DEVICE
@@ -2296,4 +2296,109 @@ CASES += [
     Case("use in a foreign project", WEEK + "&project_id={foreign}", expect=404),
     Case("use of a day that is none", USED + "?date_from=x", expect=422, by="python"),
     Case("use without the permission", WEEK, who="nobody", expect=403),
+]
+
+HEALTH = ROOT + "/equipment/{}/health-analytics"
+FORECAST = ROOT + "/equipment/{}/failure-forecast"
+OPTIMIZE = ROOT + "/dashboard/fleet/optimization"
+BASE |= {
+    "GET " + ROOT + "/equipment/{equipment_id}/health-analytics": HEALTH.format(BUSY),
+    "GET " + ROOT + "/equipment/{equipment_id}/failure-forecast": FORECAST.format(BUSY),
+}
+
+
+def worked(newest: datetime, steps: list[tuple[int, str | None, str | None]]):
+    """Readings of the bare machine: days before the newest one, hour meter, fuel level."""
+
+    async def before(world: World) -> None:
+        for ago, hours, fuel in steps:
+            await world.add(
+                "oe_equipment_telemetry",
+                equipment_id=BARE,
+                recorded_at=newest - timedelta(days=ago, hours=ago % 3),
+                hour_meter=None if hours is None else Decimal(hours),
+                fuel_level=None if fuel is None else Decimal(fuel),
+                fault_codes=[],
+                source="manual",
+                raw_payload={},
+            )
+
+    return before
+
+
+# A spike of hours, a meter that goes backwards and one odd fuel reading.
+ROUGH = [
+    (12, "100", "60"),
+    (11, "108", "61"),
+    (10, "116.5", "59"),
+    (9, "124", "60.5"),
+    (8, "148", "4"),
+    (7, "140", "61"),
+    (6, "149", "60"),
+]
+CLIMBING = [
+    (8, "10", None),
+    (6, "14", None),
+    (4, "22", None),
+    (2, "36", None),
+    (0, "58", None),
+]
+STEADY = [(ago, str(200 - 8 * ago), "50") for ago in (10, 8, 6, 4, 2, 0)]
+NOW = datetime.now(UTC).replace(microsecond=0)
+
+
+async def serviced(world: World) -> None:
+    await worked(NOW, STEADY)(world)
+    await world.add(
+        "oe_equipment_maintenance_schedule",
+        equipment_id=BARE,
+        trigger_type="hours",
+        interval_value=Decimal("250"),
+        next_due_meter=Decimal("455.5"),
+        active=True,
+    )
+
+
+CASES += [
+    Case("health of the seeded machine", HEALTH.format(BUSY)),
+    Case("health with no readings", HEALTH.format(BARE)),
+    Case("health of rough readings", HEALTH.format(BARE), before=worked(START, ROUGH)),
+    Case(
+        "health with usage climbing", HEALTH.format(BARE), before=worked(NOW, CLIMBING)
+    ),
+    Case("health of a steady machine", HEALTH.format(BARE), before=worked(NOW, STEADY)),
+    Case(
+        "health of readings going stale",
+        HEALTH.format(BARE),
+        before=worked(NOW - timedelta(days=30), STEADY),
+    ),
+    Case("health of no machine", HEALTH.format(UNKNOWN), expect=404),
+    Case(
+        "health without the permission", HEALTH.format(BUSY), who="nobody", expect=403
+    ),
+    Case("forecast of the seeded machine", FORECAST.format(BUSY)),
+    Case("forecast with no readings", FORECAST.format(BARE)),
+    Case("forecast to the next service", FORECAST.format(BARE), before=serviced),
+    Case("forecast from health", FORECAST.format(BARE), before=worked(NOW, CLIMBING)),
+    Case("forecast of no machine", FORECAST.format(UNKNOWN), expect=404),
+    Case(
+        "forecast without the permission",
+        FORECAST.format(BUSY),
+        who="nobody",
+        expect=403,
+    ),
+    Case("what the fleet could save", OPTIMIZE),
+    Case(
+        "savings over a short window",
+        OPTIMIZE + "?target_utilization=55.5&window_days=7",
+    ),
+    Case("savings with a target of nothing", OPTIMIZE + "?target_utilization=0"),
+    Case(
+        "savings above the target",
+        OPTIMIZE + "?target_utilization=101",
+        expect=422,
+        by="python",
+    ),
+    Case("savings over no days", OPTIMIZE + "?window_days=0", expect=422, by="python"),
+    Case("savings without the permission", OPTIMIZE, who="nobody", expect=403),
 ]
