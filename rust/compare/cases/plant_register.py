@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import Any
 
 import catalogues
-from kit import Case, World
+from kit import PEOPLE, Case, Reader, World
 
 QUOTE, SLOT, LIMIT, SPARE, SERVICE, ITEM = TABLES = [
     "oe_plant_lead_time_quote",
@@ -18,7 +18,7 @@ QUOTE, SLOT, LIMIT, SPARE, SERVICE, ITEM = TABLES = [
 TABLES.append("oe_plant_settings")
 TABLES.append("oe_plant_decision_paper")
 POSITION, ZONE = "oe_site_logistics_plant_position", "oe_site_logistics_laydown_zone"
-TABLES += [POSITION, ZONE]
+TABLES += [POSITION, ZONE, "oe_activity_log"]
 ROOT = "/api/v1/plant-register/projects/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 #: The items the cases of who may open a project name have the ids of those of site_prep and temporary_works.
@@ -534,10 +534,15 @@ def send(
     body: Any,
     expect: int = 200,
     left: Any = None,
+    logs: int = 1,
     **how: Any,
 ) -> Case:
     """A change by an administrator, who is no member of the project "mine"."""
-    how = {"who": "admin", "leaves": left or {}} | how
+    rows = dict(left or {})
+    if 200 <= expect < 300 and logs:
+        # Every accepted change is written to the activity log.
+        rows["INSERT oe_activity_log"] = logs
+    how = {"who": "admin", "leaves": rows} | how
     if expect == 422 and "check" not in how:
         how.setdefault("by", "python")
     return Case(f"{method} {name}", path, method=method, body=body, expect=expect, **how)
@@ -2138,8 +2143,8 @@ CASES += [
     put("placed by a stranger", POSITIONS, "POST", _HOIST, 404, who="stranger"),
     put("moved", CRANE, "PATCH", {"x": "11", "y": "-3.25", "name": "K1"}, 200, MOVED_ONE),
     put("cleared", CRANE, "PATCH", {"plant_item_id": None, "to_date": None, "note": "x"}, 200, MOVED_ONE),
-    put("nothing changed", CRANE, "PATCH", {"x": "10.5", "kind": "tower_crane", "reach_m": "45"}),
-    put("nothing sent", OFFICE, "PATCH", {}),
+    put("nothing changed", CRANE, "PATCH", {"x": "10.5", "kind": "tower_crane", "reach_m": "45"}, logs=0),
+    put("nothing sent", OFFICE, "PATCH", {}, logs=0),
     put("moved before its start", CRANE, "PATCH", {"to_date": "2026-12-31"}, 422, by="rust"),
     put("moved, an unknown kind", OFFICE, "PATCH", {"kind": "spaceship"}, 422, by="rust"),
     put("a null point", CRANE, "PATCH", {"x": None}, 422),
@@ -2153,3 +2158,16 @@ BODY |= {
     "POST " + ROOT + "{project_id}/site-plant-positions": _HOIST,
     "PATCH " + ROOT + "{project_id}/site-plant-positions/{position_id}": {"name": "neu"},
 }
+
+# A change needs plant.manage, or owning the area that hosts the plant; nobody owns one as seeded.
+_KEEPERS = Reader(tuple(name for name, about in PEOPLE.items() if about["role"] in ("manager", "superuser")), by="rust")
+_DELETED = (
+    ITEM_PATH + "/spares/{spare_id}",
+    ROOT + "{project_id}/it-services/{service_id}",
+    ROOT + "{project_id}/site-plant-positions/{position_id}",
+)
+READERS = dict.fromkeys([key for key in BODY if key.startswith(("POST ", "PUT ", "PATCH "))], _KEEPERS) | {
+    f"DELETE {path}": _KEEPERS for path in _DELETED
+}
+#: A member who may not change the register is refused, so the item of this one is in a project with members.
+BASE = {"PUT " + ITEM_PATH + "/delivery-limits": of(FULL, "delivery-limits")}
