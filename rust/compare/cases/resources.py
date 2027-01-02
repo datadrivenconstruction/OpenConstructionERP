@@ -1018,7 +1018,7 @@ PLANNED = {
     for at, name in enumerate(
         ("schedule", "first", "next", "late", "circle", "back", "begun", "apart", "crew", "small", "hoist", "person")
         + ("member", "file", "leave", "plan", "position", "vague", "alone", "of_first", "too_much", "elsewhere")
-        + ("fixed", "of_apart", "steady", "window", "ready", "odd", "contact")
+        + ("fixed", "of_apart", "steady", "window", "ready", "odd", "contact", "island")
     )
 }
 
@@ -1071,6 +1071,8 @@ async def arrive(world: World) -> None:
             capacity_percent=capacity,
         )
     await world.fill("oe_schedule_schedule", id=PLANNED["schedule"], name="Plan", status="draft", **mine)
+    # A preview reads the whole schedule of a booked activity, and the saved one must see two tasks only.
+    await world.fill("oe_schedule_schedule", id=PLANNED["island"], name="Apart", status="draft", **mine)
     labour = [
         {"type": "labor", "trade": "Carpentry", "hours": 160},
         {"type": "crew", "allocation_pct": 50},
@@ -1087,7 +1089,12 @@ async def arrive(world: World) -> None:
     ):
         await world.fill(
             "oe_schedule_activity",
-            **{"id": PLANNED[name], "schedule_id": PLANNED["schedule"], "name": f"Work {name}", "progress_pct": "0"}
+            **{
+                "id": PLANNED[name],
+                "schedule_id": PLANNED["island" if name == "apart" else "schedule"],
+                "name": f"Work {name}",
+                "progress_pct": "0",
+            }
             | {"start_date": start, "end_date": end, "status": "not_started", "activity_type": "task"}
             | {"dependencies": "[]", "resources": "[]", "boq_position_ids": "[]"}
             | more,
