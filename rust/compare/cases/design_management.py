@@ -15,7 +15,7 @@ ROLE, POINT, REVIEW = "oe_design_role", "oe_design_approval_point", "oe_design_r
 COMMENT, REPORT = "oe_design_review_comment", "oe_design_report"
 TABLES = [
     RULE, SETUP, DELIVERABLE, DRAWING, ITEM, NODE, ROLE, POINT, REVIEW, COMMENT, REPORT, "oe_design_permit",
-    "oe_activity_log",
+    "oe_activity_log", "oe_design_number_counter", "oe_design_number_reservation", "oe_cde_container",
 ]  # fmt: skip
 ROOT = "/api/v1/design-management/projects/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
@@ -76,12 +76,13 @@ async def seed(world: World) -> None:
     await to_change(world)
     await registers(world)
     await packages(world)
+    await numbered(world)
     for project in ("shared", "own", "company", "foreign", "archived", "mine"):
         await world.fill(
             SETUP,
             project_id=world.projects[project],
             scheme_source="shipped",
-            scheme_id="default",
+            scheme_id="iso19650_generic",
             scheme_version=1,
             reports_source="shipped",
             reports_id="default",
@@ -1238,3 +1239,80 @@ BODY |= {
 BASE["POST " + BRANCH + "/renumber-preview"] = PROJECT + "wbs/{node_id_shared}/renumber-preview"
 RECORDS["GET " + PACKAGES + "options/{kind}"] = PACKAGES + "options/wbs_nodes"
 CASES += tree_cases()
+
+
+PARTS = {"project": "PRJ1", "originator": "ABC", "functional": "ZZ", "spatial": "01", "form": "DR", "discipline": "A"}
+MOVED = "d5c10000-0000-4000-8023-000000000001"
+
+
+async def numbered(world: World) -> None:
+    """A drawing of an earlier scheme in a project of its own cases, and a role that may originate it."""
+    mine = world.projects["mine"]
+    container = await world.fill(
+        "oe_cde_container", project_id=mine, container_code="OLD-7", originator_code="ABC",
+        functional_breakdown="ZZ", spatial_breakdown="01", form_code="DR", discipline_code="A",
+        cde_state="wip", metadata=json.dumps({"kept": "ü"}),
+    )  # fmt: skip
+    await world.fill(
+        DRAWING, id=MOVED, project_id=mine, container_id=container, legacy_scheme=True, aliases="[]",
+        title="Alt", sheet_size="A1",
+    )  # fmt: skip
+
+
+def numbering_cases() -> list[Case]:
+    base = ROOT + "{mine}/numbering/"
+    full = {"fields": PARTS}
+
+    def ask(name: str, path: str, body: Any = None, expect: int = 200, **how: Any) -> Case:
+        how = {"leaves": {}, **how}
+        return Case(f"numbering {name}", base + path, method="POST", body=body, expect=expect, **how)
+
+    def valid(expected: bool) -> object:
+        return lambda body: body["valid"] is expected
+
+    apply = {"mapping": {MOVED: "PRJ1-ABC-ZZ-01-DR-A-0009"}}
+    return [
+        ask("preview", "preview", full, check=lambda body: body["number"] == "PRJ1-ABC-ZZ-01-DR-A-0001"),
+        ask("preview with nothing", "preview", {}, check=lambda body: "originator" in body["missing"]),
+        ask("preview in lower case", "preview", {"fields": {**PARTS, "discipline": "a"}, "phase_code": "P1"}),
+        ask("preview without a setup", "preview", full, 404, before=gone),
+        ask("preview without a setup, German", "preview", full, 404, headers={"Accept-Language": "de"}),
+        ask("preview with an unknown field", "preview", {"why": "x"}, 422, by="python"),
+        ask(
+            "allocation",
+            "allocate",
+            full,
+            leaves={"INSERT oe_design_number_counter": 1},
+            check=lambda body: body["parts"]["number"] == "0001",
+        ),
+        ask("allocation twice", "allocate", full, leaves=None, again=200),
+        ask("allocation with fields missing", "allocate", {}, 422, by="python"),
+        ask("of a good number", "validate", {"number": "PRJ1-ABC-ZZ-01-DR-A-0001"}, check=valid(True)),
+        ask("of a number in lower case", "validate", {"number": "prj1-abc-zz-01-dr-a-0001"}, check=valid(False)),
+        ask("of a number with a status", "validate", {"number": "PRJ1-ABC-ZZ-S2-DR-A-0001"}, check=valid(False)),
+        ask("of a number that is too short", "validate", {"number": "PRJ1-ABC-0001"}, check=valid(False)),
+        ask("of no number", "validate", {}, 422, by="python"),
+        ask("of the register", "bulk-validate", check=lambda body: body["total"] >= 2),
+        ask("of the register as viewer", "bulk-validate", expect=404, who="viewer", by="rust"),
+        ask("proposed again", "renumber-preview", check=lambda body: body["total"] == 1),
+        ask("applied", "renumber-apply", apply, leaves=None, check=lambda body: body["items"][0]["old"] == "OLD-7"),
+        ask(
+            "applied to nothing new",
+            "renumber-apply",
+            {"mapping": {MOVED: "OLD-7"}},
+            leaves={"INSERT oe_activity_log": 1},
+        ),
+        ask("applied with a bad number", "renumber-apply", {"mapping": {MOVED: "x"}}, 422, by="python"),
+        ask("applied to an unknown drawing", "renumber-apply", {"mapping": {UNKNOWN: "x"}}, 404, by="python"),
+        ask("applied to nothing", "renumber-apply", {"mapping": {}}, 422, by="python"),
+    ]
+
+
+NUMBERING = REGISTERS + "numbering/"
+BODY |= {
+    "POST " + NUMBERING + "preview": {"fields": PARTS},
+    "POST " + NUMBERING + "allocate": {"fields": PARTS},
+    "POST " + NUMBERING + "validate": {"number": "PRJ1-ABC-ZZ-01-DR-A-0001"},
+    "POST " + NUMBERING + "renumber-apply": {"mapping": {MOVED: "PRJ1-ABC-ZZ-01-DR-A-0009"}},
+}
+CASES += numbering_cases()
