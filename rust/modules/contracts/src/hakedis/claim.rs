@@ -29,7 +29,7 @@ use crate::{
     plan::day,
 };
 
-mod application;
+pub(crate) mod application;
 
 const PATH: &str = "/api/v1/contracts/progress-claims/{claim_id}/hakedis";
 const LINE: &str = "/api/v1/contracts/progress-claims/{claim_id}/hakedis/lines/{line_key}";
@@ -91,13 +91,13 @@ const CONTRACT: &str = "\
       FROM oe_contracts_contract c JOIN oe_projects_project p ON p.id = c.project_id WHERE c.id = $1";
 
 #[derive(FromRow)]
-struct Claim {
-    id: String,
+pub(crate) struct Claim {
+    pub(crate) id: String,
     number: String,
-    status: String,
+    pub(crate) status: String,
     currency: String,
-    gross: Num,
-    retention: Num,
+    pub(crate) gross: Num,
+    pub(crate) retention: Num,
     period_from: Option<Date>,
     period_to: Option<Date>,
     period_start: Option<String>,
@@ -121,13 +121,13 @@ impl Claim {
     }
 
     /// `claim_order_key`: without an end of its period it stands on the day it was raised.
-    fn order(&self) -> (Date, OffsetDateTime, &str) {
+    pub(crate) fn order(&self) -> (Date, OffsetDateTime, &str) {
         let raised = self.created.to_offset(UtcOffset::UTC);
         (self.period_to.unwrap_or(raised.date()), raised, &self.number)
     }
 }
 
-const CLAIMS: &str = "\
+pub(crate) const CLAIMS: &str = "\
     SELECT id, claim_number AS number, status, currency, gross_amount::text AS gross, \
            retention_amount::text AS retention, period_from, period_to, period_start, period_end, \
            application_date AS applied, claim_date AS dated, created_at AS created, metadata::text AS metadata, \
@@ -137,7 +137,7 @@ const CLAIMS: &str = "\
 
 /// `prior_claims`: the claims before this one in billing order that count as certified. A claim that has
 /// left draft keeps to the ones it counted then.
-fn counted(claims: &[Claim], at: usize) -> Result<Vec<&Claim>, Stop> {
+pub(crate) fn counted(claims: &[Claim], at: usize) -> Result<Vec<&Claim>, Stop> {
     let earlier = claims[..at].iter().filter(|claim| claim.status != "rejected");
     if claims[at].status == "draft" {
         return Ok(earlier.filter(|claim| claim.status != "draft").collect());
@@ -171,21 +171,22 @@ const SCHEDULE: &str = "\
       FROM oe_contracts_contract_line WHERE contract_id = $1 ORDER BY order_index, code";
 
 #[derive(FromRow)]
-struct Billed {
-    claim: String,
-    line: String,
+pub(crate) struct Billed {
+    pub(crate) id: String,
+    pub(crate) claim: String,
+    pub(crate) line: String,
     quantity: Num,
-    value: Num,
+    pub(crate) value: Num,
     percent: Num,
-    cumulative: Num,
-    prior: Option<Num>,
-    stored: Option<Num>,
+    pub(crate) cumulative: Num,
+    pub(crate) prior: Option<Num>,
+    pub(crate) stored: Option<Num>,
     retained: Option<Num>,
     retained_stored: Option<Num>,
 }
 
-const BILLED: &str = "\
-    SELECT l.progress_claim_id AS claim, l.contract_line_id AS line, l.period_completed_qty::text AS quantity, \
+pub(crate) const BILLED: &str = "\
+    SELECT l.id, l.progress_claim_id AS claim, l.contract_line_id AS line, l.period_completed_qty::text AS quantity, \
            l.period_completed_value::text AS value, l.period_completed_pct::text AS percent, \
            l.cumulative_completed_value::text AS cumulative, l.prior_completed_value::text AS prior, \
            l.materials_stored_value::text AS stored, l.retention_to_date::text AS retained, \

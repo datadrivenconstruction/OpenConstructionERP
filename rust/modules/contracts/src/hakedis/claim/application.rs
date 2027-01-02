@@ -219,17 +219,17 @@ fn summary(
 }
 
 #[derive(FromRow)]
-struct Release {
+pub(crate) struct Release {
     claim: String,
     amount: Num,
 }
 
-const RELEASES: &str = "\
+pub(crate) const RELEASES: &str = "\
     SELECT r.progress_claim_id AS claim, r.amount::text AS amount FROM oe_contracts_retention_release r \
       JOIN oe_contracts_progress_claim c ON c.id = r.progress_claim_id \
      WHERE c.contract_id = $1 AND r.status = 'billed'";
 
-fn released<'a>(releases: &[Release], claims: impl Iterator<Item = &'a str>) -> Result<Num, Stop> {
+pub(crate) fn released<'a>(releases: &[Release], claims: impl Iterator<Item = &'a str>) -> Result<Num, Stop> {
     let claims: HashSet<&str> = claims.collect();
     let billed = releases.iter().filter(|release| claims.contains(release.claim.as_str()));
     billed.map(|release| release.amount).try_fold(Num::ZERO, Num::plus)
@@ -247,7 +247,7 @@ fn on_site(prior: &[&Claim], billed: &[Billed]) -> Result<Num, Stop> {
 }
 
 /// `previous_certificates`: what the claims before certified, and where the figure is from.
-fn certified(
+pub(crate) fn certified(
     prior: &[&Claim],
     outside: Num,
     billed: &[Billed],
@@ -268,8 +268,9 @@ fn certified(
 
 /// `outside_schedule_retention_held`: what earlier claims held on money that no line carries, less its
 /// share of what was released.
-fn held_outside(
-    now: &Claim,
+pub(crate) fn held_outside(
+    now: &str,
+    accrual: Num,
     prior: &[&Claim],
     billed: &[Billed],
     releases: &[Release],
@@ -287,12 +288,12 @@ fn held_outside(
         outside = outside.plus(claim.retention.times(residual)?.over(claim.gross)?)?;
     }
     let outside = floored(outside).round(places)?;
-    let claims = prior.iter().map(|claim| claim.id.as_str()).chain([now.id.as_str()]);
+    let claims = prior.iter().map(|claim| claim.id.as_str()).chain([now]);
     let released = released(releases, claims)?;
     if !with_releases || !outside.is_positive() || !released.is_positive() {
         return Ok(outside);
     }
-    let on_schedule = accrued.minus(outside)?.round(places)?.plus(now.retention)?;
+    let on_schedule = accrued.minus(outside)?.round(places)?.plus(accrual)?;
     let share = released.times(outside)?.over(floored(on_schedule).plus(outside)?)?.round(places)?;
     Ok(floored(outside.minus(share)?))
 }
@@ -691,7 +692,7 @@ async fn scheduled(ctx: &Ctx, id: &str, contract: &Agreed, books: &Books<'_>) ->
     let Books { now, prior, ledger, billed, releases, places } = *books;
     let outside = if ledger.outside.is_positive() {
         let flat = matches!(contract.contract_type.as_str(), "cost_plus" | "tm");
-        let held = held_outside(now, prior, billed, releases, now.held.is_some() && !flat, places)?;
+        let held = held_outside(&now.id, now.retention, prior, billed, releases, now.held.is_some() && !flat, places)?;
         let label = ctx.texts("modules/contracts/messages")?.say("aia.g703.billed_not_on_a_schedule_line", &[])?;
         Some((label, held))
     } else {

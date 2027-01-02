@@ -87,7 +87,7 @@ fn blank(value: Option<&Value>) -> bool {
 }
 
 /// A percentage somebody noted. What is no number, or not between 0 and 100, counts as none.
-fn percentage(value: Option<&Value>) -> Result<Option<Num>, Stop> {
+pub(crate) fn percentage(value: Option<&Value>) -> Result<Option<Num>, Stop> {
     let number = match value {
         Some(number @ (Value::Number(_) | Value::String(_))) if !blank(value) => amount(number).ok_or(PERCENT)?,
         _ => return Ok(None),
@@ -97,7 +97,7 @@ fn percentage(value: Option<&Value>) -> Result<Option<Num>, Stop> {
 }
 
 /// The basis, the VAT in it and the reason, `_retention_basis_and_reason`. Only Germany holds it on the gross.
-fn basis(
+pub(crate) fn basis(
     country: Option<&str>,
     metadata: &Record,
     issued: bool,
@@ -302,7 +302,7 @@ struct Scheduled {
 }
 
 /// The latest schedule that has tiers, with its rule. With `any`, the latest of all where none has.
-async fn latest(db: &mut PgConnection, contract: &str, any: bool) -> Result<Option<(String, Record)>, Stop> {
+pub(crate) async fn latest(db: &mut PgConnection, contract: &str, any: bool) -> Result<Option<(String, Record)>, Stop> {
     let rows: Vec<Scheduled> = sqlx::query_as(SCHEDULES).bind(contract).fetch_all(db).await.map_err(failed)?;
     if rows.windows(2).any(|pair| pair[0].created == pair[1].created) {
         return Err(Stop::Forward("schedules of one moment"));

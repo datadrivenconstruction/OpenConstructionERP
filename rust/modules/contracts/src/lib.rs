@@ -6,6 +6,7 @@ mod breakdown;
 mod closing;
 pub mod hakedis;
 mod indexed;
+mod lines;
 mod note;
 mod parties;
 mod payment;
@@ -51,7 +52,7 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission: PERMISSION, rule: Rule::Shared };
     let by_id = Access::NoProject { permission: PERMISSION, reason: "the handler checks the project of the contract" };
     let catalogue = Access::Permission("contracts.read");
-    let module = settling(writes(reads_of(of_project, by_id, catalogue)));
+    let module = claim_lines_by_hand(settling(writes(reads_of(of_project, by_id, catalogue))));
     let module = templates::add(regimes::add(retention::add(reads::add(module))));
     indexed::add(hakedis::claim::add(closing::add(sov::add(state::add(module)))))
 }
@@ -356,6 +357,33 @@ fn writes(module: Module) -> Module {
 }
 
 /// The writes that settle a contract: its claims, retention, final account and securities.
+fn claim_lines_by_hand(module: Module) -> Module {
+    let may = |permission| Access::NoProject {
+        permission: Some(permission),
+        reason: "the handler checks the project of the contract",
+    };
+    let line = "/api/v1/contracts/progress-claim-lines/{line_id}";
+    module
+        .write_body(
+            "create_claim_line",
+            Method::POST,
+            "/api/v1/contracts/progress-claim-lines/",
+            may("contracts.update"),
+            State::On,
+            lines::create,
+        )
+        .write_body("update_claim_line", Method::PATCH, line, may("contracts.update"), State::On, lines::update)
+        .write("delete_claim_line", Method::DELETE, line, may("contracts.delete"), State::On, lines::delete)
+        .write(
+            "recalculate_claim_retention",
+            Method::POST,
+            "/api/v1/contracts/progress-claims/{claim_id}/retention/recalculate",
+            may("contracts.update"),
+            State::On,
+            lines::recalculate,
+        )
+}
+
 fn settling(module: Module) -> Module {
     let may = |permission| Access::NoProject {
         permission: Some(permission),

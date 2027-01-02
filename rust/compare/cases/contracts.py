@@ -1089,6 +1089,7 @@ async def seed(world: World) -> None:
     await applications(world)
     await retained(world)
     await priced(world)
+    await lined(world)
     for table in TABLES:
         await world.db.execute(f"ANALYZE {table}")
 
@@ -3549,3 +3550,219 @@ CASES += [
     ),
 ]
 BODY |= {f"POST {_SETTLE}": settling(_LAW, _LABOUR)}
+
+# ── Claim lines written by hand, and the retention worked out after them ──
+
+LINED = "c0417ac9-0000-4000-8000-0000000000{:02}"
+LN_ON, LN_LADDER, LN_FLAT = (LINED.format(i) for i in range(3))
+LN_1, LN_2, LN_3, LN_4, LN_5 = (LINED.format(i) for i in range(3, 8))
+LN_SENT, LN_DRAFT, LN_STEPPED, LN_OUTSIDE, LN_HOURS = (LINED.format(i) for i in range(8, 13))
+LN_NOTED, LN_PLAIN = LINED.format(13), LINED.format(14)
+
+
+async def lined(world: World) -> None:
+    """A certified claim and a draft after it, a ladder of two rates and a contract billed by the hour."""
+    ten = {"retention_percent": Decimal("10")}
+    await contract(world, LN_ON, "shared", "LN-1", 130, total_value=Decimal("100000"), **ten)
+    await contract(world, LN_LADDER, "shared", "LN-2", 131, total_value=Decimal("10000"), **ten)
+    capped = '{"payment_terms": {"retention_cap_percent": "3"}}'
+    await contract(
+        world, LN_FLAT, "shared", "LN-3", 132, contract_type="tm", total_value=Decimal("10000"), terms=capped, **ten
+    )
+    for at, (id, within, total) in enumerate(
+        (
+            (LN_1, LN_ON, "60000"),
+            (LN_2, LN_ON, "30000"),
+            (LN_3, LN_ON, "10000"),
+            (LN_4, LN_LADDER, "10000"),
+            (LN_5, LN_FLAT, "10000"),
+        )
+    ):
+        await world.add(
+            "oe_contracts_contract_line",
+            id=id,
+            contract_id=within,
+            code=f"LN.{at}",
+            description="Mauerwerk",
+            line_type="work",
+            unit="m3",
+            quantity=Decimal("100"),
+            unit_rate=Decimal(total) / 100,
+            total_value=Decimal(total),
+            order_index=at,
+            **when(at),
+        )
+    rule = '{"tiers": [{"from_percent_complete": 0, "rate": 10}, {"from_percent_complete": 50, "rate": 5}]}'
+    await world.add("oe_contracts_retention_schedule", contract_id=LN_LADDER, accrual_rule=rule, release_rule="{}")
+    nothing = dict.fromkeys(("gross_amount", "retention_amount", "prior_claims_total", "net_due"), Decimal("0"))
+    sent = {
+        "gross_amount": Decimal("7000"),
+        "retention_amount": Decimal("700"),
+        "net_due": Decimal("6300"),
+        "completed_stored_to_date": Decimal("7000"),
+        "retention_held_to_date": Decimal("700"),
+    }
+    noted = json.dumps(
+        {
+            "line_sources": {LN_1: {"percent": "5", "sources": []}},
+            "percent_regressed": [{"contract_line_id": LN_1, "from": "9", "to": "5"}],
+        }
+    )
+    claims_of = (
+        (LN_SENT, LN_ON, "LN-A", "certified", 1, {**sent}),
+        (LN_DRAFT, LN_ON, "LN-B", "draft", 2, {"metadata": noted}),
+        (LN_STEPPED, LN_LADDER, "LN-C", "draft", 2, {}),
+        (
+            LN_OUTSIDE,
+            LN_LADDER,
+            "LN-D",
+            "draft",
+            3,
+            {"gross_amount": Decimal("1000"), "metadata": '{"outside_sov_retention_version": 1}'},
+        ),
+        (LN_HOURS, LN_FLAT, "LN-E", "draft", 2, {}),
+    )
+    for id, within, number, status, month, more in claims_of:
+        await world.add(
+            "oe_contracts_progress_claim",
+            id=id,
+            contract_id=within,
+            claim_number=number,
+            status=status,
+            currency="EUR",
+            period_to=date(2026, month, 28),
+            **{**nothing, "metadata": "{}", **more},
+            **when(month),
+        )
+    for id, claim, line, value in (
+        (None, LN_SENT, LN_1, "6000"),
+        (None, LN_SENT, LN_3, "1000"),
+        (LN_NOTED, LN_DRAFT, LN_1, "1000"),
+        (LN_PLAIN, LN_DRAFT, LN_2, "500"),
+        (None, LN_STEPPED, LN_4, "6000"),
+        (None, LN_HOURS, LN_5, "4000"),
+    ):
+        await world.add(
+            "oe_contracts_progress_claim_line",
+            **({"id": id} if id else {}),
+            progress_claim_id=claim,
+            contract_line_id=line,
+            period_completed_qty=Decimal("1"),
+            period_completed_value=Decimal(value),
+            period_completed_pct=Decimal("0"),
+            cumulative_completed_value=Decimal(value),
+        )
+
+
+_BY_HAND = f"{ROOT}/progress-claim-lines/"
+
+
+def _recalculation(claim: str) -> str:
+    return f"{_C}/{claim}/retention/recalculate"
+
+
+def _rolled(lines: int, claim: int = 1, **first: int) -> dict[str, int]:
+    """What a write by hand leaves: the line, the retention on the claim's lines and the claim."""
+    left = {f"{kind} oe_contracts_progress_claim_line": count for kind, count in first.items()}
+    if lines:
+        left["UPDATE oe_contracts_progress_claim_line"] = left.get("UPDATE oe_contracts_progress_claim_line", 0) + lines
+    return {**left, "UPDATE oe_contracts_progress_claim": claim}
+
+
+def by_hand(name: str, body: dict[str, Any], expect: int = 201, **how: Any) -> Case:
+    how.setdefault("leaves", _rolled(3, INSERT=1) if expect == 201 else {})
+    return Case(f"claim line: {name}", _BY_HAND, method="POST", body=body, expect=expect, **how)
+
+
+def retyped(name: str, line: str, body: dict[str, Any], expect: int = 200, **how: Any) -> Case:
+    how.setdefault("leaves", _rolled(3) if expect == 200 else {})
+    return Case(f"claim line changed: {name}", _BY_HAND + line, method="PATCH", body=body, expect=expect, **how)
+
+
+def struck(name: str, line: str, expect: int = 204, **how: Any) -> Case:
+    how.setdefault("leaves", _rolled(1, DELETE=1) if expect == 204 else {})
+    how.setdefault("who", "manager")
+    return Case(f"claim line deleted: {name}", _BY_HAND + line, method="DELETE", expect=expect, **how)
+
+
+def rework(name: str, claim: str, lines: int, expect: int = 200, **how: Any) -> Case:
+    how.setdefault("leaves", _rolled(lines) if expect == 200 else {})
+    return Case(f"retention again: {name}", _recalculation(claim), method="POST", expect=expect, **how)
+
+
+_HAND_LINE = {"progress_claim_id": LN_DRAFT, "contract_line_id": LN_3}
+
+CASES += [
+    by_hand(
+        "a value",
+        {**_HAND_LINE, "period_completed_value": "250.5", "period_completed_qty": "2.5"},
+        check=shows(period_completed_value="250.5000", prior_completed_value="1000.0000", retention_rate="10.0000"),
+    ),
+    by_hand(
+        "a percent alone",
+        {**_HAND_LINE, "period_completed_pct": "30"},
+        check=shows(period_completed_value="2000.0000", cumulative_completed_value="3000.0000"),
+    ),
+    by_hand(
+        "a percent that went backwards",
+        {**_HAND_LINE, "period_completed_pct": "5"},
+        check=shows(period_completed_value="0.0000"),
+    ),
+    by_hand(
+        "stored materials and quantities of zero",
+        {**_HAND_LINE, "materials_stored_value": "99.99", "assessed_qty": 0},
+        check=shows(materials_stored_value="99.9900", assessed_recorded=True, certified_recorded=False),
+    ),
+    by_hand("nothing but the two ids", _HAND_LINE),
+    by_hand("a line the claim bills already", {**_HAND_LINE, "contract_line_id": LN_2}, by="python"),
+    by_hand("on a certified claim", {**_HAND_LINE, "progress_claim_id": LN_SENT}, 422, by="python"),
+    by_hand("of an unknown claim", {**_HAND_LINE, "progress_claim_id": UNKNOWN}, 404, by="python"),
+    by_hand("of someone else", _HAND_LINE, 404, who="stranger"),
+    by_hand("by a viewer", _HAND_LINE, 403, who="viewer", by="python"),
+    by_hand("a percent over a hundred", {**_HAND_LINE, "period_completed_pct": 101}, 422, by="python"),
+    by_hand("materials below nothing", {**_HAND_LINE, "materials_stored_value": -1}, 422, by="python"),
+    by_hand("without a line", {"progress_claim_id": LN_DRAFT}, 422, by="python"),
+    retyped(
+        "a value",
+        LN_PLAIN,
+        {"period_completed_value": "1500", "cumulative_completed_value": "9"},
+        check=shows(cumulative_completed_value="1500.0000", retention_to_date="150.0000"),
+    ),
+    retyped("the percent", LN_PLAIN, {"period_completed_pct": "25"}, check=shows(period_completed_value="7500.0000")),
+    retyped("only the quantity", LN_PLAIN, {"period_completed_qty": "7.5"}),
+    retyped("with notes on the claim", LN_NOTED, {"period_completed_value": "2000"}, leaves=_rolled(3, claim=3)),
+    retyped("nothing sent", LN_PLAIN, {}, leaves={}),
+    retyped("nulls only", LN_PLAIN, {"period_completed_value": None}, leaves={}),
+    retyped("unknown", UNKNOWN, {"period_completed_value": 1}, 404, by="python"),
+    retyped("of someone else", LN_PLAIN, {"period_completed_value": 1}, 404, who="stranger"),
+    retyped("by a viewer", LN_PLAIN, {"period_completed_value": 1}, 403, who="viewer", by="python"),
+    retyped("a bad value", LN_PLAIN, {"period_completed_value": "x"}, 422, by="python"),
+    struck("plain", LN_PLAIN),
+    struck("with notes on the claim", LN_NOTED, leaves=_rolled(1, claim=2, DELETE=1)),
+    struck("twice", LN_PLAIN, again=404),
+    struck("unknown", UNKNOWN, 404, by="python"),
+    struck("of someone else", LN_PLAIN, 404, who="stranger"),
+    struck("by a viewer", LN_PLAIN, 403, who="viewer", by="python"),
+    rework(
+        "after a certified claim",
+        LN_DRAFT,
+        2,
+        check=shows(retention_amount="150.0000", prior_claims_total="6300.0000", net_due="1350.0000"),
+    ),
+    rework("on a ladder", LN_STEPPED, 1, check=shows(retention_amount="550.0000", net_due="5450.0000")),
+    rework("money outside the schedule", LN_OUTSIDE, 0, check=shows(retention_amount="100.0000", net_due="900.0000")),
+    rework("by the hour, capped", LN_HOURS, 0, check=shows(retention_amount="300.0000", net_due="3700.0000")),
+    rework("a certified claim", LN_SENT, 0, 422, by="python"),
+    rework("unknown", UNKNOWN, 0, 404, by="python"),
+    rework("of someone else", LN_DRAFT, 0, 404, who="stranger"),
+    rework("by a viewer", LN_DRAFT, 0, 403, who="viewer", by="python"),
+]
+BASE |= {
+    f"PATCH {_BY_HAND}{{line_id}}": _BY_HAND + LN_PLAIN,
+    f"DELETE {_BY_HAND}{{line_id}}": _BY_HAND + LN_PLAIN,
+    f"POST {ROOT}/progress-claims/{{claim_id}}/retention/recalculate": _recalculation(LN_DRAFT),
+}
+BODY |= {
+    f"POST {_BY_HAND}": _HAND_LINE,
+    f"PATCH {_BY_HAND}{{line_id}}": {"period_completed_value": "600"},
+}
