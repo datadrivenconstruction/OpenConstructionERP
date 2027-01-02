@@ -475,9 +475,6 @@ class Run:
         countdown = self.countdowns.get(case.path.split("?")[0])
         found = changed if writes(case) else differences(case, python, rust, moment, countdown=countdown)
         wrong += expectations(case, rust)
-        # Temporary, to be reverted.
-        if "/slot/" in case.path and rust.status_code == 422:
-            print("SLOT422", case.name, path, repr(case.body), python.text[:300], rust.text[:300], flush=True)
         if case.intended and found:
             named = [text for name, text in found if name in case.intended.fields]
             found = [(name, text) for name, text in found if name not in case.intended.fields]
