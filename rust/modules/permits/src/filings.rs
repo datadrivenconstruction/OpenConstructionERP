@@ -540,7 +540,7 @@ pub(crate) async fn correct(ctx: Ctx, user: Principal, new: Correction, mut chan
           served_date, reference, scope_note, scope_activity_ids, conditions_pending, appeal_deadline, \
           document_revision_id, content_hash, deemed, decided_by, snapshot) \
          SELECT $1, t, t, project_id, application_id, revision + 1, id, outcome, $2::text::date, $3::text::date, $4, \
-                $5, coalesce(scope_activity_ids, '[]'::json), conditions_pending, $6::text::date, $7, \
+                $5, coalesce(scope_activity_ids::text, '[]')::json, conditions_pending, $6::text::date, $7, \
                 encode(sha256(convert_to($8, 'UTF8')), 'hex'), deemed, $9, $10::text::json \
            FROM oe_permits_decision, clock_timestamp() t WHERE id = $11",
     )

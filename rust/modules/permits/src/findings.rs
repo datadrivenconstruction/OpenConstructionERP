@@ -251,7 +251,7 @@ pub(crate) async fn validation(ctx: Ctx, _: Principal) -> Outcome {
     .map_err(failed)?;
     let conditions = counted(&mut db, project).await?;
     let releases = sqlx::query_as(
-        "SELECT id, coalesce(json_array_length(evidence_snapshot), 0) > 0 AND verifier_user_id IS NOT NULL \
+        "SELECT id, coalesce(json_array_length(evidence_snapshot::text::json), 0) > 0 AND verifier_user_id IS NOT NULL \
                 AND verifier_user_id IS DISTINCT FROM decided_by AS proven \
            FROM oe_permits_condition_discharge WHERE project_id = $1 AND mode = 'self_certified' ORDER BY created_at",
     )

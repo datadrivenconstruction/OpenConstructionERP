@@ -100,7 +100,7 @@ macro_rules! records {
 
 const ESTIMATE: &str = records!("id = $2");
 const COMPLETED: &str = records!("kind = 'completed' AND id <> $2 ORDER BY cost_date DESC");
-const ELEMENTS: &str = "SELECT record_id, code, label, amount FROM oe_cost_benchmarks_element \
+const ELEMENTS: &str = "SELECT record_id, code, label, amount::text AS amount FROM oe_cost_benchmarks_element \
      WHERE record_id = ANY($1) ORDER BY code";
 
 #[derive(FromRow)]
