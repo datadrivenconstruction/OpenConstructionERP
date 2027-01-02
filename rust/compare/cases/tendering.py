@@ -975,6 +975,10 @@ async def seed(world: World) -> None:
         )
 
 
+def count_of_events(body: Any) -> bool:
+    return [event["kind"] for event in body["events"]] == ["issued", "questions_closed", "closing"]
+
+
 def names(body: Any) -> list[str]:
     return [section["description"] for section in body["sections"]]
 
@@ -1163,6 +1167,147 @@ CASES += [
 ]
 
 
+# The header of a package, its timeline, acknowledgements, recipients and drawing excerpts.
+HOLDING, HOUSE, SHUT, LINE, OTHER_LINE, KNOWN, FIRM = (ID.format(i) for i in range(1500, 1507))
+DIRECTORY = ID.format(1507)
+rows_before_the_header = seed
+
+
+async def seed(world: World) -> None:
+    await rows_before_the_header(world)
+    own = world.projects["own"]
+    for ident, name, active in ((HOUSE, "Bau S\u00fcd GmbH", True), (SHUT, "", False)):
+        await world.fill(
+            "oe_legal_entities_entity", id=ident, code=f"E{ident[-4:]}", legal_name=name, name="Bau", is_active=active
+        )
+    for ident, project in ((LINE, own), (OTHER_LINE, world.projects["foreign"])):
+        await world.fill(
+            "oe_costmodel_cost_line",
+            id=ident,
+            project_id=project,
+            code=f"C{ident[-4:]}",
+            description="Rohbau",
+            estimate_amount="1200.50",
+        )
+    await world.add(
+        "oe_tendering_package",
+        id=HOLDING,
+        project_id=own,
+        name="Rohbau",
+        description="",
+        status="issued",
+        deadline="2026-07-31T12:00:00+02:00",
+        metadata=json.dumps(
+            {
+                "issued_at": START.isoformat(),
+                "tender_rules": {"questions_close_days_before_closing": 10},
+                "recipients": [{"id": "r1", "email": " Da@Bid.Test ", "company_name": "Da", "status": "sent"}],
+            }
+        ),
+    )
+    lead = world.people["lead"]
+    for ident, email in ((KNOWN, "Known@Bid.Test"), (FIRM, "firm@bid.test")):
+        await world.fill(
+            "oe_contacts_contact",
+            id=ident,
+            contact_type="subcontractor",
+            primary_email=email,
+            tenant_id=lead,
+            created_by=lead,
+            is_active=True,
+        )
+    await world.fill("oe_subcontractors_subcontractor", id=DIRECTORY, contact_id=FIRM, is_active=True)
+
+
+def header(name: str, body: Any, expect: int = 200, package: str = HOLDING, **how: Any) -> Case:
+    if expect == 200:
+        how.setdefault("leaves", {f"UPDATE {T}package": 1, **copied()})
+    return write("PUT", name, at(package, "/header/"), expect=expect, body=body, **how)
+
+
+def recipient(name: str, body: dict[str, Any], expect: int = 201, **how: Any) -> Case:
+    if expect == 201:
+        how.setdefault("leaves", {f"UPDATE {T}package": 1, **copied()})
+        how.setdefault("random", NEW_ID)
+    firm = {"company_name": " Neu ", "email": "neu@bid.test", **body}
+    return write("POST", name, at(HOLDING, "/recipients/"), expect=expect, body=firm, **how)
+
+
+def excerpts(name: str, items: Any, expect: int = 200, package: str = NEW, **how: Any) -> Case:
+    return write("PUT", name, at(package, "/excerpts/"), expect=expect, body={"items": items}, **how)
+
+
+def acknowledge(number: int) -> str:
+    return API + f"addenda/{DRAFTS[number]}/acknowledge/"
+
+
+ALL_FIELDS = {
+    "legal_entity_id": HOUSE,
+    "cost_line_id": LINE,
+    "trade": "  Rohbau S\u00fcd ",
+    "issue_date": "2026-03-01",
+    "questions_until": "2026-05-01",
+    "bids_due": "2026-04-01",
+    "award_planned": "2026-06-01",
+    "buyer_id": "someone",
+    "estimator_id": "",
+}
+SHEET = {"document_id": DOCS[0], "page": 2, "label": " Wand ", "position_ids": [SQUARE]}
+BIDDER = {"bidder_id": " firm-1 "}
+FILED = {f"INSERT {T}package_document": 2, f"UPDATE {T}package": 1, **copied()}
+ACKNOWLEDGED = {f"UPDATE {T}package": 1, **LOG, **copied(questions=2)}
+
+
+CASES += [
+    *reads("a header", HOLDING, "/header/", lambda body: body["active_entity_count"] >= 1),
+    Case("a header over a bill", at(COMPARED, "/header/"), who="lead"),
+    Case(
+        "a header with an entered budget", at(ENTERED, "/header/"), who="lead", check=lambda b: b["budget"] == "999.5"
+    ),
+    Case("a header without a bill", at(UNBILLED, "/header/"), who="lead", check=lambda body: body["budget"] == "0"),
+    Case("a header of a resource scope", at(SCOPED, "/header/"), who="lead", by="python"),
+    header("the whole header", ALL_FIELDS, check=lambda body: body["warnings"] == ["questions_until_after_bids_due"]),
+    header("the header cleared", {"trade": " ", "cost_line_id": None}, leaves=copied()),
+    header("the header with nothing sent", {}, leaves={}),
+    header("the header, company switched off", {"legal_entity_id": SHUT}, 422),
+    header("the header, no such company", {"legal_entity_id": NONE}, 422),
+    header("the header, line of another project", {"cost_line_id": OTHER_LINE}, 422),
+    header("the header, no date", {"bids_due": "soon"}, 422, by="python"),
+    header("the header, trade too long", {"trade": "x" * 121}, 422, by="python"),
+    header("the company of a decided package", {"legal_entity_id": HOUSE}, 409, package=DECIDED),
+    header("the trade of a decided package", {"trade": "Dach"}, package=DECIDED, leaves=None),
+    header("the header, no package", {}, 404, package=NONE, by="python"),
+    header("the header sent twice", {"trade": "Dach"}, again=200, leaves=None),
+    *guarded("PUT", "the header", at(HOLDING, "/header/"), {"trade": "Dach"}),
+    *reads("a timeline", QUIET, "/timeline/", lambda body: body["events"][-1]["kind"] == "closing"),
+    Case("a timeline with its own rules", at(HOLDING, "/timeline/"), who="lead", check=count_of_events),
+    Case("a timeline with nothing on it", at(UNBILLED, "/timeline/"), who="lead", check=lambda b: b["events"] == []),
+    write("POST", "an acknowledgement", acknowledge(0), body=BIDDER, leaves=ACKNOWLEDGED),
+    write("POST", "an acknowledgement twice", acknowledge(0), body=BIDDER, again=200, leaves=None),
+    write("POST", "an acknowledgement of a draft", acknowledge(1), expect=409, body=BIDDER),
+    write("POST", "an acknowledgement by nobody", acknowledge(0), expect=422, body={"bidder_id": " "}, by="python"),
+    write("POST", "an acknowledgement, no addendum", API + f"addenda/{NONE}/acknowledge/", expect=404, body=BIDDER),
+    *guarded("POST", "an acknowledgement", acknowledge(0), BIDDER),
+    recipient("a recipient", {}),
+    recipient("a recipient from the contacts", {"email": "known@bid.test"}),
+    recipient("a recipient by contact", {"contact_id": KNOWN, "subcontractor_id": ""}),
+    recipient("a recipient already listed", {"email": "DA@bid.test"}, leaves={}),
+    recipient("a recipient twice", {}, again=201, leaves=None),
+    recipient("a recipient, no such contact", {"contact_id": NONE}, 404),
+    recipient("a recipient of the directory", {"email": "firm@bid.test"}, by="python", leaves=None),
+    recipient("a recipient, no address", {"email": "nobody"}, 422, by="python"),
+    recipient("a recipient without a name", {"company_name": " "}, 422, by="python"),
+    *guarded("POST", "a recipient", at(HOLDING, "/recipients/"), {"company_name": "N", "email": "n@bid.test"}),
+    excerpts("excerpts", [SHEET, {**SHEET, "position_ids": [CUBE, SQUARE]}, {"document_id": DOCS[1]}], leaves=FILED),
+    excerpts("no excerpts", [], leaves={f"UPDATE {T}package": 1, **copied()}),
+    excerpts("excerpts of an unknown document", [{"document_id": NONE}], 404),
+    excerpts("excerpts on page zero", [{**SHEET, "page": 0}], 422, by="python"),
+    excerpts("excerpts of lines out of scope", [SHEET], 422, package=QUIET, by="python"),
+    excerpts("excerpts, no package", [], 404, package=NONE, by="python"),
+    *guarded("PUT", "excerpts", at(NEW, "/excerpts/"), {"items": []}),
+]
+
+
 # The record of the first case is in a project only the lead may open.
 READERS = dict.fromkeys(
     (
@@ -1203,6 +1348,12 @@ READERS = dict.fromkeys(
         "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/bid-invitations/",
         "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/reminders/",
         "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/rejections/",
+        "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/header/",
+        "PUT /api/v1/bid-management/tenders/main-contract/packages/{package_id}/header/",
+        "GET /api/v1/bid-management/tenders/main-contract/packages/{package_id}/timeline/",
+        "POST /api/v1/bid-management/tenders/main-contract/addenda/{addendum_id}/acknowledge/",
+        "POST /api/v1/bid-management/tenders/main-contract/packages/{package_id}/recipients/",
+        "PUT /api/v1/bid-management/tenders/main-contract/packages/{package_id}/excerpts/",
     ),
     Reader(("lead",), refused=404, by="rust"),
 )

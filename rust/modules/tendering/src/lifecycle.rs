@@ -325,7 +325,7 @@ fn plain_total(text: &str) -> bool {
 }
 
 /// `^[^\s@]+@[^\s@]+\.[^\s@]+$`
-fn is_email(text: &str) -> bool {
+pub(crate) fn is_email(text: &str) -> bool {
     let Some((name, host)) = text.split_once('@') else { return false };
     let dotted = host.char_indices().any(|(at, mark)| mark == '.' && at > 0 && at + 1 < host.len());
     !name.is_empty() && !host.contains('@') && dotted && !text.contains(char::is_whitespace)

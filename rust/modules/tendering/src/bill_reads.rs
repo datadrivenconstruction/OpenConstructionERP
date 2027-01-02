@@ -115,7 +115,7 @@ pub(crate) async fn unsealed(ctx: &Ctx) -> Result<(), Stop> {
 }
 
 /// `_scope_position_ids`
-fn declared(meta: &Meta) -> Result<HashSet<&str>, Stop> {
+pub(crate) fn declared(meta: &Meta) -> Result<HashSet<&str>, Stop> {
     let odd = || Stop::Forward("a scope of another shape");
     let mut scope = HashSet::new();
     for value in meta.get("scope_position_ids").and_then(Value::as_array).into_iter().flatten() {
@@ -556,12 +556,7 @@ async fn compared(ctx: &Ctx, user: &Principal) -> Result<Comparison, Stop> {
     }
 
     let computed = budget_total;
-    // The figure the buyer entered, when it is one of zero or more.
-    let budget_override = match meta.get("budget_override") {
-        None | Some(Value::Null) => None,
-        Some(Value::String(text)) if text.is_empty() => None,
-        value => Some(amount_of(value)?).filter(|value| !value.is_negative()),
-    };
+    let budget_override = entered(&meta)?;
     budget_total = budget_override.unwrap_or(budget_total);
 
     let current = revision(&meta, "boq_revision_no")?;
@@ -628,6 +623,39 @@ async fn compared(ctx: &Ctx, user: &Principal) -> Result<Comparison, Stop> {
         current_boq_revision: current,
         published_addenda: published.len(),
     })
+}
+
+/// The figure the buyer entered, when it is one of zero or more.
+fn entered(meta: &Meta) -> Result<Option<Num>, Stop> {
+    Ok(match meta.get("budget_override") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(text)) if text.is_empty() => None,
+        value => Some(amount_of(value)?).filter(|value| !value.is_negative()),
+    })
+}
+
+/// `_package_budget`: the lines in scope added up, or the figure the buyer entered.
+pub(crate) async fn budget(ctx: &Ctx, user: &Principal) -> Result<String, Stop> {
+    let (_, meta, bill) = package_and_bill(ctx, user).await?;
+    let Some((_, rows)) = bill else { return Ok("0".to_owned()) };
+    if meta.get("resource_scope").is_some_and(Value::is_object) {
+        return Err(Stop::Forward("a resource scope, which Python prices"));
+    }
+    let scope = declared(&meta)?;
+    let narrowed = rows.iter().any(|row| scope.contains(row.at.id.as_str()));
+    let mut total = Num::ZERO;
+    for row in rows.iter().filter(|row| !narrowed || scope.contains(row.at.id.as_str())) {
+        if py_strip(&text_of(&row.metadata, "gaeb_provis")?).to_lowercase() == "withouttotal" {
+            continue;
+        }
+        let number = |text: &str| Num::read(text).map(|value| value.unwrap_or(Num::ZERO));
+        let mut line = number(&row.at.total)?;
+        if line.is_zero() {
+            line = number(&row.at.quantity)?.times(number(&row.at.unit_rate)?)?;
+        }
+        total = total.plus(line)?;
+    }
+    Ok(Plain(entered(&meta)?.unwrap_or(total)).to_string())
 }
 
 // ── Price mirror ──

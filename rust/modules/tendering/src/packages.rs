@@ -256,10 +256,10 @@ pub(crate) async fn opened(ctx: &Ctx, user: &Principal) -> Result<Opened, Stop> 
 }
 
 #[derive(Serialize)]
-struct Recipient {
+pub(crate) struct Recipient {
     id: String,
     company_name: String,
-    email: String,
+    pub(crate) email: String,
     subcontractor_id: Option<String>,
     contact_id: Option<String>,
     status: String,
@@ -289,21 +289,24 @@ fn entries<'a>(fields: &'a Map<String, Value>, name: &str) -> impl Iterator<Item
     fields.get(name).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_object)
 }
 
+/// `_recipient_to_response`
+pub(crate) fn recipient(entry: &Map<String, Value>) -> Result<Recipient, Stop> {
+    Ok(Recipient {
+        id: text(entry, "id", "")?,
+        company_name: text(entry, "company_name", "")?,
+        email: text(entry, "email", "")?,
+        subcontractor_id: optional(entry, "subcontractor_id")?,
+        contact_id: optional(entry, "contact_id")?,
+        status: text(entry, "status", "pending")?,
+        sent_at: optional(entry, "sent_at")?,
+        last_error: optional(entry, "last_error")?,
+        created_at: text(entry, "created_at", "")?,
+    })
+}
+
 pub(crate) async fn recipients(ctx: Ctx, user: Principal) -> Outcome {
     let metadata = object(&opened(&ctx, &user).await?.metadata)?;
-    let listed = entries(&metadata, "recipients").map(|entry| {
-        Ok(Recipient {
-            id: text(entry, "id", "")?,
-            company_name: text(entry, "company_name", "")?,
-            email: text(entry, "email", "")?,
-            subcontractor_id: optional(entry, "subcontractor_id")?,
-            contact_id: optional(entry, "contact_id")?,
-            status: text(entry, "status", "pending")?,
-            sent_at: optional(entry, "sent_at")?,
-            last_error: optional(entry, "last_error")?,
-            created_at: text(entry, "created_at", "")?,
-        })
-    });
+    let listed = entries(&metadata, "recipients").map(recipient);
     Reply::json(&listed.collect::<Result<Vec<_>, Stop>>()?)
 }
 

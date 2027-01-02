@@ -1,14 +1,20 @@
 //! What the buyer reads beside the package: addenda, the sealed state, bidder links,
 //! reminders and rejections.
 
-use oe_core::{Ctx, Outcome, Principal, Reply, Stop, json::truthy, moment, text::day};
+use oe_core::{
+    Ctx, Outcome, Principal, Reply, Stop,
+    json::truthy,
+    moment,
+    text::{day, py_strip},
+};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use sqlx::FromRow;
+use time::{Date, Duration, OffsetDateTime};
 
 use crate::{
     addenda::{records, shown},
-    packages::{object, opened, sealed_deadline},
+    packages::{closing_day, object, opened, sealed_deadline},
     write::{Invitation, due, invitations},
 };
 
@@ -32,6 +38,161 @@ pub(crate) async fn addenda(ctx: Ctx, user: Principal) -> Outcome {
     numbered.sort_by_key(|(number, _)| *number);
     let id = ctx.id("package_id")?;
     Reply::json(&numbered.iter().map(|(_, entry)| shown(id, entry, &meta)).collect::<Result<Vec<_>, _>>()?)
+}
+
+// ── Timeline ──
+
+#[derive(Serialize)]
+struct Step {
+    kind: &'static str,
+    at: String,
+    label: String,
+    ref_id: Option<String>,
+    past: bool,
+}
+
+#[derive(Serialize)]
+struct Rules {
+    country_code: String,
+    label: String,
+    addendum_min_days_before_closing: i64,
+    answer_min_days_before_closing: i64,
+    questions_close_days_before_closing: i64,
+    bid_validity_days: i64,
+    extend_deadline_if_late_addendum: bool,
+    acknowledgement: String,
+    public_notice_of_changes: bool,
+    source: String,
+    statute_reference: Value,
+    confidence: String,
+}
+
+const OVERRIDABLE: [&str; 5] = [
+    "addendum_min_days_before_closing",
+    "answer_min_days_before_closing",
+    "questions_close_days_before_closing",
+    "bid_validity_days",
+    "extend_deadline_if_late_addendum",
+];
+
+/// `rules_for`: the neutral row, the row of the country and what the package says itself.
+fn rules(ctx: &Ctx, country: Option<&str>, meta: &Map<String, Value>) -> Result<Rules, Stop> {
+    let odd = || Stop::Forward("tender rules of another shape");
+    let table = ctx.registry::<Value>("core/country_data/tender_clarification.json")?;
+    let mut merged = table.get("DEFAULT").and_then(Value::as_object).cloned().ok_or_else(odd)?;
+    let mut code = py_strip(country.unwrap_or_default()).to_uppercase();
+    match table.get("countries").and_then(|rows| rows.get(&code)).and_then(Value::as_object) {
+        Some(row) if !row.is_empty() => merged.extend(row.clone()),
+        _ => "DEFAULT".clone_into(&mut code),
+    }
+    if let Some(own) = meta.get("tender_rules").and_then(Value::as_object) {
+        for key in OVERRIDABLE {
+            if let Some(value) = own.get(key).filter(|value| !value.is_null()) {
+                merged.insert(key.into(), value.clone());
+            }
+        }
+    }
+    let days = |key: &str| merged.get(key).and_then(Value::as_i64).ok_or_else(odd);
+    let flag = |key: &str| match merged.get(key) {
+        None => Ok(false),
+        Some(value) => value.as_bool().ok_or_else(odd),
+    };
+    let text = |key: &str, usual: &str| match merged.get(key) {
+        None => Ok(usual.to_owned()),
+        Some(value) => value.as_str().map(str::to_owned).ok_or_else(odd),
+    };
+    Ok(Rules {
+        label: text("label", "")?,
+        addendum_min_days_before_closing: days("addendum_min_days_before_closing")?,
+        answer_min_days_before_closing: days("answer_min_days_before_closing")?,
+        questions_close_days_before_closing: days("questions_close_days_before_closing")?,
+        bid_validity_days: days("bid_validity_days")?,
+        extend_deadline_if_late_addendum: merged
+            .get("extend_deadline_if_late_addendum")
+            .and_then(Value::as_bool)
+            .ok_or_else(odd)?,
+        acknowledgement: text("acknowledgement", "per_addendum")?,
+        public_notice_of_changes: flag("public_notice_of_changes")?,
+        source: text("source", "")?,
+        statute_reference: merged.get("statute_reference").cloned().unwrap_or(Value::Null),
+        confidence: text("confidence", "M")?,
+        country_code: code,
+    })
+}
+
+#[derive(Serialize)]
+struct Timeline {
+    package_id: String,
+    events: Vec<Step>,
+    rules: Rules,
+}
+
+/// Issued, questions closed, each published addendum and closing, by date.
+fn steps(
+    meta: &Map<String, Value>,
+    deadline: Option<&str>,
+    questions_days: i64,
+    today: Date,
+) -> Result<Vec<Step>, Stop> {
+    let odd = || Stop::Forward("a step of another shape");
+    let step = |kind, at: String, label: String| Step { kind, at, label, ref_id: None, past: false };
+    let mut events = Vec::new();
+    if let Some(issued) = meta.get("issued_at").filter(|value| truthy(value)) {
+        events.push(step("issued", issued.as_str().ok_or_else(odd)?.to_owned(), String::new()));
+    }
+    let close = closing_day(deadline)?;
+    if let Some(close) = close {
+        let before = Duration::days(questions_days.clamp(-100_000, 100_000));
+        let day = close.checked_sub(before).ok_or_else(odd)?;
+        events.push(step("questions_closed", day.to_string(), String::new()));
+    }
+    let mut published = Vec::new();
+    for addendum in records(meta, "addenda") {
+        if addendum.get("published_at").is_some_and(truthy) {
+            let number = match addendum.get("revision_no") {
+                None => 0,
+                Some(value) => value.as_i64().ok_or_else(odd)?,
+            };
+            published.push((number, addendum));
+        }
+    }
+    published.sort_by_key(|(number, _)| *number);
+    for (_, addendum) in published {
+        let extended = addendum.get("new_deadline").is_some_and(truthy);
+        let number = addendum.get("revision_no").map_or_else(|| "None".to_owned(), Value::to_string);
+        let title = match addendum.get("title") {
+            None => "",
+            Some(value) => value.as_str().ok_or_else(odd)?,
+        };
+        let ref_id = match addendum.get("id") {
+            None | Some(Value::Null) => None,
+            Some(value) => Some(value.as_str().ok_or_else(odd)?.to_owned()),
+        };
+        let at = addendum.get("published_at").and_then(Value::as_str).ok_or_else(odd)?.to_owned();
+        let kind = if extended { "deadline_extended" } else { "addendum" };
+        events.push(Step { ref_id, ..step(kind, at, format!("{number}: {title}")) });
+    }
+    if close.is_some() {
+        events.push(step("closing", deadline.unwrap_or_default().to_owned(), String::new()));
+    }
+    for event in &mut events {
+        event.past = closing_day(Some(&event.at))?.is_some_and(|day| day <= today);
+    }
+    events.sort_by(|a, b| a.at.cmp(&b.at));
+    Ok(events)
+}
+
+pub(crate) async fn timeline(ctx: Ctx, user: Principal) -> Outcome {
+    let package = opened(&ctx, &user).await?;
+    let meta = object(&package.metadata)?;
+    let country: Option<String> = sqlx::query_scalar("SELECT country_code FROM oe_projects_project WHERE id = $1")
+        .bind(&package.project_id)
+        .fetch_one(&ctx.pool)
+        .await?;
+    let rules = rules(&ctx, country.as_deref(), &meta)?;
+    let today = OffsetDateTime::now_utc().date();
+    let events = steps(&meta, package.deadline.as_deref(), rules.questions_close_days_before_closing, today)?;
+    Reply::json(&Timeline { package_id: ctx.id("package_id")?.to_string(), events, rules })
 }
 
 // ── Sealed state ──

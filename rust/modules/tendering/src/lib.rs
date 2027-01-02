@@ -6,6 +6,8 @@
 mod addenda;
 mod analysis;
 mod bill_reads;
+mod extras;
+mod header;
 mod lifecycle;
 mod mirror;
 mod package_reads;
@@ -322,6 +324,40 @@ pub fn module() -> Module {
             changing("tendering.delete"),
             State::On,
             addenda::delete,
+        )
+        .get("package_header", main_contract!("/packages/{package_id}/header/"), by_id, State::On, header::read)
+        .write_body(
+            "put_package_header",
+            Method::PUT,
+            main_contract!("/packages/{package_id}/header/"),
+            changing("tendering.update"),
+            State::On,
+            header::change,
+        )
+        .get("timeline", main_contract!("/packages/{package_id}/timeline/"), by_id, State::On, staff::timeline)
+        .write_body(
+            "acknowledge_package_addendum",
+            Method::POST,
+            main_contract!("/addenda/{addendum_id}/acknowledge/"),
+            changing("tendering.addendum.acknowledge"),
+            State::On,
+            addenda::acknowledge,
+        )
+        .write_body(
+            "add_package_recipient",
+            Method::POST,
+            main_contract!("/packages/{package_id}/recipients/"),
+            changing("tendering.distribute"),
+            State::On,
+            extras::add_recipient,
+        )
+        .write_body(
+            "set_excerpts",
+            Method::PUT,
+            main_contract!("/packages/{package_id}/excerpts/"),
+            changing("tendering.update"),
+            State::On,
+            extras::set_excerpts,
         )
 }
 

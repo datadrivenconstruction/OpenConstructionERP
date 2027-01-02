@@ -340,8 +340,8 @@ fn nobody_to_mail(meta: &Meta) -> Result<(), Stop> {
     Ok(())
 }
 
-pub(crate) async fn publish(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
-    let unknown = || refused(StatusCode::NOT_FOUND, "Addendum not found");
+/// The package that carries an addendum the caller may see, and where in it.
+async fn carrier(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<(Held, Meta, Vec<Meta>, usize), Stop> {
     let wanted = ctx.word("addendum_id")?;
     // The text narrows the packages down, the parsed record decides.
     let holding: Vec<String> =
@@ -351,7 +351,7 @@ pub(crate) async fn publish(ctx: Ctx, user: Principal, mut change: Change) -> Re
             .await?;
     let mut found = None;
     for id in holding {
-        let package = match held(&ctx, &user, &mut change, &id).await {
+        let package = match held(ctx, user, change, &id).await {
             Err(Stop::Refuse(_)) => continue,
             package => package?,
         };
@@ -365,7 +365,12 @@ pub(crate) async fn publish(ctx: Ctx, user: Principal, mut change: Change) -> Re
             found = Some((package, meta, addenda, at));
         }
     }
-    let (package, mut meta, mut addenda, at) = found.ok_or_else(unknown)?;
+    found.ok_or_else(|| refused(StatusCode::NOT_FOUND, "Addendum not found"))
+}
+
+pub(crate) async fn publish(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let wanted = ctx.word("addendum_id")?;
+    let (package, mut meta, mut addenda, at) = carrier(&ctx, &user, &mut change).await?;
     let mut entry = addenda[at].clone();
     if entry.get("published_at").is_some_and(truthy) {
         return Err(refused(StatusCode::CONFLICT, "Addendum is already published"));
@@ -441,6 +446,49 @@ pub(crate) async fn publish(ctx: Ctx, user: Principal, mut change: Change) -> Re
     let history = History::Rows(vec![logged(&package.id, "addendum_published", details)]);
     let reply = Reply::json(&shown(&package.id, &entry, &meta)?)?;
     Ok(change.done(reply, history, Events::Send(sent)))
+}
+
+// ── Acknowledgement ──
+
+pub(crate) struct Acknowledgement(String);
+
+impl Input for Acknowledgement {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self(fields.get("bidder_id", stripped(1, 100))?.required()?))
+    }
+}
+
+pub(crate) async fn acknowledge(
+    ctx: Ctx,
+    user: Principal,
+    new: Acknowledgement,
+    mut change: Change,
+) -> Result<Written, Stop> {
+    let wanted = ctx.word("addendum_id")?;
+    let (package, mut meta, mut addenda, at) = carrier(&ctx, &user, &mut change).await?;
+    let mut entry = addenda[at].clone();
+    if !entry.get("published_at").is_some_and(truthy) {
+        return Err(refused(StatusCode::CONFLICT, "Cannot acknowledge a draft addendum; publish it first"));
+    }
+    let mut acknowledged = records(&entry, "acknowledged_by");
+    if acknowledged.iter().any(|one| !one.get("bidder_id").is_some_and(Value::is_string)) {
+        return Err(Stop::Forward("an acknowledgement of another shape"));
+    }
+    let now = now(&mut change).await?;
+    if !acknowledged.iter().any(|one| one.get("bidder_id").and_then(Value::as_str) == Some(new.0.as_str())) {
+        let added = json!({"bidder_id": new.0, "acknowledged_at": now, "user_id": user.id});
+        acknowledged.extend(added.as_object().cloned());
+    }
+    entry.insert("acknowledged_by".into(), acknowledged.into_iter().map(Value::Object).collect());
+    entry.insert("updated_at".into(), now.into());
+    addenda[at] = entry.clone();
+    meta.insert("addenda".into(), addenda.into_iter().map(Value::Object).collect());
+    let reply = Reply::json(&shown(&package.id, &entry, &meta)?)?;
+    keep(change.db(), &package.id, &meta, None).await?;
+    mirror::refresh(change.db(), &package.id).await?;
+    let details = json!({"addendum_id": wanted, "bidder_id": new.0});
+    let history = History::Rows(vec![logged(&package.id, "addendum_acknowledged", details)]);
+    Ok(change.done(reply, history, Events::Silent("Python publishes none here")))
 }
 
 // ── Questions ──

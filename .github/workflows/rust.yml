@@ -578,6 +578,7 @@ on:
       - "backend/app/modules/tendering/price_mirror.py"
       - "backend/app/modules/tendering/reminders.py"
       - "backend/app/modules/tendering/schemas.py"
+      - "backend/app/modules/tendering/scope_excerpts.py"
       - "backend/app/modules/tendering/sealed.py"
       - "backend/app/modules/tendering/section_award.py"
       - "backend/app/modules/tendering/service.py"
