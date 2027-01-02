@@ -666,7 +666,9 @@ CASES += [
     refusal("POST", "prepare an unknown gate", HERE + f"/gates/{UNKNOWN}/prepare", None, 404, "gate_not_found"),
     write("POST", "submit", GATES + "/submit"),
     refusal("POST", "submit a decided gate", DECIDED + "/submit", None, 409, "invalid_transition"),
-    write("POST", "resume", HELD_GATE + "/resume", who="manager", leaves=logged("gate")),
+    write(
+        "POST", "resume", HELD_GATE + "/resume", who="manager", leaves=logged("gate") | {"UPDATE oe_governance_gate": 2}
+    ),
     refusal("POST", "resume a gate not held", GATES + "/resume", None, 409, "gate_not_on_hold", who="manager"),
     write("POST", "reopen", DECIDED + "/reopen", {"rationale": "neu", "rewind_phase": True}, who="manager"),
     refusal(
@@ -693,7 +695,12 @@ CASES += [
     # attestations
     write("PUT", "confirm", CHECKED, {"status": "ready", "rag": "green"}, who="manager", leaves=logged("check")),
     write(
-        "PUT", "confirm the first time", UNCHECKED, {"status": "ready"}, who="manager", leaves=logged("check", "INSERT")
+        "PUT",
+        "confirm the first time",
+        UNCHECKED,
+        {"status": "ready"},
+        who="manager",
+        leaves=logged("check", "INSERT") | {"UPDATE oe_governance_check": 1},
     ),
     refuses("PUT", "confirm a status that is none", CHECKED, {"status": "done"}, 422, who="manager", by="python"),
     refusal(
