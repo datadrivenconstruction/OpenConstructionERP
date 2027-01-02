@@ -202,6 +202,21 @@ async def arrive(world: World) -> None:
     ASIDE.extend(await world.db.fetch("SELECT * FROM oe_governance_model WHERE project_id = $1", project))
     await world.db.execute("DELETE FROM oe_governance_model WHERE project_id = $1", project)
     of = {"project_id": project}
+    # Whoever may open one of these finds its matrix; `without_matrix` takes the shared one away.
+    for place in ("own", "company", "archived"):
+        await add(
+            world,
+            "oe_commitment_matrix",
+            project_id=world.projects[place],
+            schedule_id="neutral",
+            schedule_version=1,
+            schedule_source="shipped",
+            enforcement="warn",
+            require_link=False,
+            fx_policy="fx_service_rate_set",
+            tier_routes="{}",
+            generated_routes="{}",
+        )
     await add(
         world,
         "oe_governance_model",
@@ -303,7 +318,7 @@ CASES = [
         check=lambda body: not body["can"]["add_item"]["allowed"],
     ),
     Case("capabilities of a manager", CAPABILITIES, who="manager"),
-    Case("capabilities without a matrix", f"{ROOT}/{{own}}/capabilities", who="lead"),
+    Case("capabilities without a matrix", CAPABILITIES, before=lambda world: without_matrix(world), borrowed=True),
     Case("assignments", PATH, check=lambda body: body["total"] == 3 and len(body["items"]) == 3),
     Case("assignments of an own project", f"{ROOT}/{{own}}/assignments", who="lead"),
     Case("assignments of another company", f"{ROOT}/{{foreign}}/assignments", who="lead", expect=404),
@@ -331,7 +346,8 @@ EMPTY = [
 TARGETS = f"{ROOT}/{{shared}}/items/{BARE}/transfer-targets"
 CASES += [
     Case("where an item may go", TARGETS, who="manager", check=lambda body: body["items"][0]["same_project"]),
-    Case("where an item may go, administrator", TARGETS, who="admin", check=lambda body: body["total"] == 2),
+    # Every project with a matrix, those of `arrive` among them.
+    Case("where an item may go, administrator", TARGETS, who="admin", check=lambda body: body["total"] == 5),
     Case("where a linked item may go", f"{ITEMS}/{ITEM}/transfer-targets", who="admin",
          check=lambda body: body["items"][1]["can"]["reason"] == "transfer_links_stay_in_project"),
     Case("targets, editor", TARGETS, expect=403),
@@ -369,6 +385,10 @@ def off(name: str, path: str, expect: int, who: str = "ann", **how: object) -> C
     return Case(name, path, method="DELETE", who=who, expect=expect, **how)
 
 
+async def without_matrix(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_commitment_matrix WHERE project_id = $1", world.projects["shared"])
+
+
 def bound(item_name: str, kind: str, name: str) -> str:
     return f"{ITEMS}/{{{item_name}}}/{kind}/{{{name}}}"
 
@@ -377,8 +397,15 @@ CASES += [
     Case("matrix", MATRIX, check=lambda body: body["tiers"][0]["route_state"] == "none" and body["commitment_types"]),
     Case("matrix, German", MATRIX, headers=GERMAN, check=lambda body: body["tiers"][0]["name"]["text"]["de"]),
     Case("matrix of a viewer", MATRIX, who="viewer"),
-    Case("matrix that was not started", f"{ROOT}/{{own}}/matrix", who="lead", expect=404),
-    Case("matrix that was not started, German", f"{ROOT}/{{own}}/matrix", who="lead", expect=404, headers=GERMAN),
+    Case("matrix that was not started", MATRIX, expect=404, before=without_matrix, borrowed=True),
+    Case(
+        "matrix that was not started, German",
+        MATRIX,
+        expect=404,
+        headers=GERMAN,
+        before=without_matrix,
+        borrowed=True,
+    ),
     Case("matrix of another company", f"{ROOT}/{{foreign}}/matrix", who="lead", expect=404),
     Case("matrix with a pinned phase model", MATRIX, who="manager"),
     Case(
