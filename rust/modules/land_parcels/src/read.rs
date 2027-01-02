@@ -58,8 +58,8 @@ pub(crate) struct Point {
 }
 
 const PARCEL: &str = concat!(
-    "SELECT id, project_id, parcel_ref, name, status, legal_area, computed_area, ring_closed, epsg, \
-     acquisition_cost, currency, acquired_on::text AS acquired_on, note, source, source_filename, boq_position_id, ",
+    "SELECT id, project_id, parcel_ref, name, status, legal_area::text AS legal_area, \
+     computed_area::text AS computed_area, ring_closed, epsg, acquisition_cost::text AS acquisition_cost, currency, acquired_on::text AS acquired_on, note, source, source_filename, boq_position_id, ",
     moment!("sent_at"),
     " AS sent_at, parent_ids::text AS parent_ids, superseded FROM oe_land_parcel "
 );
@@ -106,8 +106,8 @@ pub(crate) async fn register(
             .map_err(failed)?;
     let ids: Vec<&str> = parcels.iter().map(|p| p.id.0.as_str()).collect();
     let rows: Vec<Point> = sqlx::query_as(
-        "SELECT parcel_id, seq, label, e, n, mark, accuracy_m, corner_status, accuracy_class \
-         FROM oe_land_parcel_point WHERE parcel_id = ANY($1) ORDER BY parcel_id, seq",
+        "SELECT parcel_id, seq, label, e::text AS e, n::text AS n, mark, accuracy_m::text AS accuracy_m, \
+         corner_status, accuracy_class FROM oe_land_parcel_point WHERE parcel_id = ANY($1) ORDER BY parcel_id, seq",
     )
     .bind(&ids)
     .fetch_all(&mut *db)
@@ -117,12 +117,13 @@ pub(crate) async fn register(
     for point in rows {
         points.entry(point.parcel_id.0.clone()).or_default().push(point);
     }
-    let settings: Option<(Num, Num)> =
-        sqlx::query_as("SELECT area_tolerance_pct, gap_tolerance_m FROM oe_land_parcel_settings WHERE project_id = $1")
-            .bind(project)
-            .fetch_optional(&mut *db)
-            .await
-            .map_err(failed)?;
+    let settings: Option<(Num, Num)> = sqlx::query_as(
+        "SELECT area_tolerance_pct::text, gap_tolerance_m::text FROM oe_land_parcel_settings WHERE project_id = $1",
+    )
+    .bind(project)
+    .fetch_optional(&mut *db)
+    .await
+    .map_err(failed)?;
     let (area_pct, gap_m) = settings.unwrap_or((Num::ONE, Num::new(5, 2)));
     let stored: Vec<String> =
         sqlx::query_scalar("SELECT ring::text FROM oe_land_work_zone WHERE project_id = $1 ORDER BY created_at")

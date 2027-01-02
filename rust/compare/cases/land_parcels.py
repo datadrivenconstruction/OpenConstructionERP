@@ -166,10 +166,21 @@ async def plots(world: World) -> None:
 PROFILE = {"market_profile": {"primary": {"country": "RU"}, "extra_markets": ["KZ"]}}
 STORED: dict[str, str | None] = {}
 USERS, CRS = "oe_users_user", "oe_survey_project_crs"
+#: The projects the general cases write into, and one without a reference system.
+CRS_PROJECTS = ("shared", "own", "company", "foreign", "archived")
+NO_CRS = "7c5e0000-0000-4000-800c-0000000000ff"
 
 
 async def arrive(world: World) -> None:
-    await world.fill(CRS, project_id=world.projects["shared"], horizontal_epsg=25832)
+    for project in CRS_PROJECTS:
+        await world.fill(CRS, project_id=world.projects[project], horizontal_epsg=25832)
+    row = await world.db.fetchrow(
+        "SELECT * FROM oe_projects_project WHERE id = $1", world.projects["shared"]
+    )
+    await world.add(
+        "oe_projects_project",
+        **dict(row or {}) | {"id": NO_CRS, "name": "no reference system"},
+    )
     admin = world.people["admin"]
     STORED[admin] = await world.db.fetchval(
         f"SELECT metadata::text FROM {USERS} WHERE id = $1", admin
@@ -182,9 +193,9 @@ async def arrive(world: World) -> None:
 
 
 async def leave(world: World) -> None:
-    await world.db.execute(
-        f"DELETE FROM {CRS} WHERE project_id = $1", world.projects["shared"]
-    )
+    ids = [world.projects[project] for project in CRS_PROJECTS]
+    await world.db.execute(f"DELETE FROM {CRS} WHERE project_id = ANY($1)", ids)
+    await world.db.execute("DELETE FROM oe_projects_project WHERE id = $1", NO_CRS)
     for admin, metadata in STORED.items():
         await world.db.execute(
             f"UPDATE {USERS} SET metadata = $2::text::json WHERE id = $1",
@@ -688,7 +699,7 @@ NEW_PLOT = {
     )
     + [{"e": 200.00005, "n": 300}],
 }
-MADE_PLOT = logged(f"INSERT {PARCEL}") | {f"INSERT {POINT}": 4}
+MADE_PLOT = logged(f"INSERT {PARCEL}") | {f"INSERT {POINT}": 4, f"UPDATE {PARCEL}": 1}
 BARE_PLOT = {
     "parcel_ref": "line",
     "points": [{"e": 0, "n": 0, "label": " A "}, {"e": 5, "n": 0}],
@@ -702,7 +713,10 @@ REDRAWN = logged(f"UPDATE {PARCEL}") | {f"DELETE {POINT}": 4, f"INSERT {POINT}":
 
 
 def line(points: int) -> dict[str, int]:
-    return logged(f"INSERT {PARCEL}") | {f"INSERT {POINT}": points}
+    return logged(f"INSERT {PARCEL}") | {
+        f"INSERT {POINT}": points,
+        f"UPDATE {PARCEL}": 1,
+    }
 
 
 CASES += [
@@ -736,14 +750,15 @@ CASES += [
         NEW_PLOT,
         404,
         who="stranger",
+        by="rust",
     ),
     refused(
         "POST",
         "new parcel without a CRS",
-        of("parcels", project="own"),
+        f"{ROOT}{NO_CRS}/parcels",
         NEW_PLOT,
         409,
-        who="lead",
+        who="admin",
     ),
     write("PATCH", "change a parcel", plot(22), RENAMED, leaves=CHANGED),
     write(
@@ -836,14 +851,15 @@ CASES += [
         HAUL,
         404,
         who="stranger",
+        by="rust",
     ),
     refused(
         "POST",
         "new zone without a CRS",
-        of("work-zones", project="own"),
+        f"{ROOT}{NO_CRS}/work-zones",
         HAUL,
         409,
-        who="lead",
+        who="admin",
     ),
     write("PUT", "move a zone", zone(0), HAUL, leaves=MOVED_ZONE),
     write(
@@ -867,7 +883,6 @@ CASES += [
         of("plan-grid", project="foreign"),
         who="stranger",
         expect=404,
-        by="python",
     ),
     Case("boundary points", of("boundary-points")),
     Case(
@@ -875,7 +890,6 @@ CASES += [
         of("boundary-points", project="foreign"),
         who="stranger",
         expect=404,
-        by="python",
     ),
 ]
 EMPTY += [
@@ -898,7 +912,7 @@ CASES += [
     Case("corners", plot(20, "/corners")),
     Case("corners in German", plot(22, "/corners?locale=de")),
     Case(
-        "corners of a bare parcel", PARCELS + MADE.format(21) + "/corners", who="lead"
+        "corners of a bare parcel", PARCELS + MADE.format(21) + "/corners", who="admin"
     ),
     Case(
         "corners of another project",

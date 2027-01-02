@@ -181,13 +181,13 @@ pub(crate) async fn create(ctx: Ctx, user: Principal, new: Create, mut change: C
     .bind(&user.id)
     .execute(change.db())
     .await?;
-    if let Some(area) = write_points(&mut change, &id, &reference, &new.points).await? {
-        sqlx::query("UPDATE oe_land_parcel SET computed_area = $2::text::numeric WHERE id = $1")
-            .bind(&id)
-            .bind(shown(area))
-            .execute(change.db())
-            .await?;
-    }
+    // Python writes the area after the corners, also where there is none to write.
+    let area = write_points(&mut change, &id, &reference, &new.points).await?;
+    sqlx::query("UPDATE oe_land_parcel SET computed_area = $2::text::numeric, updated_at = now() WHERE id = $1")
+        .bind(&id)
+        .bind(area.map(shown))
+        .execute(change.db())
+        .await?;
     let details = json!({ "parcel_ref": reference, "project_id": project });
     let row = write::audited(&mut change, &user, "create", "land_parcel", &id, details).await?;
     let parcel = read::reachable(&ctx, change.db(), &user, &id).await?;
@@ -270,8 +270,8 @@ pub(crate) async fn update(ctx: Ctx, user: Principal, new: Patch, mut change: Ch
     let language = read::locale(&ctx)?.to_owned();
     let id = locked(&ctx, &user, &mut change).await?.id.0;
     let old: Stored = sqlx::query_as(
-        "SELECT parcel_ref, name, legal_area, status, acquisition_cost, acquired_on::text AS acquired_on, note \
-         FROM oe_land_parcel WHERE id = $1",
+        "SELECT parcel_ref, name, legal_area::text AS legal_area, status, acquisition_cost::text AS acquisition_cost, \
+         acquired_on::text AS acquired_on, note FROM oe_land_parcel WHERE id = $1",
     )
     .bind(&id)
     .fetch_one(change.db())
@@ -370,7 +370,7 @@ pub(crate) async fn put(ctx: Ctx, user: Principal, new: Points, mut change: Chan
     let found = locked(&ctx, &user, &mut change).await?;
     let (id, reference) = (found.id.0, found.parcel_ref);
     let old: (Option<Num>, bool) =
-        sqlx::query_as("SELECT computed_area, ring_closed FROM oe_land_parcel WHERE id = $1")
+        sqlx::query_as("SELECT computed_area::text, ring_closed FROM oe_land_parcel WHERE id = $1")
             .bind(&id)
             .fetch_one(change.db())
             .await

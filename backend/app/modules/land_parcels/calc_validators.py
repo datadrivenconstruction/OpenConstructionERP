@@ -125,11 +125,17 @@ class SetbackRule(_CalcRule):
         return out or [self.ok()]
 
 
+CALC_RULES = (SubdivisionAreaRule, SetbackRule)
+#: Registered into the register's own set as well.
+CORNER_RULES = (CornerPrecisionRule,)
+
+
 def register_parcel_calc_validation_rules() -> None:
     """Register SRV-100/102 in ``land_parcels_calc`` and SRV-101 in both parcel sets."""
-    rule_registry.register(SubdivisionAreaRule(), [PARCEL_CALC_RULE_SET])
-    rule_registry.register(SetbackRule(), [PARCEL_CALC_RULE_SET])
-    rule_registry.register(CornerPrecisionRule(), [PARCEL_RULE_SET, PARCEL_CALC_RULE_SET])
+    for rule_class in CALC_RULES:
+        rule_registry.register(rule_class(), [PARCEL_CALC_RULE_SET])
+    for rule_class in CORNER_RULES:
+        rule_registry.register(rule_class(), [PARCEL_RULE_SET, PARCEL_CALC_RULE_SET])
 
 
 __all__ = ["PARCEL_CALC_RULE_SET", "register_parcel_calc_validation_rules"]

@@ -78,8 +78,8 @@ struct Row {
 
 async fn points(db: &mut PgConnection, parcel: &str) -> Result<Vec<Row>, Stop> {
     sqlx::query_as(
-        "SELECT id, seq, label, e, n, mark, accuracy_m, corner_status, accuracy_class \
-         FROM oe_land_parcel_point WHERE parcel_id = $1 ORDER BY seq",
+        "SELECT id, seq, label, e::text AS e, n::text AS n, mark, accuracy_m::text AS accuracy_m, corner_status, \
+         accuracy_class FROM oe_land_parcel_point WHERE parcel_id = $1 ORDER BY seq",
     )
     .bind(parcel)
     .fetch_all(db)

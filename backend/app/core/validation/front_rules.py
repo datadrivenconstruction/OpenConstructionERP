@@ -28,6 +28,14 @@ SETS: dict[str, tuple[str, str] | list[tuple[str, str]]] = {
     "bid_day": ("app.modules.bid_day.validators", "RULES"),
     "commercial_control": ("app.core.validation.rules.commercial_control", "COMMERCIAL_CONTROL_RULE_CLASSES"),
     "payment_plan": ("app.modules.contracts.validators", "PAYMENT_PLAN_RULES"),
+    "land_parcels": [
+        ("app.modules.land_parcels.validators", "PARCEL_RULES"),
+        ("app.modules.land_parcels.calc_validators", "CORNER_RULES"),
+    ],
+    "land_parcels_calc": [
+        ("app.modules.land_parcels.calc_validators", "CALC_RULES"),
+        ("app.modules.land_parcels.calc_validators", "CORNER_RULES"),
+    ],
     "changeorders": ("app.modules.changeorders.validators", "CHANGEORDERS_RULES"),
     "capital_plan": ("app.modules.capital_plan.validators", "CAPITAL_PLAN_RULES"),
     "condition": ("app.modules.condition.validators", "_RULES"),
