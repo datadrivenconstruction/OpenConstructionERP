@@ -34,7 +34,7 @@ pub(crate) fn routes(module: Module) -> Module {
             "manual_capture",
             Method::POST,
             "/api/v1/finance/inbox/manual",
-            Access::ProjectInBody { permission: create, rule: Rule::Shared },
+            Access::ProjectInBody { permission: Some(create), rule: Rule::Shared },
             State::On,
             manual,
         )
@@ -820,10 +820,10 @@ async fn manual(ctx: Ctx, user: Principal, new: Manual, mut change: Change) -> R
         return Err(Stop::Forward("Python picks the assumed currency"));
     }
     let reference = new.po_reference.as_deref().map(str::trim).filter(|text| !text.is_empty());
-    if let Some(reference) = reference {
-        if ordered(change.db(), &new.project_id, reference).await? {
-            return Err(Stop::Forward("the order is linked by Python"));
-        }
+    if let Some(reference) = reference
+        && ordered(change.db(), &new.project_id, reference).await?
+    {
+        return Err(Stop::Forward("the order is linked by Python"));
     }
     let id = new_id();
     let [net, tax, gross] = &new.amounts;
@@ -991,10 +991,10 @@ async fn update(ctx: Ctx, user: Principal, draft: Draft, mut change: Change) -> 
         let reference = Some(reference.trim().to_owned()).filter(|text| !text.is_empty());
         changed |= row.po_reference != reference;
         row.po_reference = reference;
-        if let (None, Some(reference)) = (&row.purchase_order_id, &row.po_reference) {
-            if ordered(change.db(), &row.project_id.0, reference).await? {
-                return Err(Stop::Forward("the order is linked by Python"));
-            }
+        if let (None, Some(reference)) = (&row.purchase_order_id, &row.po_reference)
+            && ordered(change.db(), &row.project_id.0, reference).await?
+        {
+            return Err(Stop::Forward("the order is linked by Python"));
         }
     }
     if changed {
