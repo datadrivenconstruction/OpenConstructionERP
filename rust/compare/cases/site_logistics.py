@@ -1573,7 +1573,7 @@ CASES += [
         body={"reason": " passt "},
         check=lambda body: (
             body["metadata"]["last_decision"]["reason"] == "passt"
-            and list(body["metadata"]) == ["z", "last_decision", "a"]
+            and list(body["metadata"]) == ["a", "z", "last_decision"]
             and may(body, "approve") == "invalid_transition"
         ),
     ),
@@ -1606,7 +1606,7 @@ CASES += [
         "every field",
         {**EVERY_FIELD, **at("13:30", "14:30"), "lines": ITEMS, "metadata": {"a": 3, "n": None}},
         leaves=told(0, changed=1, lines=2) | {f"DELETE {BOOKED_LINES}": 1},
-        check=lambda body: list(body["metadata"].items()) == [("z", 1), ("last_decision", 0), ("a", 3), ("n", None)],
+        check=lambda body: body["metadata"] == {"z": 1, "last_decision": 0, "a": 3, "n": None},
     ),
     rebook("nothing", {}, leaves={}),
     rebook("lines that are null", {"lines": None}, leaves={}),

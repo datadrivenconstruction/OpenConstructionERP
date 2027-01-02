@@ -4,7 +4,7 @@ import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from kit import Case, World, changed_rules
+from kit import Case, Reader, World, changed_rules
 
 TABLES = ["oe_punchlist_item", "oe_contacts_contact"]
 ROOT = "/api/v1/punchlist/"
@@ -269,9 +269,13 @@ async def seed(world: World) -> None:  # noqa: F811
 
 BASE = {
     **BASE,
-    "PATCH " + ONE_ITEM: ITEMS_PATH + W_OPEN,
-    "DELETE " + ONE_ITEM: ITEMS_PATH + W_OPEN,
+    "PATCH " + ONE_ITEM: ITEMS_PATH + FULL,
+    "DELETE " + ONE_ITEM: ITEMS_PATH + FULL,
     "POST " + MOVE: f"{ITEMS_PATH}{W_OPEN}/transition/",
+}
+READERS = {
+    "POST " + MOVE: Reader(("ann",), refused=404, by="rust"),
+    "POST " + BULK: Reader(("manager", "superuser")),
 }
 _NEW = {"project_id": "{project_id}", "title": "Crack"}
 # Python writes the version after the rest of the item.
