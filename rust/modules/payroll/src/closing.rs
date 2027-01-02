@@ -23,7 +23,7 @@ use crate::{
 };
 
 const TABLE: &str = "oe_payroll_period";
-const NO_HISTORY: History = History::Silent("the events of the period are its own table");
+pub(crate) const NO_HISTORY: History = History::Silent("the events of the period are its own table");
 const UNCHANGED: Events = Events::Silent("the period is there already, so Python changes and tells nothing");
 
 fn told(name: &'static str, period: &str, data: Value) -> Event {
@@ -44,7 +44,7 @@ fn payload(period: &Period) -> Map<String, Value> {
 }
 
 /// The period for a change, once its project is known to be open to the caller.
-async fn held(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<Period, Stop> {
+pub(crate) async fn held(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<Period, Stop> {
     let period: Option<Period> =
         sqlx::query_as(PERIOD_HELD).bind(ctx.id("period_id")?).fetch_optional(change.db()).await.map_err(failed)?;
     let period = period.ok_or(Stop::Forward("no such period, which Python says"))?;
@@ -53,7 +53,7 @@ async fn held(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<Period
 }
 
 /// Write down in the history of the period what was done to it.
-async fn note(
+pub(crate) async fn note(
     db: &mut PgConnection,
     period: &str,
     action: &str,
@@ -81,7 +81,7 @@ async fn answer(ctx: &Ctx, mut change: Change, period: &str, events: Events) -> 
     Ok(change.done(reply, NO_HISTORY, events))
 }
 
-// ── Locked ───────────────────────────────────────────────────────────────────
+// ── Settled ───────────────────────────────────────────────────────────────────
 
 #[derive(FromRow)]
 struct Worked {
@@ -116,7 +116,7 @@ const WORKED: &str = "\
      WHERE s.project_id = $1 AND s.status = 'approved' AND s.reverses_id IS NULL \
        AND s.date >= $2::text::date AND s.date <= $3::text::date AND l.resource_id IS NOT NULL";
 
-fn figure(text: &str) -> Result<Num, Stop> {
+pub(crate) fn figure(text: &str) -> Result<Num, Stop> {
     Num::read(text)?.ok_or(Stop::Forward("a stored number of another form"))
 }
 
@@ -148,12 +148,12 @@ fn work(line: &Worked) -> Result<Work, Stop> {
 }
 
 /// What the work of the period comes to.
-struct Settled {
+pub(crate) struct Settled {
     pay: Vec<Pay>,
-    hours: Num,
-    gross: Num,
-    burden: Num,
-    metadata: Record,
+    pub(crate) hours: Num,
+    pub(crate) gross: Num,
+    pub(crate) burden: Num,
+    pub(crate) metadata: Record,
 }
 
 fn settled(period: &Period, profile: &Profile, work: &[Work]) -> Result<Settled, Stop> {
@@ -178,7 +178,7 @@ fn settled(period: &Period, profile: &Profile, work: &[Work]) -> Result<Settled,
 }
 
 /// `_rebuild_lines`: the lines of the period from the sheets as they are now.
-async fn rebuilt(ctx: &Ctx, db: &mut PgConnection, period: &Period) -> Result<Settled, Stop> {
+pub(crate) async fn rebuilt(ctx: &Ctx, db: &mut PgConnection, period: &Period) -> Result<Settled, Stop> {
     let profile = profile_for(ctx, &period.rule_profile, &period.country)?;
     let mut lines: Vec<Worked> = sqlx::query_as(WORKED)
         .bind(&period.project_id.0)

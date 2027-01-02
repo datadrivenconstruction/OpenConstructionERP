@@ -761,18 +761,21 @@ class TeamsRosterCoversAccess(ValidationRule):
         ]
 
 
-_TEAMS_RULES: tuple[ValidationRule, ...] = (
-    TeamsDefaultTeamPresent(),
-    TeamsRestrictionHasViewer(),
-    TeamsRestrictionScope(),
-    TeamsEmptyTeam(),
-    TeamsDuplicateTeamName(),
-    TeamsRestrictionEnforced(),
-    TeamsRosterTicketValid(),
-    TeamsRosterWindow(),
-    TeamsRosterSiteLead(),
-    TeamsRosterCoversAccess(),
+#: In the order they are registered.
+TEAMS_RULE_CLASSES: tuple[type[ValidationRule], ...] = (
+    TeamsDefaultTeamPresent,
+    TeamsRestrictionHasViewer,
+    TeamsRestrictionScope,
+    TeamsEmptyTeam,
+    TeamsDuplicateTeamName,
+    TeamsRestrictionEnforced,
+    TeamsRosterTicketValid,
+    TeamsRosterWindow,
+    TeamsRosterSiteLead,
+    TeamsRosterCoversAccess,
 )
+
+_TEAMS_RULES: tuple[ValidationRule, ...] = tuple(rule() for rule in TEAMS_RULE_CLASSES)
 
 
 def register_teams_rules() -> None:

@@ -32,6 +32,7 @@ ID = "b1d00000-0000-4000-8000-{:012d}"
 ALERTS, HISTORY = ROOT + "alerts", KPIS + "/b.own/history"
 SETS, OPTIONS = ROOT + "performance/benchmark-sets", ROOT + "performance/cohort-options"
 BILL = ID.format(900)
+PRESET = "labour_hours_per_installed_unit"
 TRAITS = "SELECT region, client_id, project_type FROM oe_projects_project WHERE id = $1"
 #: What the projects said before `arrive`.
 KEPT: dict[str, tuple] = {}
@@ -45,6 +46,7 @@ async def seed(world: World) -> None:
         (2, "a-global", ben, "global", shared),
         (3, "b-role", None, "role", world.projects["own"]),
         (4, "d-bens", ben, "personal", None),
+        (5, "e-managers", world.people["manager"], "personal", None),
     ):
         await world.add(
             "oe_bi_dashboards_report_definition",
@@ -61,7 +63,13 @@ async def seed(world: World) -> None:
             project_id=project,
         )
     # Each schedule has its own next run and only one has none.
-    for number, report, project, days in ((1, 1, None, 3), (2, 2, shared, 1), (3, 2, None, None), (4, 4, None, 2)):
+    for number, report, project, days in (
+        (1, 1, None, 3),
+        (2, 2, shared, 1),
+        (3, 2, None, None),
+        (4, 4, None, 2),
+        (5, 5, None, 4),
+    ):
         await world.add(
             "oe_bi_dashboards_report_schedule",
             id=ID.format(100 + number),
@@ -132,6 +140,9 @@ async def add_definitions(world: World) -> None:
         (2, "for all", ben, "global", shared),
         (3, "for a role", None, "role", world.projects["own"]),
         (4, "bens", ben, "personal", None),
+        (5, "the manager's", world.people["manager"], "personal", None),
+        (6, "of a team", ben, "project", shared),
+        (7, "of another team", ben, "project", world.projects["foreign"]),
     ):
         await world.add(
             "oe_bi_dashboards_dashboard",
@@ -210,6 +221,7 @@ async def add_figures(world: World) -> None:
         (2, "a shared", ben, "shared", {}),
         (3, "b bens own", ben, "personal", {}),
         (4, "d of nobody", None, "shared", {"clients": ["K-1"], "period_end": None}),
+        (5, "e mine, shared", ann, "shared", {"clients": ["K-1"]}),
     ):
         await world.add(
             "oe_bi_dashboards_benchmark_set",
@@ -218,7 +230,7 @@ async def add_figures(world: World) -> None:
             description="",
             owner_user_id=owner,
             scope=scope,
-            kpis_json=json.dumps(["b.own"]),
+            kpis_json=json.dumps([PRESET] if number == 5 else ["b.own"]),
             cohort_json=json.dumps(chosen),
             statistic="weighted",
             min_projects=3,
@@ -282,6 +294,13 @@ WIDGETS = ROOT + "widgets/"
 DASHBOARD = "oe_bi_dashboards_dashboard"
 MINE, BENS = ID.format(401), ID.format(404)
 READERS = {
+    "PATCH /api/v1/bi-dashboards/performance/benchmark-sets/{set_id}": Reader(
+        ("ann",), refused=404, admin=False, by="rust"
+    ),
+    "POST /api/v1/bi-dashboards/report-schedules": Reader(("manager",), refused=404, by="rust"),
+    "PATCH /api/v1/bi-dashboards/report-schedules/{schedule_id}": Reader(("manager",), refused=404, by="rust"),
+    "POST /api/v1/bi-dashboards/widgets": Reader(("ann",), refused=404, by="rust"),
+    "PATCH /api/v1/bi-dashboards/widgets/{widget_id}": Reader(("ann",), refused=404, by="rust"),
     "/api/v1/bi-dashboards/performance/benchmark-sets/{set_id}": Reader(("ann",), refused=404, admin=False),
     "DELETE /api/v1/bi-dashboards/dashboards/{dashboard_id}": Reader(("ann",), refused=404, by="rust"),
     "DELETE /api/v1/bi-dashboards/performance/benchmark-sets/{set_id}": Reader(
@@ -523,6 +542,13 @@ BODY = {
     "POST " + REPORTS: {"code": "B-1", "name": "B"},
     "POST " + FILTERS: {"name": "B", "module": "boq"},
     "POST " + ALERTS: {"name": "B", "kpi_code": "a.all"},
+    "POST " + SCHEDULES: {"report_definition_id": ID.format(5)},
+    "PATCH " + SCHEDULES + "/{schedule_id}": {"timezone": "Asia/Tokyo"},
+    "POST " + DASHBOARDS + "/{dashboard_id}/snapshot-schedule": {"project_id": "{shared}"},
+    "POST " + ROOT + "widgets": {"dashboard_id": ID.format(401), "kpi_code": "cpi"},
+    "PATCH " + ROOT + "widgets/{widget_id}": {"order_seq": 9},
+    "POST " + SETS: {"name": "B", "kpis": [PRESET]},
+    "PATCH " + SETS + "/{set_id}": {"name": "B"},
     "POST " + KPIS: {"code": "x_body", "name": "B", "spec": SPEC},
     "POST " + FILTERS + "/{filter_id}/share": {"user_ids": [BENS]},
 }
@@ -569,8 +595,12 @@ FIGURES = [
     Case("an estimate of another project", HISTORY + "?project_id={mine}&boq_id=" + BILL, expect=400, by="python"),
     Case("too many values", HISTORY + "?limit=501", expect=422, by="python"),
     Case("values of an unknown indicator", KPIS + "/nothing/history", check=months()),
-    Case("own and shared sets", SETS, check=lambda body: [row["name"][0] for row in body["items"]] == ["a", "c", "d"]),
-    Case("sets of somebody else", SETS, who="stranger", check=lambda body: body["total"] == 2),
+    Case(
+        "own and shared sets",
+        SETS,
+        check=lambda body: [row["name"][0] for row in body["items"]] == ["a", "c", "d", "e"],
+    ),
+    Case("sets of somebody else", SETS, who="stranger", check=lambda body: body["total"] == 3),
     Case("a page of sets", SETS + "?offset=1&limit=1", check=lambda body: len(body["items"]) == 1),
     Case("no page of sets", SETS + "?limit=0", expect=422, by="python"),
     Case(
@@ -640,3 +670,251 @@ CASES += [
     as_sent(CASES, "create alert: the least", "expression"),
     as_sent(CASES, "create filter: the least", "filter"),
 ]
+
+# ── Schedules, widgets and benchmark sets ────────────────────────────────────
+
+PLAN, REPORT = "oe_bi_dashboards_report_schedule", "oe_bi_dashboards_report_definition"
+BOX, MARK = "oe_bi_dashboards_widget", "oe_bi_dashboards_benchmark_set"
+GERMAN = {"Accept-Language": "de"}
+
+
+def schedule_writes() -> list[Case]:
+    made, changed = {f"INSERT {PLAN}": 1}, {f"UPDATE {PLAN}": 1}
+    least = {"report_definition_id": ID.format(5)}
+    every = {
+        **least,
+        "frequency": "monthly",
+        "day_of_week": 6,
+        "day_of_month": 31,
+        "time_of_day": "23:59",
+        "timezone": "Europe/Berlin",
+        "recipients_json": [{"type": "email", "value": "a@example.com"}, {}],
+        "enabled": False,
+        "filter_overrides_json": {"z": 1, "a": [None, {"y": 1, "b": 2}]},
+        "project_id": "{shared}",
+    }
+    one, shared, bens = (f"{SCHEDULES}/{ID.format(number)}" for number in (105, 102, 104))
+
+    def post(name: str, body: dict, expect: int = 201, **how) -> Case:
+        how.setdefault("who", "manager")
+        return write(
+            "POST", f"schedule a report: {name}", SCHEDULES, body, expect, made if expect < 400 else None, **how
+        )
+
+    def patch(name: str, body: dict, expect: int = 200, path: str = one, leaves=changed, **how) -> Case:
+        how.setdefault("who", "manager")
+        return write("PATCH", f"change a schedule: {name}", path, body, expect, leaves if expect < 400 else None, **how)
+
+    return [
+        post("the least", least),
+        post("every field", every),
+        post("weekly", {**least, "frequency": "weekly", "day_of_week": 3, "time_of_day": "00:00"}),
+        post("weekly without a day", {**least, "frequency": "weekly"}),
+        post("monthly without a day", {**least, "frequency": "monthly"}),
+        post("quarterly", {**least, "frequency": "quarterly", "day_of_month": 31}),
+        post("an hour there is not", {**least, "time_of_day": "8:00"}, 422, by="python"),
+        post("a day there is not", {**least, "day_of_week": 7}, 422, by="python"),
+        post("no report", {}, 422, by="python"),
+        post("the report of another", {"report_definition_id": ID.format(4)}, 404),
+        post("the report of another, German", {"report_definition_id": ID.format(4)}, 404, headers=GERMAN),
+        post("the report of another, an admin", {"report_definition_id": ID.format(4)}, who="admin"),
+        post("an unknown report", {"report_definition_id": UNKNOWN}, 404),
+        post("a foreign project", {**least, "project_id": "{foreign}"}, 404),
+        post("a viewer", least, 403, by="python", who="viewer"),
+        patch("every field", {key: value for key, value in every.items() if key != "report_definition_id"}),
+        patch("the hour", {"time_of_day": "12:30"}),
+        patch("the day", {"day_of_week": 0}),
+        patch("the day to none", {"day_of_week": None}),
+        patch("no hour is eight o'clock", {"time_of_day": None}),
+        patch("nothing", {}, leaves={}),
+        patch("to what it is", {"timezone": "Europe/Berlin", "enabled": True, "project_id": None}, leaves={}),
+        patch("its recipients", {"recipients_json": [], "filter_overrides_json": {}}),
+        patch("one of another", {"enabled": False}, 404, path=shared),
+        patch("one of another, German", {"enabled": False}, 404, path=bens, headers=GERMAN),
+        patch("one of another, an admin", {"enabled": False}, path=bens, who="admin"),
+        patch("an unknown one", {"enabled": False}, 404, path=f"{SCHEDULES}/{UNKNOWN}"),
+        patch("a foreign project", {"project_id": "{foreign}"}, 404),
+        patch("an hour there is not", {"time_of_day": "noon"}, 422, by="python"),
+        patch("a viewer", {"enabled": False}, 403, by="python", who="viewer"),
+    ]
+
+
+def snapshot_writes() -> list[Case]:
+    made = {f"INSERT {PLAN}": 1, f"INSERT {REPORT}": 1}
+    least = {"project_id": "{shared}"}
+    every = {
+        **least,
+        "frequency": "monthly",
+        "day_of_week": 2,
+        "day_of_month": 30,
+        "time_of_day": "06:15",
+        "include_in_digest": True,
+        "recipient_user_ids": ["{ann}", "{admin}", "{ann}"],
+    }
+
+    def file(name: str, body: dict, expect: int = 201, board: int = 402, leaves=made, **how) -> Case:
+        how.setdefault("who", "manager")
+        path = f"{DASHBOARDS}/{ID.format(board)}/snapshot-schedule"
+        return write("POST", f"file a dashboard: {name}", path, body, expect, leaves if expect < 400 else None, **how)
+
+    return [
+        file("the least", least, check=lambda body: body["day_of_week"] == 0 and body["time_of_day"] == "07:00"),
+        file(
+            "every field", every, check=lambda body: body["day_of_week"] is None and len(body["recipients_json"]) == 3
+        ),
+        file("daily", {**least, "frequency": "daily", "day_of_month": 3}),
+        file("twice, one report", least, again=201, leaves={f"INSERT {PLAN}": 2, f"INSERT {REPORT}": 1}),
+        file("their own", least, board=405),
+        file("one of their project", least, board=406),
+        file("one of a foreign project", least, 404, board=407),
+        file("one of another", least, 404, board=404),
+        file("one of another, German", least, 404, board=404, headers=GERMAN),
+        file("one of another, an admin", least, board=404, who="admin"),
+        file("an unknown one", least, 404, board=499),
+        file("for a foreign project", {"project_id": "{foreign}"}, 404),
+        file("for somebody outside", {**least, "recipient_user_ids": ["{stranger}", "{ann}", UNKNOWN]}, 422),
+        file(
+            "for somebody outside, German",
+            {**least, "recipient_user_ids": ["{stranger}"]},
+            422,
+            headers=GERMAN,
+        ),
+        file("quarterly", {**least, "frequency": "quarterly"}, 422, by="python"),
+        file("without a project", {}, 422, by="python"),
+        file("a viewer", least, 403, by="python", who="viewer"),
+    ]
+
+
+def widget_writes() -> list[Case]:
+    made, changed = {f"INSERT {BOX}": 1}, {f"UPDATE {BOX}": 1}
+    least = {"dashboard_id": MINE, "kpi_code": "cpi"}
+    config = {
+        "z": [1, {"y": None}],
+        "gone": None,
+        "drill_link": " /risks?open=1 ",
+        "title": "Ä",
+        "project_id": "p",
+        "threshold": 5,
+        "share": 0.25,
+    }
+    every = {
+        **least,
+        "widget_type": "gauge",
+        "config_json": config,
+        "position_x": -1,
+        "position_y": 4,
+        "width": 12,
+        "height": 1,
+        "order_seq": 7,
+        "drill_path": {"to": "x", "by": 1},
+    }
+    bars = {"group_key": "by_role", "value_key": "hours", "max_bars": 50, "drill_param": "role", "title": None}
+    one, bens = WIDGETS + ID.format(501), WIDGETS + ID.format(502)
+
+    def post(name: str, body: dict, expect: int = 201, **how) -> Case:
+        path = ROOT + "widgets"
+        return write("POST", f"add a widget: {name}", path, body, expect, made if expect < 400 else None, **how)
+
+    def patch(name: str, body: dict, expect: int = 200, path: str = one, leaves=changed, **how) -> Case:
+        return write("PATCH", f"change a widget: {name}", path, body, expect, leaves if expect < 400 else None, **how)
+
+    def configured(name: str, kind: str, config: dict, expect: int = 201, **how) -> Case:
+        return post(name, {**least, "widget_type": kind, "config_json": config}, expect, **how)
+
+    return [
+        post("the least", least, check=lambda body: body["config_json"] == {} and body["drill_path"] is None),
+        post("every field", every, check=lambda body: body["config_json"]["drill_link"] == "/risks?open=1"),
+        configured("bars", "breakdown_bar", bars),
+        configured(
+            "bars, nothing said", "breakdown_bar", {}, check=lambda body: body["config_json"] == {"max_bars": 12}
+        ),
+        configured("a link that is blank", "pie", {"drill_link": "  "}),
+        configured("a link elsewhere", "pie", {"drill_link": "//a.example"}, 422, by="python"),
+        configured("too many bars", "breakdown_bar", {"max_bars": 51}, 422, by="python"),
+        configured("a type there is not", "holders", {}, 422, by="python"),
+        post("no indicator", {"dashboard_id": MINE}, 422),
+        post("no indicator, German", {"dashboard_id": MINE, "kpi_code": ""}, 422, headers=GERMAN),
+        post("too wide", {**least, "width": 13}, 422, by="python"),
+        post("on the dashboard of another", {**least, "dashboard_id": BENS}, 404),
+        post("on the dashboard of another, German", {**least, "dashboard_id": BENS}, 404, headers=GERMAN),
+        post("on the dashboard of another, an admin", {**least, "dashboard_id": BENS}, who="admin"),
+        post("on an unknown dashboard", {**least, "dashboard_id": UNKNOWN}, 404),
+        post("a viewer", least, 403, by="python", who="viewer"),
+        patch("every field", {key: value for key, value in every.items() if key != "dashboard_id"}),
+        patch("its place", {"position_x": 2, "height": 3, "config_json": None}),
+        patch("its type", {"widget_type": "breakdown_bar"}, check=lambda body: body["config_json"] == {"max_bars": 12}),
+        patch("nothing", {}, leaves={}),
+        patch("to what it is", {"widget_type": None, "kpi_code": "a.all", "drill_path": None}, leaves={}),
+        patch("without an indicator", {"kpi_code": None}, 422),
+        patch("without an indicator, German", {"kpi_code": None}, 422, headers=GERMAN),
+        patch("a config refused", {"config_json": {"title": "x" * 121}}, 422, by="python"),
+        patch("one of another", {"order_seq": 1}, 404, path=bens),
+        patch("one of another, an admin", {"order_seq": 1}, path=bens, who="admin"),
+        patch("an unknown one", {"order_seq": 1}, 404, path=WIDGETS + UNKNOWN),
+        patch("a viewer", {"order_seq": 1}, 403, by="python", who="viewer"),
+    ]
+
+
+def set_writes() -> list[Case]:
+    made, changed = {f"INSERT {MARK}": 1}, {f"UPDATE {MARK}": 1}
+    least = {"name": " Norm ", "kpis": [f" {PRESET} ", "", PRESET]}
+    cohort = {
+        "project_ids": ["{shared}", "{mine}", "{shared}"],
+        "clients": [" K-1 ", "K-1", " "],
+        "statuses": ["active"],
+        "period_start": "2026-01-01",
+        "period_end": "2026-12-31",
+    }
+    every = {
+        "name": "All",
+        "description": "d",
+        "scope": "shared",
+        "kpis": [PRESET, "plant_hours_per_installed_unit"],
+        "cohort": cohort,
+        "statistic": "median",
+        "min_projects": 0,
+        "min_records": 1000000,
+        "convert_units": False,
+        "split_by": "country",
+        "reporting_currency": "eur",
+    }
+    # Its indicator is one every installation has.
+    one, old, bens = (f"{SETS}/{ID.format(number)}" for number in (605, 601, 602))
+    unknown = {"name": "n", "kpis": [PRESET, "no such"]}
+
+    def post(name: str, body: dict, expect: int = 201, **how) -> Case:
+        return write("POST", f"save a set: {name}", SETS, body, expect, made if expect < 400 else None, **how)
+
+    def patch(name: str, body: dict, expect: int = 200, path: str = one, leaves=changed, **how) -> Case:
+        return write("PATCH", f"change a set: {name}", path, body, expect, leaves if expect < 400 else None, **how)
+
+    return [
+        post("the least", least, check=lambda body: (body["name"], body["kpis"]) == ("Norm", [PRESET])),
+        post("every field", every, check=lambda body: body["reporting_currency"] == "EUR" and body["is_owner"]),
+        post("an unknown indicator", unknown, 422),
+        post("an unknown indicator, German", unknown, 422, headers=GERMAN),
+        post("an indicator without a formula", {"name": "n", "kpis": ["cpi"]}, 422),
+        post("a filter that does not fit", {**least, "cohort": {"row_filters": [{"field": "x"}]}}, 422, by="python"),
+        post("a name of blanks", {**least, "name": "  "}, 422, by="python"),
+        post("a period from its end", {**least, "cohort": {**cohort, "period_end": "2025-01-01"}}, 422, by="python"),
+        post("a field there is not", {**least, "other": 1}, 422, by="python"),
+        post("a currency there is not", {**least, "reporting_currency": ""}, 422, by="python"),
+        post("a viewer", least, 403, by="python", who="viewer"),
+        patch("every field", every),
+        patch("the name", {"name": " New "}, check=lambda body: body["name"] == "New"),
+        patch("its projects", {"cohort": {}}, check=lambda body: body["cohort"]["clients"] == []),
+        patch("nothing", {}, leaves={}),
+        patch("to what it is", {"kpis": [PRESET], "split_by": "", "reporting_currency": "", "name": None}, leaves={}),
+        patch("an unknown indicator", {"kpis": ["no such"]}, 422),
+        patch("an unknown indicator, German", {"kpis": ["no such"]}, 422, headers=GERMAN),
+        patch("one with a filter that does not fit", {"name": "x"}, 422, path=old, by="python"),
+        patch("a statistic there is not", {"statistic": "mode"}, 422, by="python"),
+        patch("one of another", {"name": "x"}, 404, path=bens),
+        patch("one of another, German", {"name": "x"}, 404, path=bens, headers=GERMAN),
+        patch("one of another, an admin", {"name": "x"}, 404, path=bens, who="admin"),
+        patch("an unknown one", {"name": "x"}, 404, path=f"{SETS}/{UNKNOWN}"),
+        patch("a viewer", {"name": "x"}, 403, by="python", who="viewer"),
+    ]
+
+
+CASES += [*schedule_writes(), *snapshot_writes(), *widget_writes(), *set_writes()]

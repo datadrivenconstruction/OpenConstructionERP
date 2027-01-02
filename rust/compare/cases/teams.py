@@ -45,6 +45,7 @@ async def seed(world: World) -> None:
 
 
 async def arrive(world: World) -> None:
+    await broken(world)
     await world.project_apart(APART)
     team = {"project_id": APART, "is_default": False}
     await row(
@@ -156,10 +157,18 @@ async def arrive(world: World) -> None:
     ]
     for at, line in enumerate(lines):
         await world.fill("oe_teams_roster_member", id=ID.format(960 + at), project_id=APART, **line)
+    await world.spread("oe_teams_roster_member", "member_id", NAMED)
 
 
 async def leave(world: World) -> None:
+    # The team of somebody else stays, and so would its row.
+    await world.db.execute("DELETE FROM oe_teams_visibility WHERE team_id = $1", THEIRS)
+    places = ("own", "company", "foreign", "archived")
+    copies = [world.objects.pop(f"member_id_{place}", UNKNOWN) for place in places]
+    await world.db.execute("DELETE FROM oe_teams_roster_member WHERE id = ANY($1)", copies)
+    await world.clear_apart(OTHER)
     await world.clear_apart(APART)
+    await world.db.execute("DELETE FROM oe_contacts_contact WHERE id = ANY($1)", [ID.format(950), ID.format(952)])
 
 
 def of(tail: str) -> str:
@@ -419,3 +428,129 @@ CASES += [
     enter("enter, stranger", [{"display_name": "N"}], 404, "stranger"),
     write("enter, slash", "POST", _ENTER + "/", {"members": [{"display_name": "N"}]}, 201, "viewer"),
 ]
+# -- one line of the roster, and the rules over a project ----------------------------------------------
+
+LINE = API + "project/{project_id}/roster/{member_id}"
+_LINES = of("/roster/")
+NAMED, LEFT = ID.format(963), ID.format(964)
+OTHER, THERE, LONE = (ID.format(i) for i in (901, 970, 971))
+BROKEN = ID.format(972)
+
+BASE |= {f"{method} {LINE}{end}": of(f"/roster/{NAMED}{end}") for method in ("PATCH", "DELETE") for end in ("", "/")}
+BODY |= {f"PATCH {LINE}{end}": {"notes": "after"} for end in ("", "/")}
+
+
+async def broken(world: World) -> None:
+    # Another project: two default teams of one name, a kind nobody knows, a foreign team and old tickets.
+    # It comes first, because "{shared}" means the last one set apart.
+    await world.project_apart(OTHER)
+    for at, key, name in ((20, THERE, "Kran Ü"), (21, LONE, " kran ü ")):
+        await row(
+            world, "oe_teams_team", at, id=key, project_id=OTHER, name=name, sort_order=at, is_default=True,
+            is_active=True, metadata="{}",
+        )  # fmt: skip
+    await row(world, "oe_teams_membership", 22, team_id=THERE, user_id=world.people["ann"], role="member")
+    await row(world, "oe_teams_membership", 23, team_id=THERE, user_id=world.people["ben"], role="member")
+    for at, kind, record, ident in (
+        (24, "interface", "i-1", THERE),
+        (25, "interface", "i-1", THEIRS),
+        (26, "riddle", "r-1", THERE),
+        (27, "boq", "b-7", LONE),
+    ):
+        await row(world, "oe_teams_visibility", at, entity_type=kind, entity_id=record, team_id=ident)
+    tickets = [
+        {"kind": " Crane ", "number": "", "issued_by": "", "valid_until": "2020-01-31"},
+        {"kind": "", "valid_until": "2021-01-31T00:00:00"},
+        {"kind": "later", "valid_until": "2099-01-31"},
+        {"kind": "spoken", "valid_until": "never"},
+    ]
+    await world.fill(
+        "oe_teams_roster_member", id=BROKEN, project_id=OTHER, display_name="Jörg", user_id=world.people["ben"],
+        site_role="planner", ends_on=date(2020, 1, 1), certifications=json.dumps(tickets),
+    )  # fmt: skip
+
+
+def line(name: str, key: str, body: Any, expect: int = 200, who: str = "ann", **how: Any) -> Case:
+    if expect == 200:
+        how.setdefault("leaves", {"INSERT oe_activity_log": 1, "UPDATE oe_teams_roster_member": 1})
+    else:
+        how.setdefault("leaves", {})
+    return Case(name, _LINES + key, method="PATCH", body=body, expect=expect, who=who, **how)
+
+
+def off(name: str, key: str, expect: int = 204, who: str = "ann", **how: Any) -> Case:
+    how.setdefault("leaves", {"INSERT oe_activity_log": 1, "DELETE oe_teams_roster_member": 1} if expect == 204 else {})
+    return Case(name, _LINES + key, method="DELETE", expect=expect, who=who, **how)
+
+
+def checked(name: str, path: str, *rules: str, **how: Any) -> Case:
+    def same(body: dict[str, Any]) -> bool:
+        return [finding["rule_id"].removeprefix("teams.") for finding in body["findings"]] == list(rules)
+
+    return Case(name, path, check=same, **how)
+
+
+_GERMAN = {"Accept-Language": "de"}
+_ALL = {
+    "display_name": " Nina ", "team_id": SITE, "company_name": " Ost ", "trade": "hvac", "site_role": "planner",
+    "email": "n@example.com", "phone": " 1 ", "starts_on": "2026-01-01", "ends_on": "2026-02-01",
+    "allocation_percent": 50, "resource_id": ID.format(951), "notes": " n ", "is_active": False, "ignored": 1,
+    "certifications": [
+        {"kind": " Crane ", "valid_until": "2020-01-31"},
+        {"issued_by": "BG", "kind": "First aid", "number": "7", "valid_until": None},
+    ],
+}  # fmt: skip
+_NONE = {"team_id": None, "starts_on": None, "ends_on": None, "allocation_percent": None, "resource_id": None}
+
+CASES += [
+    line("change everything of a line", NAMED, _ALL, check=lambda body: body["expired_certification_count"] == 1),
+    line("empty what can be empty", LEFT, {**_NONE, "certifications": []}, who="viewer"),
+    line(
+        "change a line to the same",
+        NAMED,
+        {"display_name": "Zoë", "starts_on": "2099-01-01"},
+        leaves={"INSERT oe_activity_log": 1},
+    ),
+    line("change the words of a user", ID.format(960), {"company_name": "", "email": "", "trade": ""}),
+    line("change nothing of a line", ID.format(962), {}, leaves={}),
+    line("send only what cannot be changed", NAMED, {"user_id": "{ann}"}, leaves={}),
+    line("change a line, slash", NAMED + "/", {"is_active": False}),
+    line("put somebody into a foreign team", NAMED, {"team_id": THEIRS}, 404),
+    line("put somebody into no team, German", NAMED, {"team_id": UNKNOWN}, 404, headers=_GERMAN),
+    line("change no line", UNKNOWN, {"notes": "x"}, 404),
+    line("change no line, German", UNKNOWN, {"notes": "x"}, 404, headers=_GERMAN),
+    line("change a line of another project", BROKEN, {"notes": "x"}, 404),
+    line("change a line, stranger", NAMED, {"notes": "x"}, 404, "stranger"),
+    line("change a line to no name", NAMED, {"display_name": " "}, 422, by="python"),
+    line("change a line to an unknown role", NAMED, {"site_role": "poet"}, 422, by="python"),
+    line("change a line to end before it starts", NAMED, {**_ALL, "ends_on": "2025-01-01"}, 422, by="python"),
+    line("change a line to a ticket without a kind", NAMED, {"certifications": [{}]}, 422, by="python"),
+    line("change a line to more than all", NAMED, {"allocation_percent": 101}, 422, by="python"),
+    off("take somebody off", NAMED, again=404),
+    off("take a user off, slash", ID.format(960) + "/", who="viewer"),
+    off("take nobody off", UNKNOWN, 404),
+    off("take nobody off, German", UNKNOWN, 404, headers=_GERMAN),
+    off("take somebody off another project", BROKEN, 404),
+    off("take somebody off, stranger", NAMED, 404, "stranger"),
+    Case("the rules over a project", of("/validate"), who="viewer", check=lambda body: body["error_count"] == 1),
+    Case("the rules over a project, slash", of("/validate/"), headers=_GERMAN),
+    checked(
+        "the rules over a broken project",
+        f"{API}project/{OTHER}/validate",
+        "default_team_present",
+        "restriction_has_viewer",
+        "restriction_scope",
+        "empty_team",
+        "duplicate_team_name",
+        "restriction_enforced",
+        "restriction_enforced",
+        "roster_ticket_valid",
+        "roster_window",
+        "roster_site_lead",
+        "roster_covers_access",
+        who="admin",
+    ),  # fmt: skip
+    Case("the rules over a project, stranger", of("/validate"), who="stranger", expect=404),
+    Case("the rules over no project, German", f"{API}project/{UNKNOWN}/validate", expect=404, headers=_GERMAN),
+]
+EMPTY.append(Case("the rules over an empty project", API + "project/{shared}/validate"))

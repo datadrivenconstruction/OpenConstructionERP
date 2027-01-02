@@ -55,17 +55,17 @@ struct Entrant {
 }
 
 /// One of the terms, or nothing.
-fn term(terms: &'static [(&'static str, &'static str)]) -> impl Fn(&Value) -> Option<String> {
+pub(crate) fn term(terms: &'static [(&'static str, &'static str)]) -> impl Fn(&Value) -> Option<String> {
     move |value| clean(0, 64)(value).filter(|text| text.is_empty() || terms.iter().any(|(key, _)| key == text))
 }
 
-fn date(value: &Value) -> Option<String> {
+pub(crate) fn date(value: &Value) -> Option<String> {
     day(value)?;
     value.as_str().map(str::to_owned)
 }
 
 /// A ticket as Python stores it, with all four fields.
-fn ticket(value: &Value) -> Option<Value> {
+pub(crate) fn ticket(value: &Value) -> Option<Value> {
     let fields = Fields::of(value)?;
     let text = |name, most| fields.get(name, clean(0, most)).ok()?.or(String::new()).ok();
     Some(json!({

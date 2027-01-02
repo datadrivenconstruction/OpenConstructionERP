@@ -66,7 +66,7 @@ fn label<'a>(terms: &[(&'a str, &'a str)], key: &'a str) -> &'a str {
 }
 
 /// `str.casefold`, for the alphabets where it is the same as lowering.
-fn fold(text: &str) -> Result<String, Stop> {
+pub(crate) fn fold(text: &str) -> Result<String, Stop> {
     let same = |c: char| {
         c.is_ascii() || ('\u{c0}'..='\u{ff}').contains(&c) && c != 'ß' || ('\u{400}'..='\u{45f}').contains(&c)
     };

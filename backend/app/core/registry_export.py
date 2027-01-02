@@ -241,6 +241,13 @@ def _payment_regimes() -> list[dict[str, Any]]:
     return [json.loads(json.dumps(regime, default=str)) for regime in PAYMENT_REGIMES]
 
 
+def _price_kinds() -> dict[str, str]:
+    """What kind of cost a word on a resource of the bill names."""
+    from app.modules.price_breakdown.model import _KIND_ALIASES
+
+    return {word: kind.value for word, kind in _KIND_ALIASES.items()}
+
+
 def _phase_capabilities() -> list[str]:
     from app.modules.project_governance.catalogue_kinds import phase_capabilities
 
@@ -403,6 +410,7 @@ TABLES: dict[str, Callable[[], Any]] = {
     "payment_forms": _payment_forms,
     "payment_regimes": _payment_regimes,
     "phase_capabilities": _phase_capabilities,
+    "price_kinds": _price_kinds,
     "procurement_profiles": _procurement_profiles,
     "project_weeks": _project_weeks,
     "site_logistics_catalogues": _site_logistics_catalogues,

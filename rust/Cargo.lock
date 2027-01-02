@@ -1150,6 +1150,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sqlx",
+ "time",
 ]
 
 [[package]]
@@ -1939,7 +1940,9 @@ dependencies = [
  "rust_decimal",
  "serde",
  "serde_json",
+ "sha2",
  "sqlx",
+ "time",
 ]
 
 [[package]]

@@ -38,7 +38,7 @@ struct PerDiem {
 
 #[derive(Clone, Deserialize)]
 pub struct Profile {
-    profile: String,
+    pub profile: String,
     country: String,
     daily_overtime: Vec<Tier>,
     weekly_overtime_after: Option<String>,

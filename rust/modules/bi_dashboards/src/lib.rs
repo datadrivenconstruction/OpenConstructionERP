@@ -1,5 +1,5 @@
 //! BI dashboards: the KPI definitions, dashboards, saved reports, schedules and filters a caller sees.
-//! Anything that computes a figure stays in Python. The writes are in `write.rs`.
+//! Anything that computes a figure stays in Python. The writes are in files of their own.
 
 mod definitions;
 mod figures;
@@ -11,6 +11,9 @@ use oe_core::{
 use serde::Serialize;
 use sqlx::{FromRow, postgres::PgRow};
 
+mod schedule;
+mod sets;
+mod widgets;
 mod write;
 
 const NAMED: &str = "the handler checks the project named in the query";
@@ -71,7 +74,7 @@ pub fn module() -> Module {
             State::On,
             figures::cohort_options,
         );
-    write::routes(module)
+    widgets::routes(sets::routes(schedule::routes(write::routes(module))))
 }
 
 /// The project in the query, if one is named.
