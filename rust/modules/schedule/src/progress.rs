@@ -379,6 +379,8 @@ async fn resolve(change: &mut Change, activity: &str, new: Typed) -> Result<Reso
 async fn set_typed_progress(ctx: Ctx, user: Principal, new: Typed, mut change: Change) -> Result<Written, Stop> {
     let id = ctx.id("activity_id")?;
     let (schedule, _) = opened(&ctx, &user, &mut change, id).await?;
+    // Python answers a sent amount as it was sent, not with the decimals of its column.
+    let (sent_installed, sent_budgeted) = (new.installed, new.budgeted);
     let done = resolve(&mut change, id, new).await?;
     #[derive(sqlx::FromRow)]
     struct Units {
@@ -416,8 +418,8 @@ async fn set_typed_progress(ctx: Ctx, user: Principal, new: Typed, mut change: C
         forecast_finish: done.finish,
         status: done.status,
         evm_warnings: done.warnings,
-        installed_units: units.installed_units,
-        budgeted_units: units.budgeted_units,
+        installed_units: sent_installed.map(|sent| sent.to_string()).or(units.installed_units),
+        budgeted_units: sent_budgeted.map(|sent| sent.to_string()).or(units.budgeted_units),
         suspended_at: units.suspended_at,
         suspend_reason: units.suspend_reason,
     })?;

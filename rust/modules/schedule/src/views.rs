@@ -333,7 +333,7 @@ async fn evm_summary(ctx: Ctx, user: Principal) -> Outcome {
         return Err(ODD);
     }
     let places = minor_units(&currency);
-    let money = |value: Num| -> Result<String, Stop> { Ok(value.round(places)?.to_string()) };
+    let money = |value: Num| -> Result<String, Stop> { Ok(value.round_even(places)?.to_string()) };
     let (mut planned, mut earned, mut spent, mut budget) = (Num::ZERO, Num::ZERO, Num::ZERO, Num::ZERO);
     let mut any_cost = false;
     for row in &rows {

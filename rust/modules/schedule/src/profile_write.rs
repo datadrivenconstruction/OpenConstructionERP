@@ -176,6 +176,7 @@ pub async fn delete_profile(ctx: Ctx, user: Principal, mut change: Change) -> Re
 struct Listed {
     items: Vec<Profile>,
     total: usize,
+    offset: usize,
     limit: usize,
 }
 
@@ -192,7 +193,7 @@ pub async fn list_profiles(ctx: Ctx, user: Principal) -> Outcome {
         .await
         .map_err(failed)?;
     let total = items.len();
-    Reply::json(&Listed { items, total, limit: total })
+    Reply::json(&Listed { items, total, offset: 0, limit: total })
 }
 
 /// What was sent of a profile; a null changes nothing.

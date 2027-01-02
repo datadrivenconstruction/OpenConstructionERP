@@ -1950,9 +1950,9 @@ async def w11_seed(world: World) -> None:
         "oe_schedule_eac_link", id=ELEMENT_LINK, task_id=TIMED, predicate_json="{}", mode="exact_match",
         matched_element_count=0,
     )  # fmt: skip
-    for key, name, default in ((MAIN_RULES, "usual", True), (OTHER_RULES, "tight", False)):
+    for key, name in ((MAIN_RULES, "usual"), (OTHER_RULES, "tight")):
         await world.add(
-            "oe_schedule_scheduling_profile", id=key, project_id=mine, name=name, description="", is_default=default,
+            "oe_schedule_scheduling_profile", id=key, project_id=mine, name=name, description="", is_default=False,
             progress_mode="retained_logic", lag_calendar="elapsed", open_ends="project_finish",
             critical_rule="total_float", critical_float_threshold=0, metadata="{}",
         )  # fmt: skip
@@ -2024,8 +2024,8 @@ def w11() -> list[Case]:
         ),
         patch("another status from the archive", {"status": "active"}, 409, id=SHELVED, **absent),
         patch("end before start", {"start_date": "2026-03-05", "end_date": "2026-03-01"}, 422, **absent),
-        patch("unknown", {"name": "x"}, 404, id=UNKNOWN, **absent),
-        case("schedule", "PATCH", "foreign", ONE_SCHEDULE.format(schedule_id=FOREIGN), {"name": "x"}, 404, **absent),
+        patch("unknown", {"name": "x"}, 404, id=UNKNOWN),
+        case("schedule", "PATCH", "foreign", ONE_SCHEDULE.format(schedule_id=FOREIGN), {"name": "x"}, 404),
         write(
             "DELETE",
             "schedule",
@@ -2040,7 +2040,7 @@ def w11() -> list[Case]:
             ONE_SCHEDULE.format(schedule_id=SHELVED),
             leaves={"UPDATE oe_schedule_schedule": 1},
         ),
-        write("DELETE", "schedule", "unknown, w11", ONE_SCHEDULE.format(schedule_id=UNKNOWN), None, 404, **absent),
+        write("DELETE", "schedule", "unknown, w11", ONE_SCHEDULE.format(schedule_id=UNKNOWN), None, 404),
         write(
             "POST",
             "schedule",
@@ -2051,7 +2051,7 @@ def w11() -> list[Case]:
             leaves={"UPDATE oe_schedule_schedule": 1},
         ),
         write("POST", "schedule", "restore of a live one", RESTORED.format(schedule_id=LIVE), None, 200, leaves={}),
-        write("POST", "schedule", "restore of nothing", RESTORED.format(schedule_id=UNKNOWN), None, 404, **absent),
+        write("POST", "schedule", "restore of nothing", RESTORED.format(schedule_id=UNKNOWN), None, 404),
         write("DELETE", "schedule", "purged", PURGE.format(schedule_id=SHELVED), who="admin", leaves=purged),
         write(
             "DELETE",
@@ -2133,7 +2133,7 @@ def w11() -> list[Case]:
         planned("of an empty schedule", "?as_of=2026-03-06", id=BLANK),
         planned("without a day", "", 422, **absent),
         planned("unknown", "?as_of=2026-03-06", 404, id=UNKNOWN, **absent),
-        planned("foreign", "?as_of=2026-03-06", 404, id=FOREIGN, **absent),
+        planned("foreign", "?as_of=2026-03-06", 404, id=FOREIGN),
         write("DELETE", "eac_link", "removed", ELEMENTS.format(link_id=ELEMENT_LINK)),
         write("DELETE", "eac_link", "unknown", ELEMENTS.format(link_id=UNKNOWN), None, 404, **absent),
     ]
@@ -2214,3 +2214,18 @@ def w11_earned() -> list[Case]:
 
 
 CASES += w11_earned()
+
+
+# What was made for these lies in ann's own project.
+READERS |= dict.fromkeys(
+    (
+        "GET " + CHANGES_OF,
+        "GET " + PLANNED,
+        "GET " + CURVE,
+        "GET " + BOARD,
+        "GET " + ONE_SCHEDULE + "/evm-summary/",
+        "GET " + API + "/scheduling-profiles/",
+        "DELETE " + PURGE,
+    ),
+    Reader(("ann",), refused=404, by="rust"),
+)

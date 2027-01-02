@@ -151,7 +151,7 @@ async fn write(
     held: &Held,
     patch: Patch,
     restore: bool,
-) -> Result<Vec<oe_core::Event>, Stop> {
+) -> Result<Done, Stop> {
     let mut metadata = match held.metadata.as_deref() {
         None | Some("null") => Map::new(),
         Some(text) => json::record(text)?,
@@ -169,7 +169,7 @@ async fn write(
     }
     if restore {
         if !archived {
-            return Ok(Vec::new());
+            return Ok(Done::default());
         }
         target = Some(before.clone());
     }
@@ -231,43 +231,55 @@ async fn write(
         metadata.insert(ARCHIVE.to_owned(), Value::Object(record));
         stored = Some(metadata);
     }
-    if let Some(stored) = stored {
-        update.put("metadata", json::dumps(&Value::Object(stored)), "::text::json");
+    if let Some(stored) = &stored {
+        update.put("metadata", json::dumps(&Value::Object(stored.clone())), "::text::json");
         names.push("metadata_");
     }
 
     if names.is_empty() {
-        return Ok(Vec::new());
+        return Ok(Done::default());
     }
     update.run(id, change.db()).await?;
     let data = json!({"schedule_id": id, "project_id": held.project_id, "fields": names});
-    Ok(vec![event("schedule.schedule.updated", id, data)])
+    Ok(Done { events: vec![event("schedule.schedule.updated", id, data)], metadata: stored })
 }
 
-async fn shown(change: &mut Change, id: &str) -> Result<Reply, Stop> {
+/// What a change of a programme publishes, and the metadata as it wrote it.
+#[derive(Default)]
+struct Done {
+    events: Vec<oe_core::Event>,
+    metadata: Option<Map<String, Value>>,
+}
+
+/// Python answers the metadata in the order it built it, not as the database keeps it.
+async fn shown(change: &mut Change, id: &str, metadata: Option<Map<String, Value>>) -> Result<Reply, Stop> {
     let row: ScheduleResponse = sqlx::query_as(SCHEDULE).bind(id).fetch_one(change.db()).await.map_err(failed)?;
-    Reply::json(&row)
+    let mut body = serde_json::to_value(&row).map_err(|_| Stop::Forward("a programme that does not serialize"))?;
+    if let (Some(metadata), Some(fields)) = (metadata, body.as_object_mut()) {
+        fields.insert("metadata_".to_owned(), Value::Object(metadata));
+    }
+    Reply::json(&body)
 }
 
 async fn update_schedule(ctx: Ctx, user: Principal, patch: Patch, mut change: Change) -> Result<Written, Stop> {
     let (id, held) = programme(&ctx, &user, &mut change).await?;
-    let events = write(&ctx, &user, &mut change, id, &held, patch, false).await?;
-    let reply = shown(&mut change, id).await?;
-    Ok(change.done(reply, UNRECORDED, Events::Send(events)))
+    let done = write(&ctx, &user, &mut change, id, &held, patch, false).await?;
+    let reply = shown(&mut change, id, done.metadata).await?;
+    Ok(change.done(reply, UNRECORDED, Events::Send(done.events)))
 }
 
 async fn delete_schedule(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let (id, held) = programme(&ctx, &user, &mut change).await?;
     let patch = Patch { status: Some("archived".to_owned()), ..Patch::default() };
-    let events = write(&ctx, &user, &mut change, id, &held, patch, false).await?;
-    Ok(change.done(Reply::nothing(), UNRECORDED, Events::Send(events)))
+    let done = write(&ctx, &user, &mut change, id, &held, patch, false).await?;
+    Ok(change.done(Reply::nothing(), UNRECORDED, Events::Send(done.events)))
 }
 
 async fn restore_schedule(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let (id, held) = programme(&ctx, &user, &mut change).await?;
-    let events = write(&ctx, &user, &mut change, id, &held, Patch::default(), true).await?;
-    let reply = shown(&mut change, id).await?;
-    Ok(change.done(reply, UNRECORDED, Events::Send(events)))
+    let done = write(&ctx, &user, &mut change, id, &held, Patch::default(), true).await?;
+    let reply = shown(&mut change, id, done.metadata).await?;
+    Ok(change.done(reply, UNRECORDED, Events::Send(done.events)))
 }
 
 async fn purge_schedule(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
