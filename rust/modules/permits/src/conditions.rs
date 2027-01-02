@@ -248,7 +248,7 @@ pub(crate) async fn set_status(db: &mut PgConnection, id: &str, status: &str) ->
 // ── entering conditions ────────────────────────────────────────────────
 
 pub(crate) struct Entered {
-    number: String,
+    pub number: String,
     national_kind: String,
     draft: Draft,
     /// `confidence` and `text_span` of a proposal.
@@ -289,7 +289,22 @@ fn confidence(value: &Value) -> Option<String> {
     fine.then(|| text.to_owned())
 }
 
-fn entered(fields: &Fields, proposal: bool) -> Result<Entered, Stop> {
+impl Entered {
+    pub(crate) fn sound(&self) -> bool {
+        self.draft.sound()
+    }
+
+    pub(crate) fn text(&self) -> &str {
+        &self.draft.text
+    }
+
+    /// The purpose of an obligation.
+    pub(crate) fn obliges(&self) -> Option<&str> {
+        Some(self.draft.purpose.as_str()).filter(|_| self.draft.kind == "obligation")
+    }
+}
+
+pub(crate) fn entered(fields: &Fields, proposal: bool) -> Result<Entered, Stop> {
     let extra: &[&str] = if proposal { &["confidence", "text_span", "passage"] } else { &[] };
     fields.only_known(&[&FIELDS[..], extra].concat())?;
     let long = usize::MAX;
@@ -344,44 +359,59 @@ async fn permit(db: &mut PgConnection, ctx: &Ctx) -> Result<(String, Option<Stri
     Ok((permit.to_owned(), decision.ok_or(REFUSED)?))
 }
 
+/// `text_hash` is taken of the words with one space between them.
+fn collapsed(text: &str) -> String {
+    let words = text.split(|c: char| c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c));
+    words.filter(|word| !word.is_empty()).collect::<Vec<_>>().join(" ")
+}
+
 /// `_add_condition` up to the row: the checks and the insert.
-async fn insert(
+pub(crate) async fn insert(
     ctx: &Ctx,
     user: &Principal,
     db: &mut PgConnection,
     permit: &(String, Option<String>),
     new: &Entered,
 ) -> Result<String, Stop> {
-    let project = ctx.project()?;
+    if let Some(owner) = &new.draft.owner_user_id {
+        member(ctx, ctx.project()?, owner).await?;
+    }
+    store(ctx, user, db, permit, new, None).await
+}
+
+/// The insert. `original` is the condition of a varied permit that this one carries on.
+async fn store(
+    ctx: &Ctx,
+    user: &Principal,
+    db: &mut PgConnection,
+    permit: &(String, Option<String>),
+    new: &Entered,
+    original: Option<&str>,
+) -> Result<String, Stop> {
     let draft = &new.draft;
     // A gate condition is looked up in project governance.
     if !draft.sound() || draft.gate_condition_id.is_some() {
         return Err(REFUSED);
     }
-    if let Some(owner) = &draft.owner_user_id {
-        member(ctx, project, owner).await?;
-    }
     let made = oe_core::new_id();
-    let collapsed: Vec<&str> =
-        draft.text.split(|c: char| c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)).collect();
-    let collapsed = collapsed.into_iter().filter(|word| !word.is_empty()).collect::<Vec<_>>().join(" ");
     let (rating, span) = new.proposed.as_ref().map_or((None, ""), |(rating, span)| (Some(rating), span.as_str()));
     let source = if rating.is_some() { "ai_extracted" } else { "manual" };
     let done = sqlx::query(
         "INSERT INTO oe_permits_condition (id, created_at, updated_at, project_id, permit_id, number, text, \
          text_hash, kind, national_kind, trigger, stage_ref, event_text, due_date, topic, purpose, owner_user_id, \
          responsible_party, requires_authority_approval, evidence_required, hse_override, status, source, \
-         confidence, text_span, source_passage, confirmed, decision_id, breach_ref_kind, breach_note, created_by) \
+         confidence, text_span, source_passage, confirmed, decision_id, breach_ref_kind, breach_note, created_by, \
+         original_id) \
          SELECT $1, t, t, $2, $3, $4, $5, encode(sha256(convert_to($6, 'UTF8')), 'hex'), $7, $8, $9, $10, $11, \
-         $12, $13, $14, $15, $16, $17, $18, $19, 'open', $20, $21::text::numeric, $22, '', $23, $24, '', '', $25 \
+         $12, $13, $14, $15, $16, $17, $18, $19, 'open', $20, $21::text::numeric, $22, '', $23, $24, '', '', $25, $26 \
          FROM clock_timestamp() t ON CONFLICT DO NOTHING",
     )
     .bind(&made)
-    .bind(project)
+    .bind(ctx.project()?)
     .bind(&permit.0)
     .bind(&new.number)
     .bind(&draft.text)
-    .bind(collapsed)
+    .bind(collapsed(&draft.text))
     .bind(&draft.kind)
     .bind(&new.national_kind)
     .bind(&draft.trigger)
@@ -401,23 +431,35 @@ async fn insert(
     .bind(new.proposed.is_none())
     .bind(&permit.1)
     .bind(&user.id)
+    .bind(original)
     .execute(db)
     .await?;
     // The number is taken.
     if done.rows_affected() == 0 { Err(REFUSED) } else { Ok(made) }
 }
 
+/// What a new condition that counts sets off: its event and the message to its owner.
+pub(crate) async fn announced(
+    db: &mut PgConnection,
+    project: &str,
+    permit: &str,
+    id: &str,
+    new: &Entered,
+) -> Result<Vec<Event>, Stop> {
+    let data = json!({"project_id": project, "condition_id": id, "permit_id": permit});
+    let mut events = vec![event("permits.condition.created", id, data)];
+    let mut words = Map::new();
+    words.insert("project_id".to_owned(), Value::from(project));
+    words.insert("number".to_owned(), Value::from(new.number.clone()));
+    events.extend(notify(db, new.draft.owner_user_id.as_deref(), "condition_assigned", id, words).await?);
+    Ok(events)
+}
+
 pub(crate) async fn create(ctx: Ctx, user: Principal, new: Entered, mut change: Change) -> Result<Written, Stop> {
     let project = ctx.project()?;
     let permit = permit(change.db(), &ctx).await?;
     let made = insert(&ctx, &user, change.db(), &permit, &new).await?;
-    let data = json!({"project_id": project, "condition_id": made, "permit_id": permit.0});
-    let mut events = vec![event("permits.condition.created", &made, data)];
-    let mut words = Map::new();
-    words.insert("project_id".to_owned(), Value::from(project));
-    words.insert("number".to_owned(), Value::from(new.number.clone()));
-    let owner = new.draft.owner_user_id.as_deref();
-    events.extend(notify(change.db(), owner, "condition_assigned", &made, words).await?);
+    let mut events = announced(change.db(), project, &permit.0, &made, &new).await?;
     events.push(readiness(project));
     let answer = shown(change.db(), project, &made).await?;
     let history = noted(&made, "condition_created", json!({}));
@@ -951,6 +993,20 @@ struct Proof {
     content_hash: String,
 }
 
+/// `_evidence_snapshot`
+async fn proofs(db: &mut PgConnection, project: &str, id: &str) -> Result<Value, Stop> {
+    let proofs: Vec<Proof> = sqlx::query_as(
+        "SELECT id::text, kind::text, ref_id::text, content_hash::text FROM oe_permits_condition_evidence \
+          WHERE project_id = $1 AND condition_id = $2 ORDER BY created_at",
+    )
+    .bind(project)
+    .bind(id)
+    .fetch_all(db)
+    .await
+    .map_err(failed)?;
+    serde_json::to_value(&proofs).map_err(|_| REFUSED)
+}
+
 pub(crate) async fn discharge(ctx: Ctx, user: Principal, asked: Released, mut change: Change) -> Result<Written, Stop> {
     let (project, id) = (ctx.project()?, ctx.id("condition_id")?);
     let today = OffsetDateTime::now_utc().date();
@@ -981,16 +1037,7 @@ pub(crate) async fn discharge(ctx: Ctx, user: Principal, asked: Released, mut ch
         linked(change.db(), "cde_revision", document, project).await?;
     }
     set_status(change.db(), id, target).await?;
-    let proofs: Vec<Proof> = sqlx::query_as(
-        "SELECT id::text, kind::text, ref_id::text, content_hash::text FROM oe_permits_condition_evidence \
-          WHERE project_id = $1 AND condition_id = $2 ORDER BY created_at",
-    )
-    .bind(project)
-    .bind(id)
-    .fetch_all(change.db())
-    .await
-    .map_err(failed)?;
-    let snapshot = serde_json::to_value(&proofs).map_err(|_| REFUSED)?;
+    let snapshot = proofs(change.db(), project, id).await?;
     let decided_by =
         if asked.mode == "self_certified" { row.evidence_submitted_by.clone() } else { Some(user.id.clone()) };
     let made = oe_core::new_id();
@@ -1030,6 +1077,226 @@ pub(crate) async fn discharge(ctx: Ctx, user: Principal, asked: Released, mut ch
     let data = json!({"project_id": project, "condition_id": id, "mode": asked.mode});
     let events = vec![event("permits.condition.discharged", id, data), readiness(project)];
     Ok(change.done(Reply::json(&answer)?, history, Events::Send(events)))
+}
+
+/// What the authority has decided on a condition that a discharge was filed for.
+pub(crate) struct Answered<'a> {
+    pub application: &'a str,
+    pub mode: &'static str,
+    pub on: Date,
+    pub document: Option<&'a String>,
+}
+
+/// `_apply_discharge_decision` for one condition; `granted` tells whether it is among the discharged.
+pub(crate) async fn answer(
+    (project, user): (&str, &Principal),
+    db: &mut PgConnection,
+    id: &str,
+    granted: bool,
+    by: &Answered<'_>,
+) -> Result<Option<(History, Option<Event>)>, Stop> {
+    let status: Option<String> =
+        sqlx::query_scalar("SELECT status FROM oe_permits_condition WHERE project_id = $1 AND id = $2 FOR UPDATE")
+            .bind(project)
+            .bind(id)
+            .fetch_optional(&mut *db)
+            .await?;
+    if status.as_deref() != Some("discharge_applied") {
+        return Ok(None);
+    }
+    if !granted {
+        set_status(db, id, "open").await?;
+        let words = "discharge refused or withdrawn";
+        return Ok(Some((moved(project, id, "discharge_applied", "open", words, "discharge refused"), None)));
+    }
+    set_status(db, id, "discharged").await?;
+    let snapshot = proofs(db, project, id).await?;
+    sqlx::query(
+        "INSERT INTO oe_permits_condition_discharge (id, created_at, updated_at, project_id, condition_id, mode, \
+         decided_by, discharge_application_id, discharged_on, document_revision_id, note, evidence_snapshot) \
+         SELECT $1, t, t, $2, $3, $4, $5, $6, $7, $8, '', $9::text::json FROM clock_timestamp() t",
+    )
+    .bind(oe_core::new_id())
+    .bind(project)
+    .bind(id)
+    .bind(by.mode)
+    .bind(&user.id)
+    .bind(by.application)
+    .bind(by.on)
+    .bind(by.document)
+    .bind(oe_core::json::dumps(&snapshot))
+    .execute(db)
+    .await?;
+    let words = "discharged by the authority";
+    let history = moved(project, id, "discharge_applied", "discharged", words, by.mode);
+    let data = json!({"project_id": project, "condition_id": id, "mode": by.mode});
+    Ok(Some((history, Some(event("permits.condition.discharged", id, data)))))
+}
+
+// ── a varied permit ────────────────────────────────────────────────────
+
+/// Carried whatever the new text says, and only as long as it says the same.
+const KEPT: [&str; 2] = ["breach", "discharge_applied"];
+const KEPT_IF_SAME: [&str; 5] = ["discharged", "in_compliance", "not_triggered", "waived", "evidence_submitted"];
+
+/// `carry_forward` and what `_vary` writes of it: the conditions of the old permit go on under the new
+/// one, `stated` in the variation or as they were, without those it has `removed`.
+pub(crate) async fn carry(
+    ctx: &Ctx,
+    user: &Principal,
+    db: &mut PgConnection,
+    (old, permit): (&str, &(String, Option<String>)),
+    stated: &[Entered],
+    removed: &[String],
+) -> Result<(Vec<History>, Vec<Event>), Stop> {
+    let project = ctx.project()?;
+    let ids: Vec<String> = sqlx::query_scalar(
+        "SELECT id::text FROM oe_permits_condition WHERE project_id = $1 AND permit_id = $2 ORDER BY number",
+    )
+    .bind(project)
+    .bind(old)
+    .fetch_all(&mut *db)
+    .await?;
+    let (mut history, mut events) = (Vec::new(), Vec::new());
+    let mut moves: Vec<(String, String)> = Vec::new();
+    // The last of several with one number counts, at the place of the first.
+    let mut fresh: Vec<&Entered> = Vec::new();
+    for new in stated {
+        match fresh.iter_mut().find(|held| held.number == new.number) {
+            Some(held) => *held = new,
+            None => fresh.push(new),
+        }
+    }
+    for id in &ids {
+        let row = held(db, project, id).await?;
+        if row.status == "superseded" {
+            continue;
+        }
+        if row.status != "waived" {
+            history.push(moved(project, id, &row.status, "superseded", "permit varied", "permit varied"));
+        }
+        if removed.contains(&row.number) {
+            continue;
+        }
+        let new = fresh.iter().position(|new| new.number == row.number).map(|at| fresh.remove(at));
+        let same = new.is_none_or(|new| collapsed(&new.draft.text) == collapsed(&row.draft.text));
+        let keeps = KEPT.contains(&row.status.as_str()) || (same && KEPT_IF_SAME.contains(&row.status.as_str()));
+        let confirmed = new.is_some() || row.confirmed;
+        let copy = Entered {
+            number: row.number,
+            national_kind: row.national_kind,
+            draft: Draft { hse_override: None, gate_condition_id: None, ..row.draft },
+            proposed: None,
+        };
+        let next = new.unwrap_or(&copy);
+        let made = store(ctx, user, db, permit, next, Some(id)).await?;
+        if confirmed {
+            events.extend(announced(db, project, &permit.0, &made, next).await?);
+        }
+        if new.is_none() {
+            // A copy stays what it was, a proposal nobody confirmed too.
+            sqlx::query(
+                "UPDATE oe_permits_condition n SET source = o.source, confidence = o.confidence, \
+                        text_span = o.text_span, source_passage = o.source_passage, confirmed = o.confirmed \
+                   FROM oe_permits_condition o WHERE n.id = $1 AND o.id = $2",
+            )
+            .bind(&made)
+            .bind(id)
+            .execute(&mut *db)
+            .await?;
+        }
+        follow(db, id, &made, keeps).await?;
+        moves.push((id.clone(), made));
+    }
+    for new in fresh {
+        let made = store(ctx, user, db, permit, new, None).await?;
+        events.extend(announced(db, project, &permit.0, &made, new).await?);
+    }
+    refile(db, project, &permit.0, &moves).await?;
+    sqlx::query(
+        "UPDATE oe_permits_condition SET status = 'superseded', updated_at = clock_timestamp() \
+          WHERE project_id = $1 AND permit_id = $2 AND status NOT IN ('superseded', 'waived')",
+    )
+    .bind(project)
+    .bind(old)
+    .execute(db)
+    .await?;
+    Ok((history, events))
+}
+
+/// The evidence goes along, and with a state that is kept how it came about.
+async fn follow(db: &mut PgConnection, old: &str, new: &str, keeps: bool) -> Result<(), Stop> {
+    sqlx::query(
+        "INSERT INTO oe_permits_condition_evidence \
+         (id, created_at, updated_at, project_id, condition_id, kind, ref_id, content_hash, note, added_by) \
+         SELECT gen_random_uuid()::text, clock_timestamp(), clock_timestamp(), project_id, $1, kind, ref_id, \
+                content_hash, note, added_by \
+           FROM (SELECT * FROM oe_permits_condition_evidence WHERE condition_id = $2 ORDER BY created_at) e",
+    )
+    .bind(new)
+    .bind(old)
+    .execute(&mut *db)
+    .await?;
+    if !keeps {
+        return Ok(());
+    }
+    sqlx::query(
+        "UPDATE oe_permits_condition n SET status = o.status, evidence_submitted_by = o.evidence_submitted_by, \
+                breach_ref_kind = o.breach_ref_kind, breach_ref_id = o.breach_ref_id, breach_note = o.breach_note \
+           FROM oe_permits_condition o WHERE n.id = $1 AND o.id = $2",
+    )
+    .bind(new)
+    .bind(old)
+    .execute(&mut *db)
+    .await?;
+    sqlx::query(
+        "INSERT INTO oe_permits_condition_discharge \
+         (id, created_at, updated_at, project_id, condition_id, mode, decided_by, discharge_application_id, \
+          verifier_user_id, discharged_on, document_revision_id, note, evidence_snapshot, carried_from_id) \
+         SELECT gen_random_uuid()::text, clock_timestamp(), clock_timestamp(), project_id, $1, mode, decided_by, \
+                discharge_application_id, verifier_user_id, discharged_on, document_revision_id, note, \
+                evidence_snapshot, coalesce(carried_from_id, id) \
+           FROM (SELECT * FROM oe_permits_condition_discharge WHERE condition_id = $2 ORDER BY created_at) d",
+    )
+    .bind(new)
+    .bind(old)
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
+/// A discharge that is still with the authority names the conditions as they go on.
+async fn refile(db: &mut PgConnection, project: &str, permit: &str, moves: &[(String, String)]) -> Result<(), Stop> {
+    let filed: Vec<(String, Stored<Option<Vec<String>>>)> = sqlx::query_as(
+        "SELECT id::text, coalesce(discharges_condition_ids::text, 'null') FROM oe_permits_application \
+          WHERE project_id = $1 AND kind = 'discharge_of_conditions' AND status NOT IN ('decided', 'withdrawn')",
+    )
+    .bind(project)
+    .fetch_all(&mut *db)
+    .await
+    .map_err(failed)?;
+    for (application, Stored(named)) in filed {
+        let mut named = named.unwrap_or_default();
+        let mut touched = false;
+        for id in &mut named {
+            if let Some((_, new)) = moves.iter().find(|(old, _)| old == id) {
+                id.clone_from(new);
+                touched = true;
+            }
+        }
+        if touched {
+            sqlx::query(
+                "UPDATE oe_permits_application SET discharges_condition_ids = $1::text::json, parent_permit_id = $2, \
+                        updated_at = clock_timestamp() WHERE id = $3",
+            )
+            .bind(oe_core::json::dumps(&json!(named)))
+            .bind(permit)
+            .bind(application)
+            .execute(&mut *db)
+            .await?;
+        }
+    }
+    Ok(())
 }
 
 // ── ongoing conditions ─────────────────────────────────────────────────

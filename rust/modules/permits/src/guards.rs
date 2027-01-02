@@ -132,6 +132,37 @@ pub fn application(status: &str, internal_review: bool, caller: &Caller) -> Appl
     }
 }
 
+impl ApplicationCan {
+    const FILING: usize = 2;
+
+    pub fn files(&self) -> bool {
+        self.transition.0[Self::FILING].allowed
+    }
+
+    /// What a query found against filing.
+    pub fn not_yet(&mut self, code: &'static str) {
+        self.transition.0[Self::FILING] = flag(&[no(code)]);
+    }
+
+    /// The steps the life of the application has from here, whoever asks.
+    pub fn offered(&self) -> Vec<&'static str> {
+        TARGETS.iter().zip(&self.transition.0).filter(|(_, step)| step.applies).map(|(target, _)| *target).collect()
+    }
+}
+
+#[derive(Serialize)]
+pub struct DecisionCan {
+    correct: Flag,
+    complete_register: Flag,
+}
+
+/// `newest`: no later revision stands in its place.
+pub fn decision(newest: bool, pending: bool, caller: &Caller) -> DecisionCan {
+    let current = if newest { Ok(()) } else { never("decision_superseded") };
+    let complete = if newest && !pending { never("register_already_complete") } else { current };
+    DecisionCan { correct: flag(&[caller.manages(), current]), complete_register: flag(&[caller.manages(), complete]) }
+}
+
 const PERMIT_TARGETS: [&str; 5] = ["suspended", "in_force", "revoked", "expired", "lapsed"];
 
 /// A suspended permit can come back, so the action waits; any other state is final for it.

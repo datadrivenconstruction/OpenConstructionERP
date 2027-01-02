@@ -1,5 +1,6 @@
 """Applications to the authorities and the register of conditions, with what each caller may do."""
 
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -34,6 +35,7 @@ READERS = dict.fromkeys(
     Reader(("ann",), refused=404, admin=False, by="rust"),
 )
 API = "/api/v1/permits/projects/"
+PROJECTS = ("shared", "own", "company", "archived", "foreign")
 SHARED = API + "{shared}/"
 MINE = API + "{mine}/"
 NOBODY = "00000000-0000-4000-8000-000000000000"
@@ -95,11 +97,12 @@ async def seed(world: World) -> None:
         await add("oe_permits_roadmap", project, **fields)
         return await requirement(project)
 
-    async def requirement(project: str) -> str:
+    async def requirement(project: str, **values: Any) -> str:
         fields = {"permit_type_code": "building_permit", "title": "", "applicable": True, "applicability_rationale": ""}
         fields |= {"applicant_role": "owner", "applicant_source": "catalogue", "applicant_rationale": ""}
         fields |= {"applicant_party": "", "clock_variant": "", "governance_area_code": "", "conflict_accepted": False}
-        return await add("oe_permits_requirement", project, **fields, proposed_from_route="", sort_order=0)
+        fields |= {"proposed_from_route": "", "sort_order": 0, **values}
+        return await add("oe_permits_requirement", project, **fields)
 
     async def application(project: str, of: str, attempt: int, **values: Any) -> str:
         fields = {"kind": "new", "discharges_condition_ids": "[]", "applicant_role": "", "applicant_source": ""}
@@ -287,6 +290,7 @@ async def seed(world: World) -> None:
         world.objects[f"rest_id_{project}"] = await permit(project, await requirement(project), **paused)
         works = {"start_notified_at": date(2026, 2, 1)}
         world.objects[f"works_id_{project}"] = await permit(project, await requirement(project), **works)
+        world.objects[f"push_id_{project}"] = await requirement(project, needed_by_date=date(2027, 1, 15))
     world.objects |= {"before_id": await requirement("shared"), "busy_id": building}
     world.objects["waits_id"] = await requirement("shared")
     for project in ("shared", "own", "company", "archived", "foreign"):
@@ -799,7 +803,9 @@ CASES += [
 
 # ── the life of an application ─────────────────────────────────────────
 
-ROUTE, CYCLE, PACKAGE, PAPER = (f"9e4a0000-0000-4000-8098-00000000000{number}" for number in range(1, 5))
+ROUTE, CYCLE, PACKAGE, PAPER, NOTICE, WORKS = (f"9e4a0000-0000-4000-8098-00000000000{number}" for number in range(1, 7))
+#: A programme of its own for every project.
+PLANS = {name: f"9e4a0000-0000-4000-8097-00000000000{number}" for number, name in enumerate(PROJECTS, 1)}
 FILED = API + "{project_id}/applications/"
 RECORDS |= {
     "PATCH " + FILED + "{application_id}": FILED + "{filed_preparing}",
@@ -822,10 +828,23 @@ async def arrive(world: World) -> None:
     kind = {"target_kind": "permit_application", "is_active": True}
     await world.fill("oe_approval_routes_route", id=ROUTE, **shared, name="Freigabe", **kind)
     await world.fill("oe_approval_routes_step", route_id=ROUTE, ordinal=1, mode="all")
+    await world.fill("oe_cde_revision", id=NOTICE, container_id=PAPER, revision_code="P01", revision_number=1)
+    # Newer than what other modules plan in the same projects.
+    newest = datetime(2035, 1, 1, tzinfo=UTC)
+    for name, plan in PLANS.items():
+        about = {"project_id": world.projects[name], "name": "Permits", "status": "draft", "created_at": newest}
+        await world.fill("oe_schedule_schedule", id=plan, **about)
+    days = {"start_date": "2026-10-05", "end_date": "2026-10-09", "late_start": "2026-10-05", "wbs_code": "1"}
+    lists = {"dependencies": "[]", "resources": "[]", "boq_position_ids": "[]"}
+    about = {"name": "Rohbau", "status": "not_started", "activity_type": "task", "progress_pct": "0", **days, **lists}
+    await world.fill("oe_schedule_activity", id=WORKS, schedule_id=PLANS["shared"], **about)
 
 
 async def leave(world: World) -> None:
     for table, key in (
+        ("oe_schedule_activity", WORKS),
+        *(("oe_schedule_schedule", plan) for plan in PLANS.values()),
+        ("oe_cde_revision", NOTICE),
         ("oe_approval_routes_route", ROUTE),
         ("oe_cde_container", PAPER),
         ("oe_authority_submission_submission", PACKAGE),
@@ -1723,3 +1742,493 @@ CASES += [
     limit("a limit on nothing", {"entity": " "}, 422, by="python"),
     limit("a limit, no right", {}, 403, who="viewer"),
 ]
+
+
+# ── when a decision is due, and what it allows ─────────────────────────
+
+LINE, READY, FINDINGS = SHARED + "timeline", SHARED + "readiness", SHARED + "validation"
+DAY_OF = "?today=2026-04-01"
+
+
+def after(*steps: Any) -> Any:
+    async def change(world: World) -> None:
+        for step in steps:
+            await step(world)
+
+    return change
+
+
+def needs(which: str, **values: Any) -> Any:
+    """The requirement with this name has these values."""
+
+    async def change(world: World) -> None:
+        for column, value in values.items():
+            sql = f"UPDATE oe_permits_requirement SET {column} = $2 WHERE id = $1"
+            await world.db.execute(sql, world.objects[which], value)
+
+    return change
+
+
+def planned(day: str) -> Any:
+    """The gate into the construction of "own" is planned for this day, and one permit is needed later."""
+
+    async def change(world: World) -> None:
+        fields = {"catalogue_id": "neutral", "code": "award_to_construction", "status": "open", "target_date": day}
+        fields |= {"from_phase": "award", "to_phase": "construction"}
+        await world.fill("oe_governance_gate", project_id=world.projects["own"], **fields)
+        await needs("free_id_own", needed_by_date=date(2026, 9, 1), title="Anbau")(world)
+
+    return change
+
+
+async def partial(world: World) -> None:
+    """The first requirement has a permit for a part of the works, and another activity waits for it."""
+    await done(world)
+    project, busy = world.projects["shared"], world.objects["busy_id"]
+    sql = (
+        "UPDATE oe_permits_decision SET outcome = 'partially_granted', conditions_pending = true,"
+        " scope_activity_ids = $2 WHERE application_id = (SELECT id FROM oe_permits_application"
+        " WHERE requirement_id = $1 ORDER BY attempt DESC LIMIT 1) RETURNING id"
+    )
+    decision = await world.db.fetchval(sql, busy, f'["{WORKS}"]')
+    about = {"requirement_id": busy, "application_id": NOBODY, "decision_id": str(decision), "scope": "partial"}
+    await world.fill(
+        "oe_permits_permit", project_id=project, **about, permit_type_code="building_permit", status="in_force"
+    )
+
+
+async def gated(world: World) -> None:
+    """An obligation before the start, one accepted at a gate and one that suspends the permit."""
+    project = world.projects["shared"]
+    for number, kind, gate in (("G1", "obligation", None), ("G2", "obligation", NOBODY), ("G3", "suspensive", None)):
+        row = {"number": number, "kind": kind, "gate_condition_id": gate, "trigger": "before_start", "confirmed": True}
+        permit = world.objects["permit_id_shared"]
+        await world.fill("oe_permits_condition", project_id=project, permit_id=permit, **row, status="open")
+
+
+def codes(*wanted: str) -> Any:
+    return lambda body: {*wanted} <= {item["code"] for item in body["items"]}
+
+
+def finds_in(body: dict[str, Any], rule: str) -> list[bool]:
+    return [row["passed"] for row in body["items"] if row["rule_id"] == "permits." + rule]
+
+
+LATE = {"needed_by_date": date(2026, 6, 1), "expected_decision_date": date(2026, 7, 1)}
+SEEN = SHARED + "applications/"
+EXAMINED = filed("validated_shared", received_at=date(2026, 1, 5), validated_at=date(2026, 1, 20))
+ASKED = filed("submitted_shared", received_at=date(2026, 1, 5))
+CASES += [
+    Case("timeline", LINE + DAY_OF, check=lambda b: b["total"] == len(b["items"]) > 5 and len(b["edges"]) == 1),
+    Case("timeline today", LINE),
+    Case("timeline, viewer", LINE + DAY_OF, who="viewer"),
+    Case(
+        "timeline with a conflict",
+        LINE + DAY_OF,
+        before=needs("waits_id", **LATE),
+        check=lambda b: [row["conflict_days"] for row in b["items"] if row["schedule_conflict"]] == [44],
+    ),
+    Case(
+        "timeline with a conflict accepted",
+        LINE + DAY_OF,
+        before=needs("waits_id", conflict_accepted=True, **LATE),
+    ),
+    Case(
+        "timeline by the programme",
+        LINE + DAY_OF,
+        before=needs("waits_id", needed_by_activity_id=WORKS, planned_submit_date=date(2026, 5, 1)),
+        check=lambda b: "2026-10-05" in [row["needed_by"] for row in b["items"]],
+    ),
+    Case("timeline with a grant", LINE + DAY_OF, before=typed("de", "baugenehmigung", done)),
+    Case(
+        "timeline with a clock",
+        LINE + DAY_OF,
+        before=typed("uk_england", "full_planning_permission", needs("busy_id", clock_variant="major", **LATE)),
+    ),
+    Case("timeline, own", API + "{own}/timeline" + DAY_OF, who="lead"),
+    Case("timeline of no day", LINE + "?today=soon", expect=422, by="python"),
+    Case("timeline without a roadmap", LINE, before=afresh(None), expect=404),
+    Case("timeline, stranger", LINE, who="stranger", expect=404),
+    Case("timeline, a role without the permission", LINE, who="nobody", expect=403),
+    *[
+        Case(f"an application {state}", SEEN + f"{{filed_{state}_shared}}" + DAY_OF, who=who)
+        for state, who in zip(STEPS, ["ann", "manager", "viewer"] * 3, strict=True)
+    ],
+    Case("an application without a release", API + "{own}/applications/{filed_preparing_own}", who="lead"),
+    Case("an application for a discharge", SEEN + "{filed_discharge}" + DAY_OF),
+    Case(
+        "an application with a clock",
+        SEEN + "{filed_validated_shared}" + DAY_OF,
+        before=typed("de", "bimschg_genehmigung", EXAMINED),
+        check=lambda b: b["clock"]["forecast"] == "2026-08-20" and b["clock"]["unit"] == "months",
+    ),
+    Case(
+        "an application with more time",
+        SEEN + "{filed_submitted_shared}" + DAY_OF,
+        who="manager",
+        before=typed("uk_england", "full_planning_permission", after(ASKED, ticked("stop", "resume"))),
+        check=lambda b: b["clock"]["base_due"] == "2026-03-02" and len(b["clock_events"]) == 2,
+    ),
+    Case(
+        "an application that waits for another",
+        SEEN + "{filed_internal_review_shared}" + DAY_OF,
+        who="manager",
+        before=depends("granted", "validated"),
+    ),
+    Case(
+        "an application decided",
+        SEEN + "{filed_decided_shared}" + DAY_OF,
+        who="manager",
+        before=recorded(),
+        check=lambda b: len(b["decisions"]) == 1 and b["decisions"][0]["can"]["correct"],
+    ),
+    Case("an application of another project", SEEN + "{filed_decided_own}", expect=404),
+    Case("no application", SEEN + NOBODY, expect=404),
+    Case("an application of no id", SEEN + "x", expect=422, by="python"),
+    Case("an application of no day", SEEN + "{filed_decided_shared}?today=soon", expect=422, by="python"),
+    Case("an application without a roadmap", SEEN + "{filed_decided_shared}", before=afresh(None), expect=404),
+    Case("an application, stranger", SEEN + "{filed_decided_shared}", who="stranger", expect=404),
+    Case(
+        "nothing is deemed",
+        SEEN + "{filed_submitted_shared}/deemed" + DAY_OF,
+        check=lambda b: b["proposal"] is None and b["clock"]["reason"] == "no_statutory_period",
+    ),
+]
+
+
+async def silent(world: World) -> None:
+    """A discharge the authority has not answered, where the law then takes it as given."""
+    await typed("uk_england", "discharge_of_conditions")(world)
+    await speaks("submitted", "discharge_applied")(world)
+    about = {"requirement_id": world.objects["busy_id"], "attempt": 50, "received_at": date(2026, 1, 5)}
+    await filed("discharge", **about)(world)
+
+
+def checks(name: str, query: str = "", who: str = "ann", where: str = READY, **more: Any) -> Case:
+    return Case("ready: " + name, where + DAY_OF + query, who=who, **more)
+
+
+OWN_READY = API + "{own}/readiness"
+CASES += [
+    Case(
+        "deemed after the period",
+        SEEN + "{filed_discharge}/deemed?today=2026-03-03",
+        before=silent,
+        check=lambda b: b["proposal"] == "deemed_discharged" and b["requires_notice"],
+    ),
+    Case(
+        "deemed on the last day",
+        SEEN + "{filed_discharge}/deemed?today=2026-03-02",
+        before=silent,
+        check=lambda b: b["proposal"] is None,
+    ),
+    Case("deemed of no application", SEEN + NOBODY + "/deemed", expect=404),
+    Case("deemed without a roadmap", SEEN + "{filed_discharge}/deemed", before=afresh(None), expect=404),
+    Case("deemed on no day", SEEN + "{filed_discharge}/deemed?today=x", expect=422, by="python"),
+    Case("deemed, stranger", SEEN + "{filed_discharge}/deemed", who="stranger", expect=404),
+    checks("start", check=lambda b: b["gate"] == "start" and b["status"] == "not_ready"),
+    checks("start with open conditions", before=gated, check=codes("before_start_obligation_accepted_at_gate")),
+    checks("start after a grant", before=done),
+    checks(
+        "start of a part",
+        before=after(partial, needs("waits_id", needed_by_activity_id=WORKS)),
+        check=codes("permit_partial"),
+    ),
+    checks("activities of a part", before=partial, check=lambda b: b["activities"] == {WORKS: "permitted"}),
+    checks("start early", before=typed("de", "vorzeitiger_baubeginn", about("permit", scope="early_start"))),
+    checks(
+        "start later",
+        who="lead",
+        where=OWN_READY,
+        before=planned("2026-06-01"),
+        check=lambda b: b["needed_from"] == "2026-06-01" and codes("permit_due_later")(b),
+    ),
+    checks("start at a gate long past", who="lead", where=OWN_READY, before=planned("2026-02-01")),
+    checks("handover", "&gate=handover", check=codes("before_occupation_condition_open")),
+    checks(
+        "handover with a certificate",
+        "&gate=handover",
+        before=typed("neutral", "occupancy_certificate"),
+        check=codes("occupancy_permit"),
+    ),
+    checks("roadmap", "&gate=roadmap", check=codes("requirement_filed")),
+    checks(
+        "roadmap with a conflict", "&gate=roadmap", before=needs("waits_id", **LATE), check=codes("schedule_conflict")
+    ),
+    checks("roadmap without stage gates", "&gate=roadmap&phase=construction", expect=422, by="python"),
+    checks(
+        "roadmap into construction",
+        "&gate=roadmap&phase=construction",
+        who="lead",
+        where=OWN_READY,
+        check=lambda b: b["phase"] == "construction" and b["checks"] == ["start"],
+    ),
+    checks("roadmap into operation", "&gate=roadmap&phase=operation", who="lead", where=OWN_READY),
+    checks("roadmap into nowhere", "&gate=roadmap&phase=x", "lead", OWN_READY, expect=422, by="python"),
+    checks("a phase for the start", "&phase=x", who="lead", where=OWN_READY),
+    checks("register", "&gate=register", check=codes("condition_without_owner", "condition_without_trigger")),
+    checks("register with conditions to follow", "&gate=register", before=partial, check=codes("conditions_pending")),
+    checks("no roadmap", before=afresh(None), check=lambda b: b["status"] == "no_roadmap"),
+    checks("an unknown gate", "&gate=x", expect=422, by="python"),
+    checks("stranger", who="stranger", expect=404),
+    checks("a role without the permission", who="nobody", expect=403),
+    Case(
+        "findings",
+        FINDINGS + DAY_OF,
+        check=lambda b: b["total"] == len(b["items"]) and not all(row["passed"] for row in b["items"]),
+    ),
+    Case("findings today", FINDINGS),
+    Case("findings in German", FINDINGS + DAY_OF, headers={"Accept-Language": "de"}),
+    Case("findings with a warning of lapse", FINDINGS + "?today=2026-08-10"),
+    Case(
+        "findings in a circle",
+        FINDINGS + DAY_OF,
+        before=after(
+            depends("granted", None),
+            needs("before_id", title="x"),
+            lambda world: world.fill(
+                "oe_permits_requirement_dependency",
+                project_id=world.projects["shared"],
+                requirement_id=world.objects["before_id"],
+                depends_on_id=world.objects["busy_id"],
+                dep_type="granted",
+            ),
+        ),
+        check=lambda b: finds_in(b, "dependency_acyclic") == [False],
+    ),
+    Case(
+        "findings on a catalogue",
+        FINDINGS + DAY_OF,
+        before=typed("uk_england", "full_planning_permission", recorded("granted_with_conditions")),
+    ),
+    Case(
+        "findings on figures",
+        FINDINGS + DAY_OF,
+        before=typed("uk_england", "discharge_of_conditions", needs("waits_id", **LATE)),
+        check=lambda b: all(finds_in(b, "catalogue_figures_have_source")),
+    ),
+    Case("findings without a roadmap", FINDINGS + DAY_OF, before=afresh(None)),
+    Case("findings of no day", FINDINGS + "?today=soon", expect=422, by="python"),
+    Case("findings, stranger", FINDINGS, who="stranger", expect=404),
+    Case("findings, a role without the permission", FINDINGS, who="nobody", expect=403),
+]
+
+
+# ── the decision of the authority ──────────────────────────────────────
+
+DECISION = "POST " + FILED + "{application_id}/decision"
+PUSH = "POST " + NEEDED + "{requirement_id}/push-milestone"
+RECORDS |= {
+    DECISION: FILED + "{filed_submitted}/decision",
+    PUSH: NEEDED + "{push_id}/push-milestone",
+}
+BODY[DECISION] = {"outcome": "granted", "decision_date": "2026-03-02"}
+DISCHARGES = "{filed_discharge}"
+RESTORE = {"number": "1", "text": "Rückbau", "kind": "obligation", "purpose": "restoration"}
+SECURE = {"number": "2", "text": "Bürgschaft", "kind": "obligation", "purpose": "security"}
+
+
+def decide(name: str, body: Any, expect: int = 201, which: str = "{filed_submitted_shared}", **more: Any) -> Case:
+    whole = {"outcome": "granted", "decision_date": "2026-03-02"} | body
+    return write(name, "applications/" + which + "/decision", whole, expect, **more)
+
+
+def changes(kind: str, parent: str = "permit_id_shared", *then: Any) -> Any:
+    """The application that waits for its decision changes this permit."""
+
+    async def change(world: World) -> None:
+        await filed("submitted_shared", kind=kind, parent_permit_id=world.objects[parent])(world)
+        for step in then:
+            await step(world)
+
+    return change
+
+
+async def breached(world: World) -> None:
+    sql = "UPDATE oe_permits_condition SET status = 'breach', breach_note = 'Zaun' WHERE id = $1"
+    await world.db.execute(sql, world.objects["work_id_shared"])
+
+
+DECIDED = {"INSERT oe_permits_decision": 1, "UPDATE oe_permits_application": 1, "INSERT oe_activity_log": 2}
+GRANTED = DECIDED | {"INSERT oe_permits_permit": 1}
+SAME, OTHER = (
+    {"number": number, "text": text, "kind": "obligation"} for number, text in (("3", "Auflage  3"), ("4", "x"))
+)
+CASES += [
+    decide("a grant", {}, leaves=GRANTED, check=lambda b: b["permit"]["state"] == "in_force" and b["next"] == []),
+    decide(
+        "a grant that lapses",
+        {"served_date": "2026-03-05", "reference": " B-7 "},
+        before=typed("de", "baugenehmigung"),
+        check=lambda b: b["permit"]["valid_until"] == "2029-03-05" and b["permit"]["reference"] == "B-7",
+    ),
+    decide(
+        "a grant with everything",
+        {
+            "outcome": "granted_with_conditions",
+            "served_date": "2026-03-03",
+            "reference": "B-2026/9",
+            "scope_note": "Haus „A“",
+            "scope_activity_ids": [WORKS],
+            "conditions": [NEW, PLAIN],
+            "appeal_deadline": "2026-04-03",
+            "document_revision_id": NOTICE,
+            "security_amount": "0050.50",
+            "security_currency": "eur",
+        },
+        check=lambda b: b["permit"]["security_currency"] == "EUR" and b["decision"]["outcome"].endswith("conditions"),
+    ),
+    decide("a grant with conditions to follow", {"outcome": "granted_with_conditions", "conditions_pending": True}),
+    decide(
+        "a grant of a part",
+        {"outcome": "partially_granted", "scope_note": "Keller"},
+        check=lambda b: b["permit"]["scope"] == "partial" and b["follow_up_requirement"] is not None,
+        leaves=GRANTED | {"INSERT oe_permits_requirement": 1},
+    ),
+    decide(
+        "a refusal",
+        {"outcome": "refused", "reference": "N-1"},
+        leaves=DECIDED,
+        check=lambda b: b["next"] == ["resubmit", "appeal_note"] and b["permit"] is None,
+    ),
+    decide("a decision taken back", {"outcome": "withdrawn"}, leaves=DECIDED),
+    decide("a decision twice", {}, again=409),
+    decide("a decision four times at once", {}, together=4, statuses=(201, 409)),
+    decide("a decision on what is not filed", {}, 409, "{filed_preparing_shared}", by="python"),
+    decide("a decision on what is decided", {}, 409, "{filed_decided_shared}", by="python"),
+    decide("a decision to come", {"decision_date": "2099-01-01"}, 422, by="python"),
+    decide("a decision served some day", {"served_date": "2099-01-01"}, 422, by="python"),
+    decide("conditions that are none", {"outcome": "granted_with_conditions"}, 422, by="python"),
+    decide("a part of nothing", {"outcome": "partially_granted", "scope_note": " "}, 422, by="python"),
+    decide("a security without a currency", {"security_amount": "1"}, 422, by="python"),
+    decide("a security of a word", {"security_amount": "1e3", "security_currency": "EUR"}, 422, by="python"),
+    decide("a decision with no notice", {"document_revision_id": NOBODY}, 404, by="python"),
+    decide("a decision for no activity", {"scope_activity_ids": [NOBODY]}, 404, by="python"),
+    decide("a condition of nobody", {"conditions": [PLAIN | {"owner_user_id": NOBODY}]}, 422, by="python"),
+    decide("a condition without its day", {"conditions": [PLAIN | {"trigger": "by_date"}]}, 422, by="python"),
+    decide("two conditions of one number", {"conditions": [PLAIN, PLAIN]}, 409, by="python"),
+    decide("a decision with a field too many", {"revision": 2}, 422, by="python"),
+    decide("a decision without an outcome", {"outcome": None}, 422, by="python"),
+    decide("a decision on no application", {}, 404, NOBODY, by="python"),
+    decide("a decision in another project", {}, 404, "{filed_submitted_own}", by="python"),
+    decide("a decision without a roadmap", {}, 404, before=afresh(None), by="python"),
+    decide("a decision, no right", {}, 403, who="ann"),
+    decide(
+        "an early start",
+        {"conditions": [RESTORE, SECURE]},
+        before=typed("de", "vorzeitiger_baubeginn", filed("submitted_shared", kind="early_start")),
+        check=lambda b: b["permit"]["scope"] == "early_start",
+    ),
+    decide(
+        "an early start with conditions to follow",
+        {"conditions_pending": True},
+        before=typed("de", "vorzeitiger_baubeginn", filed("submitted_shared", kind="early_start")),
+    ),
+    decide(
+        "an early start without a security",
+        {"conditions": [RESTORE]},
+        422,
+        before=typed("de", "vorzeitiger_baubeginn", filed("submitted_shared", kind="early_start")),
+        by="python",
+    ),
+    decide(
+        "more time",
+        {},
+        before=typed("de", "baugenehmigung", changes("extension_of_validity", "permit_id_lapsed")),
+        leaves=DECIDED | {"UPDATE oe_permits_permit": 1, "INSERT oe_activity_log": 4},
+        check=lambda b: b["permit"] is None,
+    ),
+    decide("more time without an end", {}, before=changes("extension_of_validity")),
+    decide(
+        "more time the law does not give",
+        {},
+        422,
+        before=changes("extension_of_validity", "permit_id_lapsed"),
+        by="python",
+    ),
+    decide("more time refused", {"outcome": "refused"}, before=changes("extension_of_validity", "permit_id_closed")),
+    decide(
+        "a variation",
+        {"conditions": [SAME, OTHER, PLAIN], "removed_condition_numbers": ["W2"], "reference": "V-1"},
+        before=changes("variation", "permit_id_shared", breached),
+        check=lambda b: b["permit"]["reference"] == "V-1",
+    ),
+    decide(
+        "an amendment while a discharge is asked for",
+        {},
+        before=changes("amendment_non_material", "permit_id_shared", speaks("under_review", "discharge_applied")),
+    ),
+    decide("a variation of a suspended one", {"conditions": [PLAIN]}, before=changes("variation", "permit_id_halted")),
+    decide("a variation of what is gone", {}, 409, before=changes("variation", "permit_id_closed"), by="python"),
+    decide("a variation of what has lapsed", {}, 409, before=changes("variation", "permit_id_lapsed"), by="python"),
+    decide("a discharge", {}, which=DISCHARGES, before=speaks("submitted", "discharge_applied")),
+    decide(
+        "a discharge of one",
+        {"discharged_condition_ids": ["{condition_id_looked}"], "document_revision_id": NOTICE},
+        which=DISCHARGES,
+        before=speaks("submitted", "discharge_applied"),
+    ),
+    decide(
+        "a discharge of none",
+        {"discharged_condition_ids": []},
+        which=DISCHARGES,
+        before=speaks("submitted", "discharge_applied"),
+    ),
+    decide(
+        "a discharge refused",
+        {"outcome": "refused"},
+        which=DISCHARGES,
+        before=speaks("submitted", "discharge_applied"),
+    ),
+    decide("a discharge nobody waits for", {}, which=DISCHARGES, before=speaks("submitted", "open")),
+    decide(
+        "a discharge of another condition",
+        {"discharged_condition_ids": ["{work_id_shared}"]},
+        422,
+        which=DISCHARGES,
+        before=speaks("submitted", "discharge_applied"),
+        by="python",
+    ),
+    decide(
+        "a discharge by silence",
+        {"outcome": "deemed_granted", "document_revision_id": NOTICE},
+        which=DISCHARGES,
+        before=silent,
+        check=lambda b: b["decision"]["outcome"] == "deemed_granted",
+    ),
+    decide(
+        "a discharge by silence, unsaid", {"outcome": "deemed_granted"}, 422, DISCHARGES, before=silent, by="python"
+    ),
+    decide("a grant by silence", {"outcome": "deemed_granted"}, 422, by="python"),
+]
+
+
+def push(name: str, expect: int = 200, which: str = "{push_id_shared}", **more: Any) -> Case:
+    return write(name, "requirements/" + which + "/push-milestone", None, expect, **more)
+
+
+async def unplanned(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_schedule_schedule WHERE project_id = $1", world.projects["shared"])
+
+
+CASES += [
+    push("a milestone", check=lambda b: b["date"] == "2027-01-01"),
+    push("a milestone, an editor", who="ann"),
+    push(
+        "a milestone on a holiday",
+        before=after(afresh("DE", "DE-BY", kept=True), needs("push_id_shared", title="Baugenehmigung „Nord“")),
+    ),
+    push("a milestone on a working day", before=needs("push_id_shared", needed_by_date=date(2026, 9, 30))),
+    push(
+        "a milestone of a forecast", before=needs("push_id_shared", **LATE), check=lambda b: b["date"] == "2026-07-01"
+    ),
+    push("a milestone that is there", before=needs("push_id_shared", schedule_activity_id=WORKS), by="python"),
+    push("a milestone without a day", 422, "{free_id_shared}", by="python"),
+    push("a milestone without a programme", 422, before=unplanned, by="python"),
+    push("a milestone without a roadmap", 404, before=afresh(None), by="python"),
+    push("a milestone of no requirement", 404, NOBODY, by="python"),
+    push("a milestone of another project", 404, "{push_id_own}", by="python"),
+    push("a milestone, no right", 403, who="viewer"),
+]
+# Each case finds the rows as they were seeded.
+CASES[:] = [replace(case, borrowed=case.before is not None) for case in CASES]

@@ -16,10 +16,17 @@ use sqlx::{FromRow, PgConnection};
 use time::{Date, OffsetDateTime};
 
 mod applications;
+mod clock;
 mod conditions;
+mod decide;
+mod drawer;
 mod filings;
+mod findings;
+mod gates;
 mod guards;
 mod limit;
+mod milestone;
+mod outlook;
 mod own;
 mod register;
 mod requirement;
@@ -51,6 +58,28 @@ pub fn module() -> Module {
             State::On,
             requirement::list,
         )
+        .get("timeline", "/api/v1/permits/projects/{project_id}/timeline", project, State::On, outlook::show)
+        .reading(|ctx| ask::day(ctx, "today").map(|_| ()))
+        .get(
+            "get_application",
+            "/api/v1/permits/projects/{project_id}/applications/{application_id}",
+            project,
+            State::On,
+            drawer::show,
+        )
+        .reading(|ctx| ask::day(ctx, "today").map(|_| ()))
+        .get(
+            "deemed",
+            "/api/v1/permits/projects/{project_id}/applications/{application_id}/deemed",
+            project,
+            State::On,
+            drawer::deemed,
+        )
+        .reading(|ctx| ask::day(ctx, "today").map(|_| ()))
+        .get("readiness", "/api/v1/permits/projects/{project_id}/readiness", project, State::On, gates::readiness)
+        .reading(gates::asked)
+        .get("validation", "/api/v1/permits/projects/{project_id}/validation", project, State::On, findings::validation)
+        .reading(|ctx| ask::day(ctx, "today").map(|_| ()))
         .get("list_conditions", "/api/v1/permits/projects/{project_id}/conditions", project, State::On, conditions)
         .reading(|ctx| Asked::read(ctx).map(|_| ()))
         .get(
@@ -133,6 +162,22 @@ pub fn module() -> Module {
             conditions::PROJECT_EDIT,
             State::On,
             write::resume,
+        )
+        .write(
+            "push_milestone",
+            Method::POST,
+            "/api/v1/permits/projects/{project_id}/requirements/{requirement_id}/push-milestone",
+            conditions::PROJECT_EDIT,
+            State::On,
+            milestone::push,
+        )
+        .write_body(
+            "record_decision",
+            Method::POST,
+            "/api/v1/permits/projects/{project_id}/applications/{application_id}/decision",
+            conditions::PROJECT_MANAGE,
+            State::On,
+            decide::decide,
         )
         .write_body(
             "put_dependencies",
@@ -591,6 +636,16 @@ macro_rules! conditions {
 async fn condition_row(db: &mut PgConnection, project: &str, id: &str) -> Result<Option<Condition>, Stop> {
     let sql = conditions!("", "WHERE t.project_id = $1 AND t.id = $2");
     sqlx::query_as(sql).bind(project).bind(id).fetch_optional(db).await.map_err(failed)
+}
+
+/// Every condition that counts.
+async fn counted(db: &mut PgConnection, project: &str) -> Result<Vec<Condition>, Stop> {
+    let sql = conditions!(
+        "",
+        "WHERE t.project_id = $1 AND t.confirmed AND t.status <> 'superseded' \
+         ORDER BY t.permit_id, t.number, t.created_at"
+    );
+    sqlx::query_as(sql).bind(project).fetch_all(db).await.map_err(failed)
 }
 
 struct Asked<'a> {

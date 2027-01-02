@@ -32,7 +32,7 @@ const KINDS: [&str; 6] =
 const EVENTS: [&str; 4] = ["stop", "resume", "extension_agreed", "extension_by_authority"];
 const UNITS: [&str; 5] = ["calendar_days", "working_days", "weeks", "months", "years"];
 
-fn noted(entity_type: &'static str, id: &str, action: &'static str, metadata: Value) -> Activity {
+pub(crate) fn noted(entity_type: &'static str, id: &str, action: &'static str, metadata: Value) -> Activity {
     let metadata = match metadata {
         Value::Object(fields) => fields,
         _ => Map::new(),
@@ -41,7 +41,7 @@ fn noted(entity_type: &'static str, id: &str, action: &'static str, metadata: Va
 }
 
 /// The permit type and the clock variant of a requirement, which stays locked.
-async fn needed(db: &mut PgConnection, project: &str, requirement: &str) -> Result<(String, String), Stop> {
+pub(crate) async fn needed(db: &mut PgConnection, project: &str, requirement: &str) -> Result<(String, String), Stop> {
     sqlx::query_as(
         "SELECT permit_type_code, clock_variant FROM oe_permits_requirement \
           WHERE project_id = $1 AND id = $2 FOR UPDATE",
@@ -310,44 +310,51 @@ pub(crate) async fn tick(ctx: Ctx, user: Principal, new: Tick, mut change: Chang
 // ── conditions to follow ───────────────────────────────────────────────
 
 #[derive(Serialize, FromRow)]
-struct Decision {
-    id: Id,
-    application_id: Id,
+pub(crate) struct Decision {
+    pub id: Id,
+    pub application_id: Id,
     revision: i32,
     supersedes_id: Option<Id>,
-    outcome: String,
-    decision_date: String,
+    pub outcome: String,
+    pub decision_date: String,
     served_date: Option<String>,
     reference: String,
     scope_note: String,
     #[serde(serialize_with = "or_empty")]
     scope_activity_ids: Stored<Option<Vec<Value>>>,
-    conditions_pending: bool,
+    pub conditions_pending: bool,
     appeal_deadline: Option<String>,
-    document_revision_id: Option<Id>,
+    pub document_revision_id: Option<Id>,
     content_hash: String,
     deemed: bool,
     decided_by: Option<Id>,
     #[serde(skip)]
-    newest: bool,
+    pub newest: bool,
 }
 
-async fn decision(db: &mut PgConnection, project: &str, id: &str) -> Result<Decision, Stop> {
-    sqlx::query_as(
-        "SELECT id, application_id, revision, supersedes_id, outcome, decision_date::text AS decision_date, \
-                served_date::text AS served_date, reference, scope_note, \
-                scope_activity_ids::text AS scope_activity_ids, conditions_pending, \
-                appeal_deadline::text AS appeal_deadline, document_revision_id, content_hash, deemed, decided_by, \
-                NOT EXISTS (SELECT 1 FROM oe_permits_decision o WHERE o.project_id = d.project_id \
-                               AND o.application_id = d.application_id AND o.revision > d.revision) AS newest \
-           FROM oe_permits_decision d WHERE project_id = $1 AND id = $2 FOR UPDATE",
-    )
-    .bind(project)
-    .bind(id)
-    .fetch_optional(db)
-    .await
-    .map_err(failed)?
-    .ok_or(REFUSED)
+macro_rules! decisions {
+    ($rest:literal) => {
+        concat!(
+            "SELECT id, application_id, revision, supersedes_id, outcome, decision_date::text AS decision_date, \
+                    served_date::text AS served_date, reference, scope_note, \
+                    scope_activity_ids::text AS scope_activity_ids, conditions_pending, \
+                    appeal_deadline::text AS appeal_deadline, document_revision_id, content_hash, deemed, \
+                    decided_by, NOT EXISTS (SELECT 1 FROM oe_permits_decision o WHERE o.project_id = d.project_id \
+                        AND o.application_id = d.application_id AND o.revision > d.revision) AS newest \
+               FROM oe_permits_decision d WHERE project_id = $1 ",
+            $rest
+        )
+    };
+}
+
+pub(crate) async fn decision(db: &mut PgConnection, project: &str, id: &str) -> Result<Decision, Stop> {
+    let sql = decisions!("AND id = $2 FOR UPDATE");
+    sqlx::query_as(sql).bind(project).bind(id).fetch_optional(db).await.map_err(failed)?.ok_or(REFUSED)
+}
+
+/// Every revision of the decisions of the project.
+pub(crate) async fn decisions(db: &mut PgConnection, project: &str) -> Result<Vec<Decision>, Stop> {
+    sqlx::query_as(decisions!("ORDER BY revision, created_at")).bind(project).fetch_all(db).await.map_err(failed)
 }
 
 /// Rule 10: an early start carries an obligation to restore, and security where the type allows it.
@@ -443,7 +450,7 @@ impl Input for Correction {
 }
 
 /// The keys in order at every level, as `json.dumps(sort_keys=True)` writes them.
-fn sorted(value: &Value) -> Value {
+pub(crate) fn sorted(value: &Value) -> Value {
     match value {
         Value::Object(fields) => {
             let mut fields: Vec<(&String, &Value)> = fields.iter().collect();

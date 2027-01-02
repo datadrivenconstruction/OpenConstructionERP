@@ -24,24 +24,30 @@ use crate::{
 const REFUSED: Stop = Stop::Forward("an application or a change of it that Python refuses");
 pub(crate) const DISCHARGE: &str = "discharge_of_conditions";
 
+macro_rules! application {
+    ($rest:literal) => {
+        concat!(
+            "SELECT id, requirement_id, attempt, kind, parent_permit_id, \
+                    discharges_condition_ids::text AS discharges_condition_ids, \
+                    nullif(applicant_role, '') AS applicant_role, nullif(applicant_source, '') AS applicant_source, \
+                    authority_name, authority_reference, submitted_at::text AS submitted_at, \
+                    received_at::text AS received_at, validated_at::text AS validated_at, \
+                    review_cycle_ids::text AS review_cycle_ids, submission_id, cde_container_id, \
+                    approval_instance_id, status AS state, appeal_note, NULL::boolean AS internal_review \
+               FROM oe_permits_application WHERE project_id = $1 AND id = $2",
+            $rest
+        )
+    };
+}
+
 /// The application as Python answers with it, locked for the change.
 pub(crate) async fn held(db: &mut PgConnection, project: &str, id: &str) -> Result<Application, Stop> {
-    sqlx::query_as(
-        "SELECT id, requirement_id, attempt, kind, parent_permit_id, \
-                discharges_condition_ids::text AS discharges_condition_ids, \
-                nullif(applicant_role, '') AS applicant_role, nullif(applicant_source, '') AS applicant_source, \
-                authority_name, authority_reference, submitted_at::text AS submitted_at, \
-                received_at::text AS received_at, validated_at::text AS validated_at, \
-                review_cycle_ids::text AS review_cycle_ids, submission_id, cde_container_id, \
-                approval_instance_id, status AS state, appeal_note, NULL::boolean AS internal_review \
-           FROM oe_permits_application WHERE project_id = $1 AND id = $2 FOR UPDATE",
-    )
-    .bind(project)
-    .bind(id)
-    .fetch_optional(db)
-    .await
-    .map_err(failed)?
-    .ok_or(REFUSED)
+    let sql = application!(" FOR UPDATE");
+    sqlx::query_as(sql).bind(project).bind(id).fetch_optional(db).await.map_err(failed)?.ok_or(REFUSED)
+}
+
+pub(crate) async fn found(db: &mut PgConnection, project: &str, id: &str) -> Result<Option<Application>, Stop> {
+    sqlx::query_as(application!("")).bind(project).bind(id).fetch_optional(db).await.map_err(failed)
 }
 
 // ── the record of a filing ─────────────────────────────────────────────
@@ -216,10 +222,10 @@ impl Input for Step {
 /// A requirement with its newest attempt, as `state_snapshot` reads them.
 #[derive(FromRow)]
 pub(crate) struct Needed {
-    id: String,
-    applicable: bool,
-    status: Option<String>,
-    outcome: Option<String>,
+    pub id: String,
+    pub applicable: bool,
+    pub status: Option<String>,
+    pub outcome: Option<String>,
     /// A permit has to be in force before a favourable decision counts.
     live: bool,
 }
@@ -313,6 +319,23 @@ async fn nothing_to_wait_for(db: &mut PgConnection, project: &str, requirement: 
     Ok(edges.iter().all(|edge| needs.get(&edge.other).is_some_and(|need| need.satisfies(&edge.on))))
 }
 
+/// `_admit_submit`: what only a query tells against filing.
+pub(crate) async fn not_yet(
+    ctx: &Ctx,
+    user: &Principal,
+    db: &mut PgConnection,
+    row: &Application,
+) -> Result<Option<&'static str>, Stop> {
+    let waits = matches!(row.kind.as_str(), "new" | "early_start");
+    if waits && !nothing_to_wait_for(db, ctx.project()?, &row.requirement_id.0).await? {
+        return Ok(Some("dependency_not_met"));
+    }
+    if row.state != "internal_review" || released(ctx, user, db, row).await? {
+        return Ok(None);
+    }
+    Ok(Some(if row.approval_instance_id.is_some() { "internal_release_pending" } else { "release_needs_manager" }))
+}
+
 /// The internal release: an approval that has to be through, or the word of a manager.
 async fn released(ctx: &Ctx, user: &Principal, db: &mut PgConnection, row: &Application) -> Result<bool, Stop> {
     let Some(instance) = &row.approval_instance_id else { return ctx.holds(user, "permits.manage") };
@@ -395,11 +418,7 @@ pub(crate) async fn transition(ctx: Ctx, user: Principal, asked: Step, mut chang
     let mut update = Update::new("oe_permits_application");
     update.put("status", target, "");
     if target == "submitted" {
-        let waits = matches!(row.kind.as_str(), "new" | "early_start");
-        if waits && !nothing_to_wait_for(change.db(), project, &row.requirement_id.0).await? {
-            return Err(REFUSED);
-        }
-        if row.state == "internal_review" && !released(&ctx, &user, change.db(), &row).await? {
+        if not_yet(&ctx, &user, change.db(), &row).await?.is_some() {
             return Err(REFUSED);
         }
         for (name, old) in [("submitted_at", &row.submitted_at), ("received_at", &row.received_at)] {

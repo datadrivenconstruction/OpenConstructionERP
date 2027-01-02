@@ -6,6 +6,7 @@ use std::sync::Arc;
 use oe_core::{
     Ctx, Stop,
     catalogues::{self, Pin},
+    workdays::Workdays,
 };
 use serde::{Deserialize, Serialize};
 use time::{Date, Duration, Month};
@@ -16,8 +17,8 @@ const UNSURE: Stop = Stop::Forward("a pinned catalogue that Python words or read
 
 #[derive(Deserialize)]
 pub(crate) struct Period {
-    period: u16,
-    unit: String,
+    pub period: u16,
+    pub unit: String,
 }
 
 impl Period {
@@ -40,6 +41,11 @@ impl Period {
             .find_map(|last| Date::from_calendar_date(year, month, start.day().min(last)).ok())
             .ok_or(UNSURE)
     }
+
+    /// `add_period` in the calendar of the project.
+    pub(crate) fn after_in(&self, start: Date, days: &Workdays) -> Result<Date, Stop> {
+        if self.unit == "working_days" { days.after(start, self.period.into()) } else { self.after(start) }
+    }
 }
 
 #[derive(Default, Deserialize)]
@@ -55,17 +61,63 @@ pub(crate) struct Extension {
 #[derive(Deserialize)]
 struct Variant {
     code: String,
+    #[serde(flatten)]
+    period: Period,
 }
 
-#[derive(Default, Deserialize)]
+fn receipt() -> String {
+    "receipt".to_owned()
+}
+
+fn nothing() -> String {
+    "none".to_owned()
+}
+
+#[derive(Deserialize)]
 pub(crate) struct Clock {
+    #[serde(flatten)]
+    period: Option<Period>,
+    #[serde(default = "receipt")]
+    pub start_event: String,
+    #[serde(default)]
+    pub stop_on_rfi: bool,
+    #[serde(default = "nothing")]
+    pub deemed_outcome: String,
+    #[serde(default)]
+    pub deemed_requires_notice: bool,
+    pub source_url: Option<String>,
+    pub review_status: Option<String>,
     #[serde(default)]
     pub extension: Extension,
     #[serde(default)]
     variants: Vec<Variant>,
 }
 
+impl Default for Clock {
+    fn default() -> Self {
+        Self {
+            period: None,
+            start_event: receipt(),
+            stop_on_rfi: false,
+            deemed_outcome: nothing(),
+            deemed_requires_notice: false,
+            source_url: None,
+            review_status: None,
+            extension: Extension::default(),
+            variants: Vec::new(),
+        }
+    }
+}
+
 impl Clock {
+    /// The period of the variant, or of the type itself. `None` for a variant that is not there.
+    pub(crate) fn period(&self, variant: &str) -> Option<Option<&Period>> {
+        if variant.is_empty() {
+            return Some(self.period.as_ref());
+        }
+        self.variants.iter().find(|held| held.code == variant).map(|held| Some(&held.period))
+    }
+
     /// A requirement names one of the variants, or none.
     pub(crate) fn has(&self, variant: &str) -> bool {
         variant.is_empty() || self.variants.iter().any(|held| held.code == variant)
@@ -76,6 +128,8 @@ impl Clock {
 pub(crate) struct Validity {
     pub lapse_if_not_started: Option<Period>,
     pub lapse_if_paused: Option<Period>,
+    pub extension_per_request: Option<Period>,
+    pub review_status: Option<String>,
 }
 
 /// A type that has to be there first, and how far.
@@ -94,7 +148,11 @@ pub(crate) struct Type {
     #[serde(default)]
     pub scope: String,
     #[serde(default)]
+    pub revocable: bool,
+    #[serde(default)]
     pub security_possible: bool,
+    #[serde(default)]
+    pub enables: Vec<String>,
     pub default_applicant_role: String,
     pub requires: Vec<Needs>,
     pub triggered_by_route: Vec<String>,

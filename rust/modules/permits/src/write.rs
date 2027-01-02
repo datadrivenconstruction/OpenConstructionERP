@@ -46,7 +46,7 @@ impl Input for Asked {
 }
 
 #[derive(FromRow, Serialize)]
-struct Permit {
+pub(crate) struct Permit {
     id: Id,
     requirement_id: Id,
     application_id: Id,
@@ -57,7 +57,7 @@ struct Permit {
     status: String,
     reference: String,
     revocable: bool,
-    security_amount: Option<String>,
+    pub security_amount: Option<String>,
     security_currency: String,
     start_notified_at: Option<String>,
     paused_since: Option<String>,
@@ -65,7 +65,7 @@ struct Permit {
     superseded_by_id: Option<Id>,
 }
 
-const PERMIT: &str = "SELECT id, requirement_id, application_id, decision_id, permit_type_code, scope, status, \
+pub(crate) const PERMIT: &str = "SELECT id, requirement_id, application_id, decision_id, permit_type_code, scope, status, \
      reference, revocable, security_amount::text AS security_amount, security_currency, \
      start_notified_at::text AS start_notified_at, paused_since::text AS paused_since, \
      valid_until::text AS valid_until, superseded_by_id FROM oe_permits_permit \
