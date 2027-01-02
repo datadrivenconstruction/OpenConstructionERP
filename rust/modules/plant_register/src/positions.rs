@@ -228,8 +228,11 @@ fn laid(position: &Position, changed: &Map<String, Value>) -> Result<Position, S
 
 /// What a stored position must satisfy; `changed` names what this write touched.
 async fn check(ctx: &Ctx, db: &mut PgConnection, row: &Position, changed: &Map<String, Value>) -> Result<(), Stop> {
-    if changed.contains_key("kind") && !lists(&catalogue_of(ctx).await?, "site_plant_kinds", &row.kind) {
-        return invalid(ctx, "unknown_site_plant_kind");
+    if changed.contains_key("kind") {
+        let catalogue = catalogue_of(ctx).await?;
+        if !lists(&catalogue, "site_plant_kinds", &row.kind) {
+            return invalid(ctx, "unknown_site_plant_kind");
+        }
     }
     if let (Some(from), Some(to)) = (&row.from_date, &row.to_date)
         && to < from
