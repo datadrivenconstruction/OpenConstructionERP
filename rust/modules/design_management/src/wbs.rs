@@ -36,7 +36,7 @@ pub(crate) fn routes(module: Module) -> Module {
             "wbs_renumber_preview",
             Method::POST,
             path!("wbs/{node_id}/renumber-preview"),
-            edit,
+            read,
             State::On,
             renumber_preview,
         )
