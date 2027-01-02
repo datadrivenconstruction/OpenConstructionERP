@@ -1,7 +1,7 @@
 //! The positions of the plan and who fills them, `StaffingService.position_views` and the changes of
 //! both. Naming a line manager and confirming a fill stay in Python.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 
 use http::{Method, StatusCode};
 use oe_core::{
@@ -18,6 +18,7 @@ use time::Date;
 use crate::{
     KIND, NAMED, PHASES,
     absence::log,
+    files,
     plan::{can, flagged},
     write::{not_in_review, open_for_edit, refuse, refused},
 };
@@ -112,103 +113,23 @@ fn model_of(ctx: &Ctx, plan: &PlanPin) -> Result<Value, Stop> {
     serde_json::to_value(&*body).map_err(|_| Stop::Forward("a staffing model that cannot be read"))
 }
 
-fn entries<'a>(model: &'a Value, name: &str) -> &'a [Value] {
+pub(crate) fn entries<'a>(model: &'a Value, name: &str) -> &'a [Value] {
     model.get(name).and_then(Value::as_array).map_or(&[], Vec::as_slice)
 }
 
-fn entry<'a>(model: &'a Value, list: &str, code: &str) -> Option<&'a Value> {
+pub(crate) fn entry<'a>(model: &'a Value, list: &str, code: &str) -> Option<&'a Value> {
     entries(model, list).iter().find(|row| row.get("code").and_then(Value::as_str) == Some(code))
 }
 
-fn words<'a>(row: &'a Value, name: &str) -> impl Iterator<Item = &'a str> {
+pub(crate) fn words<'a>(row: &'a Value, name: &str) -> impl Iterator<Item = &'a str> {
     entries(row, name).iter().filter_map(Value::as_str)
 }
 
-// --- who is cleared to work, `StaffingService.people` ---
-
-#[derive(FromRow)]
-struct Assigned {
-    member: String,
-    role_code: Option<String>,
-    status: String,
-    from_date: Date,
-}
-
-#[derive(FromRow)]
-struct Paper {
-    file: String,
-    kind: String,
-    waived: bool,
-    held: bool,
-    status: Option<String>,
-    valid_until: Option<Date>,
-}
+// --- who is cleared to work ---
 
 async fn cleared(ctx: &Ctx, db: &mut PgConnection, model: &Value) -> Result<HashMap<String, bool>, Stop> {
-    let project = ctx.project()?;
-    let assigned: Vec<Assigned> = sqlx::query_as(
-        "SELECT f.roster_member_id AS member, p.role_code, f.status, f.from_date FROM oe_staffing_fill f \
-           LEFT JOIN oe_staffing_position p ON p.id = f.position_id AND p.project_id = f.project_id \
-          WHERE f.project_id = $1 AND f.status <> 'ended' AND f.roster_member_id IS NOT NULL \
-          ORDER BY f.from_date, f.id",
-    )
-    .bind(project)
-    .fetch_all(&mut *db)
-    .await?;
-    let files: Vec<(String, String, String, bool)> = sqlx::query_as(
-        "SELECT roster_member_id, id, employment_basis, nationality_required FROM oe_staffing_file \
-          WHERE project_id = $1 AND roster_member_id IS NOT NULL ORDER BY created_at",
-    )
-    .bind(project)
-    .fetch_all(&mut *db)
-    .await?;
-    let papers: Vec<Paper> = sqlx::query_as(
-        "SELECT d.personnel_file_id AS file, d.document_kind AS kind, d.waived, c.id IS NOT NULL AS held, \
-                c.status, c.valid_until FROM oe_staffing_document d \
-           LEFT JOIN oe_credentials_credential c ON c.id = d.credential_id AND c.project_id = d.project_id \
-          WHERE d.project_id = $1 ORDER BY d.document_kind",
-    )
-    .bind(project)
-    .fetch_all(&mut *db)
-    .await?;
-    let today: Date = sqlx::query_scalar("SELECT (now() AT TIME ZONE 'UTC')::date").fetch_one(&mut *db).await?;
-    let mut people: BTreeMap<&str, Vec<&Assigned>> = BTreeMap::new();
-    for row in &assigned {
-        people.entry(&row.member).or_default().push(row);
-    }
-    let mut out = HashMap::new();
-    for (member, own) in people {
-        let file = files.iter().rev().find(|file| file.0 == member);
-        let mut required: Vec<&str> = Vec::new();
-        for role in own.iter().filter_map(|row| entry(model, "roles", row.role_code.as_deref()?)) {
-            for kind in words(role, "required_document_kinds") {
-                if !required.contains(&kind) {
-                    required.push(kind);
-                }
-            }
-        }
-        let extra = [
-            (file.is_some_and(|file| file.2 == "posted_worker"), "a1_posting_certificate"),
-            (file.is_some_and(|file| file.3), "work_permit"),
-        ];
-        for (wanted, kind) in extra {
-            if wanted && entry(model, "document_kinds", kind).is_some() && !required.contains(&kind) {
-                required.push(kind);
-            }
-        }
-        let confirmed = own.iter().filter(|row| row.status == "confirmed").map(|row| row.from_date).min();
-        let start = confirmed.or_else(|| own.iter().map(|row| row.from_date).min());
-        let on = start.map_or(today, |start| start.max(today));
-        let good = required.iter().all(|kind| {
-            let paper = file.and_then(|file| papers.iter().rev().find(|p| p.file == file.1 && p.kind == *kind));
-            paper.is_some_and(|paper| {
-                let stopped = matches!(paper.status.as_deref(), Some("revoked" | "suspended"));
-                paper.waived || (paper.held && !stopped && paper.valid_until.is_none_or(|until| until >= on))
-            })
-        });
-        out.insert(member.to_owned(), good);
-    }
-    Ok(out)
+    let people = files::people(ctx, db, model).await?;
+    Ok(people.into_iter().map(|person| (person.member.clone(), person.cleared())).collect())
 }
 
 // --- the views ---

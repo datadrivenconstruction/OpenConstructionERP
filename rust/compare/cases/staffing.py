@@ -1,5 +1,6 @@
-"""Staffing: the staffing models a project can pin, the one it has pinned, the handovers between fills, trips and leave."""
+"""Staffing: the staffing models a project can pin, the handovers between fills, personnel files, trips and leave."""
 
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -12,6 +13,11 @@ TABLES = [
     # Of the teams module: named here so that a general case can copy the person it proposes.
     "oe_teams_roster_member",
     "oe_staffing_travel",
+    "oe_staffing_document",
+    "oe_credentials_credential",
+    "oe_accommodation_booking",
+    "oe_accommodation_room",
+    "oe_accommodation_accommodation",
     "oe_staffing_leave",
     "oe_staffing_file",
     "oe_staffing_handover",
@@ -126,10 +132,18 @@ async def arrive(world: World) -> None:
         user_id=world.people["manager"],
         display_name="Kranführer",
     )
+    for member, project, name in (
+        (NEWCOMER, "shared", "Maurerin"),
+        (IDLE, "shared", "Vermesser"),
+        (IDLE_MINE, "mine", "Polier"),
+    ):
+        await world.fill("oe_teams_roster_member", id=member, project_id=world.projects[project], display_name=name)
 
 
 async def leave(world: World) -> None:
-    await world.db.execute("DELETE FROM oe_teams_roster_member WHERE id = $1", ROSTERED)
+    await unrecord(world)
+    for member in (ROSTERED, NEWCOMER, IDLE, IDLE_MINE):
+        await world.db.execute("DELETE FROM oe_teams_roster_member WHERE id = $1", member)
     for table in ("oe_governance_gate", "oe_governance_area", MODEL):
         await world.db.execute(f"DELETE FROM {table} WHERE project_id = $1", world.projects["mine"])
 
@@ -149,6 +163,7 @@ async def seed_states(world: World) -> None:
     # state sets it itself, and only in "mine", which no standard case writes to.
     # The person a general case proposes: `arrive` adds the row, and each other project gets a copy of it.
     world.objects["member_shared"] = ROSTERED
+    world.objects["newcomer_shared"] = NEWCOMER
     for project in ("shared", "own", "company", "foreign", "archived", "mine"):
         of = {"project_id": world.projects[project]}
         plan = await world.db.fetchval("SELECT id FROM oe_staffing_plan WHERE project_id = $1", of["project_id"])
@@ -207,6 +222,92 @@ async def seed_states(world: World) -> None:
         await seed_people(world, project, plan)
 
 
+#: Name, kind, days the record still holds, its state, and what the document says. No state: no record.
+PAPERS: tuple[tuple[str, str, int | None, str, dict[str, Any]], ...] = (
+    ("document", "employment_contract", 10, "active", {"recorded_by": "clerk"}),
+    ("expired", "safety_training", -3, "active", {}),
+    ("checked", "passport", 75, "active", {"verified_by": "manager", "number_last4": "4711"}),
+    ("bare", "professional_licence", None, "", {}),
+    ("stopped", "occupational_health_certificate", 200, "suspended", {"fit_for_role": "yes"}),
+    ("waived", "visa", None, "", {"waived": True, "waiver_rationale": "EU"}),
+)
+
+
+def house(project: str) -> tuple[str, str, str]:
+    return fixed(f"house {project}"), fixed(f"room {project}"), fixed(f"stay {project}")
+
+
+async def records(world: World) -> None:
+    """Documents, their validity records and a bed for the person of the main file of three projects."""
+    for project in ("shared", "own", "mine"):
+        first = world.objects[f"document_id_{project}"]
+        if await world.db.fetchval("SELECT 1 FROM oe_staffing_document WHERE id = $1", first):
+            continue
+        of = {"project_id": world.projects[project]}
+        for _name, kind, days, state, values in PAPERS:
+            credential = None
+            if state:
+                credential = await world.add(
+                    "oe_credentials_credential",
+                    id=fixed(f"record {kind} {project}"),
+                    holder_name="Kranführer",
+                    holder_kind="person",
+                    credential_type=kind,
+                    notify_days_before=30,
+                    status=state,
+                    issued_at=date(2025, 6, 1),
+                    valid_until=None if days is None else datetime.now(UTC).date() + timedelta(days=days),
+                    **of,
+                )
+            row = {"waived": False, "waiver_rationale": ""} | values
+            for who in ("recorded_by", "verified_by"):
+                if who in row:
+                    row[who] = world.people[row[who]]
+            if "verified_by" in row:
+                row["verified_at"] = START
+            await world.add(
+                "oe_staffing_document",
+                id=fixed(f"{kind} {project}"),
+                personnel_file_id=world.objects[f"file_id_{project}"],
+                document_kind=kind,
+                credential_id=credential,
+                **row,
+                **of,
+            )
+        hall, room, stay = house(project)
+        await world.fill("oe_accommodation_accommodation", id=hall, project_id=of["project_id"], name="Lager Nord")
+        await world.fill("oe_accommodation_room", id=room, accommodation_id=hall, label="B 12")
+        await world.fill(
+            "oe_accommodation_booking",
+            id=stay,
+            room_id=room,
+            roster_member_id=world.objects[f"member_id_{project}"],
+            check_in=date(2025, 12, 1) if project == "shared" else date(2026, 2, 1),
+            status="reserved",
+        )
+
+
+async def unrecord(world: World) -> None:
+    for project in ("shared", "own", "mine"):
+        hall, room, stay = house(project)
+        for table, row in (("booking", stay), ("room", room), ("accommodation", hall)):
+            await world.db.execute(f"DELETE FROM oe_accommodation_{table} WHERE id = $1", row)
+        for _name, kind, *_ in PAPERS:
+            await world.db.execute("DELETE FROM oe_staffing_document WHERE id = $1", fixed(f"{kind} {project}"))
+            await world.db.execute(
+                "DELETE FROM oe_credentials_credential WHERE id = $1", fixed(f"record {kind} {project}")
+            )
+
+
+def with_records(*hooks: Any) -> Any:
+    async def before(world: World) -> None:
+        await records(world)
+        for hook in hooks:
+            await hook(world)
+
+    return before
+
+
 #: Who leads somebody in every project. Ann leads too, but an editor does not hold the permission.
 LEADERS = ("manager", "lead", "clerk", "admin", "superuser", "ann")
 
@@ -217,6 +318,7 @@ async def seed_people(world: World, project: str, plan: str) -> None:
     record = world.objects
 
     async def person(leaders: tuple[str, ...], state: str = "confirmed", **values: Any) -> str:
+        filed = values.pop("filed", True)
         # Only who the person is asks for the entry of the roster, which would show in the lists of other modules.
         member, status = (
             values.pop("member", None) or str(uuid4()),
@@ -251,6 +353,8 @@ async def seed_people(world: World, project: str, plan: str) -> None:
                 status=state,
                 **of,
             )
+        if not filed:
+            return ""
         return await world.add(
             "oe_staffing_file",
             roster_member_id=member,
@@ -293,8 +397,14 @@ async def seed_people(world: World, project: str, plan: str) -> None:
             **of,
         )
 
-    file = await person(LEADERS)
+    main = str(uuid4())
+    file = await person(LEADERS, member=main)
     record[f"file_id_{project}"] = file
+    # The documents themselves are added by `records`, for other modules count what a seed brings.
+    record[f"document_id_{project}"] = fixed(f"employment_contract {project}")
+    # No document of this kind yet.
+    record[f"document_kind_{project}"] = "site_induction"
+    record[f"member_id_{project}"] = main
     record[f"travel_id_{project}"] = await trip(
         file,
         "mobilisation",
@@ -306,6 +416,10 @@ async def seed_people(world: World, project: str, plan: str) -> None:
     record[f"leave_id_{project}"] = await leave_of(file, "annual", date(2026, 7, 1), date(2026, 7, 14))
     if project not in ("shared", "mine"):
         return
+    for name, kind, *_ in PAPERS[1:]:
+        record[f"{name}_{project}"] = fixed(f"{kind} {project}")
+    if project == "shared":
+        await person(LEADERS, member=NEWCOMER, filed=False)
     record[f"booked_{project}"] = await trip(file, "rotation", date(2026, 5, 1), status="booked")
     record[f"gone_{project}"] = await trip(file, "business", date(2026, 5, 2), status="cancelled")
     record[f"approved_{project}"] = await leave_of(
@@ -330,6 +444,10 @@ async def seed_people(world: World, project: str, plan: str) -> None:
 
 ROSTERED = "57aff000-0000-4000-8000-000000000001"
 AREA = "57aff000-0000-4000-8000-000000000002"
+#: People of the roster without a file: one on the plan, one on no position.
+NEWCOMER = "57aff000-0000-4000-8000-000000000003"
+IDLE = "57aff000-0000-4000-8000-000000000004"
+IDLE_MINE = "57aff000-0000-4000-8000-000000000005"
 
 
 def planned(status: str) -> Any:
@@ -710,6 +828,23 @@ WRITES = [
     ),
 ]
 
+FILE_BODIES = {
+    f"POST {ROOT}/{{project_id}}/personnel-files": {"roster_member_id": "{newcomer}"},
+    f"PATCH {OF_FILE}": {"employer_organisation": "Bau GmbH"},
+    f"POST {OF_FILE}/hold": {"rationale": "Klage"},
+    f"POST {OF_FILE}/documents/{{document_kind}}/waive": {"rationale": "Vor Ort"},
+}
+BODY |= FILE_BODIES
+READERS |= dict.fromkeys(
+    (
+        *FILE_BODIES,
+        f"POST {OF_FILE}/end",
+        f"POST {OF_FILE}/release",
+        f"POST {OF_FILE}/documents/{{document_id}}/verify",
+    ),
+    Reader(("manager", "lead", "clerk", "superuser"), by="rust"),
+)
+
 TRAVEL, LEAVE = "oe_staffing_travel", "oe_staffing_leave"
 FILES = f"{ROOT}/{{shared}}/personnel-files"
 OWN_FILE = f"{FILES}/{{file_id_shared}}"
@@ -720,7 +855,7 @@ def guarded(method: str, what: str, tail: str, body: object, of: str) -> list[Ca
     """Who may not, and records that are not there. `tail` follows the file, `of` names the record in it."""
 
     def asked(name: str, file: str, expect: int, **how: Any) -> Case:
-        return write(method, f"{what}, {name}", f"{FILES}/{file}/{tail}", expect, body, **how)
+        return write(method, f"{what}, {name}", f"{FILES}/{file}/{tail}".rstrip("/"), expect, body, **how)
 
     own = "{file_id_shared}"
     cases = [
@@ -740,6 +875,7 @@ def guarded(method: str, what: str, tail: str, body: object, of: str) -> list[Ca
             body,
         ),
     ]
+    cases = [replace(case, path=case.path.rstrip("/")) for case in cases]
     if of:
         cases += [
             write(
@@ -1006,12 +1142,194 @@ def positions() -> list[Case]:
     ]  # fmt: skip
 
 
+PERSONNEL, DOCUMENT = "oe_staffing_file", "oe_staffing_document"
+
+
+def filed(name: str, status: str) -> Any:
+    """The state the file is in when the case is asked."""
+
+    async def before(world: World) -> None:
+        await world.db.execute(f"UPDATE {PERSONNEL} SET status = $1 WHERE id = $2", status, world.objects[name])
+
+    return before
+
+
+def lodging(project: str) -> Any:
+    async def before(world: World) -> None:
+        await world.db.execute(
+            "UPDATE oe_staffing_plan SET requires_accommodation = TRUE WHERE project_id = $1",
+            world.projects[project],
+        )
+
+    return before
+
+
+async def assignment_ends(world: World) -> None:
+    await world.db.execute(
+        "UPDATE oe_staffing_fill SET to_date = $1 WHERE roster_member_id = "
+        f"(SELECT roster_member_id FROM {PERSONNEL} WHERE id = $2)",
+        date(2026, 3, 5),
+        world.objects["file_id_mine"],
+    )
+
+
+def lists() -> list[Case]:
+    shown: list[Case] = []
+    for name, tail in (("personnel files", "personnel-files"), ("compliance", "compliance"), ("upcoming", "upcoming")):
+        path = f"{ROOT}/{{shared}}/{tail}"
+        shown += [
+            Case(name, path, who="manager", before=records),
+            Case(f"{name}, an editor", path),
+            Case(f"{name}, a viewer", path, who="viewer"),
+            Case(f"{name}, an admin, German", path, who="admin", headers=GERMAN),
+            Case(f"{name} of the area", f"{ROOT}/{{mine}}/{tail}", who="admin", before=records),
+            Case(f"{name} of a foreign project", f"{ROOT}/{{foreign}}/{tail}", who="lead", expect=404),
+        ]
+    coming = f"{ROOT}/{{shared}}/upcoming"
+    shown += [
+        Case("upcoming, one day", f"{coming}?days=1", who="manager", before=records),
+        Case(
+            "upcoming, a year",
+            f"{coming}?days=365",
+            who="manager",
+            before=records,
+            check=lambda body: len(body["expiring"]) >= 4,
+        ),
+        Case("upcoming, no day", f"{coming}?days=0", who="manager", expect=422, by="python"),
+        Case("upcoming, too far", f"{coming}?days=366", who="manager", expect=422, by="python"),
+        Case("upcoming, no number", f"{coming}?days=soon", who="manager", expect=422, by="python"),
+    ]
+    return shown
+
+
+def lifecycle() -> list[Case]:
+    noted = {f"UPDATE {PERSONNEL}": 1, NOTED: 1}
+    moved = {f"UPDATE {PERSONNEL}": 1, NOTED: 2}
+    made = {"leaves": {f"INSERT {PERSONNEL}": 1, NOTED: 1}}
+    new = {"roster_member_id": "{newcomer_shared}"}
+    full = {
+        **new,
+        "employer_organisation": "  Bau GmbH  ",
+        "employment_basis": "posted_worker",
+        "nationality_required": True,
+        "lawful_basis": "legitimate_interest",
+    }
+    erased = f"{FILES}/{{erased_shared}}"
+    left = f"{FILES}/{{left_shared}}"
+    change = {
+        "employer_organisation": "  Gerüstbau  ",
+        "employment_basis": "posted_worker",
+        "nationality_required": True,
+        "lawful_basis": "legal_obligation",
+    }
+    ends, holds, frees = f"{OWN_FILE}/end", f"{OWN_FILE}/hold", f"{OWN_FILE}/release"
+    why = {"rationale": "  Klage anhängig  "}
+    active = {"before": filed("file_id_shared", "active")}
+    ended = {"before": filed("file_id_shared", "ended")}
+    held = {"before": filed("file_id_shared", "retention_hold")}
+    return [
+        write("POST", "file", FILES, 201, full, **made),
+        write("POST", "file, the least", FILES, 201, new, again=409, **made),
+        write("POST", "file, there already", FILES, 403, {"roster_member_id": ROSTERED}),
+        write("POST", "file of somebody else's person", FILES, 403, {"roster_member_id": IDLE}),
+        write("POST", "file, an editor", FILES, 403, new, who="ann"),
+        write("POST", "file, a viewer", FILES, 403, new, who="viewer"),
+        write("POST", "file, nobody of the roster", FILES, 404, {"roster_member_id": UNKNOWN}),
+        write("POST", "file, roster of another project", FILES, 404, {"roster_member_id": IDLE_MINE}, headers=GERMAN),
+        write("POST", "file, no person", FILES, 422, {}, by="python"),
+        write("POST", "file, unknown basis", FILES, 422, {**new, "employment_basis": "guest"}, by="python"),
+        write("POST", "file, a foreign project", f"{ROOT}/{{foreign}}/personnel-files", 404, new),
+        write("POST", "file by the area", IN_MINE, 201, {"roster_member_id": IDLE_MINE}, who="admin", **made),
+        write("PATCH", "file", OWN_FILE, 200, change, leaves=noted),
+        write("PATCH", "file, nothing sent", OWN_FILE, 200, {}, leaves={NOTED: 1}),
+        write("PATCH", "file, a null", OWN_FILE, 422, {"employer_organisation": None}, headers=GERMAN),
+        write("PATCH", "file, nulls", OWN_FILE, 422, {"lawful_basis": None, "employment_basis": None}),
+        write("PATCH", "file, unknown field", OWN_FILE, 422, {"status": "ended"}, by="python"),
+        write("PATCH", "file, anonymised", erased, 409, change),
+        # The whole view, as opening the file would show it.
+        write(
+            "PATCH",
+            "file with its records",
+            f"{IN_MINE}/{{file_id_mine}}",
+            200,
+            {},
+            who="admin",
+            before=records,
+            leaves={NOTED: 1},
+        ),
+        write(
+            "PATCH",
+            "file, no bed on the first day",
+            f"{IN_MINE}/{{file_id_mine}}",
+            200,
+            {},
+            before=with_records(lodging("mine")),
+            leaves={NOTED: 1},
+        ),
+        write("PATCH", "file, a bed", OWN_FILE, 200, {}, before=with_records(lodging("shared")), leaves={NOTED: 1}),
+        write(
+            "PATCH",
+            "file, home after the assignment",
+            f"{IN_MINE}/{{file_id_mine}}",
+            200,
+            {},
+            before=with_records(assignment_ends),
+            who="admin",
+            headers=GERMAN,
+            leaves={NOTED: 1},
+        ),
+        *guarded("PATCH", "file", "", {}, ""),
+        write("POST", "file ends", ends, 200, again=409, leaves=moved, **active),
+        write("POST", "file ends, ended", f"{left}/end", 409, headers=GERMAN),
+        *guarded("POST", "file ends", "end", None, ""),
+        write("POST", "file held", holds, 200, why, leaves=moved, **ended),
+        write("POST", "file held twice", holds, 200, why, again=409, leaves=moved, **ended),
+        write("POST", "file held, running", holds, 409, why, **active),
+        write("POST", "file held, no reason", holds, 422, {"rationale": "   "}, by="python"),
+        write("POST", "file held, nothing sent", holds, 422, {}, by="python"),
+        *guarded("POST", "file held", "hold", why, ""),
+        write("POST", "file released", frees, 200, again=409, leaves=moved, **held),
+        write("POST", "file released, not held", frees, 409, **ended),
+        write("POST", "file released, German", frees, 409, headers=GERMAN, **active),
+        *guarded("POST", "file released", "release", None, ""),
+    ]
+
+
+def papers() -> list[Case]:
+    noted = {f"UPDATE {DOCUMENT}": 1, NOTED: 1}
+    added = {f"INSERT {DOCUMENT}": 1, NOTED: 1}
+    verify = f"{OWN_FILE}/documents/{{document_id_shared}}/verify"
+    waive = f"{OWN_FILE}/documents/site_induction/waive"
+    why = {"rationale": "  Vor Ort erfolgt  "}
+    of = f"{OWN_FILE}/documents"
+    cases = [
+        write("POST", "document verified", verify, 200, again=409, leaves=noted),
+        write("POST", "document verified by its recorder", verify, 409, who="clerk"),
+        write("POST", "document verified already", f"{of}/{{checked_shared}}/verify", 409),
+        write("POST", "document without validity", f"{of}/{{bare_shared}}/verify", 409, headers=GERMAN),
+        write("POST", "document expired verified", f"{of}/{{expired_shared}}/verify", 200, leaves=noted),
+        *guarded("POST", "document verified", f"documents/{UNKNOWN}/verify", None, ""),
+        write("POST", "document of another file", f"{of}/{{document_id_own}}/verify", 404),
+        write("POST", "document waived", waive, 200, why, again=409, leaves=added),
+        write("POST", "document with a record waived", f"{of}/safety_training/waive", 200, why, leaves=noted),
+        write("POST", "document waived already", f"{of}/visa/waive", 409, why),
+        write("POST", "document of no kind", f"{of}/diploma/waive", 422, why, headers=GERMAN),
+        write("POST", "document waived, no reason", waive, 422, {"rationale": " "}, by="python"),
+        write("POST", "document waived, anonymised", f"{FILES}/{{erased_shared}}/documents/visa/waive", 409, why),
+        *guarded("POST", "document waived", "documents/visa/waive", why, ""),
+    ]
+    return [replace(case, before=records) for case in cases]
+
+
 CASES = [
     # First: cases below leave another catalogue pinned.
     *plans(),
     *positions(),
     *trips(),
     *absences(),
+    *lists(),
+    *papers(),
+    *lifecycle(),
     Case("catalogue with a governance model", MINE, check=resolvable(True)),
     Case(
         "catalogue without a governance model",

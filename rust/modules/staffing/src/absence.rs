@@ -13,6 +13,7 @@ use oe_core::{
     stored::failed,
 };
 use serde_json::{Map, Value, json};
+use sqlx::PgConnection;
 use time::Date;
 
 use crate::{
@@ -48,9 +49,9 @@ const UNPROCESSABLE: StatusCode = StatusCode::UNPROCESSABLE_ENTITY;
 
 // --- who may change a file ---
 
-struct File {
-    id: String,
-    member: Option<String>,
+pub(crate) struct File {
+    pub id: String,
+    pub member: Option<String>,
 }
 
 /// Whether the user is responsible for the person: the line manager of a position, or the owner or the
@@ -80,7 +81,7 @@ async fn responsible(ctx: &Ctx, user: &str, member: Option<&str>, change: &mut C
 }
 
 /// `open_file` for a change. The person a file is about reads it and never changes it.
-async fn open(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<File, Stop> {
+pub(crate) async fn open(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<File, Stop> {
     let found: Option<(String, Option<String>, bool)> = sqlx::query_as(
         "SELECT f.id, f.roster_member_id, COALESCE(m.user_id = $3, FALSE) FROM oe_staffing_file f \
            LEFT JOIN oe_teams_roster_member m ON m.id = f.roster_member_id AND m.project_id = f.project_id \
@@ -519,8 +520,8 @@ async fn known_type(ctx: &Ctx, leave_type: &str) -> Result<(), Stop> {
     refuse(ctx, UNPROCESSABLE, "leave_type_unknown")
 }
 
-/// The first gate within the leave that the person's key role is needed for.
-async fn gate_within(ctx: &Ctx, member: &str, leave: &NewLeave, change: &mut Change) -> Result<Option<Date>, Stop> {
+/// The days of the gates that the person's key roles are needed for, earliest first.
+pub(crate) async fn key_gate_dates(ctx: &Ctx, member: &str, db: &mut PgConnection) -> Result<Vec<Date>, Stop> {
     let tags: Vec<String> = sqlx::query_scalar(
         "SELECT DISTINCT p.required_before FROM oe_staffing_fill f JOIN oe_staffing_position p \
              ON p.id = f.position_id AND p.project_id = f.project_id \
@@ -528,20 +529,23 @@ async fn gate_within(ctx: &Ctx, member: &str, leave: &NewLeave, change: &mut Cha
     )
     .bind(ctx.project()?)
     .bind(member)
-    .fetch_all(change.db())
+    .fetch_all(db)
     .await?;
     if tags.is_empty() {
-        return Ok(None);
+        return Ok(Vec::new());
     }
-    let Some(model) = governance::catalogue(ctx).await? else { return Ok(None) };
+    let Some(model) = governance::catalogue(ctx).await? else { return Ok(Vec::new()) };
     let capabilities: Arc<Vec<String>> = ctx.registry("tables/phase_capabilities.json")?;
     let needed = |phase: &str| {
         let phase = model.phases.iter().find(|row| row.code == phase);
         phase.is_some_and(|row| row.enables.iter().any(|tag| tags.contains(tag) && capabilities.contains(tag)))
     };
     let gates = governance::gates(ctx, &model).await?;
-    let days = gates.iter().filter(|gate| needed(&gate.to_phase)).filter_map(|gate| gate.target_date);
-    Ok(days.filter(|day| leave.from_date <= *day && *day <= leave.to_date).min())
+    let mut days: Vec<Date> =
+        gates.iter().filter(|gate| needed(&gate.to_phase)).filter_map(|gate| gate.target_date).collect();
+    days.sort_unstable();
+    days.dedup();
+    Ok(days)
 }
 
 struct NewLeave {
@@ -593,7 +597,10 @@ async fn create_leave(ctx: Ctx, user: Principal, new: NewLeave, mut change: Chan
     .await?;
     let gate = match &file.member {
         // Python works out the gates in any case, and a model it cannot read stops it there.
-        Some(member) => gate_within(&ctx, member, &new, &mut change).await?,
+        Some(member) => {
+            let days = key_gate_dates(&ctx, member, change.db()).await?;
+            days.into_iter().find(|day| new.from_date <= *day && *day <= new.to_date)
+        }
         None => None,
     };
     let conflict = if travels { Some("mobilisation".to_owned()) } else { gate.map(|day| day.to_string()) };
