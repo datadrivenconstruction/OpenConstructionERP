@@ -14,6 +14,7 @@ http.workspace = true
 oe-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+rust_decimal.workspace = true
 sqlx.workspace = true
 
 [package.metadata.python]
@@ -21,6 +22,7 @@ reads = [
     "backend/app/core/partner_pack/**",
     "backend/app/modules/bid_management/models.py",
     "backend/app/modules/contracts/models.py",
+    "backend/app/modules/procurement/models.py",
     "backend/app/modules/project_governance/**",
     "backend/app/modules/projects/models.py",
     "backend/app/modules/rfq_bidding/models.py",

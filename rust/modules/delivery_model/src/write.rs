@@ -56,7 +56,7 @@ const FIELDS: &[&str] = &[
     "need_date",
 ];
 
-const fn refused() -> Stop {
+pub(crate) const fn refused() -> Stop {
     Stop::Forward("Python translates this refusal")
 }
 
@@ -143,7 +143,7 @@ async fn list_catalogues(ctx: Ctx, user: Principal) -> Outcome {
 }
 
 /// `_require_editor`: a manager edits; for anyone else the area that hosts the plan decides.
-fn editing(ctx: &Ctx, user: &Principal) -> Result<(), Stop> {
+pub(crate) fn editing(ctx: &Ctx, user: &Principal) -> Result<(), Stop> {
     if ctx.holds(user, "delivery_model.manage")? {
         Ok(())
     } else {
@@ -152,7 +152,7 @@ fn editing(ctx: &Ctx, user: &Principal) -> Result<(), Stop> {
 }
 
 /// `require_model(lock=True)`: the row every writer of the plan takes. Returns its state.
-async fn model(ctx: &Ctx, change: &mut Change) -> Result<String, Stop> {
+pub(crate) async fn model(ctx: &Ctx, change: &mut Change) -> Result<String, Stop> {
     let status: Option<String> =
         sqlx::query_scalar("SELECT status FROM oe_delivery_model_model WHERE project_id = $1 FOR UPDATE")
             .bind(ctx.project()?)
@@ -235,7 +235,7 @@ async fn view(ctx: &Ctx, change: &mut Change, id: &str) -> Result<Reply, Stop> {
     Reply::json(&found.first().ok_or_else(refused)?.planned())
 }
 
-fn activity(entity_type: &'static str, id: &str, action: &'static str, metadata: Value) -> History {
+pub(crate) fn activity(entity_type: &'static str, id: &str, action: &'static str, metadata: Value) -> History {
     let metadata = match metadata {
         Value::Object(fields) => fields,
         _ => Map::new(),
@@ -253,16 +253,16 @@ fn told(ctx: &Ctx, name: &'static str, id: &str, kind: Option<&str>) -> Result<E
     Ok(Events::Send(vec![Event { name, source_module: MODULE, object, data }]))
 }
 
-fn quiet() -> Events {
+pub(crate) fn quiet() -> Events {
     Events::Silent("Python publishes no event for this change")
 }
 
-fn word(allowed: &'static [&'static str]) -> impl Fn(&Value) -> Option<String> {
+pub(crate) fn word(allowed: &'static [&'static str]) -> impl Fn(&Value) -> Option<String> {
     move |value| body::stripped(0, usize::MAX)(value).filter(|text| allowed.contains(&text.as_str()))
 }
 
 /// `^[A-Za-z0-9][A-Za-z0-9_.\-]*$`.
-fn package_code(value: &Value) -> Option<String> {
+pub(crate) fn package_code(value: &Value) -> Option<String> {
     body::stripped(1, 64)(value).filter(|code| {
         code.starts_with(|c: char| c.is_ascii_alphanumeric())
             && code.chars().all(|c| c.is_ascii_alphanumeric() || "_.-".contains(c))
@@ -270,7 +270,7 @@ fn package_code(value: &Value) -> Option<String> {
 }
 
 /// `^\d{4}-\d{2}-\d{2}$`.
-fn dashed(value: &Value) -> Option<String> {
+pub(crate) fn dashed(value: &Value) -> Option<String> {
     body::stripped(10, 10)(value).filter(|day| {
         day.bytes().enumerate().all(|(i, b)| if i == 4 || i == 7 { b == b'-' } else { b.is_ascii_digit() })
     })
@@ -387,7 +387,7 @@ struct Patch {
 }
 
 /// A column that takes no `null`.
-fn given<T>(field: Field<T>) -> Result<Option<T>, Stop> {
+pub(crate) fn given<T>(field: Field<T>) -> Result<Option<T>, Stop> {
     match field.sent() {
         None => Ok(None),
         Some(value) => value.map(Some).ok_or_else(refused),

@@ -35,7 +35,7 @@ pub fn module() -> Module {
             State::On,
             decisions,
         );
-    write::routes(reads)
+    items::routes(write::routes(reads))
 }
 
 /// `with_label_texts`: whatever has a key of a text but no text of its own gets the one of the reader.
@@ -365,6 +365,7 @@ async fn decision(ctx: Ctx, _: Principal) -> Outcome {
     Reply::json(&current.ok_or(Stop::Forward("no current decision"))?)
 }
 
+mod items;
 mod write;
 
 #[cfg(test)]

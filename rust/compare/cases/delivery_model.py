@@ -168,9 +168,14 @@ async def seed(world: World) -> None:
             "oe_delivery_model_score", project_id=project, option_id=option, criterion_id=criterion, score=3
         )
         world.objects[f"ofi_{name}"] = await world.fill("oe_delivery_model_ofi", project_id=project, code="O1")
-        world.objects[f"held_{name}"] = await world.fill(
-            "oe_delivery_model_ofi", project_id=project, code="O2", plant_item_id=NOBODY
+        world.objects[f"routed_{name}"] = await world.fill(
+            "oe_delivery_model_ofi", project_id=project, code="O3", procurement_route="rfq", status="route_set"
         )
+        # The plant register holds this one, and the lists of its project are Python's then.
+        if name == "own":
+            world.objects["held_own"] = await world.fill(
+                "oe_delivery_model_ofi", project_id=project, code="O2", plant_item_id=NOBODY
+            )
         for kind, status in (("item", "draft"), ("signed", "signed")):
             world.objects[f"{kind}_{name}"] = await world.fill(
                 "oe_delivery_model_contract_item",
@@ -180,6 +185,95 @@ async def seed(world: World) -> None:
                 kind_code="b",
                 status=status,
             )
+
+    await supplied(world, head)
+    await agreed(world, head)
+
+
+async def supplied(world: World, head: str) -> None:
+    """Items of the shared project with a link of each kind, and every finding of rules 10 and 11."""
+    project = world.projects["shared"]
+
+    async def item(code: str, **values: Any) -> str:
+        return await world.fill("oe_delivery_model_ofi", project_id=project, code=code, package_id=head, **values)
+
+    # The records behind the links sit in the foreign project: the lists of their own modules count
+    # the rows of "shared", and the list here reads a link wherever it is.
+    elsewhere = world.projects["foreign"]
+
+    async def order(code: str, **values: Any) -> str:
+        return await world.fill("oe_procurement_po", project_id=elsewhere, po_number=code, **values)
+
+    rfq = await world.fill("oe_rfq_rfq", project_id=elsewhere, status="issued", rfq_number="DM-RFQ-1")
+    world.objects["rfq_company"] = await world.fill(
+        "oe_rfq_rfq", project_id=world.projects["company"], status="issued", rfq_number="DM-RFQ-2"
+    )
+    late = await order("DM-PO-1", status="issued", delivery_date="2026-06-01")
+    bare = await order("DM-PO-2", status="draft")
+    asked = await world.fill(
+        "oe_procurement_requisition", project_id=elsewhere, status="approved", estimated_delivery_date="2026-04-30"
+    )
+    await item("S1", description="Aufzug „Nord“", procurement_route="rfq", link_kind="rfq", link_id=rfq)
+    await item(
+        "S2",
+        item_kind="material",
+        procurement_route="purchase_order",
+        link_kind="purchase_order",
+        link_id=late,
+        status="ordered",
+        expected_delivery_date="2026-04-01",
+        need_by_date="2026-04-15",
+        enquiry_date="2026-01-10",
+        lead_time_days=60,
+        schedule_activity_id=NOBODY,
+    )
+    await item(
+        "S3",
+        procurement_route="purchase_order",
+        link_kind="purchase_order",
+        link_id=bare,
+        expected_delivery_date="2026-07-01",
+    )
+    await item("S4", procurement_route="requisition", link_kind="requisition", link_id=asked, install_by="owner")
+    await item("S5", procurement_route="requisition", link_kind="requisition", link_id=NOBODY)
+    await item("S6", status="delivered", expected_delivery_date="2027-01-01")
+
+
+async def agreed(world: World, head: str) -> None:
+    """Agreements of the shared project that break each rule, on a chosen form with two price bases."""
+    project = world.projects["shared"]
+    await world.db.execute(
+        "UPDATE oe_delivery_model_model SET selected_form_code = 'design_build' WHERE project_id = $1", project
+    )
+
+    async def agreement(code: str, group: str, kind: str, **values: Any) -> None:
+        await world.fill(
+            "oe_delivery_model_contract_item",
+            project_id=project,
+            code=code,
+            group_code=group,
+            kind_code=kind,
+            **values,
+        )
+
+    await agreement(
+        "A1",
+        "contract_form",
+        "construction_contract",
+        title="Werkvertrag „Rohbau“",
+        counterparty="Bau AG",
+        package_id=head,
+        status="agreed",
+        reference="V-7",
+        start_date="2026-03-01",
+        end_date="2026-02-01",
+        price_basis="remeasure",
+        notes="Zeile 1\nZeile 2",
+    )
+    await agreement("A2", "contract_form", "design_build_contract", price_basis="gmp", counterparty=" ")
+    await agreement("partner_structure", "partner_structure", "joint_venture", share_percent="55.50")
+    await agreement("J2", "partner_structure", "consortium", share_percent="30", status="signed")
+    await agreement("J3", "partner_structure", "consortium", share_percent="40", status="terminated")
 
 
 def state(status: str, change_request: str | None = None) -> Callable[[World], Awaitable[None]]:
@@ -269,6 +363,10 @@ ROWS = {
     "DELETE options/{option_id}": "option",
     "DELETE ofi/{ofi_id}": "ofi",
     "DELETE contract-items/{item_id}": "item",
+    "PATCH ofi/{ofi_id}": "ofi",
+    "PUT ofi/{ofi_id}/route": "ofi",
+    "POST ofi/{ofi_id}/status": "routed",
+    "PATCH contract-items/{item_id}": "item",
 }
 _MANAGERS = Reader(("manager", "lead", "clerk", "stranger", "superuser"), refused=403)
 
@@ -287,12 +385,18 @@ def filled(write: str, prefix: str, suffix: str) -> str:
 
 RECORDS = {declared(write): filled(write, P, "_shared") for write in ROWS}
 BASE = {declared(write): filled(write, SHARED, "_shared") for write in ROWS}
-READERS = {declared(write): _MANAGERS for write in [*ROWS, "POST packages"]}
+READERS = {declared(write): _MANAGERS for write in [*ROWS, "POST packages", "POST ofi", "POST contract-items"]}
 BODY = {
     "POST " + P + "packages": {"code": "N1", "title": "Neu", "kind": "design"},
     "PATCH " + P + "packages/{package_id}": {"title": "Umbenannt"},
     "POST " + P + "packages/{package_id}/status": {"status": "planned"},
     "PUT " + P + "packages/{package_id}/link": {"link_kind": "contract", "link_id": "{contract_shared}"},
+    "POST " + P + "ofi": {"code": "N1", "description": "Pumpe"},
+    "PATCH " + P + "ofi/{ofi_id}": {"description": "Umbenannt"},
+    "PUT " + P + "ofi/{ofi_id}/route": {"procurement_route": "framework"},
+    "POST " + P + "ofi/{ofi_id}/status": {"status": "ordered"},
+    "POST " + P + "contract-items": {"code": "N1", "group_code": "land_tenure", "kind_code": "purchase"},
+    "PATCH " + P + "contract-items/{item_id}": {"title": "Umbenannt"},
 }
 
 
@@ -437,7 +541,14 @@ CASES += [
         expect=204,
         leaves=changed("DELETE", "oe_delivery_model_ofi"),
     ),
-    write("remove an item a plant item may hold", "DELETE", "ofi/{held_shared}", expect=204, by="python"),
+    Case(
+        "remove an item a plant item may hold",
+        API + "{own}/ofi/{held_own}",
+        who="admin",
+        method="DELETE",
+        expect=204,
+        by="python",
+    ),
     write("remove an item of supply of another project", "DELETE", "ofi/{ofi_own}", expect=404),
     write(
         "remove an agreement",
@@ -448,6 +559,207 @@ CASES += [
     ),
     write("remove a signed agreement", "DELETE", "contract-items/{signed_shared}", expect=409),
     write("remove an agreement of another project", "DELETE", "contract-items/{item_own}", expect=404),
+]
+
+
+def findings(body: Any) -> dict[str, list[str]]:
+    return {row["code"]: [finding["code"] for finding in row["findings"]] for row in body["items"]}
+
+
+OFI, AGREEMENT = "oe_delivery_model_ofi", "oe_delivery_model_contract_item"
+SUPPLY = {
+    "code": " N.1 ",
+    "description": "Pumpe „West“\nzwei",
+    "item_kind": "service",
+    "install_by": "package",
+    "package_id": "{head_shared}",
+    "need_by_date": "2026-03-01",
+    "expected_delivery_date": "2026-06-30",
+    "enquiry_date": "2026-01-01",
+    "lead_time_days": 45,
+    "schedule_activity_id": NOBODY,
+    "plant_item_id": None,
+}
+AGREED = {
+    "code": "N.2",
+    "group_code": "contract_form",
+    "kind_code": "consultant_agreement",
+    "title": " Planervertrag ",
+    "counterparty": "Büro",
+    "package_id": "{head_shared}",
+    "status": "signed",
+    "reference": "R-1",
+    "start_date": "2026-02-01",
+    "end_date": "2026-12-31",
+    "price_basis": "target_cost",
+    "notes": "Eins",
+}
+MOVED = "ofi/{routed_shared}"
+
+CASES += [
+    Case(
+        "items of supply",
+        SHARED + "ofi",
+        check=lambda body: (
+            findings(body)["S2"] == ["ofi_late_for_installer"]
+            and findings(body)["S4"] == []
+            and findings(body)["O1"] == ["ofi_without_route"]
+        ),
+    ),
+    Case("items of supply, viewer", SHARED + "ofi", who="viewer"),
+    Case("items of supply, stranger", SHARED + "ofi", who="stranger", expect=404),
+    Case("items of supply with one of the register", API + "{own}/ofi", who="admin", by="python"),
+    write(
+        "add an item of supply",
+        "POST",
+        "ofi",
+        SUPPLY,
+        201,
+        leaves=changed("INSERT", OFI),
+        check=lambda body: body["code"] == "N.1" and body["status"] == "identified" and body["link"] is None,
+    ),
+    write("add an item of supply, code twice", "POST", "ofi", {"code": "S1", "description": "x"}, 409),
+    write(
+        "add an item for a package of another project",
+        "POST",
+        "ofi",
+        {"code": "N1", "description": "x", "package_id": "{package_own}"},
+        404,
+    ),
+    write("add an item without a description", "POST", "ofi", {"code": "N1"}, 422),
+    write("add an item, unknown kind", "POST", "ofi", {"code": "N1", "description": "x", "item_kind": "luck"}, 422),
+    write("add an item of supply as editor", "POST", "ofi", {"code": "N1", "description": "x"}, 403, "ann"),
+    write(
+        "change an item of supply",
+        "PATCH",
+        "ofi/{ofi_shared}",
+        {"description": "Neu", "install_by": "owner", "package_id": "{head_shared}", "lead_time_days": 3},
+        leaves=changed("UPDATE", OFI),
+    ),
+    write(
+        "change an item of supply to what it is",
+        "PATCH",
+        "ofi/{ofi_shared}",
+        {"install_by": "package", "package_id": None, "need_by_date": None},
+        leaves={f"INSERT {LOG}": 1},
+    ),
+    write("change an item of supply, null kind", "PATCH", "ofi/{ofi_shared}", {"item_kind": None}, 422),
+    write("change an item of supply of another project", "PATCH", "ofi/{ofi_own}", {"description": "x"}, 404),
+    Case(
+        "route an item to an enquiry",
+        API + "{company}/ofi/{ofi_company}/route",
+        who="admin",
+        method="PUT",
+        body={"procurement_route": "rfq", "link_kind": "rfq", "link_id": "{rfq_company}"},
+        leaves={f"UPDATE {OFI}": 1, f"INSERT {LOG}": 2},
+        check=lambda body: body["status"] == "route_set" and body["link"]["status"] == "issued",
+    ),
+    write(
+        "take the route away",
+        "PUT",
+        MOVED + "/route",
+        {"procurement_route": "none_yet"},
+        leaves={f"UPDATE {OFI}": 1, f"INSERT {LOG}": 2},
+        check=lambda body: body["status"] == "identified",
+    ),
+    write(
+        "route to the route it has",
+        "PUT",
+        MOVED + "/route",
+        {"procurement_route": "rfq"},
+        leaves={f"INSERT {LOG}": 1},
+    ),
+    write(
+        "route with half a link",
+        "PUT",
+        MOVED + "/route",
+        {"procurement_route": "rfq", "link_kind": "rfq"},
+        422,
+    ),
+    write(
+        "route to an enquiry of another project",
+        "PUT",
+        MOVED + "/route",
+        {"procurement_route": "rfq", "link_kind": "rfq", "link_id": "{rfq_company}"},
+        404,
+    ),
+    write("unknown route", "PUT", MOVED + "/route", {"procurement_route": "magic"}, 422),
+    write(
+        "order an item",
+        "POST",
+        MOVED + "/status",
+        {"status": "ordered"},
+        leaves=changed("UPDATE", OFI),
+        check=lambda body: body["status"] == "ordered",
+    ),
+    write("order an item without a route", "POST", "ofi/{ofi_shared}/status", {"status": "ordered"}, 422),
+    write("deliver what is not ordered", "POST", MOVED + "/status", {"status": "delivered"}, 409),
+    write("item state as it is", "POST", MOVED + "/status", {"status": "route_set"}, 409),
+    write("item state of another project", "POST", "ofi/{routed_own}/status", {"status": "ordered"}, 404),
+    Case(
+        "agreements",
+        SHARED + "contract-items",
+        check=lambda body: (
+            findings(body)["A1"] == ["contract_item_dates_invalid", "contract_form_price_basis_inconsistent"]
+            and findings(body)["partner_structure"] == ["partner_shares_not_100"]
+            and findings(body)["C-signed"] == ["contract_item_kind_unknown", "contract_item_without_counterparty"]
+        ),
+    ),
+    Case("agreements, viewer", SHARED + "contract-items", who="viewer"),
+    Case("agreements, stranger", SHARED + "contract-items", who="stranger", expect=404),
+    write(
+        "add an agreement",
+        "POST",
+        "contract-items",
+        AGREED,
+        201,
+        leaves=changed("INSERT", AGREEMENT),
+        check=lambda body: body["kind_known"] and body["title"] == "Planervertrag",
+    ),
+    write(
+        "add a partner with a share",
+        "POST",
+        "contract-items",
+        {"code": "N3", "group_code": "partner_structure", "kind_code": "consortium", "share_percent": "14.5"},
+        201,
+        leaves=changed("INSERT", AGREEMENT),
+    ),
+    write("add an agreement, code twice", "POST", "contract-items", {**AGREED, "code": "A1"}, 409),
+    write("add an agreement, unknown kind", "POST", "contract-items", {**AGREED, "kind_code": "purchase"}, 422),
+    write("add a share to a land deal", "POST", "contract-items", {**AGREED, "share_percent": "10"}, 422),
+    write("add a share as a number", "POST", "contract-items", {**AGREED, "share_percent": 10.5}, 422),
+    write(
+        "add an agreement for a package of another project",
+        "POST",
+        "contract-items",
+        {**AGREED, "package_id": "{package_own}"},
+        404,
+    ),
+    write(
+        "change an agreement",
+        "PATCH",
+        "contract-items/{item_shared}",
+        {"title": "Neu", "status": "negotiating", "end_date": "2026-10-10", "counterparty": " Amt "},
+        leaves=changed("UPDATE", AGREEMENT),
+    ),
+    write(
+        "change a signed agreement",
+        "PATCH",
+        "contract-items/{signed_shared}",
+        {"notes": "Nachtrag"},
+        leaves=changed("UPDATE", AGREEMENT),
+    ),
+    write(
+        "change an agreement to what it is",
+        "PATCH",
+        "contract-items/{item_shared}",
+        {"status": "draft", "price_basis": None},
+        leaves={f"INSERT {LOG}": 1},
+    ),
+    write("change an agreement, unknown kind", "PATCH", "contract-items/{item_shared}", {"kind_code": "zz"}, 422),
+    write("give a price basis to another group", "PATCH", "contract-items/{item_shared}", {"price_basis": "gmp"}, 422),
+    write("change an agreement, null title", "PATCH", "contract-items/{item_shared}", {"title": None}, 422),
+    write("change an agreement of another project", "PATCH", "contract-items/{item_own}", {"title": "x"}, 404),
 ]
 
 
