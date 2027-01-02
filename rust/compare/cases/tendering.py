@@ -1140,7 +1140,7 @@ def final(name: str, number: int, query: str = "", expect: int = 200, **how: Any
 
 
 CASES += [
-    *reads("the leveled bids", COMPARED, "/leveling-matrix/", lambda body: len(body["rows"]) == 2),
+    *reads("the leveled bids", COMPARED, "/leveling-matrix/", lambda body: len(body["rows"]) == 3),
     Case("leveled bids, one of them in yen", at(ENTERED, "/leveling-matrix/"), who="lead"),
     Case("leveled bids without a bill", at(UNBILLED, "/leveling-matrix/"), who="lead", check=lambda b: b["rows"] == []),
     Case("leveled bids of a resource scope", at(SCOPED, "/leveling-matrix/"), who="lead", by="python"),
